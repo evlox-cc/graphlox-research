@@ -1,0 +1,68 @@
+{
+  "allow_repair": false,
+  "budget": 2000,
+  "engine": "E_coding_reliability",
+  "final": {
+    "applied": false,
+    "classification": "patch_application_failure",
+    "resolved_official_f2p": false,
+    "test_result": {
+      "executed": false,
+      "resolved_official_f2p": false
+    },
+    "total_completion_tokens": 161,
+    "total_prompt_tokens": 2531,
+    "total_wall_s": 71.5,
+    "used_repair": false
+  },
+  "generation_orig": {
+    "completion_tokens": 161,
+    "ok": true,
+    "prompt_tokens": 2531,
+    "raw_response": "```diff\ndiff --git a/requests/auth.py b/requests/auth.py\nindex e9ac12d..b8f2c3d 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -146,7 +146,7 @@ class HTTPDigestAuth(AuthBase):\n                 base += ', opaque=\"%s\"' % opaque\n             if algorithm:\n                 base += ', algorithm=\"%s\"' % algorithm\n-            if entdig:\n+            if entdig is not None:\n                 base += ', digest=\"%s\"' % entdig\n             if qop:\n                 base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n```",
+    "wall_s": 71.5
+  },
+  "original": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false,
+      "apply_exit_code": null,
+      "apply_stderr": "",
+      "check_exit_code": 1,
+      "check_stderr": "error: patch failed: requests/auth.py:146\nerror: requests/auth.py: patch does not apply",
+      "modified_files": []
+    },
+    "errors": [],
+    "patch": "diff --git a/requests/auth.py b/requests/auth.py\nindex e9ac12d..b8f2c3d 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -146,7 +146,7 @@ class HTTPDigestAuth(AuthBase):\n                 base += ', opaque=\"%s\"' % opaque\n             if algorithm:\n                 base += ', algorithm=\"%s\"' % algorithm\n-            if entdig:\n+            if entdig is not None:\n                 base += ', digest=\"%s\"' % entdig\n             if qop:\n                 base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n",
+    "valid": true
+  },
+  "prompts": {
+    "repair": "",
+    "system": "You are a senior software engineer fixing a real bug in a Python repository. Use ONLY the provided issue description and retrieved source context. Output a valid unified diff (`diff --git a/... b/...`) enclosed in a ```diff code block that fixes the issue with minimal, targeted changes.",
+    "user": "## Issue Description\nquote qop options in Digest Auth\nBased on RFC2617 (http://tools.ietf.org/html/rfc2617), the value of\n'qop-options' directive should be quoted with double quotes:\n\n```\nqop-options\n     This directive is optional, but is made so only for backward\n     compatibility with RFC 2069 [6]; it SHOULD be used by all\n     implementations compliant with this version of the Digest\n     scheme. If present, it is a quoted string of one or more\n     tokens indicating the \"quality of protection\" values supported by\n     the server.  The value \"auth\" indicates authentication; the\n     value \"auth-int\" indicates authentication with\n     integrity protection; see the\n```\n\ncurl comamnd-line tool also appends these quotes. You can see this\nby `curl -v --digest --user user:passwd http://example.com/digest-auth`.\nUnfortunately, some minor server-side implementations seem to be sensitive\non this difference.\n\n## Retrieved Repository Context\nFILE: requests/auth.py (python) | LINES: L60-157 | PROVENANCE: disk_verified | FRESH: True | SHA256: e9ac12db8dfb | SCORE: 0.913 (lex=1.00, graph=0.45)\nSYMBOLS: requests.auth.HTTPDigestAuth.build_digest_header | ENCLOSING: L58: class HTTPDigestAuth(AuthBase): | REASON: BM25F[auth, digest, http, qop] + RESOLVED instantiates (test_requests.RequestsTestCase.test_DIGEST_AUTH_SETS_SESSION_COOKIES)\nSOURCE (lines 60-157):\n  60 |     def __init__(self, username, password):\n  61 |         self.username = username\n  62 |         self.password = password\n  63 |         self.last_nonce = ''\n  64 |         self.nonce_count = 0\n  65 |         self.chal = {}\n  66 |         self.pos = None\n  67 | \n  68 |     def build_digest_header(self, method, url):\n  69 | \n  70 |         realm = self.chal['realm']\n  71 |         nonce = self.chal['nonce']\n  72 |         qop = self.chal.get('qop')\n  73 |         algorithm = self.chal.get('algorithm')\n  74 |         opaque = self.chal.get('opaque')\n  75 | \n  76 |         if algorithm is None:\n  77 |             _algorithm = 'MD5'\n  78 |         else:\n  79 |             _algorithm = algorithm.upper()\n  80 |         # lambdas assume digest modules are imported at the top level\n  81 |         if _algorithm == 'MD5' or _algorithm == 'MD5-SESS':\n  82 |             def md5_utf8(x):\n  83 |                 if isinstance(x, str):\n  84 |                     x = x.encode('utf-8')\n  85 |                 return hashlib.md5(x).hexdigest()\n  86 |             hash_utf8 = md5_utf8\n  87 |         elif _algorithm == 'SHA':\n  88 |             def sha_utf8(x):\n  89 |                 if isinstance(x, str):\n  90 |                     x = x.encode('utf-8')\n  91 |                 return hashlib.sha1(x).hexdigest()\n  92 |             hash_utf8 = sha_utf8\n  93 | \n  94 |         KD = lambda s, d: hash_utf8(\"%s:%s\" % (s, d))\n  95 | \n  96 |         if hash_utf8 is None:\n  97 |             return None\n  98 | \n  99 |         # XXX not implemented yet\n 100 |         entdig = None\n 101 |         p_parsed = urlparse(url)\n 102 |         path = p_parsed.path\n 103 |         if p_parsed.query:\n 104 |             path += '?' + p_parsed.query\n 105 | \n 106 |         A1 = '%s:%s:%s' % (self.username, realm, self.password)\n 107 |         A2 = '%s:%s' % (method, path)\n 108 |         \n 109 |         HA1 = hash_utf8(A1)\n 110 |         HA2 = hash_utf8(A2)\n 111 | \n 112 |         if nonce == self.last_nonce:\n 113 |             self.nonce_count += 1\n 114 |         else:\n 115 |             self.nonce_count = 1\n 116 |         ncvalue = '%08x' % self.nonce_count\n 117 |         s = str(self.nonce_count).encode('utf-8')\n 118 |         s += nonce.encode('utf-8')\n 119 |         s += time.ctime().encode('utf-8')\n 120 |         s += os.urandom(8)\n 121 | \n 122 |         cnonce = (hashlib.sha1(s).hexdigest()[:16])\n 123 |         noncebit = \"%s:%s:%s:%s:%s\" % (nonce, ncvalue, cnonce, qop, HA2)\n 124 |         if _algorithm == 'MD5-SESS':\n 125 |             HA1 = hash_utf8('%s:%s:%s' % (HA1, nonce, cnonce))\n 126 | \n 127 |         if qop is None:\n 128 |             respdig = KD(HA1, \"%s:%s\" % (nonce, HA2))\n 129 |         elif qop == 'auth' or 'auth' in qop.split(','):\n 130 |             respdig = KD(HA1, noncebit)\n 131 |         else:\n 132 |             # XXX handle auth-int.\n 133 |             return None\n 134 | \n 135 |         self.last_nonce = nonce\n 136 | \n 137 |         # XXX should the partial digests be encoded too?\n 138 |         base = 'username=\"%s\", realm=\"%s\", nonce=\"%s\", uri=\"%s\", ' \\\n 139 |                'response=\"%s\"' % (self.username, realm, nonce, path, respdig)\n 140 |         if opaque:\n 141 |             base += ', opaque=\"%s\"' % opaque\n 142 |         if algorithm:\n 143 |             base += ', algorithm=\"%s\"' % algorithm\n 144 |         if entdig:\n 145 |             base += ', digest=\"%s\"' % entdig\n 146 |         if qop:\n 147 |             base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n 148 | \n 149 |         return 'Digest %s' % (base)\n 150 | \n 151 |     def handle_401(self, r, **kwargs):\n 152 |         \"\"\"Takes the given response and tries digest-auth, if needed.\"\"\"\n 153 | \n 154 |         if self.pos is not None:\n 155 |             # Rewind the file position indicator of the body to where\n 156 |             # it was to resend the request.\n 157 |             r.request.body.seek(self.pos)\n---\nFILE: requests/utils.py (python) | LINES: L151-194 | PROVENANCE: disk_verified | FRESH: True | SHA256: 05074b3de586 | SCORE: 0.642 (lex=0.68, graph=0.43)\nSYMBOLS: requests.utils.parse_list_header | REASON: BM25F[quoted, quotes, rfc, string, value] + RESOLVED imports_from (requests/auth.py)\nSOURCE (lines 151-194):\n 151 | \n 152 |     if isinstance(value, collections.Mapping):\n 153 |         value = value.items()\n 154 | \n 155 |     return list(value)\n 156 | \n 157 | \n 158 | # From mitsuhiko/werkzeug (used with permission).\n 159 | def parse_list_header(value):\n 160 |     \"\"\"Parse lists as described by RFC 2068 Section 2.\n 161 | \n 162 |     In particular, parse comma-separated lists where the elements of\n 163 |     the list may include quoted-strings.  A quoted-string could\n 164 |     contain a comma.  A non-quoted string could have quotes in the\n 165 |     middle.  Quotes are removed automatically after parsing.\n 166 | \n 167 |     It basically works like :func:`parse_set_header` just that items\n 168 |     may appear multiple times and case sensitivity is preserved.\n 169 | \n 170 |     The return value is a standard :class:`list`:\n 171 | \n 172 |     >>> parse_list_header('token, \"quoted value\"')\n 173 |     ['token', 'quoted value']\n 174 | \n 175 |     To create a header from the :class:`list` again, use the\n 176 |     :func:`dump_header` function.\n 177 | \n 178 |     :param value: a string with a list header.\n 179 |     :return: :class:`list`\n 180 |     \"\"\"\n 181 |     result = []\n 182 |     for item in _parse_list_header(value):\n 183 |         if item[:1] == item[-1:] == '\"':\n 184 |             item = unquote_header_value(item[1:-1])\n 185 |         result.append(item)\n 186 |     return result\n 187 | \n 188 | \n 189 | # From mitsuhiko/werkzeug (used with permission).\n 190 | def parse_dict_header(value):\n 191 |     \"\"\"Parse lists of key, value pairs as described by RFC 2068 Section 2 and\n 192 |     convert them into a python dict:\n 193 | \n 194 |     >>> d = parse_dict_header('foo=\"is a fish\", bar=\"as well\"')\n\n## Instructions\nProvide a minimal unified diff patch inside a ```diff ... ``` block that resolves the issue."
+  },
+  "protocol": "P1_baseline_raw_diff",
+  "repair": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "attempted": false,
+    "errors": [],
+    "generation": {},
+    "patch": null,
+    "valid": false
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "file_recall": 1.0,
+    "query_ms": 67.9,
+    "selected_files": [
+      "requests/auth.py",
+      "requests/utils.py"
+    ],
+    "tokens_used": 1931
+  },
+  "task_id": "psf__requests-1766",
+  "timestamp_utc": "2026-12-28T03:06:00.077074+00:00"
+}

@@ -1,0 +1,16 @@
+```diff
+diff --git a/sphinx/writers/texinfo.py b/sphinx/writers/texinfo.py
+--- a/sphinx/writers/texinfo.py
++++ b/sphinx/writers/texinfo.py
+@@ -740,6 +740,10 @@ def visit_reference(self, node: Element) -> None:
+             return
+         if isinstance(node[0], nodes.image):
+             return
++        if isinstance(node.parent, nodes.classdef):
++            name = node.get('name', node.astext()).strip()
++            self.add_xref(name, name, node)
++            return
+         name = node.get('name', node.astext()).strip()
+         uri = node.get('refuri', '')
+         if not uri and node.get('refid'):
+```

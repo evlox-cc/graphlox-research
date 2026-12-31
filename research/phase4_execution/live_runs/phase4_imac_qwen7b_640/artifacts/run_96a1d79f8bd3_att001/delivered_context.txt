@@ -1,0 +1,428 @@
+# Repository: pydata/xarray
+# Task ID: pydata__xarray-6992
+
+## Issue Description
+index refactor: more `_coord_names` than `_variables` on Dataset
+### What happened?
+
+`xr.core.dataset.DataVariables` assumes that everything that is in `ds._dataset._variables` and not in `self._dataset._coord_names` is a "data variable". However, since the index refactor we can end up with more `_coord_names` than `_variables` which breaks a number of stuff (e.g. the repr).
+
+### What did you expect to happen?
+
+Well it seems this assumption is now wrong.
+
+### Minimal Complete Verifiable Example
+
+```Python
+ds = xr.Dataset(coords={"a": ("x", [1, 2, 3]), "b": ("x", ['a', 'b', 'c'])})
+ds.set_index(z=['a', 'b']).reset_index("z", drop=True)
+```
+
+
+### MVCE confirmation
+
+- [ ] Minimal example — the example is as focused as reasonably possible to demonstrate the underlying issue in xarray.
+- [ ] Complete example — the example is self-contained, including all data and the text of any traceback.
+- [ ] Verifiable example — the example copy & pastes into an IPython prompt or [Binder notebook](https://mybinder.org/v2/gh/pydata/xarray/main?urlpath=lab/tree/doc/examples/blank_template.ipynb), returning the result.
+- [ ] New issue — a search of GitHub Issues suggests this is not a duplicate.
+
+### Relevant log output
+
+```Python
+ValueError: __len__() should return >= 0
+```
+
+
+### Anything else we need to know?
+
+The error comes from here
+
+https://github.com/pydata/xarray/blob/63ba862d03c8d0cd8b44d2071bc360e9fed4519d/xarray/core/dataset.py#L368
+
+Bisected to #5692 - which probably does not help too much.
+
+
+### Environment
+
+<details>
+
+
+
+</details>
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_1ca21ee1566f7ab5
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ds._dataset._variables (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: self._dataset._coord_names (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: xr.core.dataset.DataVariables (not found in graph)]
+---
+[T2] xarray/core/dataarray.py | xarray.core.dataarray.DataArray.reset_index
+class DataArray(
+    AbstractArray, DataWithCoords, DataArrayArithmetic, DataArrayReductions
+):
+    def reset_index(
+        self,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> DataArray: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:import copy
+import copy
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:import datetime
+import datetime
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:import itertools
+import itertools
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from collections import defaultdict
+from collections import defaultdict
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from html import escape
+from html import escape
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from numbers import Number
+from numbers import Number
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from operator import methodcaller
+from operator import methodcaller
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from os import PathLike
+from os import PathLike
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from typing import (
+    IO,
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Collection,
+    Generic,
+    Hashable,
+    Iterable,
+    Iterator,
+    Literal,
+    Mapping,
+    MutableMapping,
+    Sequence,
+    cast,
+    overload,
+)
+from typing import (
+    IO,
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Collection,
+    Generic,
+    Hashable,
+    Iterable,
+    Iterator,
+    Literal,
+    Mapping,
+    MutableMapping,
+    Sequence,
+    cast,
+    overload,
+)
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from ..coding.calendar_ops import convert_calendar, interp_calendar
+from ..coding.calendar_ops import convert_calendar, interp_calendar
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from .coordinates import DatasetCoordinates, assert_coordinate_consistent
+from .coordinates import DatasetCoordinates, assert_coordinate_consistent
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from .utils import (
+    Default,
+    Frozen,
+    HybridMappingProxy,
+    OrderedSet,
+    _default,
+    decode_numpy_dict_values,
+    drop_dims_from_indexers,
+    either_dict_or_kwargs,
+    infix_dims,
+    is_dict_like,
+    is_scalar,
+    maybe_wrap_array,
+)
+from .utils import (
+    Default,
+    Frozen,
+    HybridMappingProxy,
+    OrderedSet,
+    _default,
+    decode_numpy_dict_values,
+    drop_dims_from_indexers,
+    either_dict_or_kwargs,
+    infix_dims,
+    is_dict_like,
+    is_scalar,
+    maybe_wrap_array,
+)
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.import:from .variable import (
+    IndexVariable,
+    Variable,
+    as_variable,
+    broadcast_variables,
+    calculate_dimensions,
+)
+from .variable import (
+    IndexVariable,
+    Variable,
+    as_variable,
+    broadcast_variables,
+    calculate_dimensions,
+)
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset._maybe_chunk
+def _maybe_chunk(
+    name,
+    var,
+    chunks,
+    token=None,
+    lock=None,
+    name_prefix="xarray-",
+    overwrite_encoded_chunks=False,
+    inline_array=False,
+): ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset._initialize_curvefit_params
+def _initialize_curvefit_params(params, p0, bounds, func_args): ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.DataVariables
+class DataVariables(Mapping[Any, "DataArray"]):
+    def __init__(self, dataset: Dataset): ...
+    def __iter__(self) -> Iterator[Hashable]: ...
+    def __len__(self) -> int: ...
+    def __contains__(self, key: Hashable) -> bool: ...
+    def __getitem__(self, key: Hashable) -> DataArray: ...
+    def __repr__(self) -> str: ...
+    @property
+        def variables(self) -> Mapping[Hashable, Variable]: ...
+    @property
+        def dtypes(self) -> Frozen[Hashable, np.dtype]: ...
+    def _ipython_key_completions_(self): ...
+---
+[T3] xarray/core/dataset.py L357-L358 | xarray.core.dataset.DataVariables.__init__
+def __init__(self, dataset: Dataset):
+        self._dataset = dataset
+---
+[T3] xarray/core/dataset.py L360-L365 | xarray.core.dataset.DataVariables.__iter__
+def __iter__(self) -> Iterator[Hashable]:
+        return (
+            key
+            for key in self._dataset._variables
+            if key not in self._dataset._coord_names
+        )
+---
+[T3] xarray/core/dataset.py L367-L368 | xarray.core.dataset.DataVariables.__len__
+def __len__(self) -> int:
+        return len(self._dataset._variables) - len(self._dataset._coord_names)
+---
+[T3] xarray/core/dataset.py L370-L371 | xarray.core.dataset.DataVariables.__contains__
+def __contains__(self, key: Hashable) -> bool:
+        return key in self._dataset._variables and key not in self._dataset._coord_names
+---
+[T3] xarray/core/dataset.py L373-L376 | xarray.core.dataset.DataVariables.__getitem__
+def __getitem__(self, key: Hashable) -> DataArray:
+        if key not in self._dataset._coord_names:
+            return cast("DataArray", self._dataset[key])
+        raise KeyError(key)
+---
+[T3] xarray/core/dataset.py L378-L379 | xarray.core.dataset.DataVariables.__repr__
+def __repr__(self) -> str:
+        return formatting.data_vars_repr(self)
+---
+[T3] xarray/core/dataset.py L381-L384 | xarray.core.dataset.DataVariables.variables
+@property
+    def variables(self) -> Mapping[Hashable, Variable]:
+        all_variables = self._dataset.variables
+        return Frozen({k: all_variables[k] for k in self})
+---
+[T3] xarray/core/dataset.py L386-L396 | xarray.core.dataset.DataVariables.dtypes
+@property
+    def dtypes(self) -> Frozen[Hashable, np.dtype]:
+        """Mapping from data variable names to dtypes.
+
+        Cannot be modified directly, but is updated when adding new variables.
+
+        See Also
+        --------
+        Dataset.dtype
+        """
+        return self._dataset.dtypes
+---
+[T3] xarray/core/dataset.py L398-L404 | xarray.core.dataset.DataVariables._ipython_key_completions_
+def _ipython_key_completions_(self):
+        """Provide method for the key-autocompletions in IPython."""
+        return [
+            key
+            for key in self._dataset._ipython_key_completions_()
+            if key not in self._dataset._coord_names
+        ]
+---
+[T1] xarray/core/dataset.py L430-L8935 | class xarray.core.dataset.Dataset: class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+---
+[T3] xarray/core/dataset.py L557-L557 | xarray.core.dataset.Dataset._coord_names
+_coord_names: set[Hashable]
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._variables
+_variables: dict[Hashable, Variable]
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._replace_with_new_dims
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _replace_with_new_dims(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable],
+        coord_names: set | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        indexes: dict[Hashable, Index] | None = None,
+        inplace: bool = False,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.copy
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def copy(
+        self: T_Dataset, deep: bool = False, data: Mapping | None = None
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.as_numpy
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def as_numpy(self: T_Dataset) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.__len__
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def __len__(self) -> int: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.xindexes
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    @property
+    def xindexes(self) -> Indexes[Index]: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.data_vars
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    @property
+    def data_vars(self) -> DataVariables: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.rename_vars
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def rename_vars(
+        self: T_Dataset, name_dict: Mapping[Any, Hashable] = None, **names: Hashable
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.reset_index
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def reset_index(
+        self: T_Dataset,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.differentiate
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def differentiate(
+        self: T_Dataset,
+        coord: Hashable,
+        edge_order: Literal[1, 2] = 1,
+        datetime_unit: DatetimeUnitOptions | None = None,
+    ) -> T_Dataset: ...
+---
+[T1] xarray/core/indexes.py L1008-L1241 | class xarray.core.indexes.Indexes: class Indexes(collections.abc.Mapping, Generic[T_PandasOrXarrayIndex]):
+---
+[T3] xarray/core/indexes.py L1019-L1019 | xarray.core.indexes.Indexes._variables
+_variables: dict[Any, Variable]
+---
+[T2] xarray/core/utils.py | xarray.core.utils.Frozen
+class Frozen(Mapping[K, V]):
+    def __init__(self, mapping: Mapping[K, V]): ...
+    def __getitem__(self, key: K) -> V: ...
+    def __iter__(self) -> Iterator[K]: ...
+    def __len__(self) -> int: ...
+    def __contains__(self, key: object) -> bool: ...
+    def __repr__(self) -> str: ...
+---
+[T2] xarray/core/utils.py | xarray.core.utils.OrderedSet
+class OrderedSet(MutableSet[T]):
+    _d: dict[T, None]
+    def __init__(self, values: Iterable[T] = None): ...
+    def __contains__(self, value: Hashable) -> bool: ...
+    def __iter__(self) -> Iterator[T]: ...
+    def __len__(self) -> int: ...
+    def add(self, value: T) -> None: ...
+    def discard(self, value: T) -> None: ...
+    def update(self, values: Iterable[T]) -> None: ...
+    def __repr__(self) -> str: ...
+---
+[T3] xarray/core/utils.py L530-L531 | xarray.core.utils.OrderedSet.__len__
+def __len__(self) -> int:
+        return len(self._d)
+---
+[T2] xarray/core/utils.py | xarray.core.utils.NdimSizeLenMixin
+class NdimSizeLenMixin:
+    @property
+        def ndim(self: Any) -> int: ...
+    @property
+        def size(self: Any) -> int: ...
+    def __len__(self: Any) -> int: ...
+---
+[T3] xarray/core/utils.py L580-L584 | xarray.core.utils.NdimSizeLenMixin.__len__
+def __len__(self: Any) -> int:
+        try:
+            return self.shape[0]
+        except IndexError:
+            raise TypeError("len() of unsized object")
+---
+# Preserved Dependencies
+EDGE sym_3537c1dbba859c2e --contains[EXTRACTED]--> sym_734696e210dbdbfd @L530
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_03f004f0f3eea023 @L6969
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_288fe87759e4e334 @L1258
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_2eacfac21b4a2ef8 @L1363
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_5bd75e10c327cf69 @L562
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_62d5bd0062d421a6 @L1665
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_796e1ec0dfad80b0 @L1125
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_990c5e3689e1825b @L557
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_9c91199e93f69523 @L3682
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_a3be13e6a6bec477 @L1653
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_cb14bc59543abfd0 @L1018
+EDGE sym_3adbea8ae296617c --contains[EXTRACTED]--> sym_e701a6fe3bae42fa @L4108
+EDGE sym_62d5bd0062d421a6 --calls[EXTRACTED]--> sym_fea17737a87f1511 @L1668
+EDGE sym_809c28d66cb0ceab --contains[EXTRACTED]--> sym_8a2e2f69d428dfd6 @L580
+EDGE sym_a3be13e6a6bec477 --calls[EXTRACTED]--> sym_d2b95ad79b115f8c @L1656
+EDGE sym_cc79e8b06ff48d6b --calls[EXTRACTED]--> sym_4e45c536d5dd8a84 @L384
+EDGE sym_d2b95ad79b115f8c --contains[EXTRACTED]--> sym_4b1089ee91bf557c @L1019
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_39bc4a1c14286370 @L378
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_3b240137d0de18ca @L373
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_50ecbe6289977a39 @L360
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_72f0941c31a4906e @L367
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_9e421d6bd075c42f @L357
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_a70beda0aef19df3 @L386
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_cc79e8b06ff48d6b @L381
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_e3ddc97ce34aa9ed @L398
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_e457e00fae10cb34 @L370
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

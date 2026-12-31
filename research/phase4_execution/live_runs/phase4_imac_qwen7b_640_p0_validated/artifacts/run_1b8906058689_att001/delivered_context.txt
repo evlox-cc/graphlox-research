@@ -1,0 +1,125 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-10673
+
+## Issue Description
+toctree contains reference to nonexisting document 'genindex', 'modindex', 'search'
+**Is your feature request related to a problem? Please describe.**
+A lot of users try to add the following links to the toctree:
+```
+* :ref:`genindex`
+* :ref:`modindex`
+* :ref:`search`
+```
+like this:
+```
+.. toctree::
+   :maxdepth: 1
+   :caption: Indices and tables
+
+   genindex 
+   modindex
+   search
+```
+
+See:
+* https://stackoverflow.com/questions/36235578/how-can-i-include-the-genindex-in-a-sphinx-toc
+* https://stackoverflow.com/questions/25243482/how-to-add-sphinx-generated-index-to-the-sidebar-when-using-read-the-docs-theme
+* https://stackoverflow.com/questions/40556423/how-can-i-link-the-generated-index-page-in-readthedocs-navigation-bar
+
+And probably more.
+
+However when doing this we get:
+```
+$ make html
+...
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'genindex'
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'modindex'
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'search'
+...
+```
+
+**Describe the solution you'd like**
+The following directive should be possible and do not rise errors:
+```
+.. toctree::
+   :maxdepth: 1
+   :caption: Indices and tables
+
+   genindex 
+   modindex
+   search
+``
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/test_build_html.py L588-L629 | tests.test_build_html.test_tocdepth_singlehtml
+@pytest.mark.parametrize("fname,expect", flat_dict({
+    'index.html': [
+        (".//li[@class='toctree-l3']/a", '1.1.1. Foo A1', True),
+        (".//li[@class='toctree-l3']/a", '1.2.1. Foo B1', True),
+        (".//li[@class='toctree-l3']/a", '2.1.1. Bar A1', False),
+        (".//li[@class='toctree-l3']/a", '2.2.1. Bar B1', False),
+
+        # index.rst
+        (".//h1", 'test-tocdepth', True),
+
+        # foo.rst
+        (".//h2", 'Foo', True),
+        (".//h3", 'Foo A', True),
+        (".//h4", 'Foo A1', True),
+        (".//h3", 'Foo B', True),
+        (".//h4", 'Foo B1', True),
+        (".//h2//span[@class='section-number']", '1. ', True),
+        (".//h3//span[@class='section-number']", '1.1. ', True),
+        (".//h4//span[@class='section-number']", '1.1.1. ', True),
+        (".//h3//span[@class='section-number']", '1.2. ', True),
+        (".//h4//span[@class='section-number']", '1.2.1. ', True),
+
+        # bar.rst
+        (".//h2", 'Bar', True),
+        (".//h3", 'Bar A', True),
+        (".//h3", 'Bar B', True),
+        (".//h4", 'Bar B1', True),
+        (".//h2//span[@class='section-number']", '2. ', True),
+        (".//h3//span[@class='section-number']", '2.1. ', True),
+        (".//h3//span[@class='section-number']", '2.2. ', True),
+        (".//h4//span[@class='section-number']", '2.2.1. ', True),
+
+        # baz.rst
+        (".//h4", 'Baz A', True),
+        (".//h4//span[@class='section-number']", '2.1.1. ', True),
+    ],
+}))
+@pytest.mark.sphinx('singlehtml', testroot='tocdepth')
+@pytest.mark.test_params(shared_result='test_build_html_tocdepth')
+def test_tocdepth_singlehtml(app, cached_etree_parse, fname, expect):
+    app.build()
+    check_xpath(cached_etree_parse(app.outdir / fname), fname, *expect)
+---
+[T3] tests/test_theming.py L60-L81 | tests.test_theming.test_js_source
+@pytest.mark.sphinx(testroot='tocdepth')  # a minimal root
+def test_js_source(app, status, warning):
+    # Now sphinx provides non-minified JS files for jquery.js and underscore.js
+    # to clarify the source of the minified files. see also #1434.
+    # If you update the version of the JS file, please update the source of the
+    # JS file and version number in this test.
+
+    app.builder.build(['contents'])
+
+    v = '3.6.0'
+    msg = 'jquery.js version does not match to {v}'.format(v=v)
+    jquery_min = (app.outdir / '_static' / 'jquery.js').read_text(encoding='utf8')
+    assert 'jQuery v{v}'.format(v=v) in jquery_min, msg
+    jquery_src = (app.outdir / '_static' / 'jquery-{v}.js'.format(v=v)).read_text(encoding='utf8')
+    assert 'jQuery JavaScript Library v{v}'.format(v=v) in jquery_src, msg
+
+    v = '1.13.1'
+    msg = 'underscore.js version does not match to {v}'.format(v=v)
+    underscore_min = (app.outdir / '_static' / 'underscore.js').read_text(encoding='utf8')
+    assert 'Underscore.js {v}'.format(v=v) in underscore_min, msg
+    underscore_src = (app.outdir / '_static' / 'underscore-{v}.js'.format(v=v)).read_text(encoding='utf8')
+    assert 'Underscore.js {v}'.format(v=v) in underscore_src, msg
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

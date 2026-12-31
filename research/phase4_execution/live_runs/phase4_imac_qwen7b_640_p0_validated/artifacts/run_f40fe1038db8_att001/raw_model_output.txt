@@ -1,0 +1,74 @@
+```diff
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -21,6 +21,7 @@
+ from django.db.models import AutoField, DateField, DateTimeField, sql
+ from django.db.models.query import QuerySet
+ from django.db.models.query_utils import Q
++from django.db.models.options import Options
+ 
+ 
+ class Manager(BaseManager.from_queryset(QuerySet)):
+@@ -272,6 +273,7 @@ def __getstate__(self):
+         # Force the cache to be fully populated.
+         self._fetch_all()
+         return {**self.__dict__, DJANGO_VERSION_PICKLE_KEY: django.__version__}
++
+ 
+ def as_manager(cls):
+     # Address the circular dependency between `Queryset` and `Manager`.
+@@ -247,6 +249,7 @@ def as_manager(cls):
+     manager._built_with_as_manager = True
+     return manager
+ 
++
+ def queryset(self, request, queryset):
+     try:
+         return queryset.filter(**self.used_parameters)
+@@ -519,6 +522,7 @@ def queryset(self, request, queryset):
+         if self.lookup_val not in ("0", "1"):
+             raise IncorrectLookupParameters
+ 
++        model_options = queryset.model._meta
+         lookup_conditions = []
+         if self.field.empty_strings_allowed:
+             lookup_conditions.append((self.field_path, ""))
+@@ -533,7 +537,7 @@ def queryset(self, request, queryset):
+         if self.lookup_val == "1":
+             return queryset.filter(lookup_condition)
+         return queryset.exclude(lookup_condition)
+-
++
+ 
+ def queryset(self, request, queryset):
+     value = self.value()
+@@ -82,6 +86,7 @@ def queryset(self, request, queryset):
+         if value == "5":
+             return queryset.filter(nr_of_members__lte=5)
+         if value == "more":
++            model_options = queryset.model._meta
+             return queryset.filter(nr_of_members__gt=5)
+ 
+@@ -54,6 +59,7 @@ def queryset(self, request, queryset):
+         if self.value() == "the 90s":
+             return queryset.filter(year__gte=1990, year__lte=1999)
+         else:
++            model_options = queryset.model._meta
+             return queryset.exclude(year__gte=1990, year__lte=1999)
+ 
+@@ -120,6 +126,7 @@ def queryset(self, request, queryset):
+         if self.value():
+             return queryset.filter(department__id=self.value())
+ 
+@@ -80,6 +87,7 @@ def queryset(self, request, queryset):
+         raise 1 / 0
+ 
+ 
++def get_queryset_for_model(model):
++    return model._default_manager.get_queryset()
++
+ 
+ def get_queryset_for_model(model):
+     return model._default_manager.get_queryset()
+```

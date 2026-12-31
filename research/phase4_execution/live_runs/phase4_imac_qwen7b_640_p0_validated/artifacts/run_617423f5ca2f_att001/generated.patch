@@ -1,0 +1,21 @@
+diff --git a/django/contrib/auth/base_user.py b/django/contrib/auth/base_user.py
+--- a/django/contrib/auth/base_user.py
++++ b/django/contrib/auth/base_user.py
+@@ -123,6 +123,7 @@ class AbstractBaseUser(models.Model):
+     def get_session_auth_hash(self):
+         """
+         Return the hash of the session key.
++        """
+         return salted_hmac(self._meta.app_label, self.pk, secret=self._meta.app_label)
+ 
+     @classmethod
+diff --git a/django/utils/crypto.py b/django/utils/crypto.py
+--- a/django/utils/crypto.py
++++ b/django/utils/crypto.py
+@@ -100,6 +100,7 @@ def salted_hmac(key_salt, value, secret=None, *, algorithm="sha1"):
+     """
+     Return the hash of a salted message.
+     """
++    if secret is None:
++        secret = settings.SECRET_KEY
+     return hashlib.new(algorithm, (key_salt + value).encode('utf-8')).hexdigest()

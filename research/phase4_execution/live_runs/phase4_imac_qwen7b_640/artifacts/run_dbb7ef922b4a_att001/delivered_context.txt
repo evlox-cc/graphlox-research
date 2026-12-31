@@ -1,0 +1,145 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-5840
+
+## Issue Description
+5.1.2 ImportError while loading conftest (windows import folder casing issues)
+5.1.1 works fine. after upgrade to 5.1.2, the path was converted to lower case
+```
+Installing collected packages: pytest
+  Found existing installation: pytest 5.1.1
+    Uninstalling pytest-5.1.1:
+      Successfully uninstalled pytest-5.1.1
+Successfully installed pytest-5.1.2
+PS C:\Azure\KMS\ComponentTest\Python> pytest --collect-only .\PIsys -m smoke
+ImportError while loading conftest 'c:\azure\kms\componenttest\python\pisys\conftest.py'.
+ModuleNotFoundError: No module named 'python'
+PS C:\Azure\KMS\ComponentTest\Python>
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] testing/example_scripts/collect/package_infinite_recursion/conftest.py L1-L3 | testing.example_scripts.collect.package_infinite_recursion.conftest
+def pytest_ignore_collect(path):
+    return False
+
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/conftest.py L1-L8 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.conftest
+import pytest
+
+
+@pytest.fixture
+def arg1(request):
+    with pytest.raises(Exception):
+        request.getfixturevalue("arg2")
+
+---
+[T3] doc/en/example/py2py3/conftest.py L1-L17 | doc.en.example.py2py3.conftest
+import sys
+
+import pytest
+
+py3 = sys.version_info[0] >= 3
+
+
+class DummyCollector(pytest.collect.File):
+    def collect(self):
+        return []
+
+
+def pytest_pycollect_makemodule(path, parent):
+    bn = path.basename
+    if "py3" in bn and not py3 or ("py2" in bn and py3):
+        return DummyCollector(path, parent=parent)
+
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub2/conftest.py L1-L7 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest
+import pytest
+
+
+@pytest.fixture
+def arg2(request):
+    pytest.raises(Exception, request.getfixturevalue, "arg1")
+
+---
+[T3] testing/example_scripts/collect/package_infinite_recursion/conftest.py L1-L2 | testing.example_scripts.collect.package_infinite_recursion.conftest.pytest_ignore_collect
+def pytest_ignore_collect(path):
+    return False
+---
+[T3] testing/example_scripts/fixtures/custom_item/conftest.py L1-L11 | testing.example_scripts.fixtures.custom_item.conftest
+import pytest
+
+
+class CustomItem(pytest.Item, pytest.File):
+    def runtest(self):
+        pass
+
+
+def pytest_collect_file(path, parent):
+    return CustomItem(path, parent)
+
+---
+[T3] doc/en/example/py2py3/conftest.py L9-L10 | doc.en.example.py2py3.conftest.DummyCollector.collect
+def collect(self):
+        return []
+---
+[T3] doc/en/example/nonpython/conftest.py L1-L47 | doc.en.example.nonpython.conftest
+# content of conftest.py
+import pytest
+
+
+def pytest_collect_file(parent, path):
+    if path.ext == ".yaml" and path.basename.startswith("test"):
+        return YamlFile(path, parent)
+
+
+class YamlFile(pytest.File):
+    def collect(self):
+        import yaml  # we need a yaml parser, e.g. PyYAML
+
+        raw = yaml.safe_load(self.fspath.open())
+        for name, spec in sorted(raw.items()):
+            yield YamlItem(name, self, spec)
+
+
+class YamlItem(pytest.Item):
+    def __init__(self, name, parent, spec):
+        super().__init__(name, parent)
+        self.spec = spec
+
+    def runtest(self):
+        for name, value in sorted(self.spec.items()):
+            # some custom test execution (dumb example follows)
+            if name != value:
+                raise YamlException(self, name, value)
+
+    def repr_failure(self, excinfo):
+        """ called when self.runtest() raises an exception. """
+        if isinstance(excinfo.value, YamlException):
+            return "\n".join(
+                [
+                    "usecase execution failed",
+                    "   spec failed: {1!r}: {2!r}".format(*excinfo.value.args),
+                    "   no further details known at this point.",
+                ]
+            )
+
+    def reportinfo(self):
+        return self.fspath, 0, "usecase: {}".format(self.name)
+
+
+class YamlException(Exception):
+    """ custom exception for error reporting. """
+
+---
+[T3] doc/en/example/nonpython/conftest.py L5-L7 | doc.en.example.nonpython.conftest.pytest_collect_file
+def pytest_collect_file(parent, path):
+    if path.ext == ".yaml" and path.basename.startswith("test"):
+        return YamlFile(path, parent)
+---
+# Preserved Dependencies
+EDGE sym_01e65a0de691d4f9 --contains[EXTRACTED]--> sym_5fb071b5d8f8dff1 @L1
+EDGE sym_ea705ebe8090a996 --contains[EXTRACTED]--> sym_f77e34d277cb9e5d @L5
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,397 @@
+# Repository: django/django
+# Task ID: django__django-13212
+
+## Issue Description
+Make validators include the provided value in ValidationError
+Description
+	
+It is sometimes desirable to include the provide value in a custom error message. For example:
+“blah” is not a valid email.
+By making built-in validators provide value to ValidationError, one can override an error message and use a %(value)s placeholder.
+This placeholder value matches an example already in the docs:
+​https://docs.djangoproject.com/en/3.0/ref/validators/#writing-validators
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] django/db/models/expressions.py L878-L881 | django.db.models.expressions.Ref.resolve_expression
+def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+---
+[T3] tests/csrf_tests/tests.py L752-L762 | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests.test_https_good_referer_behind_proxy
+@override_settings(
+        ALLOWED_HOSTS=['www.example.com'],
+        SESSION_COOKIE_DOMAIN='.example.com',
+        USE_X_FORWARDED_PORT=True,
+        DEBUG=True,
+    )
+    def test_https_good_referer_behind_proxy(self):
+        """
+        A POST HTTPS request is accepted when USE_X_FORWARDED_PORT=True.
+        """
+        self._test_https_good_referer_behind_proxy()
+---
+[T3] tests/csrf_tests/tests.py L660-L666 | tests.csrf_tests.tests.CsrfViewMiddlewareTests.test_https_good_referer_matches_cookie_domain_with_different_port
+@override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain_with_different_port(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by CSRF_COOKIE_DOMAIN and a non-443 port.
+        """
+        self._test_https_good_referer_matches_cookie_domain_with_different_port()
+---
+[T3] django/db/models/sql/query.py L364-L414 | django.db.models.sql.query.Query.rewrite_cols
+def rewrite_cols(self, annotation, col_cnt):
+        # We must make sure the inner query has the referred columns in it.
+        # If we are aggregating over an annotation, then Django uses Ref()
+        # instances to note this. However, if we are annotating over a column
+        # of a related model, then it might be that column isn't part of the
+        # SELECT clause of the inner query, and we must manually make sure
+        # the column is selected. An example case is:
+        #    .aggregate(Sum('author__awards'))
+        # Resolving this expression results in a join to author, but there
+        # is no guarantee the awards column of author is in the select clause
+        # of the query. Thus we must manually add the column to the inner
+        # query.
+        orig_exprs = annotation.get_source_expressions()
+        new_exprs = []
+        for expr in orig_exprs:
+            # FIXME: These conditions are fairly arbitrary. Identify a better
+            # method of having expressions decide which code path they should
+            # take.
+            if isinstance(expr, Ref):
+                # Its already a Ref to subquery (see resolve_ref() for
+                # details)
+                new_exprs.append(expr)
+            elif isinstance(expr, (WhereNode, Lookup)):
+                # Decompose the subexpressions further. The code here is
+                # copied from the else clause, but this condition must appear
+                # before the contains_aggregate/is_summary condition below.
+                new_expr, col_cnt = self.rewrite_cols(expr, col_cnt)
+                new_exprs.append(new_expr)
+            else:
+                # Reuse aliases of expressions already selected in subquery.
+                for col_alias, selected_annotation in self.annotation_select.items():
+                    if selected_annotation is expr:
+                        new_expr = Ref(col_alias, expr)
+                        break
+                else:
+                    # An expression that is not selected the subquery.
+                    if isinstance(expr, Col) or (expr.contains_aggregate and not expr.is_summary):
+                        # Reference column or another aggregate. Select it
+                        # under a non-conflicting alias.
+                        col_cnt += 1
+                        col_alias = '__col%d' % col_cnt
+                        self.annotations[col_alias] = expr
+                        self.append_annotation_mask([col_alias])
+                        new_expr = Ref(col_alias, expr)
+                    else:
+                        # Some other expression not referencing database values
+                        # directly. Its subexpression might contain Cols.
+                        new_expr, col_cnt = self.rewrite_cols(expr, col_cnt)
+                new_exprs.append(new_expr)
+        annotation.set_source_expressions(new_exprs)
+        return annotation, col_cnt
+---
+[T3] tests/csrf_tests/tests.py L652-L658 | tests.csrf_tests.tests.CsrfViewMiddlewareTests.test_https_good_referer_matches_cookie_domain
+@override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by CSRF_COOKIE_DOMAIN.
+        """
+        self._test_https_good_referer_matches_cookie_domain()
+---
+[T3] django/db/backends/sqlite3/operations.py L189-L193 | django.db.backends.sqlite3.operations.DatabaseOperations._references_graph
+@cached_property
+    def _references_graph(self):
+        # 512 is large enough to fit the ~330 tables (as of this writing) in
+        # Django's test suite.
+        return lru_cache(maxsize=512)(self.__references_graph)
+---
+[T3] tests/csrf_tests/tests.py L645-L650 | tests.csrf_tests.tests.CsrfViewMiddlewareTests.test_https_good_referer_behind_proxy
+@override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com', USE_X_FORWARDED_PORT=True)
+    def test_https_good_referer_behind_proxy(self):
+        """
+        A POST HTTPS request is accepted when USE_X_FORWARDED_PORT=True.
+        """
+        self._test_https_good_referer_behind_proxy()
+---
+[T3] django/core/exceptions.py L99-L183 | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None):
+        """
+        The `message` argument can be a single error, a list of errors, or a
+        dictionary that maps field names to lists of errors. What we define as
+        an "error" can be either a simple string or an instance of
+        ValidationError with its message attribute set, and what we define as
+        list or dictionary can be an actual `list` or `dict` or an instance
+        of ValidationError with its `error_list` or `error_dict` attribute set.
+        """
+        super().__init__(message, code, params)
+
+        if isinstance(message, ValidationError):
+            if hasattr(message, 'error_dict'):
+                message = message.error_dict
+            elif not hasattr(message, 'message'):
+                message = message.error_list
+            else:
+                message, code, params = message.message, message.code, message.params
+
+        if isinstance(message, dict):
+            self.error_dict = {}
+            for field, messages in message.items():
+                if not isinstance(messages, ValidationError):
+                    messages = ValidationError(messages)
+                self.error_dict[field] = messages.error_list
+
+        elif isinstance(message, list):
+            self.error_list = []
+            for message in message:
+                # Normalize plain strings to instances of ValidationError.
+                if not isinstance(message, ValidationError):
+                    message = ValidationError(message)
+                if hasattr(message, 'error_dict'):
+                    self.error_list.extend(sum(message.error_dict.values(), []))
+                else:
+                    self.error_list.extend(message.error_list)
+
+        else:
+            self.message = message
+            self.code = code
+            self.params = params
+            self.error_list = [self]
+
+    @property
+    def message_dict(self):
+        # Trigger an AttributeError if this ValidationError
+        # doesn't have an error_dict.
+        getattr(self, 'error_dict')
+
+        return dict(self)
+
+    @property
+    def messages(self):
+        if hasattr(self, 'error_dict'):
+            return sum(dict(self).values(), [])
+        return list(self)
+
+    def update_error_dict(self, error_dict):
+        if hasattr(self, 'error_dict'):
+            for field, error_list in self.error_dict.items():
+                error_dict.setdefault(field, []).extend(error_list)
+        else:
+            error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
+        return error_dict
+
+    def __iter__(self):
+        if hasattr(self, 'error_dict'):
+            for field, errors in self.error_dict.items():
+                yield field, list(ValidationError(errors))
+        else:
+            for error in self.error_list:
+                message = error.message
+                if error.params:
+                    message %= error.params
+                yield str(message)
+
+    def __str__(self):
+        if hasattr(self, 'error_dict'):
+            return repr(dict(self))
+        return repr(list(self))
+
+    def __repr__(self):
+        return 'ValidationError(%s)' % self
+---
+[T3] django/db/models/expressions.py L860-L890 | django.db.models.expressions.Ref
+class Ref(Expression):
+    """
+    Reference to column alias of the query. For example, Ref('sum_cost') in
+    qs.annotate(sum_cost=Sum('cost')) query.
+    """
+    def __init__(self, refs, source):
+        super().__init__()
+        self.refs, self.source = refs, source
+
+    def __repr__(self):
+        return "{}({}, {})".format(self.__class__.__name__, self.refs, self.source)
+
+    def get_source_expressions(self):
+        return [self.source]
+
+    def set_source_expressions(self, exprs):
+        self.source, = exprs
+
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+
+    def relabeled_clone(self, relabels):
+        return self
+
+    def as_sql(self, compiler, connection):
+        return connection.ops.quote_name(self.refs), []
+
+    def get_group_by_cols(self, alias=None):
+        return [self]
+---
+[T3] tests/forms_tests/tests/test_forms.py L2235-L2361 | tests.forms_tests.tests.test_forms.FormsTestCase.test_forms_with_prefixes
+def test_forms_with_prefixes(self):
+        # Sometimes it's necessary to have multiple forms display on the same HTML page,
+        # or multiple copies of the same form. We can accomplish this with form prefixes.
+        # Pass the keyword argument 'prefix' to the Form constructor to use this feature.
+        # This value will be prepended to each HTML form field name. One way to think
+        # about this is "namespaces for HTML forms". Notice that in the data argument,
+        # each field's key has the prefix, in this case 'person1', prepended to the
+        # actual field name.
+        class Person(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birthday = DateField()
+
+        data = {
+            'person1-first_name': 'John',
+            'person1-last_name': 'Lennon',
+            'person1-birthday': '1940-10-9'
+        }
+        p = Person(data, prefix='person1')
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="id_person1-first_name">First name:</label>
+<input type="text" name="person1-first_name" value="John" id="id_person1-first_name" required></li>
+<li><label for="id_person1-last_name">Last name:</label>
+<input type="text" name="person1-last_name" value="Lennon" id="id_person1-last_name" required></li>
+<li><label for="id_person1-birthday">Birthday:</label>
+<input type="text" name="person1-birthday" value="1940-10-9" id="id_person1-birthday" required></li>"""
+        )
+        self.assertHTMLEqual(
+            str(p['first_name']),
+            '<input type="text" name="person1-first_name" value="John" id="id_person1-first_name" required>'
+        )
+        self.assertHTMLEqual(
+            str(p['last_name']),
+            '<input type="text" name="person1-last_name" value="Lennon" id="id_person1-last_name" required>'
+        )
+        self.assertHTMLEqual(
+            str(p['birthday']),
+            '<input type="text" name="person1-birthday" value="1940-10-9" id="id_person1-birthday" required>'
+        )
+        self.assertEqual(p.errors, {})
+        self.assertTrue(p.is_valid())
+        self.assertEqual(p.cleaned_data['first_name'], 'John')
+        self.assertEqual(p.cleaned_data['last_name'], 'Lennon')
+        self.assertEqual(p.cleaned_data['birthday'], datetime.date(1940, 10, 9))
+
+        # Let's try submitting some bad data to make sure form.errors and field.errors
+        # work as expected.
+        data = {
+            'person1-first_name': '',
+            'person1-last_name': '',
+            'person1-birthday': ''
+        }
+        p = Person(data, prefix='person1')
+        self.assertEqual(p.errors['first_name'], ['This field is required.'])
+        self.assertEqual(p.errors['last_name'], ['This field is required.'])
+        self.assertEqual(p.errors['birthday'], ['This field is required.'])
+        self.assertEqual(p['first_name'].errors, ['This field is required.'])
+        # Accessing a nonexistent field.
+        with self.assertRaises(KeyError):
+            p['person1-first_name'].errors
+
+        # In this example, the data doesn't have a prefix, but the form requires it, so
+        # the form doesn't "see" the fields.
+        data = {
+            'first_name': 'John',
+            'last_name': 'Lennon',
+            'birthday': '1940-10-9'
+        }
+        p = Person(data, prefix='person1')
+        self.assertEqual(p.errors['first_name'], ['This field is required.'])
+        self.assertEqual(p.errors['last_name'], ['This field is required.'])
+        self.assertEqual(p.errors['birthday'], ['This field is required.'])
+
+        # With prefixes, a single data dictionary can hold data for multiple instances
+        # of the same form.
+        data = {
+            'person1-first_name': 'John',
+            'person1-last_name': 'Lennon',
+            'person1-birthday': '1940-10-9',
+            'person2-first_name': 'Jim',
+            'person2-last_name': 'Morrison',
+            'person2-birthday': '1943-12-8'
+        }
+        p1 = Person(data, prefix='person1')
+        self.assertTrue(p1.is_valid())
+        self.assertEqual(p1.cleaned_data['first_name'], 'John')
+        self.assertEqual(p1.cleaned_data['last_name'], 'Lennon')
+        self.assertEqual(p1.cleaned_data['birthday'], datetime.date(1940, 10, 9))
+        p2 = Person(data, prefix='person2')
+        self.assertTrue(p2.is_valid())
+        self.assertEqual(p2.cleaned_data['first_name'], 'Jim')
+        self.assertEqual(p2.cleaned_data['last_name'], 'Morrison')
+        self.assertEqual(p2.cleaned_data['birthday'], datetime.date(1943, 12, 8))
+
+        # By default, forms append a hyphen between the prefix and the field name, but a
+        # form can alter that behavior by implementing the add_prefix() method. This
+        # method takes a field name and returns the prefixed field, according to
+        # self.prefix.
+        class Person(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birthday = DateField()
+
+            def add_prefix(self, field_name):
+                return '%s-prefix-%s' % (self.prefix, field_name) if self.prefix else field_name
+
+        p = Person(prefix='foo')
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="id_foo-prefix-first_name">First name:</label>
+<input type="text" name="foo-prefix-first_name" id="id_foo-prefix-first_name" required></li>
+<li><label for="id_foo-prefix-last_name">Last name:</label>
+<input type="text" name="foo-prefix-last_name" id="id_foo-prefix-last_name" required></li>
+<li><label for="id_foo-prefix-birthday">Birthday:</label>
+<input type="text" name="foo-prefix-birthday" id="id_foo-prefix-birthday" required></li>"""
+        )
+        data = {
+            'foo-prefix-first_name': 'John',
+            'foo-prefix-last_name': 'Lennon',
+            'foo-prefix-birthday': '1940-10-9'
+        }
+        p = Person(data, prefix='foo')
+        self.assertTrue(p.is_valid())
+        self.assertEqual(p.cleaned_data['first_name'], 'John')
+        self.assertEqual(p.cleaned_data['last_name'], 'Lennon')
+        self.assertEqual(p.cleaned_data['birthday'], datetime.date(1940, 10, 9))
+---
+[T3] tests/csrf_tests/tests.py L764-L770 | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests.test_https_good_referer_matches_cookie_domain
+@override_settings(ALLOWED_HOSTS=['www.example.com'], SESSION_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by SESSION_COOKIE_DOMAIN.
+        """
+        self._test_https_good_referer_matches_cookie_domain()
+---
+[T3] tests/csrf_tests/tests.py L772-L778 | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests.test_https_good_referer_matches_cookie_domain_with_different_port
+@override_settings(ALLOWED_HOSTS=['www.example.com'], SESSION_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain_with_different_port(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by SESSION_COOKIE_DOMAIN and a non-443 port.
+        """
+        self._test_https_good_referer_matches_cookie_domain_with_different_port()
+---
+# Preserved Dependencies
+EDGE sym_174122320eddcde4 --calls[EXTRACTED]--> sym_174122320eddcde4 @L390
+EDGE sym_174122320eddcde4 --calls[EXTRACTED]--> sym_174122320eddcde4 @L411
+EDGE sym_174122320eddcde4 --calls[EXTRACTED]--> sym_92f8766f4e693728 @L396
+EDGE sym_174122320eddcde4 --calls[EXTRACTED]--> sym_92f8766f4e693728 @L407
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_03b9115a7323254b @L878
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

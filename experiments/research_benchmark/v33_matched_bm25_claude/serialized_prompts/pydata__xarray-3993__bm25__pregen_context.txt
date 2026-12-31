@@ -1,0 +1,277 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: xarray/core/dataarray.py (lines 3423-3428)
+
+    def differentiate(
+        self, coord: Hashable, edge_order: int = 1, datetime_unit: str = None
+    ) -> "DataArray":
+        """ Differentiate the array with the second order accurate central
+        differences.
+FILE: xarray/core/dataarray.py (lines 3480-3487)
+        ds = self._to_temp_dataset().differentiate(coord, edge_order, datetime_unit)
+        return self._from_temp_dataset(ds)
+
+    def integrate(
+        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None
+    ) -> "DataArray":
+        """ integrate the array with the trapezoidal rule.
+
+FILE: xarray/core/dataarray.py (lines 3531-3534)
+        ds = self._to_temp_dataset().integrate(dim, datetime_unit)
+        return self._from_temp_dataset(ds)
+
+    def unify_chunks(self) -> "DataArray":
+---
+FILE: xarray/core/dataset.py (lines 5906-5909)
+
+    def differentiate(self, coord, edge_order=1, datetime_unit=None):
+        """ Differentiate with the second order accurate central
+        differences.
+FILE: xarray/core/dataset.py (lines 5933-5968)
+        from .variable import Variable
+
+        if coord not in self.variables and coord not in self.dims:
+            raise ValueError(f"Coordinate {coord} does not exist.")
+
+        coord_var = self[coord].variable
+        if coord_var.ndim != 1:
+            raise ValueError(
+                "Coordinate {} must be 1 dimensional but is {}"
+                " dimensional".format(coord, coord_var.ndim)
+            )
+
+        dim = coord_var.dims[0]
+        if _contains_datetime_like_objects(coord_var):
+            if coord_var.dtype.kind in "mM" and datetime_unit is None:
+                datetime_unit, _ = np.datetime_data(coord_var.dtype)
+            elif datetime_unit is None:
+                datetime_unit = "s"  # Default to seconds for cftime objects
+            coord_var = coord_var._to_numeric(datetime_unit=datetime_unit)
+
+        variables = {}
+        for k, v in self.variables.items():
+            if k in self.data_vars and dim in v.dims and k not in self.coords:
+                if _contains_datetime_like_objects(v):
+                    v = v._to_numeric(datetime_unit=datetime_unit)
+                grad = duck_array_ops.gradient(
+                    v.data, coord_var, edge_order=edge_order, axis=v.get_axis_num(dim)
+                )
+                variables[k] = Variable(v.dims, grad)
+            else:
+                variables[k] = v
+        return self._replace(variables)
+
+    def integrate(self, coord, datetime_unit=None):
+        """ integrate the array with the trapezoidal rule.
+
+FILE: xarray/core/dataset.py (lines 6018-6072)
+        if not isinstance(coord, (list, tuple)):
+            coord = (coord,)
+        result = self
+        for c in coord:
+            result = result._integrate_one(c, datetime_unit=datetime_unit)
+        return result
+
+    def _integrate_one(self, coord, datetime_unit=None):
+        from .variable import Variable
+
+        if coord not in self.variables and coord not in self.dims:
+            raise ValueError(f"Coordinate {coord} does not exist.")
+
+        coord_var = self[coord].variable
+        if coord_var.ndim != 1:
+            raise ValueError(
+                "Coordinate {} must be 1 dimensional but is {}"
+                " dimensional".format(coord, coord_var.ndim)
+            )
+
+        dim = coord_var.dims[0]
+        if _contains_datetime_like_objects(coord_var):
+            if coord_var.dtype.kind in "mM" and datetime_unit is None:
+                datetime_unit, _ = np.datetime_data(coord_var.dtype)
+            elif datetime_unit is None:
+                datetime_unit = "s"  # Default to seconds for cftime objects
+            coord_var = coord_var._replace(
+                data=datetime_to_numeric(coord_var.data, datetime_unit=datetime_unit)
+            )
+
+        variables = {}
+        coord_names = set()
+        for k, v in self.variables.items():
+            if k in self.coords:
+                if dim not in v.dims:
+                    variables[k] = v
+                    coord_names.add(k)
+            else:
+                if k in self.data_vars and dim in v.dims:
+                    if _contains_datetime_like_objects(v):
+                        v = datetime_to_numeric(v, datetime_unit=datetime_unit)
+                    integ = duck_array_ops.trapz(
+                        v.data, coord_var.data, axis=v.get_axis_num(dim)
+                    )
+                    v_dims = list(v.dims)
+                    v_dims.remove(dim)
+                    variables[k] = Variable(v_dims, integ)
+                else:
+                    variables[k] = v
+        indexes = {k: v for k, v in self.indexes.items() if k in variables}
+        return self._replace_with_new_dims(
+            variables, coord_names=coord_names, indexes=indexes
+        )
+
+    @property
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: xarray/core/dataarray.py (imports)
+import datetime
+import functools
+import warnings
+from numbers import Number
+import numpy as np
+import pandas as pd
+from ..plot.plot import _PlotMethods
+from . import (
+from .accessor_dt import CombinedDatetimelikeAccessor
+FILE: xarray/core/dataarray.py (lines 221-223)
+class DataArray(AbstractArray, DataWithCoords):
+    """N-dimensional array with labeled coordinates and dimensions.
+---
+FILE: xarray/core/dataset.py (imports)
+import copy
+import datetime
+import functools
+import sys
+import warnings
+from collections import defaultdict
+from distutils.version import LooseVersion
+from html import escape
+from numbers import Number
+from operator import methodcaller
+FILE: xarray/core/dataset.py (lines 512-514)
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    """A multi-dimensional, in memory, array database.
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: xarray/core/dataarray.py (python) | LINES: L3418-3538 | PROVENANCE: disk_verified | FRESH: True | SHA256: 135d4214681f | SCORE: 0.713 (lex=0.99, graph=0.00)
+SYMBOLS: xarray.core.dataarray.DataArray.differentiate, xarray.core.dataarray.DataArray.integrate | REASON: BM25F[array, coord, coords, da, data]
+SOURCE (lines 3418-3538):
+        Dimensions without coordinates: x
+        """
+
+        ds = self._to_temp_dataset().rank(dim, pct=pct, keep_attrs=keep_attrs)
+        return self._from_temp_dataset(ds)
+
+    def differentiate(
+        self, coord: Hashable, edge_order: int = 1, datetime_unit: str = None
+    ) -> "DataArray":
+        """ Differentiate the array with the second order accurate central
+        differences.
+
+        .. note::
+            This feature is limited to simple cartesian geometry, i.e. coord
+            must be one dimensional.
+
+        Parameters
+        ----------
+        coord : hashable
+            The coordinate to be used to compute the gradient.
+        edge_order : {1, 2}, default: 1
+            N-th order accurate differences at the boundaries.
+        datetime_unit : {"Y", "M", "W", "D", "h", "m", "s", "ms", \
+                         "us", "ns", "ps", "fs", "as"} or None, optional
+            Unit to compute gradient. Only valid for datetime coordinate.
+
+        Returns
+        -------
+        differentiated: DataArray
+
+        See also
+        --------
+        numpy.gradient: corresponding numpy function
+
+        Examples
+        --------
+
+        >>> da = xr.DataArray(
+        ...     np.arange(12).reshape(4, 3),
+        ...     dims=["x", "y"],
+        ...     coords={"x": [0, 0.1, 1.1, 1.2]},
+        ... )
+        >>> da
+        <xarray.DataArray (x: 4, y: 3)>
+        array([[ 0,  1,  2],
+               [ 3,  4,  5],
+               [ 6,  7,  8],
+               [ 9, 10, 11]])
+        Coordinates:
+          * x        (x) float64 0.0 0.1 1.1 1.2
+        Dimensions without coordinates: y
+        >>>
+        >>> da.differentiate("x")
+        <xarray.DataArray (x: 4, y: 3)>
+        array([[30.        , 30.        , 30.        ],
+               [27.54545455, 27.54545455, 27.54545455],
+               [27.54545455, 27.54545455, 27.54545455],
+               [30.        , 30.        , 30.        ]])
+        Coordinates:
+          * x        (x) float64 0.0 0.1 1.1 1.2
+        Dimensions without coordinates: y
+        """
+        ds = self._to_temp_dataset().differentiate(coord, edge_order, datetime_unit)
+        return self._from_temp_dataset(ds)
+
+    def integrate(
+        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None
+    ) -> "DataArray":
+        """ integrate the array with the trapezoidal rule.
+
+        .. note::
+            This feature is limited to simple cartesian geometry, i.e. dim
+            must be one dimensional.
+
+        Parameters
+        ----------
+        dim : hashable, or sequence of hashable
+            Coordinate(s) used for the integration.
+        datetime_unit : {"Y", "M", "W", "D", "h", "m", "s", "ms", "us", "ns", \
+                         "ps", "fs", "as"}, optional
+            Can be used to specify the unit if datetime coordinate is used.
+
+        Returns
+        -------
+        integrated: DataArray
+
+        See also
+        --------
+        numpy.trapz: corresponding numpy function
+
+        Examples
+        --------
+
+        >>> da = xr.DataArray(
+        ...     np.arange(12).reshape(4, 3),
+        ...     dims=["x", "y"],
+        ...     coords={"x": [0, 0.1, 1.1, 1.2]},
+        ... )
+        >>> da
+        <xarray.DataArray (x: 4, y: 3)>
+        array([[ 0,  1,  2],
+               [ 3,  4,  5],
+               [ 6,  7,  8],
+               [ 9, 10, 11]])
+        Coordinates:
+          * x        (x) float64 0.0 0.1 1.1 1.2
+        Dimensions without coordinates: y
+        >>>
+        >>> da.integrate("x")
+        <xarray.DataArray (y: 3)>
+        array([5.4, 6.6, 7.8])
+        Dimensions without coordinates: y
+        """
+        ds = self._to_temp_dataset().integrate(dim, datetime_unit)
+        return self._from_temp_dataset(ds)
+
+    def unify_chunks(self) -> "DataArray":
+        """Unify chunk size along all chunked dimensions of this DataArray.
+
+        Returns
+        -------

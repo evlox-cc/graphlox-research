@@ -1,0 +1,520 @@
+# Repository: pydata/xarray
+# Task ID: pydata__xarray-6992
+
+## Issue Description
+index refactor: more `_coord_names` than `_variables` on Dataset
+### What happened?
+
+`xr.core.dataset.DataVariables` assumes that everything that is in `ds._dataset._variables` and not in `self._dataset._coord_names` is a "data variable". However, since the index refactor we can end up with more `_coord_names` than `_variables` which breaks a number of stuff (e.g. the repr).
+
+### What did you expect to happen?
+
+Well it seems this assumption is now wrong.
+
+### Minimal Complete Verifiable Example
+
+```Python
+ds = xr.Dataset(coords={"a": ("x", [1, 2, 3]), "b": ("x", ['a', 'b', 'c'])})
+ds.set_index(z=['a', 'b']).reset_index("z", drop=True)
+```
+
+
+### MVCE confirmation
+
+- [ ] Minimal example — the example is as focused as reasonably possible to demonstrate the underlying issue in xarray.
+- [ ] Complete example — the example is self-contained, including all data and the text of any traceback.
+- [ ] Verifiable example — the example copy & pastes into an IPython prompt or [Binder notebook](https://mybinder.org/v2/gh/pydata/xarray/main?urlpath=lab/tree/doc/examples/blank_template.ipynb), returning the result.
+- [ ] New issue — a search of GitHub Issues suggests this is not a duplicate.
+
+### Relevant log output
+
+```Python
+ValueError: __len__() should return >= 0
+```
+
+
+### Anything else we need to know?
+
+The error comes from here
+
+https://github.com/pydata/xarray/blob/63ba862d03c8d0cd8b44d2071bc360e9fed4519d/xarray/core/dataset.py#L368
+
+Bisected to #5692 - which probably does not help too much.
+
+
+### Environment
+
+<details>
+
+
+
+</details>
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ds._dataset._variables (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: self._dataset._coord_names (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: xr.core.dataset.DataVariables (not found in graph)]
+---
+[T3] xarray/core/dataset.py L3-L3 | xarray.core.dataset.import:import copy
+import copy
+---
+[T3] xarray/core/dataset.py L12-L12 | xarray.core.dataset.import:from numbers import Number
+from numbers import Number
+---
+[T3] xarray/core/dataset.py L1363-L1364 | xarray.core.dataset.Dataset.__len__
+def __len__(self) -> int:
+        return len(self.data_vars)
+---
+[T3] xarray/core/dataset.py L87-L93 | xarray.core.dataset.import:from .variable import (
+    IndexVariable,
+    Variable,
+    as_variable,
+    broadcast_variables,
+    calculate_dimensions,
+)
+from .variable import (
+    IndexVariable,
+    Variable,
+    as_variable,
+    broadcast_variables,
+    calculate_dimensions,
+)
+---
+[T3] xarray/core/dataset.py L378-L379 | xarray.core.dataset.DataVariables.__repr__
+def __repr__(self) -> str:
+        return formatting.data_vars_repr(self)
+---
+[T3] xarray/core/indexes.py L1019-L1019 | xarray.core.indexes.Indexes._variables
+_variables: dict[Any, Variable]
+---
+[T3] xarray/core/dataset.py L940-L966 | xarray.core.dataset.Dataset._construct_direct
+@classmethod
+    def _construct_direct(
+        cls: type[T_Dataset],
+        variables: dict[Any, Variable],
+        coord_names: set[Hashable],
+        dims: dict[Any, int] | None = None,
+        attrs: dict | None = None,
+        indexes: dict[Any, Index] | None = None,
+        encoding: dict | None = None,
+        close: Callable[[], None] | None = None,
+    ) -> T_Dataset:
+        """Shortcut around __init__ for internal use when we want to skip
+        costly validation
+        """
+        if dims is None:
+            dims = calculate_dimensions(variables)
+        if indexes is None:
+            indexes = {}
+        obj = object.__new__(cls)
+        obj._variables = variables
+        obj._coord_names = coord_names
+        obj._dims = dims
+        obj._indexes = indexes
+        obj._attrs = attrs
+        obj._close = close
+        obj._encoding = encoding
+        return obj
+---
+[T3] xarray/core/dataset.py L73-L86 | xarray.core.dataset.import:from .utils import (
+    Default,
+    Frozen,
+    HybridMappingProxy,
+    OrderedSet,
+    _default,
+    decode_numpy_dict_values,
+    drop_dims_from_indexers,
+    either_dict_or_kwargs,
+    infix_dims,
+    is_dict_like,
+    is_scalar,
+    maybe_wrap_array,
+)
+from .utils import (
+    Default,
+    Frozen,
+    HybridMappingProxy,
+    OrderedSet,
+    _default,
+    decode_numpy_dict_values,
+    drop_dims_from_indexers,
+    either_dict_or_kwargs,
+    infix_dims,
+    is_dict_like,
+    is_scalar,
+    maybe_wrap_array,
+)
+---
+[T3] xarray/core/dataset.py L968-L1016 | xarray.core.dataset.Dataset._replace
+def _replace(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable] = None,
+        coord_names: set[Hashable] | None = None,
+        dims: dict[Any, int] | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        indexes: dict[Hashable, Index] | None = None,
+        encoding: dict | None | Default = _default,
+        inplace: bool = False,
+    ) -> T_Dataset:
+        """Fastpath constructor for internal use.
+
+        Returns an object with optionally with replaced attributes.
+
+        Explicitly passed arguments are *not* copied when placed on the new
+        dataset. It is up to the caller to ensure that they have the right type
+        and are not used elsewhere.
+        """
+        if inplace:
+            if variables is not None:
+                self._variables = variables
+            if coord_names is not None:
+                self._coord_names = coord_names
+            if dims is not None:
+                self._dims = dims
+            if attrs is not _default:
+                self._attrs = attrs
+            if indexes is not None:
+                self._indexes = indexes
+            if encoding is not _default:
+                self._encoding = encoding
+            obj = self
+        else:
+            if variables is None:
+                variables = self._variables.copy()
+            if coord_names is None:
+                coord_names = self._coord_names.copy()
+            if dims is None:
+                dims = self._dims.copy()
+            if attrs is _default:
+                attrs = copy.copy(self._attrs)
+            if indexes is None:
+                indexes = self._indexes.copy()
+            if encoding is _default:
+                encoding = copy.copy(self._encoding)
+            obj = self._construct_direct(
+                variables, coord_names, dims, attrs, indexes, encoding
+            )
+        return obj
+---
+[T3] xarray/core/dataset.py L562-L562 | xarray.core.dataset.Dataset._variables
+_variables: dict[Hashable, Variable]
+---
+[T3] xarray/core/dataset.py L1665-L1668 | xarray.core.dataset.Dataset.data_vars
+@property
+    def data_vars(self) -> DataVariables:
+        """Dictionary of DataArray objects corresponding to data variables"""
+        return DataVariables(self)
+---
+[T3] xarray/core/dataset.py L1032-L1049 | xarray.core.dataset.Dataset._replace_vars_and_dims
+def _replace_vars_and_dims(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable],
+        coord_names: set | None = None,
+        dims: dict[Hashable, int] | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        inplace: bool = False,
+    ) -> T_Dataset:
+        """Deprecated version of _replace_with_new_dims().
+
+        Unlike _replace_with_new_dims(), this method always recalculates
+        indexes from variables.
+        """
+        if dims is None:
+            dims = calculate_dimensions(variables)
+        return self._replace(
+            variables, coord_names, dims, attrs, indexes=None, inplace=inplace
+        )
+---
+[T3] xarray/core/dataset.py L367-L368 | xarray.core.dataset.DataVariables.__len__
+def __len__(self) -> int:
+        return len(self._dataset._variables) - len(self._dataset._coord_names)
+---
+[T3] xarray/core/utils.py L530-L531 | xarray.core.utils.OrderedSet.__len__
+def __len__(self) -> int:
+        return len(self._d)
+---
+[T3] xarray/core/dataset.py L2160-L2234 | xarray.core.dataset.Dataset.chunk
+def chunk(
+        self: T_Dataset,
+        chunks: (
+            int | Literal["auto"] | Mapping[Any, None | int | str | tuple[int, ...]]
+        ) = {},  # {} even though it's technically unsafe, is being used intentionally here (#4667)
+        name_prefix: str = "xarray-",
+        token: str | None = None,
+        lock: bool = False,
+        inline_array: bool = False,
+        **chunks_kwargs: Any,
+    ) -> T_Dataset:
+        """Coerce all arrays in this dataset into dask arrays with the given
+        chunks.
+
+        Non-dask arrays in this dataset will be converted to dask arrays. Dask
+        arrays will be rechunked to the given chunk sizes.
+
+        If neither chunks is not provided for one or more dimensions, chunk
+        sizes along that dimension will not be updated; non-dask arrays will be
+        converted into dask arrays with a single block.
+
+        Parameters
+        ----------
+        chunks : int, tuple of int, "auto" or mapping of hashable to int, optional
+            Chunk sizes along each dimension, e.g., ``5``, ``"auto"``, or
+            ``{"x": 5, "y": 5}``.
+        name_prefix : str, default: "xarray-"
+            Prefix for the name of any new dask arrays.
+        token : str, optional
+            Token uniquely identifying this dataset.
+        lock : bool, default: False
+            Passed on to :py:func:`dask.array.from_array`, if the array is not
+            already as dask array.
+        inline_array: bool, default: False
+            Passed on to :py:func:`dask.array.from_array`, if the array is not
+            already as dask array.
+        **chunks_kwargs : {dim: chunks, ...}, optional
+            The keyword arguments form of ``chunks``.
+            One of chunks or chunks_kwargs must be provided
+
+        Returns
+        -------
+        chunked : xarray.Dataset
+
+        See Also
+        --------
+        Dataset.chunks
+        Dataset.chunksizes
+        xarray.unify_chunks
+        dask.array.from_array
+        """
+        if chunks is None and chunks_kwargs is None:
+            warnings.warn(
+                "None value for 'chunks' is deprecated. "
+                "It will raise an error in the future. Use instead '{}'",
+                category=FutureWarning,
+            )
+            chunks = {}
+
+        if isinstance(chunks, (Number, str, int)):
+            chunks = dict.fromkeys(self.dims, chunks)
+        else:
+            chunks = either_dict_or_kwargs(chunks, chunks_kwargs, "chunk")
+
+        bad_dims = chunks.keys() - self.dims.keys()
+        if bad_dims:
+            raise ValueError(
+                f"some chunks keys are not dimensions on this object: {bad_dims}"
+            )
+
+        variables = {
+            k: _maybe_chunk(k, v, chunks, token, lock, name_prefix)
+            for k, v in self.variables.items()
+        }
+        return self._replace(variables)
+---
+[T3] xarray/core/dataarray.py L2254-L2281 | xarray.core.dataarray.DataArray.reset_index
+def reset_index(
+        self,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> DataArray:
+        """Reset the specified index(es) or multi-index level(s).
+
+        Parameters
+        ----------
+        dims_or_levels : Hashable or sequence of Hashable
+            Name(s) of the dimension(s) and/or multi-index level(s) that will
+            be reset.
+        drop : bool, default: False
+            If True, remove the specified indexes and/or multi-index levels
+            instead of extracting them as new coordinates (default: False).
+
+        Returns
+        -------
+        obj : DataArray
+            Another dataarray, with this dataarray's data but replaced
+            coordinates.
+
+        See Also
+        --------
+        DataArray.set_index
+        """
+        ds = self._to_temp_dataset().reset_index(dims_or_levels, drop=drop)
+        return self._from_temp_dataset(ds)
+---
+[T3] xarray/core/utils.py L580-L584 | xarray.core.utils.NdimSizeLenMixin.__len__
+def __len__(self: Any) -> int:
+        try:
+            return self.shape[0]
+        except IndexError:
+            raise TypeError("len() of unsized object")
+---
+[T3] xarray/core/dataset.py L557-L557 | xarray.core.dataset.Dataset._coord_names
+_coord_names: set[Hashable]
+---
+[T3] xarray/core/dataset.py L1018-L1030 | xarray.core.dataset.Dataset._replace_with_new_dims
+def _replace_with_new_dims(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable],
+        coord_names: set | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        indexes: dict[Hashable, Index] | None = None,
+        inplace: bool = False,
+    ) -> T_Dataset:
+        """Replace variables with recalculated dimensions."""
+        dims = calculate_dimensions(variables)
+        return self._replace(
+            variables, coord_names, dims, attrs, indexes, inplace=inplace
+        )
+---
+[T3] xarray/core/dataset.py L381-L384 | xarray.core.dataset.DataVariables.variables
+@property
+    def variables(self) -> Mapping[Hashable, Variable]:
+        all_variables = self._dataset.variables
+        return Frozen({k: all_variables[k] for k in self})
+---
+[T3] xarray/core/dataset.py L4108-L4182 | xarray.core.dataset.Dataset.reset_index
+def reset_index(
+        self: T_Dataset,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> T_Dataset:
+        """Reset the specified index(es) or multi-index level(s).
+
+        Parameters
+        ----------
+        dims_or_levels : Hashable or Sequence of Hashable
+            Name(s) of the dimension(s) and/or multi-index level(s) that will
+            be reset.
+        drop : bool, default: False
+            If True, remove the specified indexes and/or multi-index levels
+            instead of extracting them as new coordinates (default: False).
+
+        Returns
+        -------
+        obj : Dataset
+            Another dataset, with this dataset's data but replaced coordinates.
+
+        See Also
+        --------
+        Dataset.set_index
+        """
+        if isinstance(dims_or_levels, str) or not isinstance(dims_or_levels, Sequence):
+            dims_or_levels = [dims_or_levels]
+
+        invalid_coords = set(dims_or_levels) - set(self._indexes)
+        if invalid_coords:
+            raise ValueError(
+                f"{tuple(invalid_coords)} are not coordinates with an index"
+            )
+
+        drop_indexes: list[Hashable] = []
+        drop_variables: list[Hashable] = []
+        replaced_indexes: list[PandasMultiIndex] = []
+        new_indexes: dict[Hashable, Index] = {}
+        new_variables: dict[Hashable, IndexVariable] = {}
+
+        for name in dims_or_levels:
+            index = self._indexes[name]
+            drop_indexes += list(self.xindexes.get_all_coords(name))
+
+            if isinstance(index, PandasMultiIndex) and name not in self.dims:
+                # special case for pd.MultiIndex (name is an index level):
+                # replace by a new index with dropped level(s) instead of just drop the index
+                if index not in replaced_indexes:
+                    level_names = index.index.names
+                    level_vars = {
+                        k: self._variables[k]
+                        for k in level_names
+                        if k not in dims_or_levels
+                    }
+                    if level_vars:
+                        idx = index.keep_levels(level_vars)
+                        idx_vars = idx.create_variables(level_vars)
+                        new_indexes.update({k: idx for k in idx_vars})
+                        new_variables.update(idx_vars)
+                replaced_indexes.append(index)
+
+            if drop:
+                drop_variables.append(name)
+
+        indexes = {k: v for k, v in self._indexes.items() if k not in drop_indexes}
+        indexes.update(new_indexes)
+
+        variables = {
+            k: v for k, v in self._variables.items() if k not in drop_variables
+        }
+        variables.update(new_variables)
+
+        coord_names = set(new_variables) | self._coord_names
+
+        return self._replace(variables, coord_names=coord_names, indexes=indexes)
+---
+[T3] xarray/core/dataset.py L354-L404 | xarray.core.dataset.DataVariables
+class DataVariables(Mapping[Any, "DataArray"]):
+    __slots__ = ("_dataset",)
+
+    def __init__(self, dataset: Dataset):
+        self._dataset = dataset
+
+    def __iter__(self) -> Iterator[Hashable]:
+        return (
+            key
+            for key in self._dataset._variables
+            if key not in self._dataset._coord_names
+        )
+
+    def __len__(self) -> int:
+        return len(self._dataset._variables) - len(self._dataset._coord_names)
+
+    def __contains__(self, key: Hashable) -> bool:
+        return key in self._dataset._variables and key not in self._dataset._coord_names
+
+    def __getitem__(self, key: Hashable) -> DataArray:
+        if key not in self._dataset._coord_names:
+            return cast("DataArray", self._dataset[key])
+        raise KeyError(key)
+
+    def __repr__(self) -> str:
+        return formatting.data_vars_repr(self)
+
+    @property
+    def variables(self) -> Mapping[Hashable, Variable]:
+        all_variables = self._dataset.variables
+        return Frozen({k: all_variables[k] for k in self})
+
+    @property
+    def dtypes(self) -> Frozen[Hashable, np.dtype]:
+        """Mapping from data variable names to dtypes.
+
+        Cannot be modified directly, but is updated when adding new variables.
+
+        See Also
+        --------
+        Dataset.dtype
+        """
+        return self._dataset.dtypes
+
+    def _ipython_key_completions_(self):
+        """Provide method for the key-autocompletions in IPython."""
+        return [
+            key
+            for key in self._dataset._ipython_key_completions_()
+            if key not in self._dataset._coord_names
+        ]
+---
+# Preserved Dependencies
+EDGE sym_534ffb5980e95081 --calls[EXTRACTED]--> sym_4ddc9901e6bad7a6 @L1013
+EDGE sym_62d5bd0062d421a6 --calls[EXTRACTED]--> sym_fea17737a87f1511 @L1668
+EDGE sym_6bb4295c55298fe1 --calls[EXTRACTED]--> sym_534ffb5980e95081 @L1047
+EDGE sym_7b026ad646e84705 --calls[EXTRACTED]--> sym_534ffb5980e95081 @L2234
+EDGE sym_cb14bc59543abfd0 --calls[EXTRACTED]--> sym_534ffb5980e95081 @L1028
+EDGE sym_e701a6fe3bae42fa --calls[EXTRACTED]--> sym_534ffb5980e95081 @L4182
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_39bc4a1c14286370 @L378
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_72f0941c31a4906e @L367
+EDGE sym_fea17737a87f1511 --contains[EXTRACTED]--> sym_cc79e8b06ff48d6b @L381
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,143 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.2,
+    "file_precision": 0.25,
+    "file_recall": 0.1667,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 6,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/assumptions/ask_generated.py",
+      "sympy/core/assumptions.py",
+      "sympy/core/power.py",
+      "sympy/printing/tree.py",
+      "sympy/tensor/indexed.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/assumptions/ask.py"
+    ],
+    "retrieved_file_count": 4,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 43720.87,
+    "query_ms": 714.41,
+    "rendered_context": "FILE: sympy/assumptions/handlers/calculus.py (python)\nSYMBOL: sympy.assumptions.handlers.calculus.AskFiniteHandler.Symbol\nTYPE: method\nLINES: 32-53 (context: 29-56)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 147a8522301f81f85c14ab62c1618dd65ac0b8b6f0cf6b4ab698c1ee4e6d3c80\nREASON: Matched terms: finite, symbol\nSOURCE:\n  29 |     \"\"\"\n  30 | \n  31 |     @staticmethod\n  32 |     def Symbol(expr, assumptions):\n  33 |         \"\"\"\n  34 |         Handles Symbol.\n  35 | \n  36 |         Examples\n  37 |         ========\n  38 | \n  39 |         >>> from sympy import Symbol, Q\n  40 |         >>> from sympy.assumptions.handlers.calculus import AskFiniteHandler\n  41 |         >>> from sympy.abc import x\n  42 |         >>> a = AskFiniteHandler()\n  43 |         >>> a.Symbol(x, Q.positive(x)) == None\n  44 |         True\n  45 |         >>> a.Symbol(x, Q.finite(x))\n  46 |         True\n  47 | \n  48 |         \"\"\"\n  49 |         if expr.is_finite is not None:\n  50 |             return expr.is_finite\n  51 |         if Q.finite(expr) in conjuncts(assumptions):\n  52 |             return True\n  53 |         return None\n  54 | \n  55 |     @staticmethod\n  56 |     def Add(expr, assumptions):\n---\nFILE: sympy/stats/frv.py (python)\nSYMBOL: sympy.stats.frv.SingleFiniteDomain.symbol\nTYPE: property\nLINES: 91-93 (context: 88-96)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 7343ad3a484302475798afaa73e09b6952bc03c621493a453950fb13d96b41b8\nREASON: Matched terms: finite, symbol\nSOURCE:\n  88 |         return Basic.__new__(cls, symbol, set)\n  89 | \n  90 |     @property\n  91 |     def symbol(self):\n  92 |         return self.args[0]\n  93 |         return tuple(self.symbols)[0]\n  94 | \n  95 |     @property\n  96 |     def symbols(self):\n---\nFILE: sympy/assumptions/ask.py (python)\nSYMBOL: sympy.assumptions.ask.AssumptionKeys.even\nTYPE: method\nLINES: 604-625 (context: 601-628)\nPROVENANCE: disk_verified | FRESH: True | SHA256: d83f930bf7dbf35db9059091511ae2fd56e648f85e500db0730de1856667a4ad\nREASON: Matched terms: even\nSOURCE:\n 601 |         return Predicate('nonnegative')\n 602 | \n 603 |     @predicate_memo\n 604 |     def even(self):\n 605 |         \"\"\"\n 606 |         Even number predicate.\n 607 | \n 608 |         ``ask(Q.even(x))`` is true iff ``x`` belongs to the set of even\n 609 |         integers.\n 610 | \n 611 |         Examples\n 612 |         ========\n 613 | \n 614 |         >>> from sympy import Q, ask, pi\n 615 |         >>> ask(Q.even(0))\n 616 |         True\n 617 |         >>> ask(Q.even(2))\n 618 |         True\n 619 |         >>> ask(Q.even(3))\n 620 |         False\n 621 |         >>> ask(Q.even(pi))\n 622 |         False\n 623 | \n 624 |         \"\"\"\n 625 |         return Predicate('even')\n 626 | \n 627 |     @predicate_memo\n 628 |     def odd(self):\n---\nFILE: sympy/assumptions/ask.py (python)\nSYMBOL: sympy.assumptions.ask.AssumptionKeys.finite\nTYPE: method\nLINES: 329-357 (context: 326-360)\nPROVENANCE: disk_verified | FRESH: True | SHA256: d83f930bf7dbf35db9059091511ae2fd56e648f85e500db0730de1856667a4ad\nREASON: Matched terms: finite\nSOURCE:\n 326 |         return Predicate('irrational')\n 327 | \n 328 |     @predicate_memo\n 329 |     def finite(self):\n 330 |         \"\"\"\n 331 |         Finite predicate.\n 332 | \n 333 |         ``Q.finite(x)`` is true if ``x`` is neither an infinity\n 334 |         nor a ``NaN``. In other words, ``ask(Q.finite(x))`` is true for all ``x``\n 335 |         having a bounded absolute value.\n 336 | \n 337 |         Examples\n 338 |         ========\n 339 | \n 340 |         >>> from sympy import Q, ask, Symbol, S, oo, I\n 341 |         >>> x = Symbol('x')\n 342 |         >>> ask(Q.finite(S.NaN))\n 343 |         False\n 344 |         >>> ask(Q.finite(oo))\n 345 |         False\n 346 |         >>> ask(Q.finite(1))\n 347 |         True\n 348 |         >>> ask(Q.finite(2 + 3*I))\n 349 |         True\n 350 | \n 351 |         References\n 352 |         ==========\n 353 | \n 354 |         .. [1] https://en.wikipedia.org/wiki/Finite\n 355 | \n 356 |         \"\"\"\n 357 |         return Predicate('finite')\n 358 | \n 359 |     @predicate_memo\n 360 |     @deprecated(useinstead=\"finite\", issue=9425, deprecated_since_version=\"1.0\")\n---\nFILE: sympy/assumptions/handlers/common.py (python)\nSYMBOL: sympy.assumptions.handlers.common.AskCommutativeHandler.Symbol\nTYPE: method\nLINES: 35-44 (context: 32-47)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 8e78ef77894f750d2c1c4778c2db0b04dc3fa9c39968a50a5a3f1aa6a47136cb\nREASON: Matched terms: symbol\nSOURCE:\n  32 |     \"\"\"\n  33 | \n  34 |     @staticmethod\n  35 |     def Symbol(expr, assumptions):\n  36 |         \"\"\"Objects are expected to be commutative unless otherwise stated\"\"\"\n  37 |         assumps = conjuncts(assumptions)\n  38 |         if expr.is_commutative is not None:\n  39 |             return expr.is_commutative and not ~Q.commutative(expr) in assumps\n  40 |         if Q.commutative(expr) in assumps:\n  41 |             return True\n  42 |         elif ~Q.commutative(expr) in assumps:\n  43 |             return False\n  44 |         return True\n  45 | \n  46 |     @staticmethod\n  47 |     def Basic(expr, assumptions):\n---\nFILE: sympy/assumptions/handlers/common.py (python)\nSYMBOL: sympy.assumptions.handlers.common.TautologicalHandler.Not\nTYPE: method\nLINES: 71-76 (context: 68-79)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 8e78ef77894f750d2c1c4778c2db0b04dc3fa9c39968a50a5a3f1aa6a47136cb\nREASON: Matched terms: not\nSOURCE:\n  68 |         return ask(expr, assumptions)\n  69 | \n  70 |     @staticmethod\n  71 |     def Not(expr, assumptions):\n  72 |         value = ask(expr.args[0], assumptions=assumptions)\n  73 |         if value in (True, False):\n  74 |             return not value\n  75 |         else:\n  76 |             return None\n  77 | \n  78 |     @staticmethod\n  79 |     def Or(expr, assumptions):",
+    "selected_files": [
+      "sympy/assumptions/ask.py",
+      "sympy/assumptions/handlers/calculus.py",
+      "sympy/assumptions/handlers/common.py",
+      "sympy/stats/frv.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 56,
+        "context_start_line": 29,
+        "end_line": 53,
+        "file_path": "sympy/assumptions/handlers/calculus.py",
+        "file_sha256": "147a8522301f81f85c14ab62c1618dd65ac0b8b6f0cf6b4ab698c1ee4e6d3c80",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_2c5c6b721207c716",
+        "qualified_name": "sympy.assumptions.handlers.calculus.AskFiniteHandler.Symbol",
+        "reason": "Matched terms: finite, symbol",
+        "score": 0.855,
+        "start_line": 32
+      },
+      {
+        "context_end_line": 96,
+        "context_start_line": 88,
+        "end_line": 93,
+        "file_path": "sympy/stats/frv.py",
+        "file_sha256": "7343ad3a484302475798afaa73e09b6952bc03c621493a453950fb13d96b41b8",
+        "is_fresh": true,
+        "kind": "property",
+        "language": "python",
+        "node_id": "property_2b653ccc1e897709",
+        "qualified_name": "sympy.stats.frv.SingleFiniteDomain.symbol",
+        "reason": "Matched terms: finite, symbol",
+        "score": 0.775,
+        "start_line": 91
+      },
+      {
+        "context_end_line": 628,
+        "context_start_line": 601,
+        "end_line": 625,
+        "file_path": "sympy/assumptions/ask.py",
+        "file_sha256": "d83f930bf7dbf35db9059091511ae2fd56e648f85e500db0730de1856667a4ad",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_1fd24c74f1848d94",
+        "qualified_name": "sympy.assumptions.ask.AssumptionKeys.even",
+        "reason": "Matched terms: even",
+        "score": 0.7425,
+        "start_line": 604
+      },
+      {
+        "context_end_line": 360,
+        "context_start_line": 326,
+        "end_line": 357,
+        "file_path": "sympy/assumptions/ask.py",
+        "file_sha256": "d83f930bf7dbf35db9059091511ae2fd56e648f85e500db0730de1856667a4ad",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_fee2c30a18708a3d",
+        "qualified_name": "sympy.assumptions.ask.AssumptionKeys.finite",
+        "reason": "Matched terms: finite",
+        "score": 0.7425,
+        "start_line": 329
+      },
+      {
+        "context_end_line": 47,
+        "context_start_line": 32,
+        "end_line": 44,
+        "file_path": "sympy/assumptions/handlers/common.py",
+        "file_sha256": "8e78ef77894f750d2c1c4778c2db0b04dc3fa9c39968a50a5a3f1aa6a47136cb",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_382767ab243c7256",
+        "qualified_name": "sympy.assumptions.handlers.common.AskCommutativeHandler.Symbol",
+        "reason": "Matched terms: symbol",
+        "score": 0.7425,
+        "start_line": 35
+      },
+      {
+        "context_end_line": 79,
+        "context_start_line": 68,
+        "end_line": 76,
+        "file_path": "sympy/assumptions/handlers/common.py",
+        "file_sha256": "8e78ef77894f750d2c1c4778c2db0b04dc3fa9c39968a50a5a3f1aa6a47136cb",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_3a60f968b5547237",
+        "qualified_name": "sympy.assumptions.handlers.common.TautologicalHandler.Not",
+        "reason": "Matched terms: not",
+        "score": 0.7425,
+        "start_line": 71
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1911,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "sympy__sympy-16597__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-16597",
+  "timestamp_utc": "2026-12-27T20:31:10.546689+00:00",
+  "token_budget": 2000
+}

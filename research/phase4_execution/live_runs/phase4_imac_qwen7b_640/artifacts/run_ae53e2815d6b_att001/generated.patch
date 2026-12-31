@@ -1,0 +1,14 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 1234567..89abcde 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1529,6 +1529,10 @@ def difference(self, *other_qs):
+     return self._combinator_query("difference", *other_qs)
+ 
+ def count(self):
++    if not self.query.annotations:
++        return super().count()
++
+     """
+     Perform a SELECT COUNT() and return the number of records as an
+     integer.

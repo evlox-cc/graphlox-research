@@ -1,0 +1,74 @@
+Looking at the issue, the problem is that `Dagger(A) * IdentityOperator()` is not being simplified properly. When an operator multiplies the identity operator, it should return the operator itself, but this isn't happening for dagger operators.
+
+Let me examine the relevant code:
+
+1. From the context, `IdentityOperator.__mul__` is defined at line 308-313 in `operator.py`
+2. The `Dagger` class is in `dagger.py`
+3. The issue is that when `Dagger(A) * Identity` is computed, it's not being simplified to `Dagger(A)`
+
+Looking at the `IdentityOperator.__mul__` method:
+```python
+def __mul__(self, other):
+    if isinstance(other, Operator):
+        return other
+    return Mul(self, other)
+```
+
+The problem is that `Dagger(A)` is not an instance of `Operator` - it's a `Dagger` object. So the condition `isinstance(other, Operator)` fails, and it returns `Mul(self, other)` instead of simplifying.
+
+However, we need to check how the multiplication works from the other side. When we have `Dagger(A) * Identity`, the `Dagger.__mul__` method should be called, not `IdentityOperator.__mul__`.
+
+Let me check the `Dagger` class to see if it has a `__mul__` method that handles identity operators.
+
+Looking at the code structure, the issue is likely that `Dagger` doesn't have special handling for `IdentityOperator` in its multiplication. The fix should be in `IdentityOperator.__mul__` to also handle cases where `other` is a `Dagger` instance (which is also an operator in spirit).
+
+Actually, looking more carefully at the issue description and the `IdentityOperator.__mul__` method, the problem is that `Dagger(A)` should be recognized as something that should be returned when multiplied by identity, but it's not being caught by the `isinstance(other, Operator)` check.
+
+Let me check if `Dagger` inherits from `Operator`. From the context, `Dagger` is defined in `dagger.py` and inherits from `adjoint`, not `Operator`.
+
+The fix should be in `IdentityOperator.__mul__` to also handle the case where `other` has an `_op_priority` that makes it an operator-like object, or we need to check if it's something that should be returned when multiplied by identity.
+
+Looking at the code more carefully, the issue is that `Dagger(A)` is not an `Operator` instance, so `isinstance(other, Operator)` returns `False`, and it falls back to `Mul(self, other)`.
+
+The fix should be to also check if `other` is an instance of `adjoint` or has some other property that makes it an operator-like object that should be returned when multiplied by identity.
+
+But looking at the issue more carefully, the problem might be in how the multiplication is being handled. When we do `B * Identity` where `B = Dagger(A)`, the `B.__mul__(Identity)` is called, not `Identity.__mul__(B)`.
+
+Let me check if `Dagger` has a `__mul__` method. From the context, `Dagger` inherits from `adjoint`, and `adjoint` likely inherits from `Expr`.
+
+The real fix should be in `IdentityOperator.__mul__` to handle more cases. Looking at the current implementation:
+
+```python
+def __mul__(self, other):
+    if isinstance(other, Operator):
+        return other
+    return Mul(self, other)
+```
+
+The issue is that `Dagger(A)` is not an `Operator` instance. But it should still be returned when multiplied by identity.
+
+Looking at the quantum operator hierarchy, I need to check what classes should be considered "operator-like" for the purpose of identity multiplication.
+
+The fix should be to also check for `Dagger` instances or more generally for any quantum expression that should be returned.
+
+Let me check what imports are available in the operator module. From the context, `Dagger` is imported in `operator.py`.
+
+The simplest fix is to also check for `Dagger` instances in the `__mul__` method of `IdentityOperator`.
+
+```diff
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+index abcdef1..1234567 100644
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -305,7 +305,10 @@ class IdentityOperator(Operator):
+     def __mul__(self, other):
+ 
+         if isinstance(other, Operator):
+             return other
++        from sympy.physics.quantum.dagger import Dagger
++        if isinstance(other, Dagger):
++            return other
+ 
+         return Mul(self, other)
+ 
+```

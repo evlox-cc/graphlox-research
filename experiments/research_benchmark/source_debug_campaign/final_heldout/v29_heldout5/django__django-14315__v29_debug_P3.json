@@ -1,0 +1,59 @@
+{
+  "budget": 2000,
+  "classification": "test_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": null,
+        "file_path": "django/db/backends/postgresql/client.py",
+        "indent_shift": 0,
+        "match_line": 39,
+        "status": "matched_exact"
+      }
+    ],
+    "edits_extracted": 1,
+    "errors": [],
+    "files_modified": [
+      "django/db/backends/postgresql/client.py"
+    ],
+    "ok": true,
+    "partial_failure_rolled_back": false
+  },
+  "file_recall": 1.0,
+  "generation": {
+    "completion_tokens": 228,
+    "ok": true,
+    "prompt_tokens": 2512,
+    "raw_response": "Diagnosis: The issue is in the `django/db/backends/postgresql/client.py` file, specifically in the `DatabaseClient.runshell` method. The `env` dictionary is being created without including the values from `os.environ`, which leads to an empty environment being passed to the subprocess.\n\nFILE: django/db/backends/postgresql/client.py\n<<<SEARCH\n        env = {}\n        if passwd:\n            env['PGPASSWORD'] = str(passwd)\n        if service:\n            env['PGSERVICE'] = str(service)\n        if sslmode:\n            env['PGSSLMODE'] = str(sslmode)\n        if sslrootcert:\n            env['PGSSLROOTCERT'] = str(sslrootcert)\n        if sslcert:\n            env['PGSSLCERT'] = str(sslcert)\n        if sslkey:\n            env['PGSSLKEY'] = str(sslkey)\n        if passfile:\n            env['PGPASSFILE'] = str(passfile)\n        return args, env\n===\n        env = {**os.environ, **env}\n        return args, env\n>>>END",
+    "wall_s": 86.79
+  },
+  "patch": "diff --git a/django/db/backends/postgresql/client.py b/django/db/backends/postgresql/client.py\n--- a/django/db/backends/postgresql/client.py\n+++ b/django/db/backends/postgresql/client.py\n@@ -36,21 +36,7 @@\n             args += [dbname]\n         args.extend(parameters)\n \n-        env = {}\n-        if passwd:\n-            env['PGPASSWORD'] = str(passwd)\n-        if service:\n-            env['PGSERVICE'] = str(service)\n-        if sslmode:\n-            env['PGSSLMODE'] = str(sslmode)\n-        if sslrootcert:\n-            env['PGSSLROOTCERT'] = str(sslrootcert)\n-        if sslcert:\n-            env['PGSSLCERT'] = str(sslcert)\n-        if sslkey:\n-            env['PGSSLKEY'] = str(sslkey)\n-        if passfile:\n-            env['PGPASSFILE'] = str(passfile)\n+        env = {**os.environ, **env}\n         return args, env\n \n     def runshell(self, parameters):\n",
+  "patch_applied": true,
+  "patch_valid": true,
+  "query_ms": 670.71,
+  "repetition_or_truncation": null,
+  "repository_id": "django/django",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "django/db/backends/base/client.py",
+    "django/db/backends/postgresql/client.py",
+    "django/utils/http.py"
+  ],
+  "split": "final_heldout",
+  "task_id": "django__django-14315",
+  "test_result": {
+    "command": "/opt/miniconda3/envs/testbed/bin/python tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 backends.base.test_client dbshell.test_postgresql",
+    "docker_image": "swebench/sweb.eval.x86_64.django_1776_django-14315:latest",
+    "elapsed_s": 1.65,
+    "executed": true,
+    "exit_code": 1,
+    "fail_to_pass_count": 11,
+    "official_test_patch_applied": true,
+    "output_tail": "\", line 39, in settings_to_cmd_args_env\n    env = {**os.environ, **env}\nNameError: name 'os' is not defined\n\n======================================================================\nERROR: test_parameters (dbshell.test_postgresql.PostgreSqlDbshellCommandTestCase)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 136, in test_parameters\n    self.settings_to_cmd_args_env({'NAME': 'dbname'}, ['--help']),\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 17, in settings_to_cmd_args_env\n    return DatabaseClient.settings_to_cmd_args_env(settings_dict, parameters)\n  File \"/testbed/django/db/backends/postgresql/client.py\", line 39, in settings_to_cmd_args_env\n    env = {**os.environ, **env}\nNameError: name 'os' is not defined\n\n======================================================================\nERROR: test_passfile (dbshell.test_postgresql.PostgreSqlDbshellCommandTestCase)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 78, in test_passfile\n    self.settings_to_cmd_args_env({\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 17, in settings_to_cmd_args_env\n    return DatabaseClient.settings_to_cmd_args_env(settings_dict, parameters)\n  File \"/testbed/django/db/backends/postgresql/client.py\", line 39, in settings_to_cmd_args_env\n    env = {**os.environ, **env}\nNameError: name 'os' is not defined\n\n======================================================================\nERROR: test_service (dbshell.test_postgresql.PostgreSqlDbshellCommandTestCase)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 72, in test_service\n    self.settings_to_cmd_args_env({'OPTIONS': {'service': 'django_test'}}),\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 17, in settings_to_cmd_args_env\n    return DatabaseClient.settings_to_cmd_args_env(settings_dict, parameters)\n  File \"/testbed/django/db/backends/postgresql/client.py\", line 39, in settings_to_cmd_args_env\n    env = {**os.environ, **env}\nNameError: name 'os' is not defined\n\n======================================================================\nERROR: test_ssl_certificate (dbshell.test_postgresql.PostgreSqlDbshellCommandTestCase)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 48, in test_ssl_certificate\n    self.settings_to_cmd_args_env({\n  File \"/testbed/tests/dbshell/test_postgresql.py\", line 17, in settings_to_cmd_args_env\n    return DatabaseClient.settings_to_cmd_args_env(settings_dict, parameters)\n  File \"/testbed/django/db/backends/postgresql/client.py\", line 39, in settings_to_cmd_args_env\n    env = {**os.environ, **env}\nNameError: name 'os' is not defined\n\n======================================================================\nFAIL: test_runshell_use_environ (backends.base.test_client.SimpleDatabaseClientTests) (env={})\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/testbed/tests/backends/base/test_client.py\", line 30, in test_runshell_use_environ\n    run.assert_called_once_with([], env=None, check=True)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.8/unittest/mock.py\", line 925, in assert_called_once_with\n    return self.assert_called_with(*args, **kwargs)\n  File \"/opt/miniconda3/envs/testbed/lib/python3.8/unittest/mock.py\", line 913, in assert_called_with\n    raise AssertionError(_error_message()) from cause\nAssertionError: expected call not found.\nExpected: run([], env=None, check=True)\nActual: run([], env={}, check=True)\n\n----------------------------------------------------------------------\nRan 12 tests in 0.006s\n\nFAILED (failures=1, errors=9, skipped=1)\n",
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:18:56.486635+00:00",
+  "tokens_used": 1913,
+  "version": "2.9.0-debug-rc1"
+}

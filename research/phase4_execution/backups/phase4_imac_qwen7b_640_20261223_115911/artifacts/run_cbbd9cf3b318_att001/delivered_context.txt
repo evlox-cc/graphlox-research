@@ -1,0 +1,370 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-8399
+
+## Issue Description
+Starting v6.2.0, unittest setUpClass fixtures are no longer "private"
+<!--
+Thanks for submitting an issue!
+
+Quick check-list while reporting bugs:
+-->
+Minimal example:
+```
+import unittest
+
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pass
+
+    def test_1(self):
+        pass
+```
+```
+~$  pytest --fixtures
+...
+unittest_setUpClass_fixture_Tests [class scope] -- ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145
+    /home/ubuntu/src/Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145: no docstring available
+```
+The expected (and previously implemented behavior) is that this fixture's name would start with an underscore, and would therefore only get printed if the additional `-v` flag was used. As it stands, I don't see a way to hide such generated fixtures which will not have a docstring.
+
+This breaks a code-quality CI script that makes sure we don't have undocumented pytest fixtures (and the code-base has many legacy tests that use unittest, and that will not get upgraded).
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_03bb92dba2c49f1d
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py (not found in graph)]
+---
+[T2] src/_pytest/fixtures.py | src._pytest.fixtures.FixtureManager
+class FixtureManager:
+    """pytest fixture definitions and information is stored and managed from this class."""
+    def __init__(self, session: "Session") -> None: ...
+---
+[T3] src/_pytest/fixtures.py L1526-L1529 | src._pytest.fixtures.FixtureManager.getfixtureclosure.merge
+def merge(otherlist: Iterable[str]) -> None:
+            for arg in otherlist:
+                if arg not in fixturenames_closure:
+                    fixturenames_closure.append(arg)
+---
+[T3] src/_pytest/fixtures.py L1552-L1558 | src._pytest.fixtures.FixtureManager.getfixtureclosure.sort_by_scope
+def sort_by_scope(arg_name: str) -> int:
+            try:
+                fixturedefs = arg2fixturedefs[arg_name]
+            except KeyError:
+                return scopes.index("function")
+            else:
+                return fixturedefs[-1].scopenum
+---
+[T2] src/_pytest/nodes.py | src._pytest.nodes.Node.from_parent
+class Node(metaclass=NodeMeta):
+    @classmethod
+    def from_parent(cls, parent: "Node", **kw): ...
+---
+[T2] src/_pytest/outcomes.py | src._pytest.outcomes.exit
+@_with_exception(Exit)
+def exit(msg: str, returncode: Optional[int] = None) -> "NoReturn": ...
+---
+[T2] src/_pytest/outcomes.py | src._pytest.outcomes.xfail
+@_with_exception(XFailed)
+def xfail(reason: str = "") -> "NoReturn": ...
+---
+[T2] src/_pytest/python.py | src._pytest.python.Class
+class Class(PyCollector):
+    """Collector for test methods."""
+---
+[T3] src/_pytest/python.py L762-L765 | src._pytest.python.Class.from_parent
+@classmethod
+    def from_parent(cls, parent, *, name, obj=None, **kw):
+        """The public constructor."""
+        return super().from_parent(name=name, parent=parent, **kw)
+---
+[T2] src/_pytest/python.py | src._pytest.python.Function._prunetraceback
+class Function(PyobjMixin, nodes.Item):
+    def _prunetraceback(self, excinfo: ExceptionInfo[BaseException]) -> None: ...
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:import traceback
+import traceback
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import Any
+from typing import Any
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import List
+from typing import List
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import Type
+from typing import Type
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import Union
+from typing import Union
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:import _pytest._code
+import _pytest._code
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:import pytest
+import pytest
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from _pytest.compat import is_async_function
+from _pytest.compat import is_async_function
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from _pytest.fixtures import FixtureRequest
+from _pytest.fixtures import FixtureRequest
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from _pytest.outcomes import exit
+from _pytest.outcomes import exit
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from _pytest.outcomes import skip
+from _pytest.outcomes import skip
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from _pytest.runner import CallInfo
+from _pytest.runner import CallInfo
+---
+[T3] src/_pytest/unittest.py L45-L58 | src._pytest.unittest.pytest_pycollect_makeitem
+def pytest_pycollect_makeitem(
+    collector: PyCollector, name: str, obj: object
+) -> Optional["UnitTestCase"]:
+    # Has unittest been imported and is obj a subclass of its TestCase?
+    try:
+        ut = sys.modules["unittest"]
+        # Type ignored because `ut` is an opaque module.
+        if not issubclass(obj, ut.TestCase):  # type: ignore
+            return None
+    except Exception:
+        return None
+    # Yes, so let's collect it.
+    item: UnitTestCase = UnitTestCase.from_parent(collector, name=name, obj=obj)
+    return item
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.UnitTestCase
+class UnitTestCase(Class):
+    # Marker for fixturemanger.getfixtureinfo()
+    # to declare that our children do not support funcargs.:
+    nofuncargs = True
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.UnitTestCase.collect.import:from unittest import TestLoader
+from unittest import TestLoader
+---
+[T3] src/_pytest/unittest.py L97-L120 | src._pytest.unittest.UnitTestCase._inject_setup_teardown_fixtures
+def _inject_setup_teardown_fixtures(self, cls: type) -> None:
+        """Injects a hidden auto-use fixture to invoke setUpClass/setup_method and corresponding
+        teardown functions (#517)."""
+        class_fixture = _make_xunit_fixture(
+            cls,
+            "setUpClass",
+            "tearDownClass",
+            "doClassCleanups",
+            scope="class",
+            pass_self=False,
+        )
+        if class_fixture:
+            cls.__pytest_class_setup = class_fixture  # type: ignore[attr-defined]
+
+        method_fixture = _make_xunit_fixture(
+            cls,
+            "setup_method",
+            "teardown_method",
+            None,
+            scope="function",
+            pass_self=True,
+        )
+        if method_fixture:
+            cls.__pytest_method_setup = method_fixture  # type: ignore[attr-defined]
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest._make_xunit_fixture
+def _make_xunit_fixture(
+    obj: type,
+    setup_name: str,
+    teardown_name: str,
+    cleanup_name: Optional[str],
+    scope: "_Scope",
+    pass_self: bool,
+): ...
+---
+[T3] src/_pytest/unittest.py L143-L179 | src._pytest.unittest._make_xunit_fixture.fixture
+@pytest.fixture(
+        scope=scope,
+        autouse=True,
+        # Use a unique name to speed up lookup.
+        name=f"unittest_{setup_name}_fixture_{obj.__qualname__}",
+    )
+    def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:
+        if _is_skipped(self):
+            reason = self.__unittest_skip_why__
+            raise pytest.skip.Exception(reason, _use_item_location=True)
+        if setup is not None:
+            try:
+                if pass_self:
+                    setup(self, request.function)
+                else:
+                    setup()
+            # unittest does not call the cleanup function for every BaseException, so we
+            # follow this here.
+            except Exception:
+                if pass_self:
+                    cleanup(self)
+                else:
+                    cleanup()
+
+                raise
+        yield
+        try:
+            if teardown is not None:
+                if pass_self:
+                    teardown(self, request.function)
+                else:
+                    teardown()
+        finally:
+            if pass_self:
+                cleanup(self)
+            else:
+                cleanup()
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction
+class TestCaseFunction(Function):
+    _excinfo: Optional[List[_pytest._code.ExceptionInfo[BaseException]]] = None
+    _testcase: Optional["unittest.TestCase"] = None
+    nofuncargs = True
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction._excinfo
+_excinfo: Optional[List[_pytest._code.ExceptionInfo[BaseException]]] = None
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction._testcase
+_testcase: Optional["unittest.TestCase"] = None
+---
+[T3] src/_pytest/unittest.py L189-L196 | src._pytest.unittest.TestCaseFunction.setup
+def setup(self) -> None:
+        # A bound method to be called during teardown() if set (see 'runtest()').
+        self._explicit_tearDown: Optional[Callable[[], None]] = None
+        assert self.parent is not None
+        self._testcase = self.parent.obj(self.name)  # type: ignore[attr-defined]
+        self._obj = getattr(self._testcase, self.name)
+        if hasattr(self, "_request"):
+            self._request._fillfixtures()
+---
+[T3] src/_pytest/unittest.py L198-L203 | src._pytest.unittest.TestCaseFunction.teardown
+def teardown(self) -> None:
+        if self._explicit_tearDown is not None:
+            self._explicit_tearDown()
+            self._explicit_tearDown = None
+        self._testcase = None
+        self._obj = None
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction.startTest
+class TestCaseFunction(Function):
+    def startTest(self, testcase: "unittest.TestCase") -> None: ...
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction._addexcinfo
+class TestCaseFunction(Function):
+    def _addexcinfo(self, rawexcinfo: "_SysExcInfoType") -> None:
+        # Unwrap potential exception info (see twisted trial support below).: ...
+---
+[T3] src/_pytest/unittest.py L241-L249 | src._pytest.unittest.TestCaseFunction.addError
+def addError(
+        self, testcase: "unittest.TestCase", rawexcinfo: "_SysExcInfoType"
+    ) -> None:
+        try:
+            if isinstance(rawexcinfo[1], exit.Exception):
+                exit(rawexcinfo[1].msg)
+        except TypeError:
+            pass
+        self._addexcinfo(rawexcinfo)
+---
+[T3] src/_pytest/unittest.py L251-L254 | src._pytest.unittest.TestCaseFunction.addFailure
+def addFailure(
+        self, testcase: "unittest.TestCase", rawexcinfo: "_SysExcInfoType"
+    ) -> None:
+        self._addexcinfo(rawexcinfo)
+---
+[T3] src/_pytest/unittest.py L256-L260 | src._pytest.unittest.TestCaseFunction.addSkip
+def addSkip(self, testcase: "unittest.TestCase", reason: str) -> None:
+        try:
+            raise pytest.skip.Exception(reason, _use_item_location=True)
+        except skip.Exception:
+            self._addexcinfo(sys.exc_info())
+---
+[T3] src/_pytest/unittest.py L262-L271 | src._pytest.unittest.TestCaseFunction.addExpectedFailure
+def addExpectedFailure(
+        self,
+        testcase: "unittest.TestCase",
+        rawexcinfo: "_SysExcInfoType",
+        reason: str = "",
+    ) -> None:
+        try:
+            xfail(str(reason))
+        except xfail.Exception:
+            self._addexcinfo(sys.exc_info())
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction.addSuccess
+class TestCaseFunction(Function):
+    def addSuccess(self, testcase: "unittest.TestCase") -> None: ...
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction.stopTest
+class TestCaseFunction(Function):
+    def stopTest(self, testcase: "unittest.TestCase") -> None: ...
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction.runtest.import:from _pytest.debugging import maybe_wrap_pytest_function_for_tracing
+from _pytest.debugging import maybe_wrap_pytest_function_for_tracing
+---
+[T3] src/_pytest/unittest.py L323-L331 | src._pytest.unittest.TestCaseFunction._prunetraceback
+def _prunetraceback(
+        self, excinfo: _pytest._code.ExceptionInfo[BaseException]
+    ) -> None:
+        Function._prunetraceback(self, excinfo)
+        traceback = excinfo.traceback.filter(
+            lambda x: not x.frame.f_globals.get("__unittest")
+        )
+        if traceback:
+            excinfo.traceback = traceback
+---
+[T3] src/_pytest/unittest.py L394-L401 | src._pytest.unittest.check_testcase_implements_trial_reporter
+def check_testcase_implements_trial_reporter(done: List[int] = []) -> None:
+    if done:
+        return
+    from zope.interface import classImplements
+    from twisted.trial.itrial import IReporter
+
+    classImplements(TestCaseFunction, IReporter)
+    done.append(1)
+---
+[T3] src/_pytest/unittest.py L404-L406 | src._pytest.unittest._is_skipped
+def _is_skipped(obj) -> bool:
+    """Return True if the given object has been marked with @unittest.skip."""
+    return bool(getattr(obj, "__unittest_skip__", False))
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/test_in_sub1.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1.test_1
+def test_1(arg1): ...
+---
+# Preserved Dependencies
+EDGE sym_03f2527d37bc133e --calls[INFERRED]--> sym_e6e66723bae773bb @L765
+EDGE sym_0e2c15ad1f4ca4ce --calls[EXTRACTED]--> sym_77b63a5d8f372f4a @L150
+EDGE sym_1cfcbe2a46f86472 --contains[EXTRACTED]--> sym_7b230ddbfbd32b77 @L97
+EDGE sym_1cfcbe2a46f86472 --inherits[EXTRACTED]--> sym_34deafbbff2388bb @L61
+EDGE sym_34deafbbff2388bb --contains[EXTRACTED]--> sym_03f2527d37bc133e @L762
+EDGE sym_36ee42344db9fd0d --contains[EXTRACTED]--> sym_0e2c15ad1f4ca4ce @L143
+EDGE sym_377acd75a29206fa --calls[INFERRED]--> sym_e5050849445d8413 @L326
+EDGE sym_7b230ddbfbd32b77 --calls[EXTRACTED]--> sym_36ee42344db9fd0d @L100
+EDGE sym_9114d635fc68747c --calls[EXTRACTED]--> sym_238467ca536cc207 @L246
+EDGE sym_9114d635fc68747c --calls[EXTRACTED]--> sym_ef5859f8e6b5b6bf @L249
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_377acd75a29206fa @L323
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_5b6537b0305470c8 @L205
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_76cc59a2d046917f @L290
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_7af24081003e7706 @L186
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_8e8eb853c8452072 @L198
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_9114d635fc68747c @L241
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_aaddf631821d20e1 @L187
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_ae3f5f4e69132834 @L262
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_b2952b11038d7f35 @L256
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_bb3ea746f54498d7 @L287
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_dbdfb65dee2ff72f @L251
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_ef5859f8e6b5b6bf @L208
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_feccd925729018e2 @L189
+EDGE sym_ae3f5f4e69132834 --calls[EXTRACTED]--> sym_2fe5a2c3e4a47df0 @L269
+EDGE sym_ae3f5f4e69132834 --calls[EXTRACTED]--> sym_ef5859f8e6b5b6bf @L271
+EDGE sym_b2952b11038d7f35 --calls[EXTRACTED]--> sym_ef5859f8e6b5b6bf @L260
+EDGE sym_d6459c7945effe40 --calls[INFERRED]--> sym_03f2527d37bc133e @L57
+EDGE sym_dbdfb65dee2ff72f --calls[EXTRACTED]--> sym_ef5859f8e6b5b6bf @L254
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

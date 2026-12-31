@@ -1,0 +1,120 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1766
+
+## Issue Description
+quote qop options in Digest Auth
+Based on RFC2617 (http://tools.ietf.org/html/rfc2617), the value of
+'qop-options' directive should be quoted with double quotes:
+
+```
+qop-options
+     This directive is optional, but is made so only for backward
+     compatibility with RFC 2069 [6]; it SHOULD be used by all
+     implementations compliant with this version of the Digest
+     scheme. If present, it is a quoted string of one or more
+     tokens indicating the "quality of protection" values supported by
+     the server.  The value "auth" indicates authentication; the
+     value "auth-int" indicates authentication with
+     integrity protection; see the
+```
+
+curl comamnd-line tool also appends these quotes. You can see this
+by `curl -v --digest --user user:passwd http://example.com/digest-auth`.
+Unfortunately, some minor server-side implementations seem to be sensitive
+on this difference.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_a50cf3eba4944dc6
+---
+[T2] requests/auth.py | requests.auth.import:from .compat import urlparse, str
+from .compat import urlparse, str
+---
+[T2] requests/auth.py | requests.auth.HTTPProxyAuth
+class HTTPProxyAuth(HTTPBasicAuth):
+    def __call__(self, r): ...
+---
+[T2] requests/auth.py | requests.auth.HTTPDigestAuth
+class HTTPDigestAuth(AuthBase):
+    def __init__(self, username, password): ...
+    def build_digest_header(self, method, url): ...
+    def handle_401(self, r, **kwargs): ...
+    def __call__(self, r):
+            # If we have a saved nonce, skip the 401: ...
+---
+[T2] requests/auth.py | requests.auth.HTTPDigestAuth.build_digest_header
+class HTTPDigestAuth(AuthBase):
+    def build_digest_header(self, method, url): ...
+---
+[T3] requests/auth.py L185-L194 | requests.auth.HTTPDigestAuth.__call__
+def __call__(self, r):
+        # If we have a saved nonce, skip the 401
+        if self.last_nonce:
+            r.headers['Authorization'] = self.build_digest_header(r.method, r.url)
+        try:
+            self.pos = r.body.tell()
+        except AttributeError:
+            pass
+        r.register_hook('response', self.handle_401)
+        return r
+---
+[T2] requests/models.py | requests.models
+# module: requests.models
+class RequestEncodingMixin(object):
+class RequestHooksMixin(object):
+class Request(RequestHooksMixin):
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+class Response(object):
+---
+[T2] requests/packages/charade/charsetprober.py | requests.packages.charade.charsetprober.CharSetProber.filter_high_bit_only
+class CharSetProber:
+    def filter_high_bit_only(self, aBuf): ...
+---
+[T1] requests/packages/charade/hebrewprober.py L155-L283 | class requests.packages.charade.hebrewprober.HebrewProber: class HebrewProber(CharSetProber):
+---
+[T2] requests/packages/urllib3/_collections.py | requests.packages.urllib3._collections.RecentlyUsedContainer
+class RecentlyUsedContainer(MutableMapping):
+    def __init__(self, maxsize=10, dispose_func=None): ...
+    def __getitem__(self, key):
+            # Re-insert the item, moving it to the end of the eviction line.: ...
+    def __setitem__(self, key, value): ...
+    def __delitem__(self, key): ...
+    def __len__(self): ...
+    def __iter__(self): ...
+    def clear(self): ...
+    def keys(self): ...
+---
+[T3] requests/packages/urllib3/_collections.py L54-L59 | requests.packages.urllib3._collections.RecentlyUsedContainer.__getitem__
+def __getitem__(self, key):
+        # Re-insert the item, moving it to the end of the eviction line.
+        with self.lock:
+            item = self._container.pop(key)
+            self._container[key] = item
+            return item
+---
+[T1] requests/utils.py L1-L584 | module requests.utils
+---
+[T2] test_requests.py | test_requests.import:from requests.auth import HTTPDigestAuth
+from requests.auth import HTTPDigestAuth
+---
+[T2] test_requests.py | test_requests.httpbin
+def httpbin(*suffix): ...
+---
+[T1] test_requests.py L36-L707 | class test_requests.RequestsTestCase: class RequestsTestCase(unittest.TestCase):
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_path_is_not_double_encoded
+class RequestsTestCase(unittest.TestCase):
+    def test_path_is_not_double_encoded(self): ...
+---
+[T2] test_requests.py | test_requests.TestCaseInsensitiveDict.test_docstring_example
+class TestCaseInsensitiveDict(unittest.TestCase):
+    def test_docstring_example(self): ...
+---
+# Preserved Dependencies
+EDGE sym_5e8f152ea9fe4996 --contains[EXTRACTED]--> sym_304fff05fd75ef78 @L80
+EDGE sym_b298009f4bd94084 --calls[EXTRACTED]--> sym_ec06619c2a8d101c @L188
+EDGE sym_b34f043fbc24abd7 --contains[EXTRACTED]--> sym_b298009f4bd94084 @L185
+EDGE sym_b34f043fbc24abd7 --contains[EXTRACTED]--> sym_ec06619c2a8d101c @L68
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_1cfeb091470087a9 @L54
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

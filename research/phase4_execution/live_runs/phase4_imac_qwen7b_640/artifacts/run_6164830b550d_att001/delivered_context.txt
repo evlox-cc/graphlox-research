@@ -1,0 +1,104 @@
+# Repository: django/django
+# Task ID: django__django-14315
+
+## Issue Description
+database client runshell doesn't respect os.environ values in some cases
+Description
+	 
+		(last modified by Konstantin Alekseev)
+	 
+postgresql client returns empty dict instead of None for env
+as a result os.environ is not used and empty env passed
+to subprocess.
+Bug introduced in ​https://github.com/django/django/commit/bbe6fbb8768e8fb1aecb96d51c049d7ceaf802d3#diff-e98866ed4d445fbc94bb60bedffd5d8cf07af55dca6e8ffa4945931486efc3eeR23-R26
+PR ​https://github.com/django/django/pull/14315
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_43a91029c2278b47
+---
+[T2] django/db/backends/base/client.py | django.db.backends.base.client.BaseDatabaseClient
+class BaseDatabaseClient:
+    def __init__(self, connection):
+            # connection is an instance of BaseDatabaseWrapper.: ...
+    @classmethod
+        def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+    def runshell(self, parameters): ...
+---
+[T3] django/db/backends/base/client.py L15-L20 | django.db.backends.base.client.BaseDatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        raise NotImplementedError(
+            'subclasses of BaseDatabaseClient must provide a '
+            'settings_to_cmd_args_env() method or override a runshell().'
+        )
+---
+[T3] django/db/backends/base/client.py L22-L26 | django.db.backends.base.client.BaseDatabaseClient.runshell
+def runshell(self, parameters):
+        args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)
+        if env:
+            env = {**os.environ, **env}
+        subprocess.run(args, env=env, check=True)
+---
+[T2] django/db/backends/mysql/client.py | django.db.backends.mysql.client.DatabaseClient.settings_to_cmd_args_env
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T2] django/db/backends/oracle/client.py | django.db.backends.oracle.client.DatabaseClient.settings_to_cmd_args_env
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+        def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+    def runshell(self, parameters): ...
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.DatabaseClient.settings_to_cmd_args_env
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T3] django/db/backends/postgresql/client.py L56-L64 | django.db.backends.postgresql.client.DatabaseClient.runshell
+def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T2] django/db/backends/sqlite3/client.py | django.db.backends.sqlite3.client.DatabaseClient.settings_to_cmd_args_env
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.last
+class QuerySet:
+    def last(self): ...
+---
+[T1] django/template/defaultfilters.py L1-L923 | module django.template.defaultfilters
+---
+[T3] django/template/defaultfilters.py L552-L558 | django.template.defaultfilters.last
+@register.filter(is_safe=True)
+def last(value):
+    """Return the last item in a list."""
+    try:
+        return value[-1]
+    except IndexError:
+        return ''
+---
+# Preserved Dependencies
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_a584b33b1ef32946 @L22
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_fe248adde9b7b8f6 @L15
+EDGE sym_a584b33b1ef32946 --calls[EXTRACTED]--> sym_fe248adde9b7b8f6 @L23
+EDGE sym_c85b94425e36a983 --contains[EXTRACTED]--> sym_63f593f0ba4d03f4 @L552
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_971c4f384c0d4389 @L9
+EDGE sym_da8c99ab166438c7 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_aef842ba7b5357c9 @L56
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

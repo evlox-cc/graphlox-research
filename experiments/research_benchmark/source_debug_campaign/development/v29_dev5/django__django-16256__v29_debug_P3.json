@@ -1,0 +1,68 @@
+{
+  "budget": 2000,
+  "classification": "compile_or_validation_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": null,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "indent_shift": 8,
+        "match_line": 1186,
+        "status": "matched_uniform_indent"
+      },
+      {
+        "edit_index": 2,
+        "error": "Edit #2 (django/db/models/fields/related_descriptors.py): SEARCH block not found verbatim in file (first line: '    def get_or_create(self, *, through_defaults=None, **kwargs):')",
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "indent_shift": 0,
+        "match_line": null,
+        "status": "failed"
+      },
+      {
+        "edit_index": 3,
+        "error": "Edit #3 (django/db/models/fields/related_descriptors.py): SEARCH block not found verbatim in file (first line: '    def update_or_create(self, *, through_defaults=None, **kwargs):')",
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "indent_shift": 0,
+        "match_line": null,
+        "status": "failed"
+      }
+    ],
+    "edits_extracted": 3,
+    "errors": [
+      "Edit #2 (django/db/models/fields/related_descriptors.py): SEARCH block not found verbatim in file (first line: '    def get_or_create(self, *, through_defaults=None, **kwargs):')",
+      "Edit #3 (django/db/models/fields/related_descriptors.py): SEARCH block not found verbatim in file (first line: '    def update_or_create(self, *, through_defaults=None, **kwargs):')"
+    ],
+    "files_modified": [],
+    "ok": false,
+    "partial_failure_rolled_back": true
+  },
+  "file_recall": 0.5,
+  "generation": {
+    "completion_tokens": 419,
+    "ok": true,
+    "prompt_tokens": 3145,
+    "raw_response": "Diagnosis: The `acreate()`, `aget_or_create()`, and `aupdate_or_create()` methods are being added to related managers instead of the QuerySet, causing them to not work as intended.\n\nFILE: django/db/models/fields/related_descriptors.py\n<<<SEARCH\n    def create(self, *, through_defaults=None, **kwargs):\n        db = router.db_for_write(self.instance.__class__, instance=self.instance)\n        new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n        self.add(new_obj, through_defaults=through_defaults)\n        return new_obj\n===\n    async def acreate(self, **kwargs):\n        return await sync_to_async(self.create)(**kwargs)\n>>>END\n\nFILE: django/db/models/fields/related_descriptors.py\n<<<SEARCH\n    def get_or_create(self, *, through_defaults=None, **kwargs):\n        db = router.db_for_write(self.instance.__class__, instance=self.instance)\n        obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n            **kwargs\n        )\n        if created:\n            self.add(obj, through_defaults=through_defaults)\n        return obj, created\n===\n    async def aget_or_create(self, defaults=None, **kwargs):\n        return await sync_to_async(self.get_or_create)(\n            defaults=defaults,\n            **kwargs,\n        )\n>>>END\n\nFILE: django/db/models/fields/related_descriptors.py\n<<<SEARCH\n    def update_or_create(self, *, through_defaults=None, **kwargs):\n        db = router.db_for_write(self.instance.__class__, instance=self.instance)\n        obj, created = super(\n            ManyRelatedManager, self.db_manager(db)\n        ).update_or_create(**kwargs)\n        if created:\n            self.add(obj, through_defaults=through_defaults)\n        return obj, created\n===\n    async def aupdate_or_create(self, defaults=None, **kwargs):\n        return await sync_to_async(self.update_or_create)(\n            defaults=defaults,\n            **kwargs,\n        )\n>>>END",
+    "wall_s": 159.93
+  },
+  "patch": null,
+  "patch_applied": false,
+  "patch_valid": false,
+  "query_ms": 415.84,
+  "repetition_or_truncation": null,
+  "repository_id": "django/django",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "django/db/models/fields/related_descriptors.py",
+    "django/db/models/query.py"
+  ],
+  "split": "development",
+  "task_id": "django__django-16256",
+  "test_result": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T04:59:31.065278+00:00",
+  "tokens_used": 1919,
+  "version": "2.9.0-debug-rc1"
+}

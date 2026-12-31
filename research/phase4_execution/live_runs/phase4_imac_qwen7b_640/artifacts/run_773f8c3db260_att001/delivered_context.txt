@@ -1,0 +1,129 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-20438
+
+## Issue Description
+`is_subset` gives wrong results
+@sylee957 Current status on `master`,
+```python
+>>> a = FiniteSet(1, 2)
+>>> b = ProductSet(a, a)
+>>> c = FiniteSet((1, 1), (1, 2), (2, 1), (2, 2))
+>>> b.intersection(c) == c.intersection(b)
+True
+>>> b.is_subset(c)
+>>> c.is_subset(b)
+True
+>>> Eq(b, c).simplify()
+Traceback (most recent call last):
+  File "/usr/lib/python3.6/code.py", line 91, in runcode
+    exec(code, self.locals)
+  File "<console>", line 1, in <module>
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py", line 1655, in simplify
+    return simplify(self, **kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py", line 559, in simplify
+    return _eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 646, in _eval_simplify
+    e = super(Equality, self)._eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 308, in _eval_simplify
+    elif dif.equals(0):  # XXX this is expensive
+AttributeError: 'Complement' object has no attribute 'equals'
+>>> b.rewrite(FiniteSet)
+      2
+{1, 2} 
+>>> 
+```
+
+_Originally posted by @czgdp1807 in https://github.com/sympy/sympy/pull/16764#issuecomment-592606532_
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /usr/lib/python3.6/code.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: runcode (not found in graph)]
+---
+[T3] sympy/core/basic.py L1669-L1672 | sympy.core.basic.Basic.simplify
+def simplify(self, **kwargs):
+        """See the simplify function in sympy.simplify"""
+        from sympy.simplify import simplify
+        return simplify(self, **kwargs)
+---
+[T3] sympy/core/relational.py L667-L673 | sympy.core.relational.Unequality._eval_simplify
+def _eval_simplify(self, **kwargs):
+        # simplify as an equality
+        eq = Equality(*self.args)._eval_simplify(**kwargs)
+        if isinstance(eq, Equality):
+            # send back Ne with the new args
+            return self.func(*eq.args)
+        return eq.negated  # result of Ne is the negated Eq
+---
+[T3] sympy/matrices/common.py L2425-L2428 | sympy.matrices.common.MatrixOperations._eval_simplify
+def _eval_simplify(self, **kwargs):
+        # XXX: We can't use self.simplify here as mutable subclasses will
+        # override simplify and have it return None
+        return MatrixOperations.simplify(self, **kwargs)
+---
+[T3] sympy/core/relational.py L558-L580 | sympy.core.relational.Equality._eval_simplify
+def _eval_simplify(self, **kwargs):
+        from .add import Add
+        from sympy.solvers.solveset import linear_coeffs
+        # standard simplify
+        e = super()._eval_simplify(**kwargs)
+        if not isinstance(e, Equality):
+            return e
+        free = self.free_symbols
+        if len(free) == 1:
+            try:
+                x = free.pop()
+                m, b = linear_coeffs(
+                    e.rewrite(Add, evaluate=False), x)
+                if m.is_zero is False:
+                    enew = e.func(x, -b / m)
+                else:
+                    enew = e.func(m * x, -b)
+                measure = kwargs['measure']
+                if measure(enew) <= kwargs['ratio'] * measure(e):
+                    e = enew
+            except ValueError:
+                pass
+        return e.canonical
+---
+[T3] sympy/simplify/simplify.py L1745-L1769 | sympy.simplify.simplify.nc_simplify._reduce_inverses
+def _reduce_inverses(_args):
+        # replace consecutive negative powers by an inverse
+        # of a product of positive powers, e.g. a**-1*b**-1*c
+        # will simplify to (a*b)**-1*c;
+        # return that new args list and the number of negative
+        # powers in it (inv_tot)
+        inv_tot = 0 # total number of inverses
+        inverses = []
+        args = []
+        for arg in _args:
+            if isinstance(arg, _Pow) and arg.args[1] < 0:
+                inverses = [arg**-1] + inverses
+                inv_tot += 1
+            else:
+                if len(inverses) == 1:
+                    args.append(inverses[0]**-1)
+                elif len(inverses) > 1:
+                    args.append(_Pow(_Mul(*inverses), -1))
+                    inv_tot -= len(inverses) - 1
+                inverses = []
+                args.append(arg)
+        if inverses:
+            args.append(_Pow(_Mul(*inverses), -1))
+            inv_tot -= len(inverses) - 1
+        return inv_tot, tuple(args)
+---
+[T3] sympy/core/basic.py L1846-L1847 | sympy.core.basic.Atom._eval_simplify
+def _eval_simplify(self, **kwargs):
+        return self
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

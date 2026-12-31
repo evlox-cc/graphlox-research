@@ -1,0 +1,355 @@
+# GraphLox Selected Context | repo=repo_d9adb0c9417e181f
+---
+[UNRESOLVED_SYMBOL_MENTION: Book.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: Publisher.objects]
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests
+class AggregationTests(TestCase):
+    ...
+---
+[T3] tests/aggregation_regress/tests.py L1187-L1194 | tests.aggregation_regress.tests.AggregationTests.test_values_annotate_values
+def test_values_annotate_values(self):
+        qs = (
+            Book.objects.values("name")
+            .annotate(n_authors=Count("authors"))
+            .values_list("pk", flat=True)
+            .order_by("name")
+        )
+        self.assertEqual(list(qs), list(Book.objects.values_list("pk", flat=True)))
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_aggregate_unmanaged_model_columns.assertQuerysetResults
+def assertQuerysetResults(queryset): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.NonAggregateAnnotationTestCase
+class NonAggregateAnnotationTestCase(TestCase):
+    ...
+---
+[T3] tests/annotations/tests.py L253-L261 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_mixed_type_annotation_numbers
+def test_mixed_type_annotation_numbers(self):
+        test = self.b1
+        b = Book.objects.annotate(
+            combined=ExpressionWrapper(
+                F("pages") + F("rating"), output_field=IntegerField()
+            )
+        ).get(isbn=test.isbn)
+        combined = int(test.pages + test.rating)
+        self.assertEqual(b.combined, combined)
+---
+[T3] tests/annotations/tests.py L292-L296 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_aggregate_over_full_expression_annotation
+def test_aggregate_over_full_expression_annotation(self):
+        qs = Book.objects.annotate(
+            selected=ExpressionWrapper(~Q(pk__in=[]), output_field=BooleanField()),
+        ).aggregate(Sum("selected"))
+        self.assertEqual(qs["selected__sum"], Book.objects.count())
+---
+[T3] tests/annotations/tests.py L308-L316 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_combined_expression_annotation_with_aggregation
+def test_combined_expression_annotation_with_aggregation(self):
+        book = Book.objects.annotate(
+            combined=ExpressionWrapper(
+                Value(3) * Value(4), output_field=IntegerField()
+            ),
+            rating_count=Count("rating"),
+        ).first()
+        self.assertEqual(book.combined, 12)
+        self.assertEqual(book.rating_count, 1)
+---
+[T3] tests/annotations/tests.py L318-L330 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_combined_f_expression_annotation_with_aggregation
+def test_combined_f_expression_annotation_with_aggregation(self):
+        book = (
+            Book.objects.filter(isbn="159059725")
+            .annotate(
+                combined=ExpressionWrapper(
+                    F("price") * F("pages"), output_field=FloatField()
+                ),
+                rating_count=Count("rating"),
+            )
+            .first()
+        )
+        self.assertEqual(book.combined, 13410.0)
+        self.assertEqual(book.rating_count, 1)
+---
+[T3] tests/annotations/tests.py L419-L422 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_filter_annotation
+def test_filter_annotation(self):
+        books = Book.objects.annotate(is_book=Value(1)).filter(is_book=1)
+        for book in books:
+            self.assertEqual(book.is_book, 1)
+---
+[T3] tests/annotations/tests.py L443-L451 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_filter_wrong_annotation
+def test_filter_wrong_annotation(self):
+        with self.assertRaisesMessage(
+            FieldError, "Cannot resolve keyword 'nope' into field."
+        ):
+            list(
+                Book.objects.annotate(sum_rating=Sum("rating")).filter(
+                    sum_rating=F("nope")
+                )
+            )
+---
+[T3] tests/annotations/tests.py L453-L465 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_decimal_annotation
+def test_decimal_annotation(self):
+        salary = Decimal(10) ** -Employee._meta.get_field("salary").decimal_places
+        Employee.objects.create(
+            first_name="Max",
+            last_name="Paine",
+            store=Store.objects.first(),
+            age=23,
+            salary=salary,
+        )
+        self.assertEqual(
+            Employee.objects.annotate(new_salary=F("salary") / 10).get().new_salary,
+            salary / 10,
+        )
+---
+[T3] tests/annotations/tests.py L545-L551 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_values_with_pk_annotation
+def test_values_with_pk_annotation(self):
+        # annotate references a field in values() with pk
+        publishers = Publisher.objects.values("id", "book__rating").annotate(
+            total=Sum("book__rating")
+        )
+        for publisher in publishers.filter(pk=self.p1.pk):
+            self.assertEqual(publisher["book__rating"], publisher["total"])
+---
+[T3] tests/annotations/tests.py L630-L646 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_order_by_annotation
+def test_order_by_annotation(self):
+        authors = Author.objects.annotate(other_age=F("age")).order_by("other_age")
+        self.assertQuerysetEqual(
+            authors,
+            [
+                25,
+                29,
+                29,
+                34,
+                35,
+                37,
+                45,
+                46,
+                57,
+            ],
+            lambda a: a.other_age,
+        )
+---
+[T3] tests/annotations/tests.py L969-L990 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_annotation_filter_with_subquery
+def test_annotation_filter_with_subquery(self):
+        long_books_qs = (
+            Book.objects.filter(
+                publisher=OuterRef("pk"),
+                pages__gt=400,
+            )
+            .values("publisher")
+            .annotate(count=Count("pk"))
+            .values("count")
+        )
+        publisher_books_qs = (
+            Publisher.objects.annotate(
+                total_books=Count("book"),
+            )
+            .filter(
+                total_books=Subquery(long_books_qs, output_field=IntegerField()),
+            )
+            .values("name")
+        )
+        self.assertCountEqual(
+            publisher_books_qs, [{"name": "Sams"}, {"name": "Morgan Kaufmann"}]
+        )
+---
+[T2] tests/basic/tests.py | tests.basic.tests.import:from django.db import DEFAULT_DB_ALIAS, DatabaseError, connections, models
+from django.db import DEFAULT_DB_ALIAS, DatabaseError, connections, models
+---
+[T2] tests/basic/tests.py | tests.basic.tests.import:from django.db.models.query import MAX_GET_RESULTS, EmptyQuerySet
+from django.db.models.query import MAX_GET_RESULTS, EmptyQuerySet
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelInstanceCreationTests
+class ModelInstanceCreationTests(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelTest
+class ModelTest(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelLookupTest
+class ModelLookupTest(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.SelectOnSaveTests
+class SelectOnSaveTests(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelRefreshTests
+class ModelRefreshTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests
+class BasicExpressionsTests(TestCase):
+    ...
+---
+[T3] tests/expressions/tests.py L620-L629 | tests.expressions.tests.BasicExpressionsTests.test_in_subquery
+def test_in_subquery(self):
+        # This is a contrived test (and you really wouldn't write this query),
+        # but it is a succinct way to test the __in=Subquery() construct.
+        small_companies = Company.objects.filter(num_employees__lt=200).values("pk")
+        subquery_test = Company.objects.filter(pk__in=Subquery(small_companies))
+        self.assertCountEqual(subquery_test, [self.foobar_ltd, self.gmbh])
+        subquery_test2 = Company.objects.filter(
+            pk=Subquery(small_companies.filter(num_employees=3))
+        )
+        self.assertCountEqual(subquery_test2, [self.foobar_ltd])
+---
+[T3] tests/expressions/tests.py L800-L803 | tests.expressions.tests.BasicExpressionsTests.test_outerref_mixed_case_table_name
+def test_outerref_mixed_case_table_name(self):
+        inner = Result.objects.filter(result_time__gte=OuterRef("experiment__assigned"))
+        outer = Result.objects.filter(pk__in=Subquery(inner.values("pk")))
+        self.assertFalse(outer.exists())
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.import:from django.db import connection, models
+from django.db import connection, models
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests
+class LookupTests(TestCase):
+    ...
+---
+[T3] tests/lookup/tests.py L113-L118 | tests.lookup.tests.LookupTests.test_lookup_int_as_str
+def test_lookup_int_as_str(self):
+        # Integer value can be queried using string
+        self.assertSequenceEqual(
+            Article.objects.filter(id__iexact=str(self.a1.id)),
+            [self.a1],
+        )
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupQueryingTests
+class LookupQueryingTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.import:from django.db.models.query_utils import DeferredAttribute
+from django.db.models.query_utils import DeferredAttribute
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests
+class ModelInheritanceTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceDataTests
+class ModelInheritanceDataTests(TestCase):
+    ...
+---
+[T3] tests/model_inheritance/tests.py L318-L325 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_filter_inherited_model
+def test_filter_inherited_model(self):
+        self.assertQuerysetEqual(
+            ItalianRestaurant.objects.filter(address="1234 W. Ash"),
+            [
+                "Ristorante Miron",
+            ],
+            attrgetter("name"),
+        )
+---
+[T3] tests/model_inheritance/tests.py L338-L353 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_fields_available_for_filtering_in_child_model
+def test_parent_fields_available_for_filtering_in_child_model(self):
+        # Parent fields can be used directly in filters on the child model.
+        self.assertQuerysetEqual(
+            Restaurant.objects.filter(name="Demon Dogs"),
+            [
+                "Demon Dogs",
+            ],
+            attrgetter("name"),
+        )
+        self.assertQuerysetEqual(
+            ItalianRestaurant.objects.filter(address="1234 W. Ash"),
+            [
+                "Ristorante Miron",
+            ],
+            attrgetter("name"),
+        )
+---
+[T3] tests/model_inheritance/tests.py L377-L381 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_child_one_to_one_link_on_nonrelated_objects
+def test_parent_child_one_to_one_link_on_nonrelated_objects(self):
+        # This won't work because the Demon Dogs restaurant is not an Italian
+        # restaurant.
+        with self.assertRaises(ItalianRestaurant.DoesNotExist):
+            Place.objects.get(name="Demon Dogs").restaurant.italianrestaurant
+---
+[T3] tests/model_inheritance/tests.py L383-L387 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_inherited_does_not_exist_exception
+def test_inherited_does_not_exist_exception(self):
+        # An ItalianRestaurant which does not exist is also a Place which does
+        # not exist.
+        with self.assertRaises(Place.DoesNotExist):
+            ItalianRestaurant.objects.get(name="The Noodle Void")
+---
+[T3] tests/model_inheritance/tests.py L450-L457 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_values_works_on_parent_model_fields
+def test_values_works_on_parent_model_fields(self):
+        # The values() command also works on fields from parent models.
+        self.assertSequenceEqual(
+            ItalianRestaurant.objects.values("name", "rating"),
+            [
+                {"rating": 4, "name": "Ristorante Miron"},
+            ],
+        )
+---
+[T3] tests/model_inheritance/tests.py L505-L510 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_update_query_counts
+def test_update_query_counts(self):
+        """
+        Update queries do not generate unnecessary queries (#18304).
+        """
+        with self.assertNumQueries(3):
+            self.italian_restaurant.save()
+---
+[T2] tests/model_inheritance_regress/tests.py | tests.model_inheritance_regress.tests.ModelInheritanceTest
+class ModelInheritanceTest(TestCase):
+    ...
+---
+[T3] tests/model_inheritance_regress/tests.py L496-L502 | tests.model_inheritance_regress.tests.ModelInheritanceTest.test_inheritance_values_joins
+@expectedFailure
+    def test_inheritance_values_joins(self):
+        # It would be nice (but not too important) to skip the middle join in
+        # this case. Skipping is possible as nothing from the middle model is
+        # used in the qs and top contains direct pointer to the bottom model.
+        qs = ItalianRestaurant.objects.values_list("serves_gnocchi").filter(name="foo")
+        self.assertEqual(str(qs.query).count("JOIN"), 1)
+---
+[T3] tests/model_inheritance_regress/tests.py L511-L519 | tests.model_inheritance_regress.tests.ModelInheritanceTest.test_inheritance_resolve_columns
+def test_inheritance_resolve_columns(self):
+        Restaurant.objects.create(
+            name="Bobs Cafe",
+            address="Somewhere",
+            serves_pizza=True,
+            serves_hot_dogs=True,
+        )
+        p = Place.objects.select_related("restaurant")[0]
+        self.assertIsInstance(p.restaurant.serves_pizza, bool)
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries1Tests
+class Queries1Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L543-L550 | tests.queries.tests.Queries1Tests.test_heterogeneous_qs_combination
+def test_heterogeneous_qs_combination(self):
+        # Combining querysets built on different models should behave in a well-defined
+        # fashion. We raise an error.
+        msg = "Cannot combine queries on two different base models."
+        with self.assertRaisesMessage(TypeError, msg):
+            Author.objects.all() & Tag.objects.all()
+        with self.assertRaisesMessage(TypeError, msg):
+            Author.objects.all() | Tag.objects.all()
+---
+# Preserved Dependencies
+EDGE sym_2263070783537cac --contains[EXTRACTED]--> sym_12cb1a78e0263ac7 @L511
+EDGE sym_2263070783537cac --contains[EXTRACTED]--> sym_498088122494fd76 @L496
+EDGE sym_43cf72b8a3b39de4 --contains[EXTRACTED]--> sym_265c2118fe0aabc0 @L1187
+EDGE sym_4ad519b54e55a4c8 --contains[EXTRACTED]--> sym_328c6f4ee6c13f94 @L318
+EDGE sym_4ad519b54e55a4c8 --contains[EXTRACTED]--> sym_3a73b94d9011bddb @L338
+EDGE sym_4ad519b54e55a4c8 --contains[EXTRACTED]--> sym_a3e041a06af91e18 @L383
+EDGE sym_4ad519b54e55a4c8 --contains[EXTRACTED]--> sym_b3ef7142c5dcb324 @L450
+EDGE sym_4ad519b54e55a4c8 --contains[EXTRACTED]--> sym_b4accf4a223fb5e0 @L377
+EDGE sym_4ad519b54e55a4c8 --contains[EXTRACTED]--> sym_c3c137d94aaf4a1a @L505
+EDGE sym_7571215146ee6a63 --contains[EXTRACTED]--> sym_06dd6150dc2bc02a @L800
+EDGE sym_7571215146ee6a63 --contains[EXTRACTED]--> sym_41ce1868a6456634 @L620
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_12cd3ce48732506a @L630
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_1a5a8c27847b5dc4 @L292
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_1df6576c747c8274 @L443
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_229b691da4b8fe57 @L969
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_23981332e78fc4dc @L308
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_2aedfa383cdcba38 @L419
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_33c607a58d58b601 @L545
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_357ce771dd9179ca @L253
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_3a4a2b5689e78539 @L318
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_42a61c5d045073c7 @L453
+EDGE sym_a80ef506ddd8d0fc --contains[EXTRACTED]--> sym_1dd6e25fa7e099ad @L543
+EDGE sym_fef91365d2195659 --contains[EXTRACTED]--> sym_19fc41f8076bba6e @L113

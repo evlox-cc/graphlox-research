@@ -1,0 +1,51 @@
+{
+  "classification": "validation_failure",
+  "condition": "B_graphlox_v26",
+  "context_tokens": 1934,
+  "eval_count": 374,
+  "eval_duration_ms": 60422.17,
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -312,6 +312,10 @@ class Collector(object):\n                 signals.pre_delete.send(\n                     sender=model, instance=obj, using=self.using\n                 )\n+\n+            # Combine fast delete queries by table\n+            combined_queries = {}\n+            for qs in self.fast_deletes:\n+                table = qs.model._meta.db_table\n+                if table not in combined_queries:\n+                    combined_queries[table] = []\n+                combined_queries[table].append(qs)\n+\n+            for table, qs_list in combined_queries.items():\n+                combined_qs = qs_list[0].model.objects.filter(\n+                    reduce(lambda x, y: x | y, (qs.filter(pk__in=[obj.pk for obj in instances]) for qs in qs_list))\n+                )\n+                count = combined_qs._raw_delete(using=self.using)\n+                deleted_counter[qs_list[0].model._meta.label] += count\n+\n             # update fields\n             for model, instances_for_fieldvalues in self.field_updates.items():\n                 for (field, value), instances in instances_for_fieldvalues.items():\n@@ -329,7 +343,7 @@ class Collector(object):\n                 query = sql.DeleteQuery(model)\n                 pk_list = [obj.pk for obj in instances]\n                 count = query.delete_batch(pk_list, self.using)\n-                deleted_counter[model._meta.label] += count\n+                deleted_counter[model._meta.label] += count\n                 if not model._meta.auto_created:\n                     for obj in instances:\n                         signals.post_delete.send(\n",
+  "model": "qwen2.5-coder:7b",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "patch_application": {
+    "applied": false
+  },
+  "patch_extracted": true,
+  "patch_valid": false,
+  "prompt_eval_count": 2721,
+  "prompt_eval_duration_ms": 56306.76,
+  "raw_response": "```diff\ndiff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -312,6 +312,10 @@ class Collector(object):\n                 signals.pre_delete.send(\n                     sender=model, instance=obj, using=self.using\n                 )\n+\n+            # Combine fast delete queries by table\n+            combined_queries = {}\n+            for qs in self.fast_deletes:\n+                table = qs.model._meta.db_table\n+                if table not in combined_queries:\n+                    combined_queries[table] = []\n+                combined_queries[table].append(qs)\n+\n+            for table, qs_list in combined_queries.items():\n+                combined_qs = qs_list[0].model.objects.filter(\n+                    reduce(lambda x, y: x | y, (qs.filter(pk__in=[obj.pk for obj in instances]) for qs in qs_list))\n+                )\n+                count = combined_qs._raw_delete(using=self.using)\n+                deleted_counter[qs_list[0].model._meta.label] += count\n+\n             # update fields\n             for model, instances_for_fieldvalues in self.field_updates.items():\n                 for (field, value), instances in instances_for_fieldvalues.items():\n@@ -329,7 +343,7 @@ class Collector(object):\n                 query = sql.DeleteQuery(model)\n                 pk_list = [obj.pk for obj in instances]\n                 count = query.delete_batch(pk_list, self.using)\n-                deleted_counter[model._meta.label] += count\n+                deleted_counter[model._meta.label] += count\n                 if not model._meta.auto_created:\n                     for obj in instances:\n                         signals.post_delete.send(\n```",
+  "retrieval_summary": {
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "index_ms": 10217.48,
+    "query_ms": 798.02,
+    "selected_files": [
+      "django/db/models/deletion.py",
+      "tests/invalid_models_tests/test_relative_fields.py"
+    ],
+    "symbol_recall": 0.0,
+    "token_budget": 2000,
+    "tokens_used": 1934
+  },
+  "run_id": "django__django-11885__B_graphlox_v26__1798379445",
+  "task_id": "django__django-11885",
+  "test_result": {
+    "executed": false,
+    "passed": false
+  },
+  "timestamp_utc": "2026-12-27T13:52:42.116732+00:00",
+  "total_duration_ms": 116739.63,
+  "validation_errors": [
+    "Hunk #1 count mismatch: header (-6,+10) vs body (-6,+22)"
+  ],
+  "wall_elapsed_s": 116.75
+}

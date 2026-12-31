@@ -1,0 +1,353 @@
+# Repository: django/django
+# Task ID: django__django-11734
+
+## Issue Description
+OuterRef in exclude() or ~Q() uses wrong model.
+Description
+	
+The following test (added to tests/queries/test_qs_combinators) fails when trying to exclude results using OuterRef()
+def test_exists_exclude(self):
+	# filter()
+	qs = Number.objects.annotate(
+		foo=Exists(
+			Item.objects.filter(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # works
+	# exclude()
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.exclude(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+	# filter(~Q())
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+It results in the following error
+ValueError: This queryset contains a reference to an outer query and may only be used in a subquery
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_55538057dd0c44cd
+---
+[UNRESOLVED_SYMBOL_MENTION: Item.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: Number.objects]
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.F
+@deconstructible
+class F(Combinable):
+    """An object capable of resolving references to existing query objects."""
+    def __init__(self, name): ...
+---
+[T3] django/db/models/expressions.py L565-L570 | django.db.models.expressions.OuterRef
+class OuterRef(F):
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None,
+                           summarize=False, for_save=False, simple_col=False):
+        if isinstance(self.name, self.__class__):
+            return self.name
+        return ResolvedOuterRef(self.name)
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Ref
+class Ref(Expression):
+    """Reference to column alias of the query. For example, Ref('sum_cost') in qs.annotate(sum_cost=Sum('cost')) query."""
+    def __init__(self, refs, source): ...
+---
+[T3] django/db/models/expressions.py L827-L830 | django.db.models.expressions.Ref.resolve_expression
+def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+---
+[T1] django/db/models/expressions.py L882-L943 | class django.db.models.expressions.When: class When(Expression):
+---
+[T1] django/db/models/expressions.py L1074-L1101 | class django.db.models.expressions.Exists: class Exists(Subquery):
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._filter_or_exclude
+class QuerySet:
+    def _filter_or_exclude(self, negate, *args, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.annotate
+class QuerySet:
+    def annotate(self, *args, **kwargs): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.Query
+class Query(BaseExpression):
+    """A single SQL query."""
+    alias_prefix = 'T'
+    compiler = 'SQLCompiler'
+    def __init__(self, model, where=WhereNode): ...
+---
+[T2] tests/aggregation/tests.py | tests.aggregation.tests.AggregateTestCase
+class AggregateTestCase(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests
+class BasicExpressionsTests(TestCase):
+    ...
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests
+class LookupTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance_regress/tests.py | tests.model_inheritance_regress.tests.ModelInheritanceTest
+class ModelInheritanceTest(TestCase):
+    ...
+---
+[T3] tests/model_inheritance_regress/tests.py L426-L432 | tests.model_inheritance_regress.tests.ModelInheritanceTest.test_inheritance_values_joins
+@expectedFailure
+    def test_inheritance_values_joins(self):
+        # It would be nice (but not too important) to skip the middle join in
+        # this case. Skipping is possible as nothing from the middle model is
+        # used in the qs and top contains direct pointer to the bottom model.
+        qs = ItalianRestaurant.objects.values_list('serves_gnocchi').filter(name='foo')
+        self.assertEqual(str(qs.query).count('JOIN'), 1)
+---
+[T3] tests/or_lookups/models.py L14-L22 | tests.or_lookups.models.Article
+class Article(models.Model):
+    headline = models.CharField(max_length=50)
+    pub_date = models.DateTimeField()
+
+    class Meta:
+        ordering = ('pub_date',)
+
+    def __str__(self):
+        return self.headline
+---
+[T2] tests/or_lookups/tests.py | tests.or_lookups.tests.OrLookupsTests
+class OrLookupsTests(TestCase):
+    ...
+---
+[T3] tests/or_lookups/tests.py L64-L77 | tests.or_lookups.tests.OrLookupsTests.test_stages
+def test_stages(self):
+        # You can shorten this syntax with code like the following,  which is
+        # especially useful if building the query in stages:
+        articles = Article.objects.all()
+        self.assertQuerysetEqual(
+            articles.filter(headline__startswith='Hello') & articles.filter(headline__startswith='Goodbye'),
+            []
+        )
+        self.assertQuerysetEqual(
+            articles.filter(headline__startswith='Hello') & articles.filter(headline__contains='bye'), [
+                'Hello and goodbye'
+            ],
+            attrgetter("headline")
+        )
+---
+[T3] tests/or_lookups/tests.py L156-L173 | tests.or_lookups.tests.OrLookupsTests.test_complex_filter
+def test_complex_filter(self):
+        # The 'complex_filter' method supports framework features such as
+        # 'limit_choices_to' which normally take a single dictionary of lookup
+        # arguments but need to support arbitrary queries via Q objects too.
+        self.assertQuerysetEqual(
+            Article.objects.complex_filter({'pk': self.a1}), [
+                'Hello'
+            ],
+            attrgetter("headline"),
+        )
+
+        self.assertQuerysetEqual(
+            Article.objects.complex_filter(Q(pk=self.a1) | Q(pk=self.a2)), [
+                'Hello',
+                'Goodbye'
+            ],
+            attrgetter("headline"),
+        )
+---
+[T3] tests/or_lookups/tests.py L211-L217 | tests.or_lookups.tests.OrLookupsTests.test_q_exclude
+def test_q_exclude(self):
+        self.assertQuerysetEqual(
+            Article.objects.exclude(Q(headline__startswith='Hello')), [
+                'Goodbye'
+            ],
+            attrgetter("headline")
+        )
+---
+[T3] tests/queries/models.py L149-L154 | tests.queries.models.Number
+class Number(models.Model):
+    num = models.IntegerField()
+    other_num = models.IntegerField(null=True)
+
+    def __str__(self):
+        return str(self.num)
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators
+# module: tests.queries.test_qs_combinators
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    ...
+---
+[T3] tests/queries/test_qs_combinators.py L18-L19 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.assertNumbersEqual
+def assertNumbersEqual(self, queryset, expected_numbers, ordered=True):
+        self.assertQuerysetEqual(queryset, expected_numbers, self.number_transform, ordered)
+---
+[T3] tests/queries/test_qs_combinators.py L104-L107 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_limits
+def test_limits(self):
+        qs1 = Number.objects.all()
+        qs2 = Number.objects.all()
+        self.assertEqual(len(list(qs1.union(qs2)[:2])), 2)
+---
+[T3] tests/queries/test_qs_combinators.py L142-L147 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_extra_and_values_list
+def test_union_with_extra_and_values_list(self):
+        qs1 = Number.objects.filter(num=1).extra(
+            select={'count': 0},
+        ).values_list('num', 'count')
+        qs2 = Number.objects.filter(num=2).extra(select={'count': 1})
+        self.assertCountEqual(qs1.union(qs2), [(1, 0), (2, 1)])
+---
+[T3] tests/queries/test_qs_combinators.py L149-L155 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_values_list_on_annotated_and_unannotated
+def test_union_with_values_list_on_annotated_and_unannotated(self):
+        ReservedName.objects.create(name='rn1', order=1)
+        qs1 = Number.objects.annotate(
+            has_reserved_name=Exists(ReservedName.objects.filter(order=OuterRef('num')))
+        ).filter(has_reserved_name=True)
+        qs2 = Number.objects.filter(num=9)
+        self.assertCountEqual(qs1.union(qs2).values_list('num', flat=True), [1, 9])
+---
+[T3] tests/queries/test_qs_combinators.py L189-L193 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_count_difference
+@skipUnlessDBFeature('supports_select_difference')
+    def test_count_difference(self):
+        qs1 = Number.objects.filter(num__lt=10)
+        qs2 = Number.objects.filter(num__lt=9)
+        self.assertEqual(qs1.difference(qs2).count(), 1)
+---
+[T3] tests/queries/test_qs_combinators.py L218-L224 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_unsupported_intersection_raises_db_error
+@skipIfDBFeature('supports_select_intersection')
+    def test_unsupported_intersection_raises_db_error(self):
+        qs1 = Number.objects.all()
+        qs2 = Number.objects.all()
+        msg = 'intersection is not supported on this database backend'
+        with self.assertRaisesMessage(NotSupportedError, msg):
+            list(qs1.intersection(qs2))
+---
+[T3] tests/queries/test_qs_combinators.py L226-L230 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_combining_multiple_models
+def test_combining_multiple_models(self):
+        ReservedName.objects.create(name='99 little bugs', order=99)
+        qs1 = Number.objects.filter(num=1).values_list('num', flat=True)
+        qs2 = ReservedName.objects.values_list('order')
+        self.assertEqual(list(qs1.union(qs2).order_by('num')), [1, 99])
+---
+[T3] tests/queries/test_qs_combinators.py L250-L254 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_qs_with_subcompound_qs
+@skipUnlessDBFeature('supports_select_difference', 'supports_select_intersection')
+    def test_qs_with_subcompound_qs(self):
+        qs1 = Number.objects.all()
+        qs2 = Number.objects.intersection(Number.objects.filter(num__gt=1))
+        self.assertEqual(qs1.difference(qs2).count(), 2)
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries1Tests
+class Queries1Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L424-L430 | tests.queries.tests.Queries1Tests.test_heterogeneous_qs_combination
+def test_heterogeneous_qs_combination(self):
+        # Combining querysets built on different models should behave in a well-defined
+        # fashion. We raise an error.
+        with self.assertRaisesMessage(AssertionError, 'Cannot combine queries on two different base models.'):
+            Author.objects.all() & Tag.objects.all()
+        with self.assertRaisesMessage(AssertionError, 'Cannot combine queries on two different base models.'):
+            Author.objects.all() | Tag.objects.all()
+---
+[T3] tests/queries/tests.py L730-L743 | tests.queries.tests.Queries1Tests.test_ticket9997
+def test_ticket9997(self):
+        # If a ValuesList or Values queryset is passed as an inner query, we
+        # make sure it's only requesting a single value and use that as the
+        # thing to select.
+        self.assertQuerysetEqual(
+            Tag.objects.filter(name__in=Tag.objects.filter(parent=self.t1).values('name')),
+            ['<Tag: t2>', '<Tag: t3>']
+        )
+
+        # Multi-valued values() and values_list() querysets should raise errors.
+        with self.assertRaisesMessage(TypeError, 'Cannot use multi-field values as a filter value.'):
+            Tag.objects.filter(name__in=Tag.objects.filter(parent=self.t1).values('name', 'id'))
+        with self.assertRaisesMessage(TypeError, 'Cannot use multi-field values as a filter value.'):
+            Tag.objects.filter(name__in=Tag.objects.filter(parent=self.t1).values_list('name', 'id'))
+---
+[T3] tests/queries/tests.py L756-L759 | tests.queries.tests.Queries1Tests.test_ticket10205
+def test_ticket10205(self):
+        # When bailing out early because of an empty "__in" filter, we need
+        # to set things up correctly internally so that subqueries can continue properly.
+        self.assertEqual(Tag.objects.filter(name__in=()).update(name="foo"), 0)
+---
+[T3] tests/queries/tests.py L827-L833 | tests.queries.tests.Queries1Tests.test_ticket9411
+def test_ticket9411(self):
+        # Make sure bump_prefix() (an internal Query method) doesn't (re-)break. It's
+        # sufficient that this query runs without error.
+        qs = Tag.objects.values_list('id', flat=True).order_by('id')
+        qs.query.bump_prefix(qs.query)
+        first = qs[0]
+        self.assertEqual(list(qs), list(range(first, first + 5)))
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries4Tests
+class Queries4Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L1474-L1480 | tests.queries.tests.Queries4Tests.test_ticket10181
+def test_ticket10181(self):
+        # Avoid raising an EmptyResultSet if an inner query is probably
+        # empty (and hence, not executed).
+        self.assertQuerysetEqual(
+            Tag.objects.filter(id__in=Tag.objects.filter(id__in=[])),
+            []
+        )
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries5Tests
+class Queries5Tests(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.NullableRelOrderingTests
+class NullableRelOrderingTests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L1956-L1960 | tests.queries.tests.GeneratorExpressionTests
+class GeneratorExpressionTests(SimpleTestCase):
+    def test_ticket10432(self):
+        # Using an empty iterator as the rvalue for an "__in"
+        # lookup is legal.
+        self.assertCountEqual(Note.objects.filter(pk__in=iter(())), [])
+---
+[T2] tests/queries/tests.py | tests.queries.tests.QuerySetSupportsPythonIdioms
+class QuerySetSupportsPythonIdioms(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.QuerySetExceptionTests
+class QuerySetExceptionTests(SimpleTestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.ManyToManyExcludeTest
+class ManyToManyExcludeTest(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_0622b9ede4e127ea --contains[EXTRACTED]--> sym_c8b5959a61ff7325 @L827
+EDGE sym_07bea0734765b938 --contains[EXTRACTED]--> sym_b4dd7b8fc81ed62e @L1474
+EDGE sym_24763b9f2b3752a1 --inherits[EXTRACTED]--> sym_c98c9ab8221ed0b9 @L565
+EDGE sym_256f763fbd127d2f --contains[EXTRACTED]--> sym_c3524fe504a4ffc9 @L426
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_b7aa8979d7124d11 @L9
+EDGE sym_72b817daa52d1d1c --imports[EXTRACTED]--> sym_876e82703dbdf302 @L6
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_040b438bc0cd9aee @L104
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_0ede541b284c21e2 @L250
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_15ca62a53b77e64b @L18
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_329548cc63f96fe7 @L149
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_4077bee3233e944b @L189
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_6a55a192e01315db @L226
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_738fc2703a57b861 @L142
+EDGE sym_b7aa8979d7124d11 --contains[EXTRACTED]--> sym_7ecac3ec3d0aca4a @L218
+EDGE sym_ec3de279721a9f6f --contains[EXTRACTED]--> sym_02079e57fba1583d @L64
+EDGE sym_ec3de279721a9f6f --contains[EXTRACTED]--> sym_2965dbae20cd376e @L156
+EDGE sym_ec3de279721a9f6f --contains[EXTRACTED]--> sym_4874ee672fc6edbf @L211
+EDGE sym_f3b2262516cb39a9 --contains[EXTRACTED]--> sym_03a7b2fdb3b7981c @L827
+EDGE sym_f3b2262516cb39a9 --contains[EXTRACTED]--> sym_05a97b369c6665e8 @L424
+EDGE sym_f3b2262516cb39a9 --contains[EXTRACTED]--> sym_2723b2f348a9ad3b @L756
+EDGE sym_f3b2262516cb39a9 --contains[EXTRACTED]--> sym_dde03b9154225bb7 @L730
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

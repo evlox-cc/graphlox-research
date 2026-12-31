@@ -1,0 +1,58 @@
+{
+  "budget": 2000,
+  "classification": "test_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": null,
+        "file_path": "requests/auth.py",
+        "indent_shift": 0,
+        "match_line": 72,
+        "status": "matched_exact"
+      }
+    ],
+    "edits_extracted": 1,
+    "errors": [],
+    "files_modified": [
+      "requests/auth.py"
+    ],
+    "ok": true,
+    "partial_failure_rolled_back": false
+  },
+  "file_recall": 1.0,
+  "generation": {
+    "completion_tokens": 89,
+    "ok": true,
+    "prompt_tokens": 2575,
+    "raw_response": "Diagnosis: The `build_digest_header` function in `requests/auth.py` does not quote the `qop-options` directive, which should be done according to RFC2617.\n\nFILE: requests/auth.py\n<<<SEARCH\nqop = self.chal.get('qop')\n===\nqop = self.chal.get('qop')\nif qop:\n    qop = f'\"{qop}\"'\n>>>END",
+    "wall_s": 69.95
+  },
+  "patch": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -70,6 +70,8 @@\n         realm = self.chal['realm']\n         nonce = self.chal['nonce']\n         qop = self.chal.get('qop')\n+if qop:\n+    qop = f'\"{qop}\"'\n         algorithm = self.chal.get('algorithm')\n         opaque = self.chal.get('opaque')\n \n",
+  "patch_applied": true,
+  "patch_valid": true,
+  "query_ms": 132.52,
+  "repetition_or_truncation": null,
+  "repository_id": "psf/requests",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "requests/auth.py",
+    "requests/utils.py"
+  ],
+  "split": "validation",
+  "task_id": "psf__requests-1766",
+  "test_result": {
+    "command": "/opt/miniconda3/envs/testbed/bin/pytest -rA test_requests.py",
+    "docker_image": "swebench/sweb.eval.x86_64.psf_1776_requests-1766:latest",
+    "elapsed_s": 4.33,
+    "executed": true,
+    "exit_code": 2,
+    "fail_to_pass_count": 6,
+    "official_test_patch_applied": true,
+    "output_tail": "============================= test session starts ==============================\nplatform linux -- Python 3.9.20, pytest-7.4.4, pluggy-1.0.0\nrootdir: /testbed\ncollected 0 items / 1 error\n\n==================================== ERRORS ====================================\n______________________ ERROR collecting test_requests.py _______________________\n/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/_pytest/python.py:617: in _importtestmodule\n    mod = import_path(self.path, mode=importmode, root=self.config.rootpath)\n/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/_pytest/pathlib.py:567: in import_path\n    importlib.import_module(module_name)\n/opt/miniconda3/envs/testbed/lib/python3.9/importlib/__init__.py:127: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n<frozen importlib._bootstrap>:1030: in _gcd_import\n    ???\n<frozen importlib._bootstrap>:1007: in _find_and_load\n    ???\n<frozen importlib._bootstrap>:986: in _find_and_load_unlocked\n    ???\n<frozen importlib._bootstrap>:680: in _load_unlocked\n    ???\n/opt/miniconda3/envs/testbed/lib/python3.9/site-packages/_pytest/assertion/rewrite.py:186: in exec_module\n    exec(co, module.__dict__)\ntest_requests.py:12: in <module>\n    import requests\nrequests/__init__.py:59: in <module>\n    from .models import Request, Response, PreparedRequest\nrequests/models.py:18: in <module>\n    from .auth import HTTPBasicAuth\nE     File \"/testbed/requests/auth.py\", line 75\nE       algorithm = self.chal.get('algorithm')\nE   IndentationError: unexpected indent\n=============================== warnings summary ===============================\nrequests/packages/urllib3/_collections.py:7\n  /testbed/requests/packages/urllib3/_collections.py:7: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n    from collections import MutableMapping\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR test_requests.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n========================= 1 warning, 1 error in 0.33s ==========================\n\n",
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:13:12.196561+00:00",
+  "tokens_used": 1861,
+  "version": "2.9.0-debug-rc1"
+}

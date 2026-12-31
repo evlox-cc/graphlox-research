@@ -1,0 +1,379 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-10051
+
+## Issue Description
+caplog.get_records and caplog.clear conflict
+# Description
+
+`caplog.get_records()` gets decoupled from actual caplog records when `caplog.clear()` is called. As a result, after `caplog.clear()` is called, `caplog.get_records()` is frozen: it does not get cleared, nor does it get new records.
+
+During test set up it is [set to the same list](https://github.com/pytest-dev/pytest/blob/28e8c8582ea947704655a3c3f2d57184831336fd/src/_pytest/logging.py#L699) as `caplog.records`, but the latter gets [replaced rather than cleared](https://github.com/pytest-dev/pytest/blob/28e8c8582ea947704655a3c3f2d57184831336fd/src/_pytest/logging.py#L345) in `caplog.clear()`, which diverges the two objects.
+
+# Reproductive example
+```python
+import logging
+
+def test(caplog) -> None:
+    def verify_consistency() -> None:
+        assert caplog.get_records("call") == caplog.records
+
+    verify_consistency()
+    logging.warning("test")
+    verify_consistency()
+    caplog.clear()
+    verify_consistency()  # fails: assert [<LogRecord: ...y, 8, "test">] == []
+```
+
+# Environment details
+Arch Linux, Python 3.9.10:
+```
+Package    Version
+---------- -------
+attrs      21.4.0
+iniconfig  1.1.1
+packaging  21.3
+pip        22.0.4
+pluggy     1.0.0
+py         1.11.0
+pyparsing  3.0.8
+pytest     7.1.1
+setuptools 60.10.0
+tomli      2.0.1
+wheel      0.37.1
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_7fa3c0e1f36a0c93
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: caplog.clear (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: caplog.get_records (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: caplog.records (not found in graph)]
+---
+[T2] doc/en/example/assertion/failure_demo.py | doc.en.example.assertion.failure_demo.TestRaises
+class TestRaises:
+    def test_raises(self): ...
+    def test_raises_doesnt(self): ...
+    def test_raise(self): ...
+    def test_tupleerror(self): ...
+    def test_reinterpret_fails_with_print_for_the_fun_of_it(self): ...
+    def test_some_error(self): ...
+    def func1(self): ...
+---
+[T3] doc/en/example/assertion/failure_demo.py L177-L180 | doc.en.example.assertion.failure_demo.TestRaises.test_reinterpret_fails_with_print_for_the_fun_of_it
+def test_reinterpret_fails_with_print_for_the_fun_of_it(self):
+        items = [1, 2, 3]
+        print(f"items is {items!r}")
+        a, b = items.pop()
+---
+[T2] doc/en/example/multipython.py | doc.en.example.multipython
+# module: doc.en.example.multipython
+@pytest.fixture(params=pythonlist)
+def python1(request, tmp_path): ...
+@pytest.fixture(params=pythonlist)
+def python2(request, python1): ...
+class Python:
+@pytest.mark.parametrize("obj", [42, {}, {1: 3}])
+def test_basic_objects(python1, python2, obj): ...
+---
+[T2] doc/en/example/multipython.py | doc.en.example.multipython.Python
+class Python:
+    def __init__(self, version, picklefile): ...
+    def dumps(self, obj): ...
+    def load_and_is_true(self, expression): ...
+---
+[T3] doc/en/example/multipython.py L69-L72 | doc.en.example.multipython.test_basic_objects
+@pytest.mark.parametrize("obj", [42, {}, {1: 3}])
+def test_basic_objects(python1, python2, obj):
+    python1.dumps(obj)
+    python2.load_and_is_true(f"obj == {obj}")
+---
+[T2] src/_pytest/deprecated.py | src._pytest.deprecated.check_ispytest
+def check_ispytest(ispytest: bool) -> None: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._remove_ansi_escape_sequences
+def _remove_ansi_escape_sequences(text: str) -> str: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LogCaptureFixture
+@final
+class LogCaptureFixture:
+    def __init__(self, item: nodes.Node, *, _ispytest: bool = False) -> None: ...
+    def _finalize(self) -> None: ...
+    @property
+        def handler(self) -> LogCaptureHandler: ...
+    def get_records(self, when: str) -> List[logging.LogRecord]: ...
+    @property
+        def text(self) -> str: ...
+    @property
+        def records(self) -> List[logging.LogRecord]: ...
+    @property
+        def record_tuples(self) -> List[Tuple[str, int, str]]: ...
+    @property
+        def messages(self) -> List[str]: ...
+    def clear(self) -> None: ...
+    def set_level(self, level: Union[int, str], logger: Optional[str] = None) -> None: ...
+    @contextmanager
+        def at_level(
+            self, level: Union[int, str], logger: Optional[str] = None
+        ) -> Generator[None, None, None]: ...
+---
+[T3] src/_pytest/logging.py L361-L366 | src._pytest.logging.LogCaptureFixture.__init__
+def __init__(self, item: nodes.Node, *, _ispytest: bool = False) -> None:
+        check_ispytest(_ispytest)
+        self._item = item
+        self._initial_handler_level: Optional[int] = None
+        # Dict of log name -> log level.
+        self._initial_logger_levels: Dict[Optional[str], int] = {}
+---
+[T3] src/_pytest/logging.py L368-L378 | src._pytest.logging.LogCaptureFixture._finalize
+def _finalize(self) -> None:
+        """Finalize the fixture.
+
+        This restores the log levels changed by :meth:`set_level`.
+        """
+        # Restore log levels.
+        if self._initial_handler_level is not None:
+            self.handler.setLevel(self._initial_handler_level)
+        for logger_name, level in self._initial_logger_levels.items():
+            logger = logging.getLogger(logger_name)
+            logger.setLevel(level)
+---
+[T3] src/_pytest/logging.py L380-L386 | src._pytest.logging.LogCaptureFixture.handler
+@property
+    def handler(self) -> LogCaptureHandler:
+        """Get the logging handler used by the fixture.
+
+        :rtype: LogCaptureHandler
+        """
+        return self._item.stash[caplog_handler_key]
+---
+[T3] src/_pytest/logging.py L388-L399 | src._pytest.logging.LogCaptureFixture.get_records
+def get_records(self, when: str) -> List[logging.LogRecord]:
+        """Get the logging records for one of the possible test phases.
+
+        :param str when:
+            Which test phase to obtain the records from. Valid values are: "setup", "call" and "teardown".
+
+        :returns: The list of captured records at the given stage.
+        :rtype: List[logging.LogRecord]
+
+        .. versionadded:: 3.4
+        """
+        return self._item.stash[caplog_records_key].get(when, [])
+---
+[T3] src/_pytest/logging.py L401-L404 | src._pytest.logging.LogCaptureFixture.text
+@property
+    def text(self) -> str:
+        """The formatted log text."""
+        return _remove_ansi_escape_sequences(self.handler.stream.getvalue())
+---
+[T3] src/_pytest/logging.py L406-L409 | src._pytest.logging.LogCaptureFixture.records
+@property
+    def records(self) -> List[logging.LogRecord]:
+        """The list of log records."""
+        return self.handler.records
+---
+[T3] src/_pytest/logging.py L411-L420 | src._pytest.logging.LogCaptureFixture.record_tuples
+@property
+    def record_tuples(self) -> List[Tuple[str, int, str]]:
+        """A list of a stripped down version of log records intended
+        for use in assertion comparison.
+
+        The format of the tuple is:
+
+            (logger_name, log_level, message)
+        """
+        return [(r.name, r.levelno, r.getMessage()) for r in self.records]
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LogCaptureFixture.messages
+@final
+class LogCaptureFixture:
+    @property
+    def messages(self) -> List[str]: ...
+---
+[T3] src/_pytest/logging.py L441-L443 | src._pytest.logging.LogCaptureFixture.clear
+def clear(self) -> None:
+        """Reset the list of log records and the captured log text."""
+        self.handler.reset()
+---
+[T3] src/_pytest/logging.py L445-L461 | src._pytest.logging.LogCaptureFixture.set_level
+def set_level(self, level: Union[int, str], logger: Optional[str] = None) -> None:
+        """Set the level of a logger for the duration of a test.
+
+        .. versionchanged:: 3.4
+            The levels of the loggers changed by this function will be
+            restored to their initial values at the end of the test.
+
+        :param int level: The level.
+        :param str logger: The logger to update. If not given, the root logger.
+        """
+        logger_obj = logging.getLogger(logger)
+        # Save the original log-level to restore it during teardown.
+        self._initial_logger_levels.setdefault(logger, logger_obj.level)
+        logger_obj.setLevel(level)
+        if self._initial_handler_level is None:
+            self._initial_handler_level = self.handler.level
+        self.handler.setLevel(level)
+---
+[T3] src/_pytest/logging.py L463-L483 | src._pytest.logging.LogCaptureFixture.at_level
+@contextmanager
+    def at_level(
+        self, level: Union[int, str], logger: Optional[str] = None
+    ) -> Generator[None, None, None]:
+        """Context manager that sets the level for capturing of logs. After
+        the end of the 'with' statement the level is restored to its original
+        value.
+
+        :param int level: The level.
+        :param str logger: The logger to update. If not given, the root logger.
+        """
+        logger_obj = logging.getLogger(logger)
+        orig_level = logger_obj.level
+        logger_obj.setLevel(level)
+        handler_orig_level = self.handler.level
+        self.handler.setLevel(level)
+        try:
+            yield
+        finally:
+            logger_obj.setLevel(orig_level)
+            self.handler.setLevel(handler_orig_level)
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.caplog
+@fixture
+def caplog(request: FixtureRequest) -> Generator[LogCaptureFixture, None, None]: ...
+---
+[T2] src/_pytest/runner.py | src._pytest.runner.call_and_report
+def call_and_report(
+    item: Item, when: "Literal['setup', 'call', 'teardown']", log: bool = True, **kwds
+) -> TestReport: ...
+---
+[T2] testing/code/test_source.py | testing.code.test_source.test_source_of_class_at_eof_without_newline
+def test_source_of_class_at_eof_without_newline(_sys_snapshot, tmp_path: Path) -> None:
+    # this test fails because the implicit inspect.getsource(A) below
+    # does not return the "x = 1" last line.: ...
+---
+[T2] testing/code/test_source.py | testing.code.test_source.test_oneline_and_comment
+def test_oneline_and_comment() -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.import:import os
+import os
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.import:import re
+import re
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.import:import pytest
+import pytest
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.import:from _pytest.pytester import Pytester
+from _pytest.pytester import Pytester
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.import:from _pytest.terminal import TerminalReporter
+from _pytest.terminal import TerminalReporter
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_log_cli_level_log_level_interaction
+def test_log_cli_level_log_level_interaction(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_teardown_logging
+def test_teardown_logging(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_sections_single_new_line_after_test_outcome
+def test_sections_single_new_line_after_test_outcome(
+    pytester: Pytester, request: FixtureRequest
+) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_log_cli_ini_level
+def test_log_cli_ini_level(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_log_level_not_changed_by_default
+def test_log_level_not_changed_by_default(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_log_file_ini
+def test_log_file_ini(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_log_file_ini_level
+def test_log_file_ini_level(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_collection_logging_to_file
+def test_collection_logging_to_file(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_log_in_hooks
+def test_log_in_hooks(pytester: Pytester) -> None: ...
+---
+[T2] testing/logging/test_reporting.py | testing.logging.test_reporting.test_log_file_cli_subdirectories_are_successfully_created
+def test_log_file_cli_subdirectories_are_successfully_created(
+    pytester: Pytester,
+) -> None: ...
+---
+[T1] testing/python/fixtures.py L1-L4471 | module testing.python.fixtures
+---
+[T2] testing/python/fixtures.py | testing.python.fixtures.TestFixtureUsages.test_factory_setup_as_classes_fails
+class TestFixtureUsages:
+    def test_factory_setup_as_classes_fails(self, pytester: Pytester) -> None: ...
+---
+[T1] testing/test_conftest.py L1-L728 | module testing.test_conftest
+---
+[T2] testing/test_conftest.py | testing.test_conftest.test_search_conftest_up_to_inifile
+@pytest.mark.parametrize(
+    "confcutdir,passed,error", [(".", 2, 0), ("src", 1, 1), (None, 1, 1)]
+)
+def test_search_conftest_up_to_inifile(
+    pytester: Pytester, confcutdir: str, passed: int, error: int
+) -> None: ...
+---
+[T2] testing/test_pathlib.py | testing.test_pathlib.TestImportPath.test_import_after
+class TestImportPath:
+    def test_import_after(self, tmp_path: Path) -> None: ...
+---
+[T1] testing/test_runner.py L1-L1062 | module testing.test_runner
+---
+[T2] testing/test_runner.py | testing.test_runner.TestSetupState.test_setup_fails_and_failure_is_cached
+class TestSetupState:
+    def test_setup_fails_and_failure_is_cached(self, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_runner.py | testing.test_runner.TestSetupState.test_teardown_multiple_one_fails
+class TestSetupState:
+    def test_teardown_multiple_one_fails(self, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_runner.py | testing.test_runner.TestSetupState.test_teardown_multiple_fail
+class TestSetupState:
+    def test_teardown_multiple_fail(self, pytester: Pytester) -> None:
+        # Ensure the first exception is the one which is re-raised.
+        # Ideally both would be reported however.: ...
+---
+[T1] testing/test_skipping.py L1-L1529 | module testing.test_skipping
+---
+[T2] testing/test_skipping.py | testing.test_skipping.TestXFail.test_xfail_evalfalse_but_fails
+class TestXFail:
+    def test_xfail_evalfalse_but_fails(self, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_skipping.py | testing.test_skipping.TestXFail.xtest_dynamic_xfail_set_during_setup
+class TestXFail:
+    def xtest_dynamic_xfail_set_during_setup(self, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_skipping.py | testing.test_skipping.TestXFail.test_dynamic_xfail_set_during_funcarg_setup
+class TestXFail:
+    def test_dynamic_xfail_set_during_funcarg_setup(self, pytester: Pytester) -> None: ...
+---
+# Preserved Dependencies
+EDGE sym_1a90386a50431c5c --calls[EXTRACTED]--> sym_c3d79ba775abb843 @L404
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_13763a246f696ef8 @L380
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_1a90386a50431c5c @L401
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_220837ca775b9984 @L406
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_67ea5bec7df19059 @L463
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_7493e0c538629b11 @L368
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_76a695e5f0eeb63c @L422
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_8e674783c24fae54 @L411
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_9a1b9cf71e3dec26 @L361
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_9f85698b6840716d @L441
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_c0039a25062a6885 @L445
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_dde508a66c6d4045 @L388
+EDGE sym_436de25778e42c9e --contains[EXTRACTED]--> sym_4f511d2a51670c90 @L601
+EDGE sym_9a1b9cf71e3dec26 --calls[EXTRACTED]--> sym_a42954f53b477aae @L362
+EDGE sym_a5b0493c52a7e0f2 --calls[EXTRACTED]--> sym_278f59da3b72bc2b @L498
+EDGE sym_c837aab201e9841c --contains[EXTRACTED]--> sym_4a9eba986eb5a132 @L69
+EDGE sym_c837aab201e9841c --contains[EXTRACTED]--> sym_6d9ee8278b256250 @L25
+EDGE sym_f8b2e5692c1a560d --contains[EXTRACTED]--> sym_b7921eb4fd5aeec8 @L177
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,292 @@
+# Repository: django/django
+# Task ID: django__django-12741
+
+## Issue Description
+Simplify signature of `DatabaseOperations.execute_sql_flush()`
+Description
+	
+The current signature is:
+def execute_sql_flush(self, using, sql_list):
+The using argument can be dropped and inferred by the calling instance: self.connection.alias.
+def execute_sql_flush(self, sql_list):
+Some internal ises of this method are already doing:
+connection.ops.execute_sql_flush(connection.alias, sql_flush)
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fbbd704b18c3fe66
+---
+[UNRESOLVED_SYMBOL_MENTION: connection.alias]
+---
+[UNRESOLVED_SYMBOL_MENTION: connection.ops]
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations
+class BaseDatabaseOperations:
+    """Encapsulate backend-specific differences, such as the way a backend performs ordering or calculates the ID of a recently-inserted row."""
+    compiler_module = 'django.db.models.sql.compiler'
+    cast_data_types = {}
+    cast_char_field_without_max_length = None
+    PRECEDING = 'PRECEDING'
+    FOLLOWING = 'FOLLOWING'
+    CURRENT_ROW = 'CURRENT ROW'
+    explain_prefix = None
+    def __init__(self, connection): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.sql_flush
+class BaseDatabaseOperations:
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T3] django/db/backends/base/operations.py L403-L408 | django.db.backends.base.operations.BaseDatabaseOperations.execute_sql_flush
+def execute_sql_flush(self, using, sql_list):
+        """Execute a list of SQL statements to flush the database."""
+        with transaction.atomic(using=using, savepoint=self.connection.features.can_rollback_ddl):
+            with self.connection.cursor() as cursor:
+                for sql in sql_list:
+                    cursor.execute(sql)
+---
+[T3] django/db/backends/base/operations.py L410-L418 | django.db.backends.base.operations.BaseDatabaseOperations.sequence_reset_by_name_sql
+def sequence_reset_by_name_sql(self, style, sequences):
+        """
+        Return a list of the SQL statements required to reset sequences
+        passed in `sequences`.
+
+        The `style` argument is a Style object as returned by either
+        color_style() or no_style() in django.core.management.color.
+        """
+        return []
+---
+[T3] django/db/backends/base/operations.py L430-L432 | django.db.backends.base.operations.BaseDatabaseOperations.start_transaction_sql
+def start_transaction_sql(self):
+        """Return the SQL statement required to start a transaction."""
+        return "BEGIN;"
+---
+[T3] django/db/backends/base/operations.py L689-L690 | django.db.backends.base.operations.BaseDatabaseOperations.insert_statement
+def insert_statement(self, ignore_conflicts=False):
+        return 'INSERT INTO'
+---
+[T3] django/db/backends/base/operations.py L692-L693 | django.db.backends.base.operations.BaseDatabaseOperations.ignore_conflicts_suffix_sql
+def ignore_conflicts_suffix_sql(self, ignore_conflicts=None):
+        return ''
+---
+[T3] django/db/backends/dummy/base.py L29-L30 | django.db.backends.dummy.base.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    quote_name = complain
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    compiler_module = 'django.db.backends.mysql.compiler'
+    cast_char_field_without_max_length = 'char'
+    explain_prefix = 'EXPLAIN'
+---
+[T3] django/db/backends/mysql/operations.py L153-L154 | django.db.backends.mysql.operations.DatabaseOperations.format_for_duration_arithmetic
+def format_for_duration_arithmetic(self, sql):
+        return 'INTERVAL %s MICROSECOND' % sql
+---
+[T3] django/db/backends/mysql/operations.py L171-L173 | django.db.backends.mysql.operations.DatabaseOperations.no_limit_value
+def no_limit_value(self):
+        # 2**64 - 1, as recommended by the MySQL documentation
+        return 18446744073709551615
+---
+[T3] django/db/backends/mysql/operations.py L175-L178 | django.db.backends.mysql.operations.DatabaseOperations.quote_name
+def quote_name(self, name):
+        if name.startswith("`") and name.endswith("`"):
+            return name  # Quoting once is enough.
+        return "`%s`" % name
+---
+[T3] django/db/backends/mysql/operations.py L196-L221 | django.db.backends.mysql.operations.DatabaseOperations.sql_flush
+def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
+        if not tables:
+            return []
+
+        sql = ['SET FOREIGN_KEY_CHECKS = 0;']
+        if reset_sequences:
+            # It's faster to TRUNCATE tables that require a sequence reset
+            # since ALTER TABLE AUTO_INCREMENT is slower than TRUNCATE.
+            sql.extend(
+                '%s %s;' % (
+                    style.SQL_KEYWORD('TRUNCATE'),
+                    style.SQL_FIELD(self.quote_name(table_name)),
+                ) for table_name in tables
+            )
+        else:
+            # Otherwise issue a simple DELETE since it's faster than TRUNCATE
+            # and preserves sequences.
+            sql.extend(
+                '%s %s %s;' % (
+                    style.SQL_KEYWORD('DELETE'),
+                    style.SQL_KEYWORD('FROM'),
+                    style.SQL_FIELD(self.quote_name(table_name)),
+                ) for table_name in tables
+            )
+        sql.append('SET FOREIGN_KEY_CHECKS = 1;')
+        return sql
+---
+[T3] django/db/backends/mysql/operations.py L318-L319 | django.db.backends.mysql.operations.DatabaseOperations.binary_placeholder_sql
+def binary_placeholder_sql(self, value):
+        return '_binary %s' if value is not None and not hasattr(value, 'as_sql') else '%s'
+---
+[T2] django/db/backends/oracle/operations.py | django.db.backends.oracle.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    # Oracle uses NUMBER(5), NUMBER(11), and NUMBER(19) for integer fields.
+    # SmallIntegerField uses NUMBER(11) instead of NUMBER(5), which is used by
+    # SmallAutoField, to preserve backward compatibility.:
+    cast_char_field_without_max_length = 'NVARCHAR2(2000)'
+    _tzname_re = _lazy_re_compile('^[\\w/:+-]+$')
+---
+[T3] django/db/backends/oracle/operations.py L239-L242 | django.db.backends.oracle.operations.DatabaseOperations.convert_uuidfield_value
+def convert_uuidfield_value(self, value, expression, connection):
+        if value is not None:
+            value = uuid.UUID(value)
+        return value
+---
+[T3] django/db/backends/oracle/operations.py L252-L253 | django.db.backends.oracle.operations.DatabaseOperations.deferrable_sql
+def deferrable_sql(self):
+        return " DEFERRABLE INITIALLY DEFERRED"
+---
+[T3] django/db/backends/oracle/operations.py L315-L316 | django.db.backends.oracle.operations.DatabaseOperations.max_name_length
+def max_name_length(self):
+        return 30
+---
+[T2] django/db/backends/oracle/operations.py | django.db.backends.oracle.operations.DatabaseOperations.sql_flush
+class DatabaseOperations(BaseDatabaseOperations):
+    # Oracle uses NUMBER(5), NUMBER(11), and NUMBER(19) for integer fields.
+    # SmallIntegerField uses NUMBER(11) instead of NUMBER(5), which is used by
+    # SmallAutoField, to preserve backward compatibility.:
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    cast_char_field_without_max_length = 'varchar'
+    explain_prefix = 'EXPLAIN'
+---
+[T3] django/db/backends/postgresql/operations.py L77-L78 | django.db.backends.postgresql.operations.DatabaseOperations.deferrable_sql
+def deferrable_sql(self):
+        return " DEFERRABLE INITIALLY DEFERRED"
+---
+[T3] django/db/backends/postgresql/operations.py L112-L115 | django.db.backends.postgresql.operations.DatabaseOperations.quote_name
+def quote_name(self, name):
+        if name.startswith('"') and name.endswith('"'):
+            return name  # Quoting once is enough.
+        return '"%s"' % name
+---
+[T3] django/db/backends/postgresql/operations.py L120-L134 | django.db.backends.postgresql.operations.DatabaseOperations.sql_flush
+def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
+        if not tables:
+            return []
+
+        # Perform a single SQL 'TRUNCATE x, y, z...;' statement. It allows us
+        # to truncate tables referenced by a foreign key in any other table.
+        sql_parts = [
+            style.SQL_KEYWORD('TRUNCATE'),
+            ', '.join(style.SQL_FIELD(self.quote_name(table)) for table in tables),
+        ]
+        if reset_sequences:
+            sql_parts.append(style.SQL_KEYWORD('RESTART IDENTITY'))
+        if allow_cascade:
+            sql_parts.append(style.SQL_KEYWORD('CASCADE'))
+        return ['%s;' % ' '.join(sql_parts)]
+---
+[T3] django/db/backends/postgresql/operations.py L152-L156 | django.db.backends.postgresql.operations.DatabaseOperations.tablespace_sql
+def tablespace_sql(self, tablespace, inline=False):
+        if inline:
+            return "USING INDEX TABLESPACE %s" % self.quote_name(tablespace)
+        else:
+            return "TABLESPACE %s" % self.quote_name(tablespace)
+---
+[T2] django/db/backends/sqlite3/operations.py | django.db.backends.sqlite3.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    cast_char_field_without_max_length = 'text'
+    cast_data_types = {'DateField': 'TEXT', 'DateTimeField': 'TEXT'}
+    explain_prefix = 'EXPLAIN QUERY PLAN'
+---
+[T3] django/db/backends/sqlite3/operations.py L84-L85 | django.db.backends.sqlite3.operations.DatabaseOperations.date_trunc_sql
+def date_trunc_sql(self, lookup_type, field_name):
+        return "django_date_trunc('%s', %s)" % (lookup_type.lower(), field_name)
+---
+[T3] django/db/backends/sqlite3/operations.py L90-L93 | django.db.backends.sqlite3.operations.DatabaseOperations._convert_tznames_to_sql
+def _convert_tznames_to_sql(self, tzname):
+        if settings.USE_TZ:
+            return "'%s'" % tzname, "'%s'" % self.connection.timezone_name
+        return 'NULL', 'NULL'
+---
+[T3] django/db/backends/sqlite3/operations.py L166-L169 | django.db.backends.sqlite3.operations.DatabaseOperations.quote_name
+def quote_name(self, name):
+        if name.startswith('"') and name.endswith('"'):
+            return name  # Quoting once is enough.
+        return '"%s"' % name
+---
+[T3] django/db/backends/sqlite3/operations.py L193-L197 | django.db.backends.sqlite3.operations.DatabaseOperations._references_graph
+@cached_property
+    def _references_graph(self):
+        # 512 is large enough to fit the ~330 tables (as of this writing) in
+        # Django's test suite.
+        return lru_cache(maxsize=512)(self.__references_graph)
+---
+[T3] django/db/backends/sqlite3/operations.py L199-L210 | django.db.backends.sqlite3.operations.DatabaseOperations.sql_flush
+def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
+        if tables and allow_cascade:
+            # Simulate TRUNCATE CASCADE by recursively collecting the tables
+            # referencing the tables to be flushed.
+            tables = set(chain.from_iterable(self._references_graph(table) for table in tables))
+        # Note: No requirement for reset of auto-incremented indices (cf. other
+        # sql_flush() implementations). Just return SQL at this point
+        return ['%s %s %s;' % (
+            style.SQL_KEYWORD('DELETE'),
+            style.SQL_KEYWORD('FROM'),
+            style.SQL_FIELD(self.quote_name(table))
+        ) for table in tables]
+---
+[T2] django/db/transaction.py | django.db.transaction.Atomic
+class Atomic(ContextDecorator):
+    """Guarantee the atomic execution of a given block."""
+    def __init__(self, using, savepoint): ...
+---
+[T3] django/db/transaction.py L285-L292 | django.db.transaction.atomic
+def atomic(using=None, savepoint=True):
+    # Bare decorator: @atomic -- although the first argument is called
+    # `using`, it's actually the function being decorated.
+    if callable(using):
+        return Atomic(DEFAULT_DB_ALIAS, savepoint)(using)
+    # Decorator: @atomic(...) or context manager: with atomic(...): ...
+    else:
+        return Atomic(using, savepoint)
+---
+# Preserved Dependencies
+EDGE sym_091abecada37527e --contains[EXTRACTED]--> sym_2cbf436fe4bb17e2 @L152
+EDGE sym_091abecada37527e --contains[EXTRACTED]--> sym_30b265f788263ead @L120
+EDGE sym_091abecada37527e --contains[EXTRACTED]--> sym_3d86d7c8d28a69e8 @L77
+EDGE sym_091abecada37527e --contains[EXTRACTED]--> sym_b02cd23965e7e666 @L112
+EDGE sym_091abecada37527e --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L7
+EDGE sym_2cbf436fe4bb17e2 --calls[EXTRACTED]--> sym_b02cd23965e7e666 @L154
+EDGE sym_30b265f788263ead --calls[EXTRACTED]--> sym_b02cd23965e7e666 @L128
+EDGE sym_43c66d1960176e01 --contains[EXTRACTED]--> sym_0b4118a59c93fb6e @L153
+EDGE sym_43c66d1960176e01 --contains[EXTRACTED]--> sym_1e21ae52e442bf88 @L318
+EDGE sym_43c66d1960176e01 --contains[EXTRACTED]--> sym_30e929f170077c6a @L175
+EDGE sym_43c66d1960176e01 --contains[EXTRACTED]--> sym_539a3bd66f2b55ff @L171
+EDGE sym_43c66d1960176e01 --contains[EXTRACTED]--> sym_6a74211e9553f1ca @L196
+EDGE sym_43c66d1960176e01 --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L10
+EDGE sym_604a02fa998ab1e9 --contains[EXTRACTED]--> sym_1ca7ffa6abc1768c @L90
+EDGE sym_604a02fa998ab1e9 --contains[EXTRACTED]--> sym_3bf6adfe30fba196 @L84
+EDGE sym_604a02fa998ab1e9 --contains[EXTRACTED]--> sym_5b4d0c686bfe69fe @L166
+EDGE sym_604a02fa998ab1e9 --contains[EXTRACTED]--> sym_5dec7ed7b16b20f9 @L193
+EDGE sym_604a02fa998ab1e9 --contains[EXTRACTED]--> sym_dd5ea8ae111c03a1 @L199
+EDGE sym_604a02fa998ab1e9 --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L18
+EDGE sym_6a74211e9553f1ca --calls[EXTRACTED]--> sym_30e929f170077c6a @L207
+EDGE sym_6bd34a1b7188a6bc --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L29
+EDGE sym_6e040fdf9e408e62 --calls[EXTRACTED]--> sym_f81bab9571ef27d9 @L405
+EDGE sym_a8216f3d8eae43a3 --contains[EXTRACTED]--> sym_218db86d97b64295 @L252
+EDGE sym_a8216f3d8eae43a3 --contains[EXTRACTED]--> sym_30694784d8ddec74 @L239
+EDGE sym_a8216f3d8eae43a3 --contains[EXTRACTED]--> sym_9b87eb78e48928d2 @L315
+EDGE sym_a8216f3d8eae43a3 --contains[EXTRACTED]--> sym_c18f137f47a2bf6f @L407
+EDGE sym_a8216f3d8eae43a3 --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L21
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_21c1c1baf00ea62e @L430
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_26cdb19dfd23a3bf @L410
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_6e040fdf9e408e62 @L403
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_a67ccb91d3f8b38f @L692
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_adbe6a3141c07925 @L689
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_f7143339cede60a2 @L385
+EDGE sym_dd5ea8ae111c03a1 --calls[EXTRACTED]--> sym_5b4d0c686bfe69fe @L209
+EDGE sym_dd5ea8ae111c03a1 --calls[EXTRACTED]--> sym_5dec7ed7b16b20f9 @L203
+EDGE sym_f81bab9571ef27d9 --calls[EXTRACTED]--> sym_a8e36346805d82da @L289
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

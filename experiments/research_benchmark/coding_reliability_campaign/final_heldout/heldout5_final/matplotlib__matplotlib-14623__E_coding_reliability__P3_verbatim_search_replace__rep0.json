@@ -1,0 +1,66 @@
+{
+  "allow_repair": false,
+  "budget": 2000,
+  "engine": "E_coding_reliability",
+  "final": {
+    "applied": false,
+    "classification": "validation_or_compile_failure",
+    "resolved_official_f2p": false,
+    "test_result": {
+      "executed": false,
+      "resolved_official_f2p": false
+    },
+    "total_completion_tokens": 137,
+    "total_prompt_tokens": 2734,
+    "total_wall_s": 74.98,
+    "used_repair": false
+  },
+  "generation_orig": {
+    "completion_tokens": 137,
+    "ok": true,
+    "prompt_tokens": 2734,
+    "raw_response": "Diagnosis: The issue arises because the `set_yscale` method does not handle the inversion of log scales correctly when setting the limits.\n\nFILE: lib/matplotlib/axes/_base.py\n<<<SEARCH\n        ax.yaxis._set_scale(value, **kwargs)\n        ax._update_transScale()\n        ax.stale = True\n    self.autoscale_view(scalex=False)\n<<<END\n===\n        ax.yaxis._set_scale(value, **kwargs)\n        if value == 'log':\n            ax.yaxis.set_inverted(True)\n        ax._update_transScale()\n        ax.stale = True\n    self.autoscale_view(scalex=False)\n<<<END",
+    "wall_s": 74.98
+  },
+  "original": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "errors": [
+      "No SEARCH/REPLACE edit blocks extracted"
+    ],
+    "patch": null,
+    "valid": false
+  },
+  "prompts": {
+    "repair": "",
+    "system": "You are a senior Python software engineer fixing a real repository bug. Use ONLY the provided issue description and retrieved verbatim repository source context. Preserve existing public APIs and make minimal, targeted changes. First write a 2-sentence Diagnosis naming the exact file and function to edit. Then output ONE OR MORE exact SEARCH/REPLACE edit blocks using this EXACT format:\nFILE: relative/path/to/file.py\n<<<SEARCH\n<exact verbatim lines copied from SOURCE without the line number prefix>\n===\n<replacement lines with exact indentation>\n>>>END\nEvery SEARCH block must match the file verbatim and uniquely (include 3-6 surrounding lines). Do NOT output unified diffs or line-number prefixes (`123 | `).",
+    "user": "## Issue Description\nInverting an axis using its limits does not work for log scale\n### Bug report\r\n\r\n**Bug summary**\r\nStarting in matplotlib 3.1.0 it is no longer possible to invert a log axis using its limits.\r\n\r\n**Code for reproduction**\r\n```python\r\nimport numpy as np\r\nimport matplotlib.pyplot as plt\r\n\r\n\r\ny = np.linspace(1000e2, 1, 100)\r\nx = np.exp(-np.linspace(0, 1, y.size))\r\n\r\nfor yscale in ('linear', 'log'):\r\n    fig, ax = plt.subplots()\r\n    ax.plot(x, y)\r\n    ax.set_yscale(yscale)\r\n    ax.set_ylim(y.max(), y.min())\r\n```\r\n\r\n**Actual outcome**\r\nThe yaxis is only inverted for the ``\"linear\"`` scale.\r\n\r\n![linear](https://user-images.githubusercontent.com/9482218/60081191-99245e80-9731-11e9-9e4a-eadb3ef58666.png)\r\n\r\n![log](https://user-images.githubusercontent.com/9482218/60081203-9e81a900-9731-11e9-8bae-0be1c9762b16.png)\r\n\r\n**Expected outcome**\r\nI would expect the yaxis to be inverted for both the ``\"linear\"`` and the ``\"log\"`` scale.\r\n\r\n**Matplotlib version**\r\n  * Operating system: Linux and MacOS\r\n  * Matplotlib version: 3.1.0 \r\n  * Python version: 3.7.3\r\n \r\nPython and matplotlib have been installed using conda.\n\n## Retrieved Repository Context\nFILE: lib/matplotlib/axes/_base.py (python) | LINES: L3668-3715 | PROVENANCE: disk_verified | FRESH: True | SHA256: 9f8ca1257f10 | SCORE: 0.804 (lex=0.92, graph=0.20)\nSYMBOLS: lib.matplotlib.axes._base._AxesBase.set_yscale | REASON: BM25F[ax, axis, linear, log, matplotlib] + INFERRED calls (lib.matplotlib.tests.test_axes.test_log_scales)\nIMPORTS:\n   1 | from collections import OrderedDict\n   2 | import itertools\n   3 | import logging\n   4 | import math\n   5 | from numbers import Real\n   6 | from operator import attrgetter\n   7 | import types\n   9 | import numpy as np\n  11 | import matplotlib as mpl\n  12 | from matplotlib import cbook, rcParams\nSOURCE (lines 3668-3715):\n3668 |         Return the y-axis scale as string.\n3669 | \n3670 |         See Also\n3671 |         --------\n3672 |         set_yscale\n3673 |         \"\"\"\n3674 |         return self.yaxis.get_scale()\n3675 | \n3676 |     def set_yscale(self, value, **kwargs):\n3677 |         \"\"\"\n3678 |         Set the y-axis scale.\n3679 | \n3680 |         Parameters\n3681 |         ----------\n3682 |         value : {\"linear\", \"log\", \"symlog\", \"logit\", ...}\n3683 |             The axis scale type to apply.\n3684 | \n3685 |         **kwargs\n3686 |             Different keyword arguments are accepted, depending on the scale.\n3687 |             See the respective class keyword arguments:\n3688 | \n3689 |             - `matplotlib.scale.LinearScale`\n3690 |             - `matplotlib.scale.LogScale`\n3691 |             - `matplotlib.scale.SymmetricalLogScale`\n3692 |             - `matplotlib.scale.LogitScale`\n3693 | \n3694 | \n3695 |         Notes\n3696 |         -----\n3697 |         By default, Matplotlib supports the above mentioned scales.\n3698 |         Additionally, custom scales may be registered using\n3699 |         `matplotlib.scale.register_scale`. These scales can then also\n3700 |         be used here.\n3701 |         \"\"\"\n3702 |         g = self.get_shared_y_axes()\n3703 |         for ax in g.get_siblings(self):\n3704 |             ax.yaxis._set_scale(value, **kwargs)\n3705 |             ax._update_transScale()\n3706 |             ax.stale = True\n3707 |         self.autoscale_view(scalex=False)\n3708 | \n3709 |     def get_yticks(self, minor=False):\n3710 |         \"\"\"Return the y ticks as a list of locations\"\"\"\n3711 |         return self.yaxis.get_ticklocs(minor=minor)\n3712 | \n3713 |     def set_yticks(self, ticks, minor=False):\n3714 |         \"\"\"\n3715 |         Set the y ticks with list of *ticks*\n---\nFILE: lib/matplotlib/colorbar.py (python) | LINES: L565-599 | PROVENANCE: disk_verified | FRESH: True | SHA256: 891c4d3f13d5 | SCORE: 0.651 (lex=0.77, graph=0.00)\nSYMBOLS: lib.matplotlib.colorbar.ColorbarBase._reset_locator_formatter_scale | ENCLOSING: L356: class ColorbarBase(_ColorbarMappableDummy): | REASON: BM25F[ax, both, linear, log, matplotlib]\nIMPORTS:\n  22 | import logging\n  24 | import numpy as np\n  26 | import matplotlib as mpl\n  27 | import matplotlib.artist as martist\n  28 | import matplotlib.cbook as cbook\n  29 | import matplotlib.collections as collections\n  30 | import matplotlib.colors as colors\n  31 | import matplotlib.contour as contour\n  32 | import matplotlib.cm as cm\n  33 | import matplotlib.gridspec as gridspec\nSOURCE (lines 565-599):\n 565 |         Return if we should use an adjustable tick locator or a fixed\n 566 |         one.  (check is used twice so factored out here...)\n 567 |         \"\"\"\n 568 |         return (self.boundaries is None\n 569 |                 and self.values is None\n 570 |                 and ((type(self.norm) == colors.Normalize)\n 571 |                     or (type(self.norm) == colors.LogNorm)))\n 572 | \n 573 |     def _reset_locator_formatter_scale(self):\n 574 |         \"\"\"\n 575 |         Reset the locator et al to defaults.  Any user-hardcoded changes\n 576 |         need to be re-entered if this gets called (either at init, or when\n 577 |         the mappable normal gets changed: Colorbar.update_normal)\n 578 |         \"\"\"\n 579 |         self.locator = None\n 580 |         self.formatter = None\n 581 |         if (isinstance(self.norm, colors.LogNorm)\n 582 |                 and self._use_auto_colorbar_locator()):\n 583 |             # *both* axes are made log so that determining the\n 584 |             # mid point is easier.\n 585 |             self.ax.set_xscale('log')\n 586 |             self.ax.set_yscale('log')\n 587 | \n 588 |             self.minorticks_on()\n 589 |         else:\n 590 |             self.ax.set_xscale('linear')\n 591 |             self.ax.set_yscale('linear')\n 592 | \n 593 |     def update_ticks(self):\n 594 |         \"\"\"\n 595 |         Force the update of the ticks and ticklabels. This must be\n 596 |         called whenever the tick locator and/or tick formatter changes.\n 597 |         \"\"\"\n 598 |         ax = self.ax\n 599 |         # get the locator and formatter.  Defaults to\n---\nFILE: lib/matplotlib/backend_bases.py (python) | LINES: L2384-2418 | PROVENANCE: disk_verified | FRESH: True | SHA256: 6606fd3bf19e | SCORE: 0.639 (lex=0.76, graph=0.00)\nSYMBOLS: lib.matplotlib.backend_bases.key_press_handler | REASON: BM25F[ax, axis, both, linear, log]\nSOURCE (lines 2384-2418):\n2384 |         y_state = _get_uniform_gridstate(ax.yaxis.minorTicks)\n2385 |         cycle = [(False, False), (True, False), (True, True), (False, True)]\n2386 |         try:\n2387 |             x_state, y_state = (\n2388 |                 cycle[(cycle.index((x_state, y_state)) + 1) % len(cycle)])\n2389 |         except ValueError:\n2390 |             # Exclude minor grids not in a uniform state.\n2391 |             pass\n2392 |         else:\n2393 |             ax.grid(x_state, which=\"both\", axis=\"x\")\n2394 |             ax.grid(y_state, which=\"both\", axis=\"y\")\n2395 |             canvas.draw_idle()\n2396 |     # toggle scaling of y-axes between 'log and 'linear' (default key 'l')\n2397 |     elif event.key in toggle_yscale_keys:\n2398 |         scale = ax.get_yscale()\n2399 |         if scale == 'log':\n2400 |             ax.set_yscale('linear')\n2401 |             ax.figure.canvas.draw_idle()\n2402 |         elif scale == 'linear':\n2403 |             try:\n2404 |                 ax.set_yscale('log')\n2405 |             except ValueError as exc:\n2406 |                 _log.warning(str(exc))\n2407 |                 ax.set_yscale('linear')\n2408 |             ax.figure.canvas.draw_idle()\n2409 |     # toggle scaling of x-axes between 'log and 'linear' (default key 'k')\n2410 |     elif event.key in toggle_xscale_keys:\n2411 |         scalex = ax.get_xscale()\n2412 |         if scalex == 'log':\n2413 |             ax.set_xscale('linear')\n2414 |             ax.figure.canvas.draw_idle()\n2415 |         elif scalex == 'linear':\n2416 |             try:\n2417 |                 ax.set_xscale('log')\n2418 |             except ValueError as exc:\n\n## Instructions\n1. Write `Diagnosis:` (2 concise sentences).\n2. Output one or more `FILE:` / `<<<SEARCH` / `===` / `>>>END` blocks copying exact verbatim code from SOURCE (no `123 | ` prefixes)."
+  },
+  "protocol": "P3_verbatim_search_replace",
+  "repair": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "attempted": false,
+    "errors": [],
+    "generation": {},
+    "patch": null,
+    "valid": false
+  },
+  "repository_id": "matplotlib/matplotlib",
+  "retrieval": {
+    "file_recall": 0.3333,
+    "query_ms": 1029.08,
+    "selected_files": [
+      "lib/matplotlib/axes/_base.py",
+      "lib/matplotlib/backend_bases.py",
+      "lib/matplotlib/colorbar.py"
+    ],
+    "tokens_used": 1838
+  },
+  "task_id": "matplotlib__matplotlib-14623",
+  "timestamp_utc": "2026-12-28T03:26:19.238256+00:00"
+}

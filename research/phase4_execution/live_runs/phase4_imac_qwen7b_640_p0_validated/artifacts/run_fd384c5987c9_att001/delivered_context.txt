@@ -1,0 +1,117 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-22080
+
+## Issue Description
+Mod function lambdify bug
+Description:
+When lambdifying any function of structure like `expr * Mod(a, b)` sympy moves the multiplier into the first argument of Mod, like `Mod(expr * a, b)`, WHEN we specify `modules=[]`
+
+This is an example from Sympy online shell
+```
+>>> from sympy import Mod, lambdify, symbols
+>>> x, y = symbols('x y')
+>>> expr = -Mod(x, y)
+>>> f = lambdify([x, y], expr)
+>>> f(3, 7)
+-3
+>>> inspect.getsource(f)
+def _lambdifygenerated(x, y):
+    return (-mod(x, y))
+
+
+>>> g = lambdify([x, y], expr, modules=[])
+>>> g(3, 7)
+4
+>>> inspect.getsource(g)
+def _lambdifygenerated(x, y):
+    return (-x % y)
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_4d4d48bd493b36be
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: modules=[] (not found in graph)]
+---
+[T3] sympy/core/tests/test_args.py L2035-L2035 | sympy.core.tests.test_args.test_sympy__functions__elementary__complexes__periodic_argument.import:from sympy.functions.elementary.complexes import periodic_argument
+from sympy.functions.elementary.complexes import periodic_argument
+---
+[T2] sympy/functions/elementary/complexes.py | sympy.functions.elementary.complexes.periodic_argument
+class periodic_argument(Function):
+    @classmethod
+        def _getunbranched(cls, ar): ...
+    @classmethod
+        def eval(cls, ar, period):
+            # Our strategy is to evaluate the argument on the Riemann surface of the
+            # logarithm, and then reduce.
+            # NOTE evidently this means it is a rather bad idea to use this with
+            # period != 2*pi and non-polar numbers.: ...
+    def _eval_evalf(self, prec): ...
+---
+[T2] sympy/functions/special/bessel.py | sympy.functions.special.bessel.BesselBase
+class BesselBase(Function):
+    @property
+        def order(self): ...
+    @property
+        def argument(self): ...
+    @classmethod
+        def eval(cls, nu, z): ...
+    def fdiff(self, argindex=2): ...
+    def _eval_conjugate(self): ...
+    def _eval_is_meromorphic(self, x, a): ...
+    def _eval_expand_func(self, **hints): ...
+    def _eval_simplify(self, **kwargs): ...
+---
+[T3] sympy/functions/special/bessel.py L50-L53 | sympy.functions.special.bessel.BesselBase.argument
+@property
+    def argument(self):
+        """ The argument of the Bessel-type function. """
+        return self.args[1]
+---
+[T1] sympy/functions/special/hyper.py L67-L356 | class sympy.functions.special.hyper.hyper: class hyper(TupleParametersBase):
+---
+[T3] sympy/functions/special/hyper.py L260-L263 | sympy.functions.special.hyper.hyper.argument
+@property
+    def argument(self):
+        """ Argument of the hypergeometric function. """
+        return self.args[2]
+---
+[T1] sympy/functions/special/hyper.py L359-L765 | class sympy.functions.special.hyper.meijerg: class meijerg(TupleParametersBase):
+---
+[T3] sympy/functions/special/hyper.py L711-L714 | sympy.functions.special.hyper.meijerg.argument
+@property
+    def argument(self):
+        """ Argument of the Meijer G-function. """
+        return self.args[2]
+---
+[T1] sympy/stats/rv.py L1-L1760 | module sympy.stats.rv
+---
+[T3] sympy/stats/rv.py L36-L38 | sympy.stats.rv.is_random
+@singledispatch
+def is_random(x):
+    return False
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.Argument
+class Argument(Variable):
+    ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.CodeGen.routine
+class CodeGen:
+    def routine(self, name, expr, argument_sequence=None, global_vars=None): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.codegen
+def codegen(name_expr, language=None, prefix=None, project="project",
+            to_files=False, header=True, empty=True, argument_sequence=None,
+            global_vars=None, standard=None, code_gen=None, printer = None): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.make_routine
+def make_routine(name, expr, argument_sequence=None,
+                 global_vars=None, language="F95"): ...
+---
+# Preserved Dependencies
+EDGE sym_08c21a47ec12a69f --contains[EXTRACTED]--> sym_dc48478a83594e5c @L711
+EDGE sym_7fcec090554f689d --contains[EXTRACTED]--> sym_a99c782abf9ba775 @L36
+EDGE sym_a3e829d6e86775ca --contains[EXTRACTED]--> sym_11061a32d567acd4 @L260
+EDGE sym_d4ff9c0e78eba46f --contains[EXTRACTED]--> sym_92dea9f5921dc439 @L50
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,50 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "src/_pytest/logging.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 741.46,
+    "query_ms": 90.82,
+    "rendered_context": "FILE: testing/logging/test_fixture.py (python)\nLINES: 271-310\nSCORE: 45.5227\nSOURCE:\n 271 | def test_log_report_captures_according_to_config_option_upon_failure(\n 272 |     pytester: Pytester,\n 273 | ) -> None:\n 274 |     \"\"\"Test that upon failure:\n 275 |     (1) `caplog` succeeded to capture the DEBUG message and assert on it => No `Exception` is raised.\n 276 |     (2) The `DEBUG` message does NOT appear in the `Captured log call` report.\n 277 |     (3) The stdout, `INFO`, and `WARNING` messages DO appear in the test reports due to `--log-level=INFO`.\n 278 |     \"\"\"\n 279 |     pytester.makepyfile(\n 280 |         \"\"\"\n 281 |         import pytest\n 282 |         import logging\n 283 | \n 284 |         def function_that_logs():\n 285 |             logging.debug('DEBUG log ' + 'message')\n 286 |             logging.info('INFO log ' + 'message')\n 287 |             logging.warning('WARNING log ' + 'message')\n 288 |             print('Print ' + 'message')\n 289 | \n 290 |         def test_that_fails(request, caplog):\n 291 |             plugin = request.config.pluginmanager.getplugin('logging-plugin')\n 292 |             assert plugin.log_level == logging.INFO\n 293 | \n 294 |             with caplog.at_level(logging.DEBUG):\n 295 |                 function_that_logs()\n 296 | \n 297 |             if 'DEBUG log ' + 'message' not in caplog.text:\n 298 |                 raise Exception('caplog failed to ' + 'capture DEBUG')\n 299 | \n 300 |             assert False\n 301 |     \"\"\"\n 302 |     )\n 303 | \n 304 |     result = pytester.runpytest(\"--log-level=INFO\")\n 305 |     result.stdout.no_fnmatch_line(\"*Exception: caplog failed to capture DEBUG*\")\n 306 |     result.stdout.no_fnmatch_line(\"*DEBUG log message*\")\n 307 |     result.stdout.fnmatch_lines(\n 308 |         [\"*Print message*\", \"*INFO log message*\", \"*WARNING log message*\"]\n 309 |     )\n 310 |     assert result.ret == 1",
+    "selected_files": [
+      "testing/logging/test_fixture.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 310,
+        "file_path": "testing/logging/test_fixture.py",
+        "qualified_name": "testing/logging/test_fixture.py:271-310",
+        "score": 45.5227,
+        "start_line": 271
+      }
+    ],
+    "token_budget": 500,
+    "tokens_used": 495
+  },
+  "run_id": "pytest-dev__pytest-10051__A_bm25_baseline__b500",
+  "split": "validation",
+  "task_id": "pytest-dev__pytest-10051",
+  "timestamp_utc": "2026-12-27T20:25:36.917126+00:00",
+  "token_budget": 500
+}

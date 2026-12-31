@@ -1,0 +1,48 @@
+```diff
+diff --git a/sphinx/util/i18n.py b/sphinx/util/i18n.py
+--- a/sphinx/util/i18n.py
++++ b/sphinx/util/i18n.py
+@@ -100,6 +100,7 @@ class CatalogRepository:
+         self._catalogs = {}
+         self._pofiles = {}
+         self._mo_files = {}
++        self._locale_dirs = locale_dirs
+ 
+     @property
+     def locale_dirs(self) -> Generator[str, None, None]:
+@@ -110,6 +111,7 @@ class CatalogRepository:
+         for dir in self._locale_dirs:
+             yield dir
+ 
++        yield from self._locale_dirs
+         yield from self._pofiles
+         yield from self._mo_files
+ 
+     @property
+     def pofiles(self) -> Generator[Tuple[str, str], None, None]:
+         for dir in self._locale_dirs:
+             for root, dirs, files in os.walk(dir):
+                 for file in files:
+                     if file.endswith('.po'):
+                         yield os.path.join(root, file), os.path.join(root, file.replace('.po', '.mo'))
+ 
++        for dir in self._locale_dirs:
++            for root, dirs, files in os.walk(dir):
++                for file in files:
++                    if file.endswith('.po'):
++                        yield os.path.join(root, file), os.path.join(root, file.replace('.po', '.mo'))
+ 
+     @property
+     def catalogs(self) -> Generator[CatalogInfo, None, None]:
+         for dir in self._locale_dirs:
+             for root, dirs, files in os.walk(dir):
+                 for file in files:
+                     if file.endswith('.mo'):
+                         yield CatalogInfo(file, os.path.join(root, file))
+ 
++        for dir in self._locale_dirs:
++            for root, dirs, files in os.walk(dir):
++                for file in files:
++                    if file.endswith('.mo'):
++                        yield CatalogInfo(file, os.path.join(root, file))
+```

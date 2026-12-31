@@ -1,0 +1,51 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/contrib/admin/utils.py",
+      "django/forms/fields.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3871.16,
+    "query_ms": 146.42,
+    "rendered_context": "FILE: django/utils/encoding.py (python)\nLINES: 211-270\nSCORE: 56.3750\nSOURCE:\n 211 |     #   reserved    = \";\" | \"/\" | \"?\" | \":\" | \"@\" | \"&\" | \"=\" | \"+\" | \"$\" | \",\"\n 212 |     #   unreserved  = alphanum | mark\n 213 |     #   mark        = \"-\" | \"_\" | \".\" | \"!\" | \"~\" | \"*\" | \"'\" | \"(\" | \")\"\n 214 |     # The list of safe characters here is constructed subtracting \";\", \"=\",\n 215 |     # and \"?\" according to section 3.3 of RFC 2396.\n 216 |     # The reason for not subtracting and escaping \"/\" is that we are escaping\n 217 |     # the entire path, not a path segment.\n 218 |     return quote(path, safe=\"/:@&+$,-_.!~*'()\")\n 219 | \n 220 | \n 221 | def punycode(domain):\n 222 |     \"\"\"Return the Punycode of the given domain if it's non-ASCII.\"\"\"\n 223 |     return domain.encode('idna').decode('ascii')\n 224 | \n 225 | \n 226 | def repercent_broken_unicode(path):\n 227 |     \"\"\"\n 228 |     As per section 3.2 of RFC 3987, step three of converting a URI into an IRI,\n 229 |     repercent-encode any octet produced that is not part of a strictly legal\n 230 |     UTF-8 octet sequence.\n 231 |     \"\"\"\n 232 |     while True:\n 233 |         try:\n 234 |             path.decode()\n 235 |         except UnicodeDecodeError as e:\n 236 |             # CVE-2019-14235: A recursion shouldn't be used since the exception\n 237 |             # handling uses massive amounts of memory\n 238 |             repercent = quote(path[e.start:e.end], safe=b\"/#%[]=:;$&()+,!?*@'~\")\n 239 |             path = path[:e.start] + repercent.encode() + path[e.end:]\n 240 |         else:\n 241 |             return path\n 242 | \n 243 | \n 244 | def filepath_to_uri(path):\n 245 |     \"\"\"Convert a file system path to a URI portion that is suitable for\n 246 |     inclusion in a URL.\n 247 | \n 248 |     Encode certain chars that would normally be recognized as special chars\n 249 |     for URIs. Do not encode the ' character, as it is a valid character\n 250 |     within URIs. See the encodeURIComponent() JavaScript function for details.\n 251 |     \"\"\"\n 252 |     if path is None:\n 253 |         return path\n 254 |     # I know about `os.sep` and `os.altsep` but I want to leave\n 255 |     # some flexibility for hardcoding separators.\n 256 |     return quote(str(path).replace(\"\\\\\", \"/\"), safe=\"/~!*()'\")\n 257 | \n 258 | \n 259 | def get_system_encoding():\n 260 |     \"\"\"\n 261 |     The encoding of the default system locale. Fallback to 'ascii' if the\n 262 |     #encoding is unsupported by Python or could not be determined. See tickets\n 263 |     #10335 and #5846.\n 264 |     \"\"\"\n 265 |     try:\n 266 |         encoding = locale.getdefaultlocale()[1] or 'ascii'\n 267 |         codecs.lookup(encoding)\n 268 |     except Exception:\n 269 |         encoding = 'ascii'\n 270 |     return encoding",
+    "selected_files": [
+      "django/utils/encoding.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 270,
+        "file_path": "django/utils/encoding.py",
+        "qualified_name": "django/utils/encoding.py:211-270",
+        "score": 56.375,
+        "start_line": 211
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 778
+  },
+  "run_id": "django__django-13512__A_bm25_baseline__b1000",
+  "split": "validation",
+  "task_id": "django__django-13512",
+  "timestamp_utc": "2026-12-27T20:13:18.556605+00:00",
+  "token_budget": 1000
+}

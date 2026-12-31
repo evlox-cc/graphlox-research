@@ -1,0 +1,372 @@
+# Repository: django/django
+# Task ID: django__django-11885
+
+## Issue Description
+Combine fast delete queries
+Description
+	
+When emulating ON DELETE CASCADE via on_delete=models.CASCADE the deletion.Collector will try to perform fast queries which are DELETE FROM table WHERE table.pk IN .... There's a few conditions required for this fast path to be taken but when this happens the collection logic should combine such queries by table to reduce the number of roundtrips to the database.
+For example, given the following models
+class Person(models.Model):
+	friends = models.ManyToManyField('self')
+class User(models.Model):
+	pass
+class Entry(models.Model):
+	created_by = models.ForeignKey(User)
+	updated_by = models.ForeignKey(User)
+Issuing a person.delete() or user.delete() will result in 3 queries of the form
+DELETE FROM person_friends WHERE from_id = :id
+DELETE FROM person_friends WHERE to_id = :id
+DELETE FROM person WHERE id = :id
+DELETE FROM entry WHERE created_by_id = :id
+DELETE FROM entry WHERE updated_by = :id
+DELETRE FROM user WHERE id = :id
+But both queries (or N queries depending on the number of foreign relationships) can be combined into a single one by using OR
+DELETE FROM person_friends WHERE from_id = :id OR to_id = :id
+DELETE FROM person WHERE id = :id
+DELETE FROM entry WHERE created_by_id = :id OR updated_by = :id
+DELETE FROM user WHERE id = :id
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_b9a554eb385e4fae
+---
+[UNRESOLVED_SYMBOL_MENTION: models.CASCADE]
+---
+[UNRESOLVED_SYMBOL_MENTION: models.ForeignKey]
+---
+[T2] django/contrib/admin/utils.py | django.contrib.admin.utils.NestedObjects
+class NestedObjects(Collector):
+    def __init__(self, *args, **kwargs): ...
+---
+[T3] django/contrib/admin/utils.py L214-L219 | django.contrib.admin.utils.NestedObjects.can_fast_delete
+def can_fast_delete(self, *args, **kwargs):
+        """
+        We always want to load the objects into memory so that we can display
+        them to the user in confirm page.
+        """
+        return False
+---
+[T3] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py L75-L80 | django.contrib.contenttypes.management.commands.remove_stale_contenttypes.NoFastDeleteCollector
+class NoFastDeleteCollector(Collector):
+    def can_fast_delete(self, *args, **kwargs):
+        """
+        Always load related objects to display them when showing confirmation.
+        """
+        return False
+---
+[T2] django/db/models/base.py | django.db.models.base.Model
+class Model(metaclass=ModelBase):
+    def __init__(self, *args, **kwargs):
+            # Alias some things as locals to avoid repeat global lookups: ...
+---
+[T3] django/db/models/deletion.py L15-L19 | django.db.models.deletion.CASCADE
+def CASCADE(collector, field, sub_objs, using):
+    collector.collect(sub_objs, source=field.remote_field.model,
+                      source_attr=field.name, nullable=field.null)
+    if field.null and not connections[using].features.can_defer_constraint_checks:
+        collector.add_field_update(field, None, sub_objs)
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.PROTECT
+def PROTECT(collector, field, sub_objs, using): ...
+---
+[T3] django/db/models/deletion.py L43-L44 | django.db.models.deletion.SET_NULL
+def SET_NULL(collector, field, sub_objs, using):
+    collector.add_field_update(field, None, sub_objs)
+---
+[T3] django/db/models/deletion.py L47-L48 | django.db.models.deletion.SET_DEFAULT
+def SET_DEFAULT(collector, field, sub_objs, using):
+    collector.add_field_update(field, field.get_default(), sub_objs)
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.DO_NOTHING
+def DO_NOTHING(collector, field, sub_objs, using): ...
+---
+[T3] django/db/models/deletion.py L55-L61 | django.db.models.deletion.get_candidate_relations_to_delete
+def get_candidate_relations_to_delete(opts):
+    # The candidate relations are the ones that come from N-1 and 1-1 relations.
+    # N-N  (i.e., many-to-many) relations aren't candidates for deletion.
+    return (
+        f for f in opts.get_fields(include_hidden=True)
+        if f.auto_created and not f.concrete and (f.one_to_one or f.one_to_many)
+    )
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector
+class Collector:
+    def __init__(self, using): ...
+---
+[T3] django/db/models/deletion.py L120-L124 | django.db.models.deletion.Collector._has_signal_listeners
+def _has_signal_listeners(self, model):
+        return (
+            signals.pre_delete.has_listeners(model) or
+            signals.post_delete.has_listeners(model)
+        )
+---
+[T3] django/db/models/deletion.py L252-L258 | django.db.models.deletion.Collector.related_objects
+def related_objects(self, related, objs):
+        """
+        Get a QuerySet of objects related to `objs` via the relation `related`.
+        """
+        return related.related_model._base_manager.using(self.using).filter(
+            **{"%s__in" % related.field.name: objs}
+        )
+---
+[T3] django/db/models/deletion.py L260-L263 | django.db.models.deletion.Collector.instances_with_model
+def instances_with_model(self):
+        for model, instances in self.data.items():
+            for obj in instances:
+                yield model, obj
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields.Field.formfield
+@total_ordering
+class Field(RegisterLookupMixin):
+    def formfield(self, form_class=None, choices_form_class=None, **kwargs): ...
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields.CharField
+class CharField(Field):
+    description = _('String (up to %(max_length)s)')
+    def __init__(self, *args, **kwargs): ...
+---
+[T3] django/db/models/fields/__init__.py L1019-L1028 | django.db.models.fields.CharField.formfield
+def formfield(self, **kwargs):
+        # Passing max_length to forms.CharField means that the value's length
+        # will be validated twice. This is considered acceptable since we want
+        # the value in the form field (to pass into widget for example).
+        defaults = {'max_length': self.max_length}
+        # TODO: Handle multiple backends with different feature flags.
+        if self.null and not connection.features.interprets_empty_strings_as_nulls:
+            defaults['empty_value'] = None
+        defaults.update(kwargs)
+        return super().formfield(**defaults)
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields.TextField
+class TextField(Field):
+    description = _('Text')
+---
+[T3] django/db/models/fields/__init__.py L2034-L2042 | django.db.models.fields.TextField.formfield
+def formfield(self, **kwargs):
+        # Passing max_length to forms.CharField means that the value's length
+        # will be validated twice. This is considered acceptable since we want
+        # the value in the form field (to pass into widget for example).
+        return super().formfield(**{
+            'max_length': self.max_length,
+            **({} if self.choices is not None else {'widget': forms.Textarea}),
+            **kwargs,
+        })
+---
+[T2] django/db/models/options.py | django.db.models.options.Options
+class Options:
+    REVERSE_PROPERTIES = {'related_objects', 'fields_map', '_relation_tree'}
+    def __init__(self, meta, app_label=None): ...
+---
+[T3] django/db/models/options.py L266-L294 | django.db.models.options.Options.add_field
+def add_field(self, field, private=False):
+        # Insert the given field in the order in which it was created, using
+        # the "creation_counter" attribute of the field.
+        # Move many-to-many related fields from self.fields into
+        # self.many_to_many.
+        if private:
+            self.private_fields.append(field)
+        elif field.is_relation and field.many_to_many:
+            self.local_many_to_many.insert(bisect(self.local_many_to_many, field), field)
+        else:
+            self.local_fields.insert(bisect(self.local_fields, field), field)
+            self.setup_pk(field)
+
+        # If the field being added is a relation to another known field,
+        # expire the cache on this field and the forward cache on the field
+        # being referenced, because there will be new relationships in the
+        # cache. Otherwise, expire the cache of references *to* this field.
+        # The mechanism for getting at the related model is slightly odd -
+        # ideally, we'd just ask for field.related_model. However, related_model
+        # is a cached property, and all the models haven't been loaded yet, so
+        # we need to make sure we don't cache a string reference.
+        if field.is_relation and hasattr(field.remote_field, 'model') and field.remote_field.model:
+            try:
+                field.remote_field.model._meta._expire_cache(forward=False)
+            except AttributeError:
+                pass
+            self._expire_cache()
+        else:
+            self._expire_cache(reverse=False)
+---
+[T3] django/db/models/options.py L296-L299 | django.db.models.options.Options.setup_pk
+def setup_pk(self, field):
+        if not self.pk and field.primary_key:
+            self.pk = field
+            field.serialize = False
+---
+[T3] django/db/models/options.py L725-L736 | django.db.models.options.Options._expire_cache
+def _expire_cache(self, forward=True, reverse=True):
+        # This method is usually called by apps.cache_clear(), when the
+        # registry is finalized, or when a new field is added.
+        if forward:
+            for cache_key in self.FORWARD_PROPERTIES:
+                if cache_key in self.__dict__:
+                    delattr(self, cache_key)
+        if reverse and not self.abstract:
+            for cache_key in self.REVERSE_PROPERTIES:
+                if cache_key in self.__dict__:
+                    delattr(self, cache_key)
+        self._get_fields_cache = {}
+---
+[T1] django/forms/fields.py L44-L204 | class django.forms.fields.Field: class Field:
+---
+[T2] tests/delete/tests.py | tests.delete.tests.FastDeleteTests
+class FastDeleteTests(TestCase):
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L285-L301 | tests.forms_tests.tests.test_forms.FormsTestCase.test_cleaned_data_only_fields
+def test_cleaned_data_only_fields(self):
+        # cleaned_data will always *only* contain a key for fields defined in the
+        # Form, even if you pass extra data when you define the Form. In this
+        # example, we pass a bunch of extra fields to the form constructor,
+        # but cleaned_data contains only the form's fields.
+        data = {
+            'first_name': 'John',
+            'last_name': 'Lennon',
+            'birthday': '1940-10-9',
+            'extra1': 'hello',
+            'extra2': 'hello',
+        }
+        p = Person(data)
+        self.assertTrue(p.is_valid())
+        self.assertEqual(p.cleaned_data['first_name'], 'John')
+        self.assertEqual(p.cleaned_data['last_name'], 'Lennon')
+        self.assertEqual(p.cleaned_data['birthday'], datetime.date(1940, 10, 9))
+---
+[T3] tests/forms_tests/tests/test_forms.py L2318-L2324 | tests.forms_tests.tests.test_forms.FormsTestCase.test_forms_with_prefixes.Person
+class Person(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birthday = DateField()
+
+            def add_prefix(self, field_name):
+                return '%s-prefix-%s' % (self.prefix, field_name) if self.prefix else field_name
+---
+[T3] tests/forms_tests/tests/test_forms.py L2772-L2776 | tests.forms_tests.tests.test_forms.FormsTestCase.test_error_html_required_html_classes.Person
+class Person(Form):
+            name = CharField()
+            is_cool = NullBooleanField()
+            email = EmailField(required=False)
+            age = IntegerField()
+---
+[T3] tests/forms_tests/tests/test_forms.py L3348-L3350 | tests.forms_tests.tests.test_forms.FormsTestCase.test_error_list_with_hidden_field_errors_has_correct_class.Person
+class Person(Form):
+            first_name = CharField()
+            last_name = CharField(widget=HiddenInput)
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.ModelFormBasicTests
+class ModelFormBasicTests(TestCase):
+    ...
+---
+[T3] tests/model_forms/tests.py L1437-L1440 | tests.model_forms.tests.ModelFormBasicTests.test_subset_fields.PartialArticleForm
+class PartialArticleForm(forms.ModelForm):
+            class Meta:
+                model = Article
+                fields = ('headline', 'pub_date')
+---
+[T3] tests/model_forms/tests.py L1448-L1451 | tests.model_forms.tests.ModelFormBasicTests.test_subset_fields.PartialArticleFormWithSlug
+class PartialArticleFormWithSlug(forms.ModelForm):
+            class Meta:
+                model = Article
+                fields = ('headline', 'slug', 'pub_date')
+---
+[T2] tests/modeladmin/tests.py | tests.modeladmin.tests.ModelAdminTests
+class ModelAdminTests(TestCase):
+    ...
+---
+[T3] tests/modeladmin/tests.py L143-L186 | tests.modeladmin.tests.ModelAdminTests.test_field_arguments_restricted_on_form
+def test_field_arguments_restricted_on_form(self):
+        # If fields or fieldsets is specified, it should exclude fields on the
+        # Form class to the fields specified. This may cause errors to be
+        # raised in the db layer if required model fields aren't in fields/
+        # fieldsets, but that's preferable to ghost errors where a field in the
+        # Form class isn't being displayed because it's not in fields/fieldsets.
+
+        # Using `fields`.
+        class BandAdmin(ModelAdmin):
+            fields = ['name']
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name'])
+        self.assertEqual(list(ma.get_form(request, self.band).base_fields), ['name'])
+
+        # Using `fieldsets`.
+        class BandAdmin(ModelAdmin):
+            fieldsets = [(None, {'fields': ['name']})]
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name'])
+        self.assertEqual(list(ma.get_form(request, self.band).base_fields), ['name'])
+
+        # Using `exclude`.
+        class BandAdmin(ModelAdmin):
+            exclude = ['bio']
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name', 'sign_date'])
+
+        # You can also pass a tuple to `exclude`.
+        class BandAdmin(ModelAdmin):
+            exclude = ('bio',)
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name', 'sign_date'])
+
+        # Using `fields` and `exclude`.
+        class BandAdmin(ModelAdmin):
+            fields = ['name', 'bio']
+            exclude = ['bio']
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name'])
+---
+[T3] tests/modeladmin/tests.py L331-L342 | tests.modeladmin.tests.ModelAdminTests.test_custom_form_validation
+def test_custom_form_validation(self):
+        # If a form is specified, it should use it allowing custom validation
+        # to work properly. This won't break any of the admin widgets or media.
+        class AdminBandForm(forms.ModelForm):
+            delete = forms.BooleanField()
+
+        class BandAdmin(ModelAdmin):
+            form = AdminBandForm
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name', 'bio', 'sign_date', 'delete'])
+        self.assertEqual(type(ma.get_form(request).base_fields['sign_date'].widget), AdminDateWidget)
+---
+# Preserved Dependencies
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_82c84674b0257a70 @L260
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_9a2b3597bc5a8efd @L120
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_a6c48365748a7aad @L252
+EDGE sym_5017bf50173ebe34 --calls[EXTRACTED]--> sym_738fb3784c6590c8 @L277
+EDGE sym_5017bf50173ebe34 --calls[EXTRACTED]--> sym_c7c01d11ef004275 @L292
+EDGE sym_53473668efc00e38 --calls[INFERRED]--> sym_a08e7b7687424d65 @L1028
+EDGE sym_582fb5e411e137ba --calls[INFERRED]--> sym_a08e7b7687424d65 @L2038
+EDGE sym_67faf30132850ff6 --inherits[EXTRACTED]--> sym_320f085a304450ba @L75
+EDGE sym_7c6ae63bac1bc953 --contains[EXTRACTED]--> sym_582fb5e411e137ba @L2034
+EDGE sym_7e30c85369326ee9 --contains[EXTRACTED]--> sym_53473668efc00e38 @L1019
+EDGE sym_93003de6b99826df --contains[EXTRACTED]--> sym_688cb140fbd9f058 @L331
+EDGE sym_93003de6b99826df --contains[EXTRACTED]--> sym_92ed2e5546521df6 @L143
+EDGE sym_c53a7c47408656a6 --contains[EXTRACTED]--> sym_ee6f0a226bef458a @L285
+EDGE sym_c63dc3f02e4aa36e --contains[EXTRACTED]--> sym_091494b90be71734 @L214
+EDGE sym_c63dc3f02e4aa36e --inherits[EXTRACTED]--> sym_320f085a304450ba @L159
+EDGE sym_d1c553f0b2534765 --contains[EXTRACTED]--> sym_5017bf50173ebe34 @L266
+EDGE sym_d1c553f0b2534765 --contains[EXTRACTED]--> sym_738fb3784c6590c8 @L296
+EDGE sym_d1c553f0b2534765 --contains[EXTRACTED]--> sym_c7c01d11ef004275 @L725
+EDGE sym_ee6f0a226bef458a --calls[EXTRACTED]--> sym_352f221685147e1d @L297
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

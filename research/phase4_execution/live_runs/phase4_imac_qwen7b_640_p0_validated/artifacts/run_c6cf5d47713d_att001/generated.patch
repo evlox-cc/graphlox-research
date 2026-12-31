@@ -1,0 +1,20 @@
+diff --git a/django/middleware/security.py b/django/middleware/security.py
+--- a/django/middleware/security.py
++++ b/django/middleware/security.py
+@@ -4,6 +4,7 @@
+ from django.http import HttpResponsePermanentRedirect
+ from django.utils.deprecation import MiddlewareMixin
+ from django.utils.http import parse_http_date_safe
++from django.http import HttpResponse
+ 
+ 
+ class SecurityMiddleware(MiddlewareMixin):
+@@ -38,7 +39,7 @@ class SecurityMiddleware(MiddlewareMixin):
+         return response
+ 
+     def process_response(self, request, response):
+-        if (self.sts_seconds and request.is_secure() and
++        if (self.sts_seconds and isinstance(response, HttpResponse) and request.is_secure() and
+                 'Strict-Transport-Security' not in response):
+             sts_header = "max-age=%s" % self.sts_seconds
+             if self.sts_include_subdomains:

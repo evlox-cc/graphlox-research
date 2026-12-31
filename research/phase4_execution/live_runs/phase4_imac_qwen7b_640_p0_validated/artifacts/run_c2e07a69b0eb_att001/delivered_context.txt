@@ -1,0 +1,328 @@
+# Repository: django/django
+# Task ID: django__django-13344
+
+## Issue Description
+Coroutine passed to the first middleware's process_response() instead of HttpResponse.
+Description
+	
+Like the title says, using ASGI (+ uvicorn in my case), the first middleware (according to the list in settings.py) receives a coroutine as its response parameter, while all other middlewares down the line receive a django.http.response.HttpResponse object.
+This seems to have caused an issue in the django-cors-headers package which is often placed first in order:
+​https://github.com/adamchainz/django-cors-headers/issues/558
+How to reproduce:
+Set up a django 3.1 project with an async server (uvicorn in my case)
+Create a dummy class-based middleware that prints the types of arguments it receives in its process_response method:
+class DummyMiddleware(MiddlewareMixin):
+	def process_response(self, request, response):
+		print(request.__class__, response.__class__)
+Set up the middleware as the first one in settings.py:
+MIDDLEWARE = [
+	'django_uvicorn_test.middleware.DummyMiddleware',
+	'django.middleware.security.SecurityMiddleware',
+ ...
+Launch the server and perform any request, observe console output:
+ <class 'django.core.handlers.asgi.ASGIRequest'> <class 'coroutine'> 
+Move the middleware down on the list, restart the server and perform a request again:
+ <class 'django.core.handlers.asgi.ASGIRequest'> <class 'django.http.response.HttpResponse'>
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_7e10516597256292
+---
+[T2] django/contrib/admin/tests.py | django.contrib.admin.tests.CSPMiddleware
+class CSPMiddleware(MiddlewareMixin):
+    def process_response(self, request, response): ...
+---
+[T2] django/contrib/flatpages/middleware.py | django.contrib.flatpages.middleware.FlatpageFallbackMiddleware
+class FlatpageFallbackMiddleware(MiddlewareMixin):
+    def process_response(self, request, response): ...
+---
+[T2] django/contrib/messages/middleware.py | django.contrib.messages.middleware.MessageMiddleware
+class MessageMiddleware(MiddlewareMixin):
+    def process_request(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T2] django/contrib/redirects/middleware.py | django.contrib.redirects.middleware.RedirectFallbackMiddleware.process_response
+class RedirectFallbackMiddleware(MiddlewareMixin):
+    # Defined as class-level attributes to be subclassing-friendly.:
+    def process_response(self, request, response):
+        # No need to check for a redirect for non-404 responses.: ...
+---
+[T2] django/contrib/sessions/middleware.py | django.contrib.sessions.middleware.SessionMiddleware.process_response
+class SessionMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+    def process_response(self, request, response): ...
+---
+[T2] django/contrib/sites/middleware.py | django.contrib.sites.middleware.CurrentSiteMiddleware
+class CurrentSiteMiddleware(MiddlewareMixin):
+    def process_request(self, request): ...
+---
+[T2] django/contrib/sites/shortcuts.py | django.contrib.sites.shortcuts.get_current_site
+def get_current_site(request): ...
+---
+[T3] django/core/handlers/asgi.py L1-L1 | django.core.handlers.asgi.import:import logging
+import logging
+---
+[T2] django/core/handlers/asgi.py | django.core.handlers.asgi
+# module: django.core.handlers.asgi
+class ASGIRequest(HttpRequest):
+class ASGIHandler(base.BaseHandler):
+---
+[T3] django/core/handlers/asgi.py L2-L2 | django.core.handlers.asgi.import:import sys
+import sys
+---
+[T3] django/core/handlers/asgi.py L3-L3 | django.core.handlers.asgi.import:import tempfile
+import tempfile
+---
+[T3] django/core/handlers/asgi.py L4-L4 | django.core.handlers.asgi.import:import traceback
+import traceback
+---
+[T3] django/core/handlers/asgi.py L6-L6 | django.core.handlers.asgi.import:from asgiref.sync import sync_to_async
+from asgiref.sync import sync_to_async
+---
+[T3] django/core/handlers/asgi.py L8-L8 | django.core.handlers.asgi.import:from django.conf import settings
+from django.conf import settings
+---
+[T3] django/core/handlers/asgi.py L9-L9 | django.core.handlers.asgi.import:from django.core import signals
+from django.core import signals
+---
+[T3] django/core/handlers/asgi.py L10-L10 | django.core.handlers.asgi.import:from django.core.exceptions import RequestAborted, RequestDataTooBig
+from django.core.exceptions import RequestAborted, RequestDataTooBig
+---
+[T3] django/core/handlers/asgi.py L11-L11 | django.core.handlers.asgi.import:from django.core.handlers import base
+from django.core.handlers import base
+---
+[T3] django/core/handlers/asgi.py L12-L15 | django.core.handlers.asgi.import:from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBadRequest,
+    HttpResponseServerError, QueryDict, parse_cookie,
+)
+from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBadRequest,
+    HttpResponseServerError, QueryDict, parse_cookie,
+)
+---
+[T3] django/core/handlers/asgi.py L16-L16 | django.core.handlers.asgi.import:from django.urls import set_script_prefix
+from django.urls import set_script_prefix
+---
+[T1] django/http/request.py L44-L394 | class django.http.request.HttpRequest: class HttpRequest:
+---
+[T1] django/http/response.py L286-L349 | class django.http.response.HttpResponse: class HttpResponse(HttpResponseBase):
+---
+[T2] django/middleware/clickjacking.py | django.middleware.clickjacking.XFrameOptionsMiddleware
+class XFrameOptionsMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # Don't set it if it's already in the response: ...
+    def get_xframe_options_value(self, request, response): ...
+---
+[T3] django/middleware/clickjacking.py L24-L35 | django.middleware.clickjacking.XFrameOptionsMiddleware.process_response
+def process_response(self, request, response):
+        # Don't set it if it's already in the response
+        if response.get('X-Frame-Options') is not None:
+            return response
+
+        # Don't set it if they used @xframe_options_exempt
+        if getattr(response, 'xframe_options_exempt', False):
+            return response
+
+        response['X-Frame-Options'] = self.get_xframe_options_value(request,
+                                                                    response)
+        return response
+---
+[T3] django/middleware/clickjacking.py L37-L45 | django.middleware.clickjacking.XFrameOptionsMiddleware.get_xframe_options_value
+def get_xframe_options_value(self, request, response):
+        """
+        Get the value to set for the X_FRAME_OPTIONS header. Use the value from
+        the X_FRAME_OPTIONS setting, or 'DENY' if not set.
+
+        This method can be overridden if needed, allowing it to vary based on
+        the request or response.
+        """
+        return getattr(settings, 'X_FRAME_OPTIONS', 'DENY').upper()
+---
+[T2] django/middleware/common.py | django.middleware.common.CommonMiddleware
+class CommonMiddleware(MiddlewareMixin):
+    def process_request(self, request): ...
+    def should_redirect_with_slash(self, request): ...
+    def get_full_path_with_slash(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T1] django/middleware/csrf.py L1-L330 | module django.middleware.csrf
+---
+[T2] django/middleware/csrf.py | django.middleware.csrf.CsrfViewMiddleware._set_token
+class CsrfViewMiddleware(MiddlewareMixin):
+    def _set_token(self, request, response): ...
+---
+[T2] django/middleware/gzip.py | django.middleware.gzip.GZipMiddleware
+class GZipMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # It's not worth attempting to compress really short responses.: ...
+---
+[T2] django/middleware/gzip.py | django.middleware.gzip.GZipMiddleware.process_response
+class GZipMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's not worth attempting to compress really short responses.: ...
+---
+[T2] django/middleware/http.py | django.middleware.http
+# module: django.middleware.http
+class ConditionalGetMiddleware(MiddlewareMixin):
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware.process_response
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's too late to prevent an unsafe request with a 412 response, and
+        # for a HEAD request, the response body is always empty so computing
+        # an accurate ETag isn't possible.: ...
+---
+[T2] django/middleware/locale.py | django.middleware.locale.LocaleMiddleware.process_response
+class LocaleMiddleware(MiddlewareMixin):
+    def process_response(self, request, response): ...
+---
+[T2] django/middleware/security.py | django.middleware.security
+# module: django.middleware.security
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+---
+[T3] django/middleware/security.py L4-L4 | django.middleware.security.import:from django.http import HttpResponsePermanentRedirect
+from django.http import HttpResponsePermanentRedirect
+---
+[T2] django/middleware/security.py | django.middleware.security.SecurityMiddleware
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+    def __init__(self, get_response=None): ...
+    def process_request(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T3] django/middleware/security.py L24-L32 | django.middleware.security.SecurityMiddleware.process_request
+def process_request(self, request):
+        path = request.path.lstrip("/")
+        if (self.redirect and not request.is_secure() and
+                not any(pattern.search(path)
+                        for pattern in self.redirect_exempt)):
+            host = self.redirect_host or request.get_host()
+            return HttpResponsePermanentRedirect(
+                "https://%s%s" % (host, request.get_full_path())
+            )
+---
+[T2] django/middleware/security.py | django.middleware.security.SecurityMiddleware.process_response
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+    def process_response(self, request, response): ...
+---
+[T1] django/utils/cache.py L1-L413 | module django.utils.cache
+---
+[T1] django/utils/http.py L1-L480 | module django.utils.http
+---
+[T1] tests/cache/tests.py L1-L2416 | module tests.cache.tests
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.import:from django.http.request import HttpRequest
+from django.http.request import HttpRequest
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.import:from django.http.response import HttpResponse
+from django.http.response import HttpResponse
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare
+class SimpleMiddleWare(MiddlewareMixin):
+    def process_request(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T3] tests/deprecation/test_middleware_mixin.py L62-L63 | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare.process_request
+def process_request(self, request):
+                request.thread_and_connection = request_lifecycle()
+---
+[T3] tests/deprecation/test_middleware_mixin.py L65-L67 | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare.process_response
+def process_response(self, request, response):
+                response.thread_and_connection = request_lifecycle()
+                return response
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.response
+class SecurityMiddlewareTest(SimpleTestCase):
+    def response(self, *args, headers=None, **kwargs): ...
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.process_response
+class SecurityMiddlewareTest(SimpleTestCase):
+    def process_response(self, *args, secure=False, request=None, **kwargs): ...
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.process_request
+class SecurityMiddlewareTest(SimpleTestCase):
+    def process_request(self, method, *args, secure=False, **kwargs): ...
+---
+[T1] tests/redirects_tests/tests.py L1-L92 | module tests.redirects_tests.tests
+---
+[T2] tests/urlpatterns_reverse/middleware.py | tests.urlpatterns_reverse.middleware.ReverseInnerInResponseMiddleware
+class ReverseInnerInResponseMiddleware(MiddlewareMixin):
+    def process_response(self, *args, **kwargs): ...
+---
+[T2] tests/urlpatterns_reverse/middleware.py | tests.urlpatterns_reverse.middleware.ReverseOuterInResponseMiddleware
+class ReverseOuterInResponseMiddleware(MiddlewareMixin):
+    def process_response(self, *args, **kwargs): ...
+---
+[T2] tests/urlpatterns_reverse/middleware.py | tests.urlpatterns_reverse.middleware.ReverseInnerInStreaming
+class ReverseInnerInStreaming(MiddlewareMixin):
+    def process_view(self, *args, **kwargs): ...
+---
+[T2] tests/utils_tests/test_decorators.py | tests.utils_tests.test_decorators.FullMiddleware
+class FullMiddleware:
+    def __init__(self, get_response): ...
+    def process_request(self, request): ...
+    def process_view(self, request, view_func, view_args, view_kwargs): ...
+    def process_template_response(self, request, response): ...
+    def process_response(self, request, response):
+            # This should never receive unrendered content.: ...
+---
+[T3] tests/utils_tests/test_decorators.py L33-L34 | tests.utils_tests.test_decorators.FullMiddleware.__init__
+def __init__(self, get_response):
+        self.get_response = get_response
+---
+[T3] tests/utils_tests/test_decorators.py L36-L37 | tests.utils_tests.test_decorators.FullMiddleware.process_request
+def process_request(self, request):
+        request.process_request_reached = True
+---
+[T3] tests/utils_tests/test_decorators.py L39-L40 | tests.utils_tests.test_decorators.FullMiddleware.process_view
+def process_view(self, request, view_func, view_args, view_kwargs):
+        request.process_view_reached = True
+---
+[T3] tests/utils_tests/test_decorators.py L42-L44 | tests.utils_tests.test_decorators.FullMiddleware.process_template_response
+def process_template_response(self, request, response):
+        request.process_template_response_reached = True
+        return response
+---
+[T3] tests/utils_tests/test_decorators.py L46-L50 | tests.utils_tests.test_decorators.FullMiddleware.process_response
+def process_response(self, request, response):
+        # This should never receive unrendered content.
+        request.process_response_content = response.content
+        request.process_response_reached = True
+        return response
+---
+# Preserved Dependencies
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_03133d5bd3b70f12 @L39
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_03272aefed2cd3f8 @L33
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_b7cf3031afb1c3df @L46
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_ba838db0ea8ab923 @L42
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_fec6c607f583a212 @L36
+EDGE sym_36c5c91bb3e21371 --contains[EXTRACTED]--> sym_5f5a4b7f14dc9df0 @L8
+EDGE sym_36c5c91bb3e21371 --contains[EXTRACTED]--> sym_b7a70178c1a08443 @L4
+EDGE sym_41b70aaa95f2d6a0 --contains[EXTRACTED]--> sym_ba181a9243176652 @L15
+EDGE sym_442c66e914152d04 --calls[EXTRACTED]--> sym_b5f8f684dc00a964 @L29
+EDGE sym_5f5a4b7f14dc9df0 --contains[EXTRACTED]--> sym_567bf879d0c08bb3 @L24
+EDGE sym_5f5a4b7f14dc9df0 --contains[EXTRACTED]--> sym_6007c20faf2aeace @L34
+EDGE sym_96ca6aaf14d15d58 --calls[EXTRACTED]--> sym_eb2c2f4bee83f221 @L33
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_11fedf7551144589 @L10
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_2f320b469ff26bbf @L12
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_2fa8557d287a29aa @L8
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_35eed596aaa7e6e7 @L11
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_675ef08e549736d6 @L6
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_74844f9959b011a4 @L4
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_99d7e39be24988c4 @L2
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_9e4178394784e7a7 @L16
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_ab425d04041a10c7 @L9
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_c0348de3053d03b9 @L3
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_c03a2be6f818e0ef @L1
+EDGE sym_e3c8e8df4a27c8df --contains[EXTRACTED]--> sym_96ca6aaf14d15d58 @L24
+EDGE sym_e3c8e8df4a27c8df --contains[EXTRACTED]--> sym_eb2c2f4bee83f221 @L37
+EDGE sym_f98b6688bb1bf804 --contains[EXTRACTED]--> sym_4dc14671ca0e1213 @L62
+EDGE sym_f98b6688bb1bf804 --contains[EXTRACTED]--> sym_e23c686eadf2e339 @L65
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,23 @@
+```diff
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -643,7 +643,7 @@ class Equality(Relational):
+             return Eq(self.lhs, self.rhs)
+ 
+     def _eval_simplify(self, **kwargs):
+-        return self
++        return Eq(self.lhs, self.rhs).simplify()
+ 
+     def integrate(self, *args, **kwargs):
+         return integrate(self.lhs, *args, **kwargs) - integrate(self.rhs, *args, **kwargs)
+diff --git a/sympy/simplify/simplify.py b/sympy/simplify/simplify.py
+--- a/sympy/simplify/simplify.py
++++ b/sympy/simplify/simplify.py
+@@ -557,7 +557,7 @@ def simplify(expr, **kwargs):
+     if isinstance(expr, Equality):
+         return expr.lhs.simplify() == expr.rhs.simplify()
+     else:
+-        return expr.simplify()
++        return expr
+```

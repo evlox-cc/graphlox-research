@@ -1,0 +1,299 @@
+# Repository: django/django
+# Task ID: django__django-11400
+
+## Issue Description
+Ordering problem in admin.RelatedFieldListFilter and admin.RelatedOnlyFieldListFilter
+Description
+	
+RelatedFieldListFilter doesn't fall back to the ordering defined in Model._meta.ordering. 
+Ordering gets set to an empty tuple in ​https://github.com/django/django/blob/2.2.1/django/contrib/admin/filters.py#L196 and unless ordering is defined on the related model's ModelAdmin class it stays an empty tuple. IMHO it should fall back to the ordering defined in the related model's Meta.ordering field.
+RelatedOnlyFieldListFilter doesn't order the related model at all, even if ordering is defined on the related model's ModelAdmin class.
+That's because the call to field.get_choices ​https://github.com/django/django/blob/2.2.1/django/contrib/admin/filters.py#L422 omits the ordering kwarg entirely.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ec62944e015c7b8f
+---
+[T2] django/contrib/admin/exceptions.py | django.contrib.admin.exceptions.DisallowedModelAdminToField
+class DisallowedModelAdminToField(SuspiciousOperation):
+    ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters
+# module: django.contrib.admin.filters
+class ListFilter:
+class SimpleListFilter(ListFilter):
+    # The parameter that should be used in the query string for that filter.:
+class FieldListFilter(ListFilter):
+class RelatedFieldListFilter(FieldListFilter):
+class BooleanFieldListFilter(FieldListFilter):
+class ChoicesFieldListFilter(FieldListFilter):
+class DateFieldListFilter(FieldListFilter):
+class AllValuesFieldListFilter(FieldListFilter):
+class RelatedOnlyFieldListFilter(RelatedFieldListFilter):
+---
+[T3] django/contrib/admin/filters.py L8-L8 | django.contrib.admin.filters.import:import datetime
+import datetime
+---
+[T3] django/contrib/admin/filters.py L10-L10 | django.contrib.admin.filters.import:from django.contrib.admin.options import IncorrectLookupParameters
+from django.contrib.admin.options import IncorrectLookupParameters
+---
+[T3] django/contrib/admin/filters.py L11-L13 | django.contrib.admin.filters.import:from django.contrib.admin.utils import (
+    get_model_from_relation, prepare_lookup_value, reverse_field_path,
+)
+from django.contrib.admin.utils import (
+    get_model_from_relation, prepare_lookup_value, reverse_field_path,
+)
+---
+[T3] django/contrib/admin/filters.py L14-L14 | django.contrib.admin.filters.import:from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+---
+[T3] django/contrib/admin/filters.py L15-L15 | django.contrib.admin.filters.import:from django.db import models
+from django.db import models
+---
+[T3] django/contrib/admin/filters.py L16-L16 | django.contrib.admin.filters.import:from django.utils import timezone
+from django.utils import timezone
+---
+[T3] django/contrib/admin/filters.py L17-L17 | django.contrib.admin.filters.import:from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.SimpleListFilter
+class SimpleListFilter(ListFilter):
+    # The parameter that should be used in the query string for that filter.:
+    def __init__(self, request, params, model, model_admin): ...
+    def has_output(self): ...
+    def value(self): ...
+    def lookups(self, request, model_admin): ...
+    def expected_parameters(self): ...
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.__init__
+class FieldListFilter(ListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.has_output
+class FieldListFilter(ListFilter):
+    def has_output(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.queryset
+class FieldListFilter(ListFilter):
+    def queryset(self, request, queryset): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.register
+class FieldListFilter(ListFilter):
+    @classmethod
+    def register(cls, test, list_filter_class, take_priority=False): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.create
+class FieldListFilter(ListFilter):
+    @classmethod
+    def create(cls, field, request, params, model, model_admin, field_path): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter
+class RelatedFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+    @property
+        def include_empty_choice(self): ...
+    def has_output(self): ...
+    def expected_parameters(self): ...
+    def field_choices(self, field, request, model_admin): ...
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter.__init__
+class RelatedFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T3] django/contrib/admin/filters.py L178-L184 | django.contrib.admin.filters.RelatedFieldListFilter.include_empty_choice
+@property
+    def include_empty_choice(self):
+        """
+        Return True if a "(None)" choice should be included, which filters
+        out everything except empty relationships.
+        """
+        return self.field.null or (self.field.is_relation and self.field.many_to_many)
+---
+[T3] django/contrib/admin/filters.py L186-L191 | django.contrib.admin.filters.RelatedFieldListFilter.has_output
+def has_output(self):
+        if self.include_empty_choice:
+            extra = 1
+        else:
+            extra = 0
+        return len(self.lookup_choices) + extra > 1
+---
+[T3] django/contrib/admin/filters.py L193-L194 | django.contrib.admin.filters.RelatedFieldListFilter.expected_parameters
+def expected_parameters(self):
+        return [self.lookup_kwarg, self.lookup_kwarg_isnull]
+---
+[T3] django/contrib/admin/filters.py L196-L201 | django.contrib.admin.filters.RelatedFieldListFilter.field_choices
+def field_choices(self, field, request, model_admin):
+        ordering = ()
+        related_admin = model_admin.admin_site._registry.get(field.remote_field.model)
+        if related_admin is not None:
+            ordering = related_admin.get_ordering(request)
+        return field.get_choices(include_blank=False, ordering=ordering)
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter.choices
+class RelatedFieldListFilter(FieldListFilter):
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.BooleanFieldListFilter
+class BooleanFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+    def expected_parameters(self): ...
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.ChoicesFieldListFilter
+class ChoicesFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+    def expected_parameters(self): ...
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.DateFieldListFilter
+class DateFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+    def expected_parameters(self): ...
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.AllValuesFieldListFilter
+class AllValuesFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+    def expected_parameters(self): ...
+    def choices(self, changelist): ...
+---
+[T3] django/contrib/admin/filters.py L419-L422 | django.contrib.admin.filters.RelatedOnlyFieldListFilter
+class RelatedOnlyFieldListFilter(RelatedFieldListFilter):
+    def field_choices(self, field, request, model_admin):
+        pk_qs = model_admin.get_queryset(request).distinct().values_list('%s__pk' % self.field_path, flat=True)
+        return field.get_choices(include_blank=False, limit_choices_to={'pk__in': pk_qs})
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedOnlyFieldListFilter.field_choices
+class RelatedOnlyFieldListFilter(RelatedFieldListFilter):
+    def field_choices(self, field, request, model_admin): ...
+---
+[T2] django/contrib/admin/options.py | django.contrib.admin.options.get_content_type_for_model
+def get_content_type_for_model(obj):
+    # Since this module gets imported in the application's root package,
+    # it cannot import models from other applications at the module level.: ...
+---
+[T2] django/contrib/admin/options.py | django.contrib.admin.options.BaseModelAdmin.get_ordering
+class BaseModelAdmin(metaclass=forms.MediaDefiningClass):
+    def get_ordering(self, request): ...
+---
+[T1] django/contrib/admin/options.py L542-L1960 | class django.contrib.admin.options.ModelAdmin: class ModelAdmin(BaseModelAdmin):
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields.Field.get_choices
+@total_ordering
+class Field(RegisterLookupMixin):
+    def get_choices(self, include_blank=True, blank_choice=BLANK_CHOICE_DASH, limit_choices_to=None, ordering=()): ...
+---
+[T1] django/db/models/fields/reverse_related.py L19-L174 | class django.db.models.fields.reverse_related.ForeignObjectRel: class ForeignObjectRel(FieldCacheMixin):
+---
+[T3] django/db/models/fields/reverse_related.py L117-L127 | django.db.models.fields.reverse_related.ForeignObjectRel.get_choices
+def get_choices(self, include_blank=True, blank_choice=BLANK_CHOICE_DASH, ordering=()):
+        """
+        Return choices with a default blank choices included, for use
+        as <select> choices for this field.
+
+        Analog of django.db.models.fields.Field.get_choices(), provided
+        initially for utilization by RelatedFieldListFilter.
+        """
+        return (blank_choice if include_blank else []) + [
+            (x.pk, str(x)) for x in self.related_model._default_manager.order_by(*ordering)
+        ]
+---
+[T3] tests/admin_changelist/tests.py L944-L948 | tests.admin_changelist.tests.ChangeListTests.test_total_ordering_optimization.Related
+class Related(models.Model):
+            unique_field = models.BooleanField(unique=True)
+
+            class Meta:
+                ordering = ('unique_field',)
+---
+[T2] tests/admin_changelist/tests.py | tests.admin_changelist.tests.ChangeListTests.test_total_ordering_optimization.Model
+class Model(models.Model):
+    class Meta:
+---
+[T3] tests/admin_changelist/tests.py L967-L969 | tests.admin_changelist.tests.ChangeListTests.test_total_ordering_optimization.ModelAdmin
+class ModelAdmin(admin.ModelAdmin):
+            def get_queryset(self, request):
+                return Model.objects.none()
+---
+[T1] tests/forms_tests/widget_tests/test_select.py L11-L392 | class tests.forms_tests.widget_tests.test_select.SelectTest: class SelectTest(WidgetTest):
+---
+[T3] tests/forms_tests/widget_tests/test_select.py L140-L142 | tests.forms_tests.widget_tests.test_select.SelectTest.test_choices_constructor_generator.get_choices
+def get_choices():
+            for i in range(5):
+                yield (i, i)
+---
+[T3] tests/modeladmin/__init__.py L1-L1 | tests.modeladmin
+
+---
+[T2] tests/modeladmin/test_checks.py | tests.modeladmin.test_checks.ListFilterTests.test_not_filter_again_again.AwesomeFilter
+class AwesomeFilter(SimpleListFilter):
+    def get_title(self): ...
+    def get_choices(self, request): ...
+    def get_queryset(self, cl, qs): ...
+---
+[T3] tests/modeladmin/test_checks.py L698-L699 | tests.modeladmin.test_checks.ListFilterTests.test_not_filter_again_again.AwesomeFilter.get_title
+def get_title(self):
+                return 'awesomeness'
+---
+[T3] tests/modeladmin/test_checks.py L701-L702 | tests.modeladmin.test_checks.ListFilterTests.test_not_filter_again_again.AwesomeFilter.get_choices
+def get_choices(self, request):
+                return (('bit', 'A bit awesome'), ('very', 'Very awesome'))
+---
+[T3] tests/modeladmin/test_checks.py L704-L705 | tests.modeladmin.test_checks.ListFilterTests.test_not_filter_again_again.AwesomeFilter.get_queryset
+def get_queryset(self, cl, qs):
+                return qs
+---
+[T2] tests/modeladmin/test_checks.py | tests.modeladmin.test_checks.ListFilterTests.test_valid_case.AwesomeFilter
+class AwesomeFilter(SimpleListFilter):
+    def get_title(self): ...
+    def get_choices(self, request): ...
+    def get_queryset(self, cl, qs): ...
+---
+[T3] tests/modeladmin/test_checks.py L741-L742 | tests.modeladmin.test_checks.ListFilterTests.test_valid_case.AwesomeFilter.get_title
+def get_title(self):
+                return 'awesomeness'
+---
+[T3] tests/modeladmin/test_checks.py L744-L745 | tests.modeladmin.test_checks.ListFilterTests.test_valid_case.AwesomeFilter.get_choices
+def get_choices(self, request):
+                return (('bit', 'A bit awesome'), ('very', 'Very awesome'))
+---
+[T3] tests/modeladmin/test_checks.py L747-L748 | tests.modeladmin.test_checks.ListFilterTests.test_valid_case.AwesomeFilter.get_queryset
+def get_queryset(self, cl, qs):
+                return qs
+---
+[T1] tests/modeladmin/tests.py L36-L720 | class tests.modeladmin.tests.ModelAdminTests: class ModelAdminTests(TestCase):
+---
+# Preserved Dependencies
+EDGE sym_28c1a7b1bc7f42d6 --contains[EXTRACTED]--> sym_f7af486834fe1be7 @L117
+EDGE sym_2ce5511494060f94 --contains[EXTRACTED]--> sym_8645051d472c786a @L420
+EDGE sym_2ce5511494060f94 --inherits[EXTRACTED]--> sym_dd3e2aa75d995fb5 @L419
+EDGE sym_7b5fae15b6a85097 --contains[EXTRACTED]--> sym_ab9f82fb59f2680c @L701
+EDGE sym_7b5fae15b6a85097 --contains[EXTRACTED]--> sym_bf9d3df865c92780 @L704
+EDGE sym_7b5fae15b6a85097 --contains[EXTRACTED]--> sym_db5cb22b0553a645 @L698
+EDGE sym_a095cebcea8c4e00 --calls[EXTRACTED]--> sym_07be56bf4a4e198a @L170
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_0b97a5decc4908e0 @L17
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_12d860d1f95d1153 @L226
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_1fd4c5393e7bb180 @L14
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_2ce5511494060f94 @L419
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_331a18960a588f4f @L299
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_521a3492170e6205 @L10
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_6a8d38b88a6d375c @L261
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_751afd4ab3d07c69 @L11
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_77c38c03283f2095 @L15
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_935420296a5cfa99 @L16
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_9b86fcf5b1fe7a13 @L62
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_adc9985fc13705ab @L8
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_c580e234a5867445 @L372
+EDGE sym_b5f7ca28747ea1f2 --contains[EXTRACTED]--> sym_dd3e2aa75d995fb5 @L162
+EDGE sym_d9189b5156be5ddc --contains[EXTRACTED]--> sym_3fc453fc5c6b6921 @L741
+EDGE sym_d9189b5156be5ddc --contains[EXTRACTED]--> sym_42d9ca0f7fa23c60 @L747
+EDGE sym_d9189b5156be5ddc --contains[EXTRACTED]--> sym_f64935e23cdb8882 @L744
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_0574d17cbd2859fb @L178
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_07be56bf4a4e198a @L196
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_0ed6f0ca9f6a1273 @L193
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_9d3149fd3a244683 @L186
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_a095cebcea8c4e00 @L163
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_a4fcb24b8ddd1788 @L203
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,114 @@
+# Repository: django/django
+# Task ID: django__django-12155
+
+## Issue Description
+docutils reports an error rendering view docstring when the first line is not empty
+Description
+	
+Currently admindoc works correctly only with docstrings where the first line is empty, and all Django docstrings are formatted in this way.
+However usually the docstring text starts at the first line, e.g.:
+def test():
+	"""test tests something.
+	"""
+and this cause an error:
+Error in "default-role" directive:
+no content permitted.
+.. default-role:: cmsreference
+The culprit is this code in trim_docstring:
+indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+The problem is that the indentation of the first line is 0.
+The solution is to skip the first line:
+indent = min(len(line) - len(line.lstrip()) for line in lines[1:] if line.lstrip())
+Thanks.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5767a1e2e5d3d9ae
+---
+[T2] django/contrib/admindocs/utils.py | django.contrib.admindocs.utils.trim_docstring
+def trim_docstring(docstring): ...
+---
+[T2] django/contrib/admindocs/utils.py | django.contrib.admindocs.utils.parse_rst
+def parse_rst(text, default_reference_context, thing_being_parsed=None): ...
+---
+[T2] django/contrib/admindocs/utils.py | django.contrib.admindocs.utils.create_reference_role
+def create_reference_role(rolename, urlbase): ...
+---
+[T3] django/contrib/admindocs/utils.py L111-L123 | django.contrib.admindocs.utils.create_reference_role._role
+def _role(name, rawtext, text, lineno, inliner, options=None, content=None):
+        if options is None:
+            options = {}
+        node = docutils.nodes.reference(
+            rawtext,
+            text,
+            refuri=(urlbase % (
+                inliner.document.settings.link_base,
+                text.lower(),
+            )),
+            **options
+        )
+        return [node], []
+---
+[T2] django/contrib/admindocs/utils.py | django.contrib.admindocs.utils.default_reference_role
+def default_reference_role(name, rawtext, text, lineno, inliner, options=None, content=None): ...
+---
+[T2] django/core/serializers/xml_serializer.py | django.core.serializers.xml_serializer.Serializer.indent
+class Serializer(base.Serializer):
+    def indent(self, level): ...
+---
+[T2] django/db/migrations/writer.py | django.db.migrations.writer.OperationWriter
+class OperationWriter:
+    def __init__(self, operation, indentation=2): ...
+    def serialize(self): ...
+    def indent(self): ...
+    def unindent(self): ...
+    def feed(self, line): ...
+    def render(self): ...
+---
+[T3] django/db/migrations/writer.py L105-L106 | django.db.migrations.writer.OperationWriter.indent
+def indent(self):
+        self.indentation += 1
+---
+[T2] django/utils/translation/__init__.py | django.utils.translation.gettext
+def gettext(message): ...
+---
+[T2] django/views/i18n.py | django.views.i18n.JavaScriptCatalog.get
+class JavaScriptCatalog(View):
+    def get(self, request, *args, **kwargs): ...
+---
+[T3] django/views/i18n.py L289-L290 | django.views.i18n.JavaScriptCatalog.render_to_response.indent
+def indent(s):
+            return s.replace('\n', '\n  ')
+---
+[T2] tests/admin_docs/test_utils.py | tests.admin_docs.test_utils
+# module: tests.admin_docs.test_utils
+@unittest.skipUnless(docutils_is_available, "no docutils installed.")
+class TestUtils(AdminDocsSimpleTestCase):
+---
+[T3] tests/admin_docs/test_utils.py L3-L5 | tests.admin_docs.test_utils.import:from django.contrib.admindocs.utils import (
+    docutils_is_available, parse_docstring, parse_rst, trim_docstring,
+)
+from django.contrib.admindocs.utils import (
+    docutils_is_available, parse_docstring, parse_rst, trim_docstring,
+)
+---
+[T1] tests/admin_docs/test_views.py L1-L365 | module tests.admin_docs.test_views
+---
+[T3] tests/forms_tests/tests/test_forms.py L2700-L2702 | tests.forms_tests.tests.test_forms.FormsTestCase.test_empty_permitted.SongForm
+class SongForm(Form):
+            artist = CharField()
+            name = CharField()
+---
+[T3] tests/forms_tests/tests/test_forms.py L2734-L2736 | tests.forms_tests.tests.test_forms.FormsTestCase.test_empty_permitted.PriceForm
+class PriceForm(Form):
+            amount = FloatField()
+            qty = IntegerField()
+---
+# Preserved Dependencies
+EDGE sym_3d6a85cd06ebebba --contains[EXTRACTED]--> sym_9f19f7b274ce424f @L111
+EDGE sym_3e01263859ff59f7 --imports[EXTRACTED]--> sym_14045d895c1cef15 @L3
+EDGE sym_3e01263859ff59f7 --imports[EXTRACTED]--> sym_1bde3e96f4c0fdad @L3
+EDGE sym_3e01263859ff59f7 --contains[EXTRACTED]--> sym_8010e18c3d3d75c2 @L3
+EDGE sym_59446deae410f920 --contains[EXTRACTED]--> sym_284c19753c7dae2d @L105
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

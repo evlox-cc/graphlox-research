@@ -1,0 +1,370 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-17318
+
+## Issue Description
+sqrtdenest raises IndexError
+```
+>>> sqrtdenest((3 - sqrt(2)*sqrt(4 + 3*I) + 3*I)/2)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "sympy\simplify\sqrtdenest.py", line 132, in sqrtdenest
+    z = _sqrtdenest0(expr)
+  File "sympy\simplify\sqrtdenest.py", line 242, in _sqrtdenest0
+    return expr.func(*[_sqrtdenest0(a) for a in args])
+  File "sympy\simplify\sqrtdenest.py", line 242, in _sqrtdenest0
+    return expr.func(*[_sqrtdenest0(a) for a in args])
+  File "sympy\simplify\sqrtdenest.py", line 235, in _sqrtdenest0
+    return _sqrtdenest1(expr)
+  File "sympy\simplify\sqrtdenest.py", line 319, in _sqrtdenest1
+    val = _sqrt_match(a)
+  File "sympy\simplify\sqrtdenest.py", line 159, in _sqrt_match
+    r, b, a = split_surds(p)
+  File "sympy\simplify\radsimp.py", line 1032, in split_surds
+    g, b1, b2 = _split_gcd(*surds)
+  File "sympy\simplify\radsimp.py", line 1068, in _split_gcd
+    g = a[0]
+IndexError: tuple index out of range
+```
+
+If an expression cannot be denested it should be returned unchanged.
+IndexError fixed for sqrtdenest.
+Fixes #12420 
+Now if the expression can't be **denested**, it will be returned unchanged.
+Old Result:
+```
+>>> sqrtdenest((3 - sqrt(2)*sqrt(4 + 3*I) + 3*I)/2)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "sympy\simplify\sqrtdenest.py", line 132, in sqrtdenest
+    z = _sqrtdenest0(expr)
+  File "sympy\simplify\sqrtdenest.py", line 242, in _sqrtdenest0
+    return expr.func(*[_sqrtdenest0(a) for a in args])
+  File "sympy\simplify\sqrtdenest.py", line 242, in _sqrtdenest0
+    return expr.func(*[_sqrtdenest0(a) for a in args])
+  File "sympy\simplify\sqrtdenest.py", line 235, in _sqrtdenest0
+    return _sqrtdenest1(expr)
+  File "sympy\simplify\sqrtdenest.py", line 319, in _sqrtdenest1
+    val = _sqrt_match(a)
+  File "sympy\simplify\sqrtdenest.py", line 159, in _sqrt_match
+    r, b, a = split_surds(p)
+  File "sympy\simplify\radsimp.py", line 1032, in split_surds
+    g, b1, b2 = _split_gcd(*surds)
+  File "sympy\simplify\radsimp.py", line 1068, in _split_gcd
+    g = a[0]
+IndexError: tuple index out of range
+
+```
+New Result:
+
+```
+In [9]: sqrtdenest((3 - sqrt(2)*sqrt(4 + 3*I) + 3*I)/2)
+Out[9]: 3/2 - sqrt(2)*sqrt(4 + 3*I)/2 + 3*I/2
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0fde02d7af05b35e
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: sympy\simplify\radsimp.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: sympy\simplify\sqrtdenest.py (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: expr.func]
+---
+[T3] sympy/core/function.py L2680-L2691 | sympy.core.function._mexpand
+def _mexpand(expr, recursive=False):
+    # expand multinomials and then expand products; this may not always
+    # be sufficient to give a fully expanded expression (see
+    # test_issue_8247_8354 in test_arit)
+    if expr is None:
+        return
+    was = None
+    while was != expr:
+        was, expr = expr, expand_mul(expand_multinomial(expr))
+        if not recursive:
+            break
+    return expr
+---
+[T2] sympy/core/function.py | sympy.core.function.expand_mul
+def expand_mul(expr, deep=True): ...
+---
+[T2] sympy/core/function.py | sympy.core.function.expand_multinomial
+def expand_multinomial(expr, deep=True): ...
+---
+[T3] sympy/polys/numberfields.py L110-L111 | sympy.polys.numberfields._separate_sq.is_sqrt
+def is_sqrt(expr):
+        return expr.is_Pow and expr.exp is S.Half
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.import:from collections import defaultdict
+from collections import defaultdict
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.import:from sympy.core.evaluate import global_evaluate
+from sympy.core.evaluate import global_evaluate
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.import:from sympy.core.exprtools import Factors, gcd_terms
+from sympy.core.exprtools import Factors, gcd_terms
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.import:from sympy.core.mul import _keep_coeff, _unevaluated_Mul
+from sympy.core.mul import _keep_coeff, _unevaluated_Mul
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.import:from sympy.functions import exp, sqrt, log
+from sympy.functions import exp, sqrt, log
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.import:from sympy.simplify.sqrtdenest import sqrtdenest
+from sympy.simplify.sqrtdenest import sqrtdenest
+---
+[T3] sympy/simplify/radsimp.py L167-L185 | sympy.simplify.radsimp.collect.make_expression
+def make_expression(terms):
+        product = []
+
+        for term, rat, sym, deriv in terms:
+            if deriv is not None:
+                var, order = deriv
+
+                while order > 0:
+                    term, order = Derivative(term, var), order - 1
+
+            if sym is None:
+                if rat is S.One:
+                    product.append(term)
+                else:
+                    product.append(Pow(term, rat))
+            else:
+                product.append(Pow(term, rat*sym))
+
+        return Mul(*product)
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.collect.parse_derivative
+def parse_derivative(deriv):
+        # scan derivatives tower in the input expression and return
+        # underlying function and maximal differentiation order: ...
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.collect.parse_term
+def parse_term(expr): ...
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.collect.parse_expression
+def parse_expression(terms, pattern): ...
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.collect_sqrt
+def collect_sqrt(expr, evaluate=None): ...
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.radsimp
+def radsimp(expr, symbolic=True, max_terms=4): ...
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.radsimp._num
+def _num(rterms):
+        # return the multiplier that will simplify the expression described
+        # by rterms [(sqrt arg, coeff), ... ]: ...
+---
+[T2] sympy/simplify/radsimp.py | sympy.simplify.radsimp.fraction
+def fraction(expr, exact=False): ...
+---
+[T3] sympy/simplify/radsimp.py L1035-L1036 | sympy.simplify.radsimp.numer
+def numer(expr):
+    return fraction(expr)[0]
+---
+[T3] sympy/simplify/radsimp.py L1039-L1040 | sympy.simplify.radsimp.denom
+def denom(expr):
+    return fraction(expr)[1]
+---
+[T3] sympy/simplify/radsimp.py L1043-L1044 | sympy.simplify.radsimp.fraction_expand
+def fraction_expand(expr, **hints):
+    return expr.expand(frac=True, **hints)
+---
+[T3] sympy/simplify/radsimp.py L1047-L1049 | sympy.simplify.radsimp.numer_expand
+def numer_expand(expr, **hints):
+    a, b = fraction(expr)
+    return a.expand(numer=True, **hints) / b
+---
+[T3] sympy/simplify/radsimp.py L1052-L1054 | sympy.simplify.radsimp.denom_expand
+def denom_expand(expr, **hints):
+    a, b = fraction(expr)
+    return a / b.expand(denom=True, **hints)
+---
+[T3] sympy/simplify/radsimp.py L1062-L1100 | sympy.simplify.radsimp.split_surds
+def split_surds(expr):
+    """
+    split an expression with terms whose squares are rationals
+    into a sum of terms whose surds squared have gcd equal to g
+    and a sum of terms with surds squared prime with g
+
+    Examples
+    ========
+
+    >>> from sympy import sqrt
+    >>> from sympy.simplify.radsimp import split_surds
+    >>> split_surds(3*sqrt(3) + sqrt(5)/7 + sqrt(6) + sqrt(10) + sqrt(15))
+    (3, sqrt(2) + sqrt(5) + 3, sqrt(5)/7 + sqrt(10))
+    """
+    args = sorted(expr.args, key=default_sort_key)
+    coeff_muls = [x.as_coeff_Mul() for x in args]
+    surds = [x[1]**2 for x in coeff_muls if x[1].is_Pow]
+    surds.sort(key=default_sort_key)
+    g, b1, b2 = _split_gcd(*surds)
+    g2 = g
+    if not b2 and len(b1) >= 2:
+        b1n = [x/g for x in b1]
+        b1n = [x for x in b1n if x != 1]
+        # only a common factor has been factored; split again
+        g1, b1n, b2 = _split_gcd(*b1n)
+        g2 = g*g1
+    a1v, a2v = [], []
+    for c, s in coeff_muls:
+        if s.is_Pow and s.exp == S.Half:
+            s1 = s.base
+            if s1 in b1:
+                a1v.append(c*sqrt(s1/g2))
+            else:
+                a2v.append(c*s)
+        else:
+            a2v.append(c*s)
+    a = Add(*a1v)
+    b = Add(*a2v)
+    return g2, a, b
+---
+[T3] sympy/simplify/radsimp.py L1103-L1126 | sympy.simplify.radsimp._split_gcd
+def _split_gcd(*a):
+    """
+    split the list of integers ``a`` into a list of integers, ``a1`` having
+    ``g = gcd(a1)``, and a list ``a2`` whose elements are not divisible by
+    ``g``.  Returns ``g, a1, a2``
+
+    Examples
+    ========
+
+    >>> from sympy.simplify.radsimp import _split_gcd
+    >>> _split_gcd(55, 35, 22, 14, 77, 10)
+    (5, [55, 35, 10], [22, 14, 77])
+    """
+    g = a[0]
+    b1 = [g]
+    b2 = []
+    for x in a[1:]:
+        g1 = gcd(g, x)
+        if g1 == 1:
+            b2.append(x)
+        else:
+            g = g1
+            b1.append(x)
+    return g, b1, b2
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.import:from sympy.core import S, sympify, Mul, Add, Expr
+from sympy.core import S, sympify, Mul, Add, Expr
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.import:from sympy.core.compatibility import range
+from sympy.core.compatibility import range
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.import:from sympy.core.function import expand_mul, count_ops, _mexpand
+from sympy.core.function import expand_mul, count_ops, _mexpand
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.import:from sympy.core.symbol import Dummy
+from sympy.core.symbol import Dummy
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.import:from sympy.functions import sqrt, sign, root
+from sympy.functions import sqrt, sign, root
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.import:from sympy.utilities import default_sort_key
+from sympy.utilities import default_sort_key
+---
+[T3] sympy/simplify/sqrtdenest.py L12-L15 | sympy.simplify.sqrtdenest.is_sqrt
+def is_sqrt(expr):
+    """Return True if expr is a sqrt, otherwise False."""
+
+    return expr.is_Pow and expr.exp.is_Rational and abs(expr.exp) is S.Half
+---
+[T3] sympy/simplify/sqrtdenest.py L18-L44 | sympy.simplify.sqrtdenest.sqrt_depth
+def sqrt_depth(p):
+    """Return the maximum depth of any square root argument of p.
+
+    >>> from sympy.functions.elementary.miscellaneous import sqrt
+    >>> from sympy.simplify.sqrtdenest import sqrt_depth
+
+    Neither of these square roots contains any other square roots
+    so the depth is 1:
+
+    >>> sqrt_depth(1 + sqrt(2)*(1 + sqrt(3)))
+    1
+
+    The sqrt(3) is contained within a square root so the depth is
+    2:
+
+    >>> sqrt_depth(1 + sqrt(2)*sqrt(1 + sqrt(3)))
+    2
+    """
+
+    if p.is_Atom:
+        return 0
+    elif p.is_Add or p.is_Mul:
+        return max([sqrt_depth(x) for x in p.args], key=default_sort_key)
+    elif is_sqrt(p):
+        return sqrt_depth(p.base) + 1
+    else:
+        return 0
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._subsets
+def _subsets(n): ...
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.sqrtdenest
+def sqrtdenest(expr, max_iter=3): ...
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._sqrt_match.import:from sympy.simplify.radsimp import split_surds
+from sympy.simplify.radsimp import split_surds
+---
+[T3] sympy/simplify/sqrtdenest.py L218-L219 | sympy.simplify.sqrtdenest.SqrtdenestStopIteration
+class SqrtdenestStopIteration(StopIteration):
+    pass
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._sqrtdenest_rec.import:from sympy.simplify.radsimp import radsimp, rad_rationalize, split_surds
+from sympy.simplify.radsimp import radsimp, rad_rationalize, split_surds
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._sqrtdenest1.import:from sympy.simplify.simplify import radsimp
+from sympy.simplify.simplify import radsimp
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._sqrt_symbolic_denest
+def _sqrt_symbolic_denest(a, b, r): ...
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._sqrt_numeric_denest.import:from sympy.simplify.simplify import radsimp
+from sympy.simplify.simplify import radsimp
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest.sqrt_biquadratic_denest.import:from sympy.simplify.radsimp import radsimp, rad_rationalize
+from sympy.simplify.radsimp import radsimp, rad_rationalize
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._denester.import:from sympy.simplify.simplify import radsimp
+from sympy.simplify.simplify import radsimp
+---
+[T2] sympy/simplify/sqrtdenest.py | sympy.simplify.sqrtdenest._sqrt_ratcomb.import:from sympy.simplify.radsimp import radsimp
+from sympy.simplify.radsimp import radsimp
+---
+[T3] sympy/simplify/sqrtdenest.py L643-L652 | sympy.simplify.sqrtdenest._sqrt_ratcomb.find
+def find(a):
+        n = len(a)
+        for i in range(n - 1):
+            for j in range(i + 1, n):
+                s1 = a[i].base
+                s2 = a[j].base
+                p = _mexpand(s1 * s2)
+                s = sqrtdenest(sqrt(p))
+                if s != sqrt(p):
+                    return s, i, j
+---
+[T1] sympy/solvers/pde.py L1-L1028 | module sympy.solvers.pde
+---
+# Preserved Dependencies
+EDGE sym_062d89e0e7749655 --calls[EXTRACTED]--> sym_a790958bd2792907 @L131
+EDGE sym_1a3d15cc948d6650 --calls[EXTRACTED]--> sym_74478a9691db05c1 @L2688
+EDGE sym_1a3d15cc948d6650 --calls[EXTRACTED]--> sym_a790958bd2792907 @L2688
+EDGE sym_26b257cd8655592f --calls[EXTRACTED]--> sym_26b257cd8655592f @L97
+EDGE sym_3b3b7e0c7cef3a0a --calls[EXTRACTED]--> sym_062d89e0e7749655 @L650
+EDGE sym_3b3b7e0c7cef3a0a --calls[EXTRACTED]--> sym_1a3d15cc948d6650 @L649
+EDGE sym_4a8dd6c3beef0904 --calls[EXTRACTED]--> sym_46cd99a9fc63946f @L41
+EDGE sym_4a8dd6c3beef0904 --calls[EXTRACTED]--> sym_4a8dd6c3beef0904 @L40
+EDGE sym_5e93d3b623728d13 --calls[EXTRACTED]--> sym_dab8b78bdc0eb7e8 @L897
+EDGE sym_5e93d3b623728d13 --contains[EXTRACTED]--> sym_a297da96edfe4a0f @L748
+EDGE sym_7097b2d6128a48b6 --calls[EXTRACTED]--> sym_3963e1c3b870fb3d @L1080
+EDGE sym_726ba8dc27021f17 --calls[EXTRACTED]--> sym_dab8b78bdc0eb7e8 @L1040
+EDGE sym_75c2e4125caaf972 --calls[EXTRACTED]--> sym_dab8b78bdc0eb7e8 @L1036
+EDGE sym_76703098ebd4210a --calls[EXTRACTED]--> sym_dab8b78bdc0eb7e8 @L1048
+EDGE sym_94c83504a0cc8751 --calls[EXTRACTED]--> sym_dab8b78bdc0eb7e8 @L1053
+EDGE sym_bc0ab31577d9c142 --calls[EXTRACTED]--> sym_1a3d15cc948d6650 @L433
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

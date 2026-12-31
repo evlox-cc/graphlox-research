@@ -1,0 +1,332 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1766
+
+## Issue Description
+quote qop options in Digest Auth
+Based on RFC2617 (http://tools.ietf.org/html/rfc2617), the value of
+'qop-options' directive should be quoted with double quotes:
+
+```
+qop-options
+     This directive is optional, but is made so only for backward
+     compatibility with RFC 2069 [6]; it SHOULD be used by all
+     implementations compliant with this version of the Digest
+     scheme. If present, it is a quoted string of one or more
+     tokens indicating the "quality of protection" values supported by
+     the server.  The value "auth" indicates authentication; the
+     value "auth-int" indicates authentication with
+     integrity protection; see the
+```
+
+curl comamnd-line tool also appends these quotes. You can see this
+by `curl -v --digest --user user:passwd http://example.com/digest-auth`.
+Unfortunately, some minor server-side implementations seem to be sensitive
+on this difference.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_a50cf3eba4944dc6
+---
+[T2] requests/auth.py | requests.auth.import:import os
+import os
+---
+[T2] requests/auth.py | requests.auth.import:import re
+import re
+---
+[T2] requests/auth.py | requests.auth.import:import time
+import time
+---
+[T2] requests/auth.py | requests.auth.import:import hashlib
+import hashlib
+---
+[T2] requests/auth.py | requests.auth.import:import logging
+import logging
+---
+[T2] requests/auth.py | requests.auth.import:from base64 import b64encode
+from base64 import b64encode
+---
+[T2] requests/auth.py | requests.auth.import:from .compat import urlparse, str
+from .compat import urlparse, str
+---
+[T2] requests/auth.py | requests.auth.import:from .utils import parse_dict_header
+from .utils import parse_dict_header
+---
+[T2] requests/auth.py | requests.auth._basic_auth_str
+def _basic_auth_str(username, password): ...
+---
+[T2] requests/auth.py | requests.auth.AuthBase
+class AuthBase(object):
+    def __call__(self, r): ...
+---
+[T3] requests/auth.py L36-L37 | requests.auth.AuthBase.__call__
+def __call__(self, r):
+        raise NotImplementedError('Auth hooks must be callable.')
+---
+[T2] requests/auth.py | requests.auth.HTTPProxyAuth
+class HTTPProxyAuth(HTTPBasicAuth):
+    def __call__(self, r): ...
+---
+[T2] requests/auth.py | requests.auth.HTTPDigestAuth
+class HTTPDigestAuth(AuthBase):
+    def __init__(self, username, password): ...
+    def build_digest_header(self, method, url): ...
+    def handle_401(self, r, **kwargs): ...
+    def __call__(self, r):
+            # If we have a saved nonce, skip the 401: ...
+---
+[T3] requests/auth.py L60-L66 | requests.auth.HTTPDigestAuth.__init__
+def __init__(self, username, password):
+        self.username = username
+        self.password = password
+        self.last_nonce = ''
+        self.nonce_count = 0
+        self.chal = {}
+        self.pos = None
+---
+[T2] requests/auth.py | requests.auth.HTTPDigestAuth.build_digest_header
+class HTTPDigestAuth(AuthBase):
+    def build_digest_header(self, method, url): ...
+---
+[T2] requests/auth.py | requests.auth.HTTPDigestAuth.handle_401
+class HTTPDigestAuth(AuthBase):
+    def handle_401(self, r, **kwargs): ...
+---
+[T3] requests/auth.py L185-L194 | requests.auth.HTTPDigestAuth.__call__
+def __call__(self, r):
+        # If we have a saved nonce, skip the 401
+        if self.last_nonce:
+            r.headers['Authorization'] = self.build_digest_header(r.method, r.url)
+        try:
+            self.pos = r.body.tell()
+        except AttributeError:
+            pass
+        r.register_hook('response', self.handle_401)
+        return r
+---
+[T2] requests/cookies.py | requests.cookies.extract_cookies_to_jar
+def extract_cookies_to_jar(jar, request, response): ...
+---
+[T2] requests/models.py | requests.models
+# module: requests.models
+class RequestEncodingMixin(object):
+class RequestHooksMixin(object):
+class Request(RequestHooksMixin):
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+class Response(object):
+---
+[T3] requests/models.py L18-L18 | requests.models.import:from .auth import HTTPBasicAuth
+from .auth import HTTPBasicAuth
+---
+[T3] requests/models.py L30-L32 | requests.models.import:from .compat import (
+    cookielib, urlunparse, urlsplit, urlencode, str, bytes, StringIO,
+    is_py2, chardet, json, builtin_str, basestring, IncompleteRead)
+from .compat import (
+    cookielib, urlunparse, urlsplit, urlencode, str, bytes, StringIO,
+    is_py2, chardet, json, builtin_str, basestring, IncompleteRead)
+---
+[T2] requests/packages/charade/charsetprober.py | requests.packages.charade.charsetprober.CharSetProber
+class CharSetProber:
+    def __init__(self): ...
+    def reset(self): ...
+    def get_charset_name(self): ...
+    def feed(self, aBuf): ...
+    def get_state(self): ...
+    def get_confidence(self): ...
+    def filter_high_bit_only(self, aBuf): ...
+    def filter_without_english_letters(self, aBuf): ...
+    def filter_with_english_letters(self, aBuf):
+            # TODO: ...
+---
+[T3] requests/packages/charade/charsetprober.py L52-L54 | requests.packages.charade.charsetprober.CharSetProber.filter_high_bit_only
+def filter_high_bit_only(self, aBuf):
+        aBuf = re.sub(b'([\x00-\x7F])+', b' ', aBuf)
+        return aBuf
+---
+[T3] requests/packages/charade/charsetprober.py L60-L62 | requests.packages.charade.charsetprober.CharSetProber.filter_with_english_letters
+def filter_with_english_letters(self, aBuf):
+        # TODO
+        return aBuf
+---
+[T1] requests/packages/charade/hebrewprober.py L155-L283 | class requests.packages.charade.hebrewprober.HebrewProber: class HebrewProber(CharSetProber):
+---
+[T2] requests/packages/urllib3/_collections.py | requests.packages.urllib3._collections
+# module: requests.packages.urllib3._collections
+class RecentlyUsedContainer(MutableMapping):
+---
+[T2] requests/packages/urllib3/_collections.py | requests.packages.urllib3._collections.RecentlyUsedContainer
+class RecentlyUsedContainer(MutableMapping):
+    def __init__(self, maxsize=10, dispose_func=None): ...
+    def __getitem__(self, key):
+            # Re-insert the item, moving it to the end of the eviction line.: ...
+    def __setitem__(self, key, value): ...
+    def __delitem__(self, key): ...
+    def __len__(self): ...
+    def __iter__(self): ...
+    def clear(self): ...
+    def keys(self): ...
+---
+[T3] requests/packages/urllib3/_collections.py L47-L52 | requests.packages.urllib3._collections.RecentlyUsedContainer.__init__
+def __init__(self, maxsize=10, dispose_func=None):
+        self._maxsize = maxsize
+        self.dispose_func = dispose_func
+
+        self._container = self.ContainerCls()
+        self.lock = RLock()
+---
+[T3] requests/packages/urllib3/_collections.py L54-L59 | requests.packages.urllib3._collections.RecentlyUsedContainer.__getitem__
+def __getitem__(self, key):
+        # Re-insert the item, moving it to the end of the eviction line.
+        with self.lock:
+            item = self._container.pop(key)
+            self._container[key] = item
+            return item
+---
+[T2] requests/packages/urllib3/_collections.py | requests.packages.urllib3._collections.RecentlyUsedContainer.__setitem__
+class RecentlyUsedContainer(MutableMapping):
+    def __setitem__(self, key, value): ...
+---
+[T3] requests/packages/urllib3/_collections.py L76-L81 | requests.packages.urllib3._collections.RecentlyUsedContainer.__delitem__
+def __delitem__(self, key):
+        with self.lock:
+            value = self._container.pop(key)
+
+        if self.dispose_func:
+            self.dispose_func(value)
+---
+[T3] requests/packages/urllib3/_collections.py L83-L85 | requests.packages.urllib3._collections.RecentlyUsedContainer.__len__
+def __len__(self):
+        with self.lock:
+            return len(self._container)
+---
+[T3] requests/packages/urllib3/_collections.py L87-L88 | requests.packages.urllib3._collections.RecentlyUsedContainer.__iter__
+def __iter__(self):
+        raise NotImplementedError('Iteration over this class is unlikely to be threadsafe.')
+---
+[T3] requests/packages/urllib3/_collections.py L101-L103 | requests.packages.urllib3._collections.RecentlyUsedContainer.keys
+def keys(self):
+        with self.lock:
+            return self._container.keys()
+---
+[T2] requests/packages/urllib3/poolmanager.py | requests.packages.urllib3.poolmanager.import:from ._collections import RecentlyUsedContainer
+from ._collections import RecentlyUsedContainer
+---
+[T2] requests/packages/urllib3/poolmanager.py | requests.packages.urllib3.poolmanager.import:from .connectionpool import port_by_scheme
+from .connectionpool import port_by_scheme
+---
+[T2] requests/utils.py | requests.utils
+# module: requests.utils
+def dict_to_sequence(d): ...
+def super_len(o): ...
+def get_netrc_auth(url): ...
+def guess_filename(obj): ...
+def from_key_val_list(value): ...
+def to_key_val_list(value): ...
+def parse_list_header(value): ...
+def parse_dict_header(value): ...
+def unquote_header_value(value, is_filename=False): ...
+def dict_from_cookiejar(cj): ...
+def add_dict_to_cookiejar(cj, cookie_dict): ...
+def get_encodings_from_content(content): ...
+def get_encoding_from_headers(headers): ...
+def stream_decode_response_unicode(iterator, r): ...
+def iter_slices(string, slice_length): ...
+def get_unicode_from_response(r): ...
+def unquote_unreserved(uri): ...
+def requote_uri(uri): ...
+def get_environ_proxies(url): ...
+def default_user_agent(): ...
+def default_headers(): ...
+def parse_header_links(value): ...
+def guess_json_utf(data):
+    # JSON always starts with two ASCII characters, so detection is as
+    # easy as counting the nulls and from their location and count
+    # determine the encoding. Also detect a BOM, if present.: ...
+def except_on_missing_scheme(url): ...
+def get_auth_from_url(url): ...
+def to_native_string(string, encoding='ascii'): ...
+---
+[T3] requests/utils.py L24-L25 | requests.utils.import:from .compat import (quote, urlparse, bytes, str, OrderedDict, urlunparse,
+                     is_py2, is_py3, builtin_str, getproxies, proxy_bypass)
+from .compat import (quote, urlparse, bytes, str, OrderedDict, urlunparse,
+                     is_py2, is_py3, builtin_str, getproxies, proxy_bypass)
+---
+[T2] requests/utils.py | requests.utils.guess_json_utf
+def guess_json_utf(data):
+    # JSON always starts with two ASCII characters, so detection is as
+    # easy as counting the nulls and from their location and count
+    # determine the encoding. Also detect a BOM, if present.: ...
+---
+[T2] test_requests.py | test_requests
+# module: test_requests
+def httpbin(*suffix): ...
+class RequestsTestCase(unittest.TestCase):
+class TestContentEncodingDetection(unittest.TestCase):
+class TestCaseInsensitiveDict(unittest.TestCase):
+class UtilsTestCase(unittest.TestCase):
+---
+[T3] test_requests.py L14-L14 | test_requests.import:from requests.auth import HTTPDigestAuth
+from requests.auth import HTTPDigestAuth
+---
+[T3] test_requests.py L31-L33 | test_requests.httpbin
+def httpbin(*suffix):
+    """Returns url for HTTPBIN resource."""
+    return urljoin(HTTPBIN, '/'.join(suffix))
+---
+[T1] test_requests.py L36-L707 | class test_requests.RequestsTestCase: class RequestsTestCase(unittest.TestCase):
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_path_is_not_double_encoded
+class RequestsTestCase(unittest.TestCase):
+    def test_path_is_not_double_encoded(self): ...
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_DIGEST_AUTH_RETURNS_COOKIE
+class RequestsTestCase(unittest.TestCase):
+    def test_DIGEST_AUTH_RETURNS_COOKIE(self): ...
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_DIGEST_AUTH_SETS_SESSION_COOKIES
+class RequestsTestCase(unittest.TestCase):
+    def test_DIGEST_AUTH_SETS_SESSION_COOKIES(self): ...
+---
+[T2] test_requests.py | test_requests.TestCaseInsensitiveDict.test_docstring_example
+class TestCaseInsensitiveDict(unittest.TestCase):
+    def test_docstring_example(self): ...
+---
+# Preserved Dependencies
+EDGE sym_09bacc41a71feec7 --contains[EXTRACTED]--> sym_b4e49060e6837703 @L31
+EDGE sym_20746004ce9b58af --contains[EXTRACTED]--> sym_14c2ab8498cb171d @L30
+EDGE sym_20746004ce9b58af --imports[EXTRACTED]--> sym_29cbd49ed6646b67 @L26
+EDGE sym_20746004ce9b58af --contains[EXTRACTED]--> sym_61fb7be9ade91955 @L18
+EDGE sym_43812a0b9f0877ef --inherits[EXTRACTED]--> sym_cc78864b4c9ad95f @L155
+EDGE sym_5e8f152ea9fe4996 --contains[EXTRACTED]--> sym_304fff05fd75ef78 @L80
+EDGE sym_5e8f152ea9fe4996 --contains[EXTRACTED]--> sym_e15c6e5989a8ef9f @L280
+EDGE sym_5e8f152ea9fe4996 --contains[EXTRACTED]--> sym_e56b9e5c45c93ef8 @L289
+EDGE sym_715d1d669beb4052 --contains[EXTRACTED]--> sym_037b92a94dadbef9 @L36
+EDGE sym_9e8dfa649a9ea203 --calls[EXTRACTED]--> sym_ec06619c2a8d101c @L174
+EDGE sym_9f401adbd58a244a --contains[EXTRACTED]--> sym_5e8f152ea9fe4996 @L36
+EDGE sym_9f401adbd58a244a --contains[EXTRACTED]--> sym_6d07a2eecb720ca9 @L31
+EDGE sym_9f401adbd58a244a --imports[EXTRACTED]--> sym_b34f043fbc24abd7 @L14
+EDGE sym_9f401adbd58a244a --contains[EXTRACTED]--> sym_fee3949ebb63f796 @L14
+EDGE sym_b298009f4bd94084 --calls[EXTRACTED]--> sym_ec06619c2a8d101c @L188
+EDGE sym_b34f043fbc24abd7 --contains[EXTRACTED]--> sym_19a7483975bd6202 @L60
+EDGE sym_b34f043fbc24abd7 --inherits[EXTRACTED]--> sym_715d1d669beb4052 @L58
+EDGE sym_b34f043fbc24abd7 --contains[EXTRACTED]--> sym_9e8dfa649a9ea203 @L151
+EDGE sym_b34f043fbc24abd7 --contains[EXTRACTED]--> sym_b298009f4bd94084 @L185
+EDGE sym_b34f043fbc24abd7 --contains[EXTRACTED]--> sym_ec06619c2a8d101c @L68
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_1cfeb091470087a9 @L54
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_286626efec303412 @L87
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_4059c25678e0d674 @L61
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_40e83a1da6a610e7 @L76
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_6d5421101f93cf7f @L83
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_951e89391ce12588 @L47
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_9522d2b96c1c1b29 @L101
+EDGE sym_cc78864b4c9ad95f --contains[EXTRACTED]--> sym_1d34c911f55d437d @L52
+EDGE sym_cc78864b4c9ad95f --contains[EXTRACTED]--> sym_2838f489be344f18 @L60
+EDGE sym_e15c6e5989a8ef9f --calls[EXTRACTED]--> sym_6d07a2eecb720ca9 @L281
+EDGE sym_e15c6e5989a8ef9f --calls[EXTRACTED]--> sym_b34f043fbc24abd7 @L282
+EDGE sym_e15c6e5989a8ef9f --tests[INFERRED]--> sym_b34f043fbc24abd7 @L282
+EDGE sym_e56b9e5c45c93ef8 --calls[EXTRACTED]--> sym_6d07a2eecb720ca9 @L290
+EDGE sym_e56b9e5c45c93ef8 --calls[EXTRACTED]--> sym_b34f043fbc24abd7 @L291
+EDGE sym_e56b9e5c45c93ef8 --tests[INFERRED]--> sym_b34f043fbc24abd7 @L291
+EDGE sym_fa964b1e38bc0d92 --contains[EXTRACTED]--> sym_29cbd49ed6646b67 @L519
+EDGE sym_fa964b1e38bc0d92 --contains[EXTRACTED]--> sym_9e50d4d77d816b7c @L24
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

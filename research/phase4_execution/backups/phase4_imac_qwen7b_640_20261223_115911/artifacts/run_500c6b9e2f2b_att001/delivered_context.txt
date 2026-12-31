@@ -1,0 +1,305 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-7590
+
+## Issue Description
+C++ User Defined Literals not supported
+The code as below
+
+```cpp
+namespace units::si {
+
+inline constexpr auto planck_constant = 6.62607015e-34q_J * 1q_s;
+
+}
+```
+
+causes the following error:
+
+```
+WARNING: Invalid definition: Expected end of definition. [error at 58]
+[build]   constexpr auto units::si::planck_constant = 6.62607015e-34q_J * 1q_s
+[build]   ----------------------------------------------------------^
+```
+
+According to <https://github.com/sphinx-doc/sphinx/blob/3.x/sphinx/domains/cpp.py#L4770> Sphinx seems to not have features for UDLs. Could you please add those?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_69092bed0182c3dd
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.import:from sphinx.locale import _, __
+from sphinx.locale import _, __
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.import:from sphinx.util.docfields import Field, GroupedField
+from sphinx.util.docfields import Field, GroupedField
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.import:from sphinx.util.docutils import SphinxDirective
+from sphinx.util.docutils import SphinxDirective
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTBase
+class ASTBase(ASTBaseBase):
+    ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTPostfixArray
+class ASTPostfixArray(ASTPostfixOp):
+    def __init__(self, expr: ASTExpression): ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def get_id(self, idPrefix: str, version: int) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTPostfixInc
+class ASTPostfixInc(ASTPostfixOp):
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def get_id(self, idPrefix: str, version: int) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTOperatorBuildIn
+class ASTOperatorBuildIn(ASTOperator):
+    def __init__(self, op: str) -> None: ...
+    def get_id(self, version: int) -> str: ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpec.get_id
+class ASTTrailingTypeSpec(ASTBase):
+    def get_id(self, version: int) -> str: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpec.describe_signature
+class ASTTrailingTypeSpec(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpecFundamental
+class ASTTrailingTypeSpecFundamental(ASTTrailingTypeSpec):
+    def __init__(self, name: str) -> None: ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def get_id(self, version: int) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto
+class ASTTrailingTypeSpecDecltypeAuto(ASTTrailingTypeSpec):
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def get_id(self, version: int) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T3] sphinx/domains/cpp.py L1723-L1724 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto._stringify
+def _stringify(self, transform: StringifyTransform) -> str:
+        return 'decltype(auto)'
+---
+[T3] sphinx/domains/cpp.py L1726-L1729 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto.get_id
+def get_id(self, version: int) -> str:
+        if version == 1:
+            raise NoOldIdError()
+        return 'Dc'
+---
+[T3] sphinx/domains/cpp.py L1731-L1733 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto.describe_signature
+def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        signode.append(nodes.Text(str(self)))
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpecDecltype
+class ASTTrailingTypeSpecDecltype(ASTTrailingTypeSpec):
+    def __init__(self, expr: ASTExpression): ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def get_id(self, version: int) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpecName
+class ASTTrailingTypeSpecName(ASTTrailingTypeSpec):
+    def __init__(self, prefix: str, nestedName: ASTNestedName) -> None: ...
+    @property
+        def name(self) -> ASTNestedName: ...
+    def get_id(self, version: int) -> str: ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTNoexceptSpec
+class ASTNoexceptSpec(ASTBase):
+    def __init__(self, expr: Optional[ASTExpression]): ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T1] sphinx/domains/cpp.py L2385-L2443 | class sphinx.domains.cpp.ASTDeclaratorRef: class ASTDeclaratorRef(ASTDeclarator):
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTInitializer
+class ASTInitializer(ASTBase):
+    def __init__(self, value: Union[ASTExpression, ASTBracedInitList],
+                     hasAssign: bool = True) -> None: ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateParam
+class ASTTemplateParam(ASTBase):
+    def get_identifier(self) -> ASTIdentifier: ...
+    def get_id(self, version: int) -> str: ...
+    def describe_signature(self, parentNode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTNamespace
+class ASTNamespace(ASTBase):
+    def __init__(self, nestedName: ASTNestedName,
+                     templatePrefix: ASTTemplateDeclarationPrefix) -> None: ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.SymbolLookupResult
+class SymbolLookupResult:
+    def __init__(self, symbols: Iterator["Symbol"], parentSymbol: "Symbol",
+                     identOrOp: Union[ASTIdentifier, ASTOperator], templateParams: Any,
+                     templateArgs: ASTTemplateArgs) -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.DefinitionParser._parse_expression
+class DefinitionParser(BaseParser):
+    # those without signedness and size modifiers
+    # see https://en.cppreference.com/w/cpp/language/types:
+    def _parse_expression(self) -> ASTExpression:
+        # -> assignment-expression
+        #  | expression "," assignment-expresion: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.DefinitionParser._parse_nested_name
+class DefinitionParser(BaseParser):
+    # those without signedness and size modifiers
+    # see https://en.cppreference.com/w/cpp/language/types:
+    def _parse_nested_name(self, memberPointer: bool = False) -> ASTNestedName: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.DefinitionParser._parse_decl_specs
+class DefinitionParser(BaseParser):
+    # those without signedness and size modifiers
+    # see https://en.cppreference.com/w/cpp/language/types:
+    def _parse_decl_specs(self, outer: str, typed: bool = True) -> ASTDeclSpecs: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.CPPMemberObject
+class CPPMemberObject(CPPObject):
+    ...
+---
+[T2] sphinx/util/cfamily.py | sphinx.util.cfamily.NoOldIdError
+class NoOldIdError(Exception):
+    # Used to avoid implementing unneeded id generation for old id schemes.:
+    @property
+        def description(self) -> str: ...
+---
+[T2] tests/test_autodoc.py | tests.test_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+[T2] tests/test_autodoc.py | tests.test_autodoc.test_get_doc
+@pytest.mark.usefixtures('setup_test')
+def test_get_doc(): ...
+---
+[T2] tests/test_autodoc.py | tests.test_autodoc.test_autodoc_typed_instance_variables
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='py36+ is available since python3.6.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_typed_instance_variables(app): ...
+---
+[T2] tests/test_autodoc.py | tests.test_autodoc.test_autodoc_for_egged_code
+@pytest.mark.sphinx('html', testroot='pycode-egg')
+def test_autodoc_for_egged_code(app): ...
+---
+[T1] tests/test_ext_autosummary.py L1-L408 | module tests.test_ext_autosummary
+---
+[T3] tests/test_ext_autosummary.py L397-L400 | tests.test_ext_autosummary.test_invalid_autosummary_generate
+@pytest.mark.sphinx('dummy', testroot='ext-autosummary',
+                    confoverrides={'autosummary_generate': ['unknown']})
+def test_invalid_autosummary_generate(app, status, warning):
+    assert 'WARNING: autosummary_generate: file not found: unknown.rst' in warning.getvalue()
+---
+[T2] tests/test_ext_doctest.py | tests.test_ext_doctest.import:from collections import Counter
+from collections import Counter
+---
+[T2] tests/test_ext_doctest.py | tests.test_ext_doctest.import:from packaging.specifiers import InvalidSpecifier
+from packaging.specifiers import InvalidSpecifier
+---
+[T2] tests/test_ext_doctest.py | tests.test_ext_doctest.import:from packaging.version import InvalidVersion
+from packaging.version import InvalidVersion
+---
+[T2] tests/test_ext_doctest.py | tests.test_ext_doctest.test_build
+@pytest.mark.sphinx('doctest', testroot='ext-doctest')
+def test_build(app, status, warning): ...
+---
+[T2] tests/test_ext_doctest.py | tests.test_ext_doctest.test_reporting_with_autodoc
+@pytest.mark.sphinx('doctest', testroot='ext-doctest-with-autodoc')
+def test_reporting_with_autodoc(app, status, warning, capfd):
+    # Patch builder to get a copy of the output: ...
+---
+[T2] tests/test_ext_githubpages.py | tests.test_ext_githubpages
+# module: tests.test_ext_githubpages
+@pytest.mark.sphinx('html', testroot='ext-githubpages')
+def test_githubpages(app, status, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.github.io'})
+def test_no_cname_for_github_io_domain(app, status, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.org'})
+def test_cname_for_custom_domain(app, status, warning): ...
+---
+[T3] tests/test_ext_githubpages.py L11-L11 | tests.test_ext_githubpages.import:import pytest
+import pytest
+---
+[T3] tests/test_ext_githubpages.py L14-L18 | tests.test_ext_githubpages.test_githubpages
+@pytest.mark.sphinx('html', testroot='ext-githubpages')
+def test_githubpages(app, status, warning):
+    app.builder.build_all()
+    assert (app.outdir / '.nojekyll').exists()
+    assert not (app.outdir / 'CNAME').exists()
+---
+[T3] tests/test_ext_githubpages.py L21-L26 | tests.test_ext_githubpages.test_no_cname_for_github_io_domain
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.github.io'})
+def test_no_cname_for_github_io_domain(app, status, warning):
+    app.builder.build_all()
+    assert (app.outdir / '.nojekyll').exists()
+    assert not (app.outdir / 'CNAME').exists()
+---
+[T3] tests/test_ext_githubpages.py L29-L34 | tests.test_ext_githubpages.test_cname_for_custom_domain
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.org'})
+def test_cname_for_custom_domain(app, status, warning):
+    app.builder.build_all()
+    assert (app.outdir / '.nojekyll').exists()
+    assert (app.outdir / 'CNAME').read_text() == 'sphinx-doc.org'
+---
+[T1] tests/test_ext_todo.py L1-L122 | module tests.test_ext_todo
+---
+[T3] tests/test_ext_todo.py L25-L26 | tests.test_ext_todo.test_todo.on_todo_defined
+def on_todo_defined(app, node):
+        todos.append(node)
+---
+[T3] tests/test_ext_todo.py L63-L64 | tests.test_ext_todo.test_todo_not_included.on_todo_defined
+def on_todo_defined(app, node):
+        todos.append(node)
+---
+[T1] tests/test_setup_command.py L1-L146 | module tests.test_setup_command
+---
+[T2] tests/test_setup_command.py | tests.test_setup_command.test_build_sphinx_multiple_invalid_builders
+@pytest.mark.setup_command('-b', 'html,bar')
+def test_build_sphinx_multiple_invalid_builders(setup_command): ...
+---
+[T2] tests/test_setup_command.py | tests.test_setup_command.test_build_sphinx_warning_is_error_return_nonzero_status
+@pytest.mark.setup_command('--warning-is-error')
+def test_build_sphinx_warning_is_error_return_nonzero_status(setup_command): ...
+---
+# Preserved Dependencies
+EDGE sym_01be964866c07bbe --inherits[EXTRACTED]--> sym_73ab547426886361 @L2691
+EDGE sym_01db32197517b201 --calls[EXTRACTED]--> sym_ffccc68bc69ebc44 @L1475
+EDGE sym_02cc39e0171da828 --inherits[EXTRACTED]--> sym_73ab547426886361 @L3109
+EDGE sym_0d1dcc28ace7b138 --contains[EXTRACTED]--> sym_0c35331cc7d0053c @L136
+EDGE sym_0d1dcc28ace7b138 --contains[EXTRACTED]--> sym_812423a2d85d3f6f @L70
+EDGE sym_10794f7e6641b3a5 --inherits[EXTRACTED]--> sym_73ab547426886361 @L1816
+EDGE sym_160ec999db090a9b --inherits[EXTRACTED]--> sym_73ab547426886361 @L3609
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_423b45bfa1019786 @L1731
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_5ad84add8bac91e1 @L1723
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_770faade720644d6 @L1726
+EDGE sym_608f66c3b574be5d --calls[EXTRACTED]--> sym_ffccc68bc69ebc44 @L1577
+EDGE sym_770faade720644d6 --calls[EXTRACTED]--> sym_a72f50955a66af54 @L1728
+EDGE sym_a4f29a7cabc9d7bb --contains[EXTRACTED]--> sym_b20899d1801c2b83 @L397
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_17b6ce3e28779e33 @L29
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_65385895955e71d3 @L11
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_926666105999d8bd @L14
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_a41571bce5b1a6e5 @L21
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

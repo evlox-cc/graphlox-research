@@ -1,0 +1,322 @@
+# Repository: django/django
+# Task ID: django__django-14376
+
+## Issue Description
+MySQL backend uses deprecated "db" and "passwd" kwargs.
+Description
+	
+The "db" and "passwd" usage can be seen at ​https://github.com/django/django/blob/ca9872905559026af82000e46cde6f7dedc897b6/django/db/backends/mysql/base.py#L202-L205 in main. mysqlclient recently marked these two kwargs as deprecated (see ​https://github.com/PyMySQL/mysqlclient/commit/fa25358d0f171bd8a63729c5a8d76528f4ae74e9) in favor of "database" and "password" respectively. mysqlclient added support for "database" and "password" in 1.3.8 with ​https://github.com/PyMySQL/mysqlclient/commit/66029d64060fca03f3d0b22661b1b4cf9849ef03.
+Django 2.2, 3.1, and 3.2 all require a minimum version of mysqlclient newer than 1.3.8, so a fix for this could be backported to all currently supported versions of Django.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_e0df095df99fb434
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base.import:from django.db.backends.mysql.base import (
+    DatabaseWrapper as MySQLDatabaseWrapper,
+)
+from django.db.backends.mysql.base import (
+    DatabaseWrapper as MySQLDatabaseWrapper,
+)
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base.import:from .features import DatabaseFeatures
+from .features import DatabaseFeatures
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base.import:from .introspection import MySQLIntrospection
+from .introspection import MySQLIntrospection
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base.import:from .operations import MySQLOperations
+from .operations import MySQLOperations
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base.import:from .schema import MySQLGISSchemaEditor
+from .schema import MySQLGISSchemaEditor
+---
+[T3] django/contrib/gis/db/backends/mysql/base.py L11-L16 | django.contrib.gis.db.backends.mysql.base.DatabaseWrapper
+class DatabaseWrapper(MySQLDatabaseWrapper):
+    SchemaEditorClass = MySQLGISSchemaEditor
+    # Classes instantiated in __init__().
+    features_class = DatabaseFeatures
+    introspection_class = MySQLIntrospection
+    ops_class = MySQLOperations
+---
+[T2] django/contrib/gis/db/backends/mysql/operations.py | django.contrib.gis.db.backends.mysql.operations.MySQLOperations
+class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+    name = 'mysql'
+    geom_func_prefix = 'ST_'
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L24-L26 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.mysql
+@cached_property
+    def mysql(self):
+        return not self.connection.mysql_is_mariadb
+---
+[T2] django/contrib/gis/db/backends/postgis/base.py | django.contrib.gis.db.backends.postgis.base.DatabaseWrapper.__init__
+class DatabaseWrapper(Psycopg2DatabaseWrapper):
+    def __init__(self, *args, **kwargs): ...
+---
+[T2] django/contrib/gis/db/backends/spatialite/base.py | django.contrib.gis.db.backends.spatialite.base.import:from django.db.backends.sqlite3.base import (
+    DatabaseWrapper as SQLiteDatabaseWrapper,
+)
+from django.db.backends.sqlite3.base import (
+    DatabaseWrapper as SQLiteDatabaseWrapper,
+)
+---
+[T2] django/contrib/gis/db/backends/spatialite/base.py | django.contrib.gis.db.backends.spatialite.base.import:from .features import DatabaseFeatures
+from .features import DatabaseFeatures
+---
+[T2] django/contrib/gis/db/backends/spatialite/base.py | django.contrib.gis.db.backends.spatialite.base.DatabaseWrapper.get_new_connection
+class DatabaseWrapper(SQLiteDatabaseWrapper):
+    def get_new_connection(self, conn_params): ...
+---
+[T2] django/core/cache/backends/base.py | django.core.cache.backends.base.InvalidCacheBackendError
+class InvalidCacheBackendError(ImproperlyConfigured):
+    ...
+---
+[T2] django/db/backends/base/base.py | django.db.backends.base.base.BaseDatabaseWrapper.cursor
+class BaseDatabaseWrapper:
+    @async_unsafe
+    def cursor(self): ...
+---
+[T2] django/db/backends/base/base.py | django.db.backends.base.base.BaseDatabaseWrapper.prepare_database
+class BaseDatabaseWrapper:
+    def prepare_database(self): ...
+---
+[T2] django/db/backends/mysql/base.py | django.db.backends.mysql.base.DatabaseWrapper
+class DatabaseWrapper(BaseDatabaseWrapper):
+    vendor = 'mysql'
+---
+[T3] django/db/backends/mysql/base.py L269-L271 | django.db.backends.mysql.base.DatabaseWrapper._set_autocommit
+def _set_autocommit(self, autocommit):
+        with self.wrap_database_errors:
+            self.connection.autocommit(autocommit)
+---
+[T3] django/db/backends/mysql/base.py L344-L346 | django.db.backends.mysql.base.DatabaseWrapper.display_name
+@cached_property
+    def display_name(self):
+        return 'MariaDB' if self.mysql_is_mariadb else 'MySQL'
+---
+[T3] django/db/backends/mysql/base.py L387-L389 | django.db.backends.mysql.base.DatabaseWrapper.mysql_server_info
+@cached_property
+    def mysql_server_info(self):
+        return self.mysql_server_data['version']
+---
+[T3] django/db/backends/mysql/base.py L391-L396 | django.db.backends.mysql.base.DatabaseWrapper.mysql_version
+@cached_property
+    def mysql_version(self):
+        match = server_version_re.match(self.mysql_server_info)
+        if not match:
+            raise Exception('Unable to determine MySQL version from version string %r' % self.mysql_server_info)
+        return tuple(int(x) for x in match.groups())
+---
+[T3] django/db/backends/mysql/base.py L398-L400 | django.db.backends.mysql.base.DatabaseWrapper.mysql_is_mariadb
+@cached_property
+    def mysql_is_mariadb(self):
+        return 'mariadb' in self.mysql_server_info.lower()
+---
+[T3] django/db/backends/mysql/base.py L402-L405 | django.db.backends.mysql.base.DatabaseWrapper.sql_mode
+@cached_property
+    def sql_mode(self):
+        sql_mode = self.mysql_server_data['sql_mode']
+        return set(sql_mode.split(',') if sql_mode else ())
+---
+[T1] django/db/backends/mysql/features.py L7-L246 | class django.db.backends.mysql.features.DatabaseFeatures: class DatabaseFeatures(BaseDatabaseFeatures):
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.import:from django.db.backends.base.base import BaseDatabaseWrapper
+from django.db.backends.base.base import BaseDatabaseWrapper
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base._setup_environment
+def _setup_environment(environ):
+    # Cygwin requires some special voodoo to set the environment variables
+    # properly so that Oracle will see them.: ...
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.import:from .client import DatabaseClient
+from .client import DatabaseClient
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.import:from .features import DatabaseFeatures
+from .features import DatabaseFeatures
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.import:from .introspection import DatabaseIntrospection
+from .introspection import DatabaseIntrospection
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.import:from .operations import DatabaseOperations
+from .operations import DatabaseOperations
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.import:from .schema import DatabaseSchemaEditor
+from .schema import DatabaseSchemaEditor
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.import:from .validation import DatabaseValidation
+from .validation import DatabaseValidation
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.wrap_oracle_errors
+@contextmanager
+def wrap_oracle_errors(): ...
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base._UninitializedOperatorsDescriptor
+class _UninitializedOperatorsDescriptor:
+    ...
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.DatabaseWrapper.__init__
+class DatabaseWrapper(BaseDatabaseWrapper):
+    def __init__(self, *args, **kwargs): ...
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.FormatStylePlaceholderCursor
+class FormatStylePlaceholderCursor:
+    """Django uses "format" (e.g. '%s') style placeholders, but Oracle uses ":var" style. This fixes it -- but note that if you want to use a literal "%s" in a query, you'll need to use "%%s"."""
+    charset = 'utf-8'
+    def __init__(self, connection): ...
+---
+[T3] django/db/backends/oracle/base.py L401-L403 | django.db.backends.oracle.base.FormatStylePlaceholderCursor.__init__
+def __init__(self, connection):
+        self.cursor = connection.cursor()
+        self.cursor.outputtypehandler = self._output_type_handler
+---
+[T2] django/db/backends/oracle/base.py | django.db.backends.oracle.base.FormatStylePlaceholderCursor._format_params
+class FormatStylePlaceholderCursor:
+    def _format_params(self, params): ...
+---
+[T3] django/db/backends/oracle/base.py L476-L481 | django.db.backends.oracle.base.FormatStylePlaceholderCursor._param_generator
+def _param_generator(self, params):
+        # Try dict handling; if that fails, treat as sequence
+        if hasattr(params, 'items'):
+            return {k: v.force_bytes for k, v in params.items()}
+        else:
+            return [p.force_bytes for p in params]
+---
+[T3] django/db/backends/oracle/base.py L483-L515 | django.db.backends.oracle.base.FormatStylePlaceholderCursor._fix_for_params
+def _fix_for_params(self, query, params, unify_by_values=False):
+        # cx_Oracle wants no trailing ';' for SQL statements.  For PL/SQL, it
+        # it does want a trailing ';' but not a trailing '/'.  However, these
+        # characters must be included in the original query in case the query
+        # is being passed to SQL*Plus.
+        if query.endswith(';') or query.endswith('/'):
+            query = query[:-1]
+        if params is None:
+            params = []
+        elif hasattr(params, 'keys'):
+            # Handle params as dict
+            args = {k: ":%s" % k for k in params}
+            query = query % args
+        elif unify_by_values and params:
+            # Handle params as a dict with unified query parameters by their
+            # values. It can be used only in single query execute() because
+            # executemany() shares the formatted query with each of the params
+            # list. e.g. for input params = [0.75, 2, 0.75, 'sth', 0.75]
+            # params_dict = {0.75: ':arg0', 2: ':arg1', 'sth': ':arg2'}
+            # args = [':arg0', ':arg1', ':arg0', ':arg2', ':arg0']
+            # params = {':arg0': 0.75, ':arg1': 2, ':arg2': 'sth'}
+            params_dict = {
+                param: ':arg%d' % i
+                for i, param in enumerate(dict.fromkeys(params))
+            }
+            args = [params_dict[param] for param in params]
+            params = {value: key for key, value in params_dict.items()}
+            query = query % tuple(args)
+        else:
+            # Handle params as sequence
+            args = [(':arg%d' % i) for i in range(len(params))]
+            query = query % tuple(args)
+        return query, self._format_params(params)
+---
+[T3] django/db/backends/oracle/base.py L537-L542 | django.db.backends.oracle.base.FormatStylePlaceholderCursor.close
+def close(self):
+        try:
+            self.cursor.close()
+        except Database.InterfaceError:
+            # already closed
+            pass
+---
+[T3] django/db/backends/oracle/base.py L550-L551 | django.db.backends.oracle.base.FormatStylePlaceholderCursor.__getattr__
+def __getattr__(self, attr):
+        return getattr(self.cursor, attr)
+---
+[T3] django/db/backends/oracle/base.py L553-L554 | django.db.backends.oracle.base.FormatStylePlaceholderCursor.__iter__
+def __iter__(self):
+        return iter(self.cursor)
+---
+[T2] django/db/backends/sqlite3/base.py | django.db.backends.sqlite3.base.DatabaseWrapper
+class DatabaseWrapper(BaseDatabaseWrapper):
+    vendor = 'sqlite'
+    display_name = 'SQLite'
+---
+[T3] django/db/backends/sqlite3/base.py L266-L267 | django.db.backends.sqlite3.base.DatabaseWrapper.create_cursor
+def create_cursor(self, name=None):
+        return self.connection.cursor(factory=SQLiteCursorWrapper)
+---
+[T3] django/db/backends/sqlite3/base.py L387-L388 | django.db.backends.sqlite3.base.DatabaseWrapper.is_usable
+def is_usable(self):
+        return True
+---
+[T3] django/db/backends/sqlite3/base.py L399-L400 | django.db.backends.sqlite3.base.DatabaseWrapper.is_in_memory_db
+def is_in_memory_db(self):
+        return self.creation.is_in_memory_db(self.settings_dict['NAME'])
+---
+[T2] django/template/base.py | django.template.base.Parser
+class Parser:
+    def __init__(self, tokens, libraries=None, builtins=None, origin=None):
+            # Reverse the tokens so delete_first_token(), prepend_token(), and
+            # next_token() can operate at the end of the list in constant time.: ...
+---
+[T3] django/template/base.py L424-L440 | django.template.base.Parser.__init__
+def __init__(self, tokens, libraries=None, builtins=None, origin=None):
+        # Reverse the tokens so delete_first_token(), prepend_token(), and
+        # next_token() can operate at the end of the list in constant time.
+        self.tokens = list(reversed(tokens))
+        self.tags = {}
+        self.filters = {}
+        self.command_stack = []
+
+        if libraries is None:
+            libraries = {}
+        if builtins is None:
+            builtins = []
+
+        self.libraries = libraries
+        for builtin in builtins:
+            self.add_library(builtin)
+        self.origin = origin
+---
+[T2] django/template/base.py | django.template.base.Parser.parse
+class Parser:
+    def parse(self, parse_until=None): ...
+---
+[T3] django/template/base.py L574-L576 | django.template.base.Parser.add_library
+def add_library(self, lib):
+        self.tags.update(lib.tags)
+        self.filters.update(lib.filters)
+---
+[T2] django/template/base.py | django.template.base.Node
+class Node:
+    # Set this to True for nodes that must be first in the template (although
+    # they can be preceded by text nodes.:
+    must_be_first = False
+    child_nodelists = ('nodelist',)
+    token = None
+---
+[T2] django/template/base.py | django.template.base.token_kwargs
+def token_kwargs(bits, parser, support_legacy=False): ...
+---
+# Preserved Dependencies
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_7e52b148a15901f0 @L391
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_8270f12b9777c0ec @L387
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_84082db653d96af0 @L402
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_9fc81b2d318ab434 @L398
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_bdfc0f5b84a45a23 @L269
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_c45dd8ede74ab8d3 @L344
+EDGE sym_48c4c7bcce8f9faf --calls[EXTRACTED]--> sym_2257428083ef622b @L515
+EDGE sym_ab02ad0de949947f --contains[EXTRACTED]--> sym_df22f697bfe1dcff @L24
+EDGE sym_b11e99a3a1801500 --contains[EXTRACTED]--> sym_6fa1b939f673fe24 @L445
+EDGE sym_b11e99a3a1801500 --contains[EXTRACTED]--> sym_9bf6a3cc00fec507 @L574
+EDGE sym_b11e99a3a1801500 --contains[EXTRACTED]--> sym_f8dbc1d0368b2400 @L424
+EDGE sym_b408b9843c7877c2 --contains[EXTRACTED]--> sym_1cf0b31a6cf26917 @L399
+EDGE sym_b408b9843c7877c2 --contains[EXTRACTED]--> sym_74a3e76e2846eb1f @L266
+EDGE sym_b408b9843c7877c2 --contains[EXTRACTED]--> sym_ed660bfabb3d4200 @L387
+EDGE sym_d2991e461343dae1 --contains[EXTRACTED]--> sym_065ef7cf9819cdf2 @L553
+EDGE sym_d2991e461343dae1 --contains[EXTRACTED]--> sym_2257428083ef622b @L450
+EDGE sym_d2991e461343dae1 --contains[EXTRACTED]--> sym_2278a31baa72e8ab @L537
+EDGE sym_d2991e461343dae1 --contains[EXTRACTED]--> sym_26ad3e6b8083fd24 @L401
+EDGE sym_d2991e461343dae1 --contains[EXTRACTED]--> sym_48c4c7bcce8f9faf @L483
+EDGE sym_d2991e461343dae1 --contains[EXTRACTED]--> sym_acceb8a4d5113845 @L476
+EDGE sym_d2991e461343dae1 --contains[EXTRACTED]--> sym_d1b24411e972f3a9 @L550
+EDGE sym_eea81236319a58fd --inherits[EXTRACTED]--> sym_1df3930bf4ffb210 @L11
+EDGE sym_f8dbc1d0368b2400 --calls[EXTRACTED]--> sym_9bf6a3cc00fec507 @L439
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

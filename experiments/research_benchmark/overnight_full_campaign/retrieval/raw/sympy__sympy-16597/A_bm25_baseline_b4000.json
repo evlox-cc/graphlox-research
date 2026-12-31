@@ -1,0 +1,86 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 6,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 4,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sympy/assumptions/ask.py",
+      "sympy/assumptions/ask_generated.py",
+      "sympy/core/assumptions.py",
+      "sympy/core/power.py",
+      "sympy/printing/tree.py",
+      "sympy/tensor/indexed.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 4,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 7787.41,
+    "query_ms": 164.29,
+    "rendered_context": "FILE: sympy/core/tests/test_arit.py (python)\nLINES: 1021-1080\nSCORE: 50.8765\nSOURCE:\n1021 |     assert (x**y).is_real is True\n1022 |     i = Symbol('i', imaginary=True)\n1023 |     assert (exp(i)**I).is_real is True\n1024 |     assert log(exp(i)).is_imaginary is None  # i could be 2*pi*I\n1025 |     c = Symbol('c', complex=True)\n1026 |     assert log(c).is_real is None  # c could be 0 or 2, too\n1027 |     assert log(exp(c)).is_real is None  # log(0), log(E), ...\n1028 |     n = Symbol('n', negative=False)\n1029 |     assert log(n).is_real is None\n1030 |     n = Symbol('n', nonnegative=True)\n1031 |     assert log(n).is_real is None\n1032 | \n1033 |     assert sqrt(-I).is_real is False  # issue 7843\n1034 | \n1035 | \n1036 | def test_real_Pow():\n1037 |     k = Symbol('k', integer=True, nonzero=True)\n1038 |     assert (k**(I*pi/log(k))).is_real\n1039 | \n1040 | \n1041 | def test_Pow_is_finite():\n1042 |     x = Symbol('x', real=True)\n1043 |     p = Symbol('p', positive=True)\n1044 |     n = Symbol('n', negative=True)\n1045 | \n1046 |     assert (x**2).is_finite is None  # x could be oo\n1047 |     assert (x**x).is_finite is None  # ditto\n1048 |     assert (p**x).is_finite is None  # ditto\n1049 |     assert (n**x).is_finite is None  # ditto\n1050 |     assert (1/S.Pi).is_finite\n1051 |     assert (sin(x)**2).is_finite is True\n1052 |     assert (sin(x)**x).is_finite is None\n1053 |     assert (sin(x)**exp(x)).is_finite is None\n1054 |     assert (1/sin(x)).is_finite is None  # if zero, no, otherwise yes\n1055 |     assert (1/exp(x)).is_finite is None  # x could be -oo\n1056 | \n1057 | \n1058 | def test_Pow_is_even_odd():\n1059 |     x = Symbol('x')\n1060 | \n1061 |     k = Symbol('k', even=True)\n1062 |     n = Symbol('n', odd=True)\n1063 |     m = Symbol('m', integer=True, nonnegative=True)\n1064 |     p = Symbol('p', integer=True, positive=True)\n1065 | \n1066 |     assert ((-1)**n).is_odd\n1067 |     assert ((-1)**k).is_odd\n1068 |     assert ((-1)**(m - p)).is_odd\n1069 | \n1070 |     assert (k**2).is_even is True\n1071 |     assert (n**2).is_even is False\n1072 |     assert (2**k).is_even is None\n1073 |     assert (x**2).is_even is None\n1074 | \n1075 |     assert (k**m).is_even is None\n1076 |     assert (n**m).is_even is False\n1077 | \n1078 |     assert (k**p).is_even is True\n1079 |     assert (n**p).is_even is False\n---\nFILE: sympy/assumptions/sathandlers.py (python)\nLINES: 151-210\nSCORE: 49.1198\nSOURCE:\n 151 |     >>> a = ExactlyOneArg(Q.positive)\n 152 |     >>> a\n 153 |     ExactlyOneArg(Q.positive)\n 154 |     >>> a.rcall(x*y)\n 155 |     (Q.positive(x) & ~Q.positive(y)) | (Q.positive(y) & ~Q.positive(x))\n 156 |     \"\"\"\n 157 |     def apply(self):\n 158 |         expr = self.expr\n 159 |         pred = self.pred\n 160 |         pred_args = [pred.rcall(arg) for arg in expr.args]\n 161 |         # Technically this is xor, but if one term in the disjunction is true,\n 162 |         # it is not possible for the remainder to be true, so regular or is\n 163 |         # fine in this case.\n 164 |         return Or(*[And(pred_args[i], *map(Not, pred_args[:i] +\n 165 |             pred_args[i+1:])) for i in range(len(pred_args))])\n 166 |         # Note: this is the equivalent cnf form. The above is more efficient\n 167 |         # as the first argument of an implication, since p >> q is the same as\n 168 |         # q | ~p, so the the ~ will convert the Or to and, and one just needs\n 169 |         # to distribute the q across it to get to cnf.\n 170 | \n 171 |         # return And(*[Or(*map(Not, c)) for c in combinations(pred_args, 2)]) & Or(*pred_args)\n 172 | \n 173 | \n 174 | def _old_assump_replacer(obj):\n 175 |     # Things to be careful of:\n 176 |     # - real means real or infinite in the old assumptions.\n 177 |     # - nonzero does not imply real in the old assumptions.\n 178 |     # - finite means finite and not zero in the old assumptions.\n 179 |     if not isinstance(obj, AppliedPredicate):\n 180 |         return obj\n 181 | \n 182 |     e = obj.args[0]\n 183 |     ret = None\n 184 | \n 185 |     if obj.func == Q.positive:\n 186 |         ret = fuzzy_and([e.is_finite, e.is_positive])\n 187 |     if obj.func == Q.zero:\n 188 |         ret = e.is_zero\n 189 |     if obj.func == Q.negative:\n 190 |         ret = fuzzy_and([e.is_finite, e.is_negative])\n 191 |     if obj.func == Q.nonpositive:\n 192 |         ret = fuzzy_and([e.is_finite, e.is_nonpositive])\n 193 |     if obj.func == Q.nonzero:\n 194 |         ret = fuzzy_and([e.is_nonzero, e.is_finite])\n 195 |     if obj.func == Q.nonnegative:\n 196 |         ret = fuzzy_and([fuzzy_or([e.is_zero, e.is_finite]),\n 197 |         e.is_nonnegative])\n 198 | \n 199 |     if obj.func == Q.rational:\n 200 |         ret = e.is_rational\n 201 |     if obj.func == Q.irrational:\n 202 |         ret = e.is_irrational\n 203 | \n 204 |     if obj.func == Q.even:\n 205 |         ret = e.is_even\n 206 |     if obj.func == Q.odd:\n 207 |         ret = e.is_odd\n 208 |     if obj.func == Q.integer:\n 209 |         ret = e.is_integer\n 210 |     if obj.func == Q.imaginary:\n---\nFILE: sympy/core/tests/test_arit.py (python)\nLINES: 361-420\nSCORE: 47.1213\nSOURCE:\n 361 |     x = Symbol('x')\n 362 | \n 363 |     k = Symbol('k', integer=True)\n 364 |     n = Symbol('n', integer=True)\n 365 | \n 366 |     assert (2*k).is_integer is True\n 367 |     assert (-k).is_integer is True\n 368 |     assert (k/3).is_integer is None\n 369 |     assert (x*k*n).is_integer is None\n 370 | \n 371 |     assert (k + n).is_integer is True\n 372 |     assert (k + x).is_integer is None\n 373 |     assert (k + n*x).is_integer is None\n 374 |     assert (k + n/3).is_integer is None\n 375 | \n 376 |     assert ((1 + sqrt(3))*(-sqrt(3) + 1)).is_integer is not False\n 377 |     assert (1 + (1 + sqrt(3))*(-sqrt(3) + 1)).is_integer is not False\n 378 | \n 379 | \n 380 | def test_Add_Mul_is_finite():\n 381 |     x = Symbol('x', real=True, finite=False)\n 382 | \n 383 |     assert sin(x).is_finite is True\n 384 |     assert (x*sin(x)).is_finite is False\n 385 |     assert (1024*sin(x)).is_finite is True\n 386 |     assert (sin(x)*exp(x)).is_finite is not True\n 387 |     assert (sin(x)*cos(x)).is_finite is True\n 388 |     assert (x*sin(x)*exp(x)).is_finite is not True\n 389 | \n 390 |     assert (sin(x) - 67).is_finite is True\n 391 |     assert (sin(x) + exp(x)).is_finite is not True\n 392 |     assert (1 + x).is_finite is False\n 393 |     assert (1 + x**2 + (1 + x)*(1 - x)).is_finite is None\n 394 |     assert (sqrt(2)*(1 + x)).is_finite is False\n 395 |     assert (sqrt(2)*(1 + x)*(1 - x)).is_finite is False\n 396 | \n 397 | \n 398 | def test_Mul_is_even_odd():\n 399 |     x = Symbol('x', integer=True)\n 400 |     y = Symbol('y', integer=True)\n 401 | \n 402 |     k = Symbol('k', odd=True)\n 403 |     n = Symbol('n', odd=True)\n 404 |     m = Symbol('m', even=True)\n 405 | \n 406 |     assert (2*x).is_even is True\n 407 |     assert (2*x).is_odd is False\n 408 | \n 409 |     assert (3*x).is_even is None\n 410 |     assert (3*x).is_odd is None\n 411 | \n 412 |     assert (k/3).is_integer is None\n 413 |     assert (k/3).is_even is None\n 414 |     assert (k/3).is_odd is None\n 415 | \n 416 |     assert (2*n).is_even is True\n 417 |     assert (2*n).is_odd is False\n 418 | \n 419 |     assert (2*m).is_even is True\n 420 |     assert (2*m).is_odd is False\n---\nFILE: sympy/plotting/experimental_lambdify.py (python)\nLINES: 1-60\nSCORE: 45.4861\nSOURCE:\n   1 | \"\"\" rewrite of lambdify - This stuff is not stable at all.\n   2 | \n   3 | It is for internal use in the new plotting module.\n   4 | It may (will! see the Q'n'A in the source) be rewritten.\n   5 | \n   6 | It's completely self contained. Especially it does not use lambdarepr.\n   7 | \n   8 | It does not aim to replace the current lambdify. Most importantly it will never\n   9 | ever support anything else than sympy expressions (no Matrices, dictionaries\n  10 | and so on).\n  11 | \"\"\"\n  12 | \n  13 | from __future__ import print_function, division\n  14 | \n  15 | import re\n  16 | from sympy import Symbol, NumberSymbol, I, zoo, oo\n  17 | from sympy.core.compatibility import exec_, string_types\n  18 | from sympy.utilities.iterables import numbered_symbols\n  19 | \n  20 | #  We parse the expression string into a tree that identifies functions. Then\n  21 | # we translate the names of the functions and we translate also some strings\n  22 | # that are not names of functions (all this according to translation\n  23 | # dictionaries).\n  24 | #  If the translation goes to another module (like numpy) the\n  25 | # module is imported and 'func' is translated to 'module.func'.\n  26 | #  If a function can not be translated, the inner nodes of that part of the\n  27 | # tree are not translated. So if we have Integral(sqrt(x)), sqrt is not\n  28 | # translated to np.sqrt and the Integral does not crash.\n  29 | #  A namespace for all this is generated by crawling the (func, args) tree of\n  30 | # the expression. The creation of this namespace involves many ugly\n  31 | # workarounds.\n  32 | #  The namespace consists of all the names needed for the sympy expression and\n  33 | # all the name of modules used for translation. Those modules are imported only\n  34 | # as a name (import numpy as np) in order to keep the namespace small and\n  35 | # manageable.\n  36 | \n  37 | #  Please, if there is a bug, do not try to fix it here! Rewrite this by using\n  38 | # the method proposed in the last Q'n'A below. That way the new function will\n  39 | # work just as well, be just as simple, but it wont need any new workarounds.\n  40 | #  If you insist on fixing it here, look at the workarounds in the function\n  41 | # sympy_expression_namespace and in lambdify.\n  42 | \n  43 | # Q: Why are you not using python abstract syntax tree?\n  44 | # A: Because it is more complicated and not much more powerful in this case.\n  45 | \n  46 | # Q: What if I have Symbol('sin') or g=Function('f')?\n  47 | # A: You will break the algorithm. We should use srepr to defend against this?\n  48 | #  The problem with Symbol('sin') is that it will be printed as 'sin'. The\n  49 | # parser will distinguish it from the function 'sin' because functions are\n  50 | # detected thanks to the opening parenthesis, but the lambda expression won't\n  51 | # understand the difference if we have also the sin function.\n  52 | # The solution (complicated) is to use srepr and maybe ast.\n  53 | #  The problem with the g=Function('f') is that it will be printed as 'f' but in\n  54 | # the global namespace we have only 'g'. But as the same printer is used in the\n  55 | # constructor of the namespace there will be no problem.\n  56 | \n  57 | # Q: What if some of the printers are not printing as expected?\n  58 | # A: The algorithm wont work. You must use srepr for those cases. But even\n  59 | # srepr may not print well. All problems with printers should be considered\n  60 | # bugs.\n---\nFILE: sympy/series/gruntz.py (python)\nLINES: 631-662\nSCORE: 32.1949\nSOURCE:\n 631 | \n 632 |     For dir=\"+\" (default) it calculates the limit from the right\n 633 |     (z->z0+) and for dir=\"-\" the limit from the left (z->z0-). For infinite z0\n 634 |     (oo or -oo), the dir argument doesn't matter.\n 635 | \n 636 |     This algorithm is fully described in the module docstring in the gruntz.py\n 637 |     file. It relies heavily on the series expansion. Most frequently, gruntz()\n 638 |     is only used if the faster limit() function (which uses heuristics) fails.\n 639 |     \"\"\"\n 640 |     if not z.is_symbol:\n 641 |         raise NotImplementedError(\"Second argument must be a Symbol\")\n 642 | \n 643 |     # convert all limits to the limit z->oo; sign of z is handled in limitinf\n 644 |     r = None\n 645 |     if z0 == oo:\n 646 |         r = limitinf(e, z)\n 647 |     elif z0 == -oo:\n 648 |         r = limitinf(e.subs(z, -z), z)\n 649 |     else:\n 650 |         if str(dir) == \"-\":\n 651 |             e0 = e.subs(z, z0 - 1/z)\n 652 |         elif str(dir) == \"+\":\n 653 |             e0 = e.subs(z, z0 + 1/z)\n 654 |         else:\n 655 |             raise NotImplementedError(\"dir must be '+' or '-'\")\n 656 |         r = limitinf(e0, z)\n 657 | \n 658 |     # This is a bit of a heuristic for nice results... we always rewrite\n 659 |     # tractable functions in terms of familiar intractable ones.\n 660 |     # It might be nicer to rewrite the exactly to what they were initially,\n 661 |     # but that would take some work to implement.\n 662 |     return r.rewrite('intractable', deep=True)",
+    "selected_files": [
+      "sympy/assumptions/sathandlers.py",
+      "sympy/core/tests/test_arit.py",
+      "sympy/plotting/experimental_lambdify.py",
+      "sympy/series/gruntz.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1080,
+        "file_path": "sympy/core/tests/test_arit.py",
+        "qualified_name": "sympy/core/tests/test_arit.py:1021-1080",
+        "score": 50.8765,
+        "start_line": 1021
+      },
+      {
+        "end_line": 210,
+        "file_path": "sympy/assumptions/sathandlers.py",
+        "qualified_name": "sympy/assumptions/sathandlers.py:151-210",
+        "score": 49.1198,
+        "start_line": 151
+      },
+      {
+        "end_line": 420,
+        "file_path": "sympy/core/tests/test_arit.py",
+        "qualified_name": "sympy/core/tests/test_arit.py:361-420",
+        "score": 47.1213,
+        "start_line": 361
+      },
+      {
+        "end_line": 60,
+        "file_path": "sympy/plotting/experimental_lambdify.py",
+        "qualified_name": "sympy/plotting/experimental_lambdify.py:1-60",
+        "score": 45.4861,
+        "start_line": 1
+      },
+      {
+        "end_line": 662,
+        "file_path": "sympy/series/gruntz.py",
+        "qualified_name": "sympy/series/gruntz.py:631-662",
+        "score": 32.1949,
+        "start_line": 631
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3925
+  },
+  "run_id": "sympy__sympy-16597__A_bm25_baseline__b4000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-16597",
+  "timestamp_utc": "2026-12-27T20:31:10.929404+00:00",
+  "token_budget": 4000
+}

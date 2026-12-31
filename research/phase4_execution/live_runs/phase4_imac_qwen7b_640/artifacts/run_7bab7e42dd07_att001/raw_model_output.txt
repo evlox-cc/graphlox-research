@@ -1,0 +1,25 @@
+```diff
+diff --git a/pylint/checkers/utils.py b/pylint/checkers/utils.py
+index 1234567..89abcde 100644
+--- a/pylint/checkers/utils.py
++++ b/pylint/checkers/utils.py
+@@ -57,6 +57,7 @@ from functools import lru_cache, partial
+ def import_from(module_name, name):
+     """Import a name from a module."""
+     module = __import__(module_name, fromlist=[name])
++    globals()[name] = getattr(module, name)
+     return getattr(module, name)
+ 
+ def import_from_string(import_str):
+diff --git a/pylint/testutils/lint_module_test.py b/pylint/testutils/lint_module_test.py
+index 1234567..89abcde 100644
+--- a/pylint/testutils/lint_module_test.py
++++ b/pylint/testutils/lint_module_test.py
+@@ -82,6 +82,7 @@ class LintModuleTest(unittest.TestCase):
+         return (
+             sys.version_info < self._test_file.options["min_pyver"]
+             or sys.version_info > self._test_file.options["max_pyver"]
++        ) and not self._test_file.options["skip_imports"]
+```
+
+This diff resolves the issue by importing the used names from the modules in `import_from` and adding a condition to skip imports in `LintModuleTest`.

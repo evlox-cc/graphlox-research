@@ -1,0 +1,96 @@
+# Repository: django/django
+# Task ID: django__django-14376
+
+## Issue Description
+MySQL backend uses deprecated "db" and "passwd" kwargs.
+Description
+	
+The "db" and "passwd" usage can be seen at ​https://github.com/django/django/blob/ca9872905559026af82000e46cde6f7dedc897b6/django/db/backends/mysql/base.py#L202-L205 in main. mysqlclient recently marked these two kwargs as deprecated (see ​https://github.com/PyMySQL/mysqlclient/commit/fa25358d0f171bd8a63729c5a8d76528f4ae74e9) in favor of "database" and "password" respectively. mysqlclient added support for "database" and "password" in 1.3.8 with ​https://github.com/PyMySQL/mysqlclient/commit/66029d64060fca03f3d0b22661b1b4cf9849ef03.
+Django 2.2, 3.1, and 3.2 all require a minimum version of mysqlclient newer than 1.3.8, so a fix for this could be backported to all currently supported versions of Django.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_e0df095df99fb434
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base.import:from django.db.backends.mysql.base import (
+    DatabaseWrapper as MySQLDatabaseWrapper,
+)
+from django.db.backends.mysql.base import (
+    DatabaseWrapper as MySQLDatabaseWrapper,
+)
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base.import:from .features import DatabaseFeatures
+from .features import DatabaseFeatures
+---
+[T3] django/contrib/gis/db/backends/mysql/base.py L11-L16 | django.contrib.gis.db.backends.mysql.base.DatabaseWrapper
+class DatabaseWrapper(MySQLDatabaseWrapper):
+    SchemaEditorClass = MySQLGISSchemaEditor
+    # Classes instantiated in __init__().
+    features_class = DatabaseFeatures
+    introspection_class = MySQLIntrospection
+    ops_class = MySQLOperations
+---
+[T2] django/db/backends/base/base.py | django.db.backends.base.base.BaseDatabaseWrapper.cursor
+class BaseDatabaseWrapper:
+    @async_unsafe
+    def cursor(self): ...
+---
+[T2] django/db/backends/mysql/base.py | django.db.backends.mysql.base.DatabaseWrapper
+class DatabaseWrapper(BaseDatabaseWrapper):
+    vendor = 'mysql'
+---
+[T3] django/db/backends/mysql/base.py L344-L346 | django.db.backends.mysql.base.DatabaseWrapper.display_name
+@cached_property
+    def display_name(self):
+        return 'MariaDB' if self.mysql_is_mariadb else 'MySQL'
+---
+[T3] django/db/backends/mysql/base.py L387-L389 | django.db.backends.mysql.base.DatabaseWrapper.mysql_server_info
+@cached_property
+    def mysql_server_info(self):
+        return self.mysql_server_data['version']
+---
+[T3] django/db/backends/mysql/base.py L391-L396 | django.db.backends.mysql.base.DatabaseWrapper.mysql_version
+@cached_property
+    def mysql_version(self):
+        match = server_version_re.match(self.mysql_server_info)
+        if not match:
+            raise Exception('Unable to determine MySQL version from version string %r' % self.mysql_server_info)
+        return tuple(int(x) for x in match.groups())
+---
+[T3] django/db/backends/mysql/base.py L398-L400 | django.db.backends.mysql.base.DatabaseWrapper.mysql_is_mariadb
+@cached_property
+    def mysql_is_mariadb(self):
+        return 'mariadb' in self.mysql_server_info.lower()
+---
+[T3] django/db/backends/mysql/base.py L402-L405 | django.db.backends.mysql.base.DatabaseWrapper.sql_mode
+@cached_property
+    def sql_mode(self):
+        sql_mode = self.mysql_server_data['sql_mode']
+        return set(sql_mode.split(',') if sql_mode else ())
+---
+[T2] django/db/backends/sqlite3/base.py | django.db.backends.sqlite3.base.DatabaseWrapper
+class DatabaseWrapper(BaseDatabaseWrapper):
+    vendor = 'sqlite'
+    display_name = 'SQLite'
+---
+[T3] django/db/backends/sqlite3/base.py L387-L388 | django.db.backends.sqlite3.base.DatabaseWrapper.is_usable
+def is_usable(self):
+        return True
+---
+[T2] django/template/base.py | django.template.base.Parser.add_library
+class Parser:
+    def add_library(self, lib): ...
+---
+[T2] django/template/base.py | django.template.base.token_kwargs
+def token_kwargs(bits, parser, support_legacy=False): ...
+---
+# Preserved Dependencies
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_7e52b148a15901f0 @L391
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_8270f12b9777c0ec @L387
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_84082db653d96af0 @L402
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_9fc81b2d318ab434 @L398
+EDGE sym_1df3930bf4ffb210 --contains[EXTRACTED]--> sym_c45dd8ede74ab8d3 @L344
+EDGE sym_b408b9843c7877c2 --contains[EXTRACTED]--> sym_ed660bfabb3d4200 @L387
+EDGE sym_eea81236319a58fd --inherits[EXTRACTED]--> sym_1df3930bf4ffb210 @L11
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

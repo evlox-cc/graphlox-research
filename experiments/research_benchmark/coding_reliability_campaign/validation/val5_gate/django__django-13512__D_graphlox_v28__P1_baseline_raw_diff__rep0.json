@@ -1,0 +1,69 @@
+{
+  "allow_repair": false,
+  "budget": 2000,
+  "engine": "D_graphlox_v28",
+  "final": {
+    "applied": false,
+    "classification": "patch_application_failure",
+    "resolved_official_f2p": false,
+    "test_result": {
+      "executed": false,
+      "resolved_official_f2p": false
+    },
+    "total_completion_tokens": 130,
+    "total_prompt_tokens": 2443,
+    "total_wall_s": 69.92,
+    "used_repair": false
+  },
+  "generation_orig": {
+    "completion_tokens": 130,
+    "ok": true,
+    "prompt_tokens": 2443,
+    "raw_response": "```diff\ndiff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py\n--- a/django/db/models/fields/json.py\n+++ b/django/db/models/fields/json.py\n@@ -25,6 +25,7 @@ def __init__(\n         self, verbose_name=None, name=None, encoder=None, decoder=None,\n         **kwargs,\n     ):\n+        self.encoder = encoder or json.JSONEncoder(ensure_ascii=False)\n         if decoder and not callable(decoder):\n             raise ValueError('The decoder parameter must be a callable object.')\n         self.decoder = decoder\n```",
+    "wall_s": 69.92
+  },
+  "original": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false,
+      "apply_exit_code": null,
+      "apply_stderr": "",
+      "check_exit_code": 1,
+      "check_stderr": "error: patch failed: django/db/models/fields/json.py:25\nerror: django/db/models/fields/json.py: patch does not apply",
+      "modified_files": []
+    },
+    "errors": [],
+    "patch": "diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py\n--- a/django/db/models/fields/json.py\n+++ b/django/db/models/fields/json.py\n@@ -25,6 +25,7 @@ def __init__(\n         self, verbose_name=None, name=None, encoder=None, decoder=None,\n         **kwargs,\n     ):\n+        self.encoder = encoder or json.JSONEncoder(ensure_ascii=False)\n         if decoder and not callable(decoder):\n             raise ValueError('The decoder parameter must be a callable object.')\n         self.decoder = decoder\n",
+    "valid": true
+  },
+  "prompts": {
+    "repair": "",
+    "system": "You are a senior software engineer fixing a real bug in a Python repository. Use ONLY the provided issue description and retrieved source context. Output a valid unified diff (`diff --git a/... b/...`) enclosed in a ```diff code block that fixes the issue with minimal, targeted changes.",
+    "user": "## Issue Description\nAdmin doesn't display properly unicode chars in JSONFields.\nDescription\n\t \n\t\t(last modified by ZhaoQi99)\n\t \n>>> import json\n>>> print json.dumps('\u4e2d\u56fd')\n\"\\u4e2d\\u56fd\"\njson.dumps use ASCII encoding by default when serializing Chinese.\nSo when we edit a JsonField which contains Chinese character in Django admin,it will appear in ASCII characters.\nI have try to fix this this problem in \u200bhttps://github.com/adamchainz/django-mysql/pull/714.And it works prefectly.\n\n## Retrieved Repository Context\nFILE: django/db/models/fields/json.py (python) | LINES: L6-70 | PROVENANCE: disk_verified | FRESH: True | SHA256: f26085d97313 | SCORE: 0.822 (lex=0.99, graph=0.06)\nSYMBOLS: django.db.models.fields.json.JSONField._check_supported, django.db.models.fields.json.JSONField | REASON: BM25F[display, django, field, fields, json] + RESOLVED imports (django/contrib/postgres/fields/jsonb.py)\nIMPORTS:\n   1 | import json\n   3 | from django import forms\n   4 | from django.core import checks, exceptions\n   5 | from django.db import NotSupportedError, connections, router\nSOURCE (lines 6-70):\n   6 | from django.db.models import lookups\n   7 | from django.db.models.lookups import PostgresOperatorLookup, Transform\n   8 | from django.utils.translation import gettext_lazy as _\n   9 | \n  10 | from . import Field\n  11 | from .mixins import CheckFieldDefaultMixin\n  12 | \n  13 | __all__ = ['JSONField']\n  14 | \n  15 | \n  16 | class JSONField(CheckFieldDefaultMixin, Field):\n  17 |     empty_strings_allowed = False\n  18 |     description = _('A JSON object')\n  19 |     default_error_messages = {\n  20 |         'invalid': _('Value must be valid JSON.'),\n  21 |     }\n  22 |     _default_hint = ('dict', '{}')\n  23 | \n  24 |     def __init__(\n  25 |         self, verbose_name=None, name=None, encoder=None, decoder=None,\n  26 |         **kwargs,\n  27 |     ):\n  28 |         if encoder and not callable(encoder):\n  29 |             raise ValueError('The encoder parameter must be a callable object.')\n  30 |         if decoder and not callable(decoder):\n  31 |             raise ValueError('The decoder parameter must be a callable object.')\n  32 |         self.encoder = encoder\n  33 |         self.decoder = decoder\n  34 |         super().__init__(verbose_name, name, **kwargs)\n  35 | \n  36 |     def check(self, **kwargs):\n  37 |         errors = super().check(**kwargs)\n  38 |         databases = kwargs.get('databases') or []\n  39 |         errors.extend(self._check_supported(databases))\n  40 |         return errors\n  41 | \n  42 |     def _check_supported(self, databases):\n  43 |         errors = []\n  44 |         for db in databases:\n  45 |             if not router.allow_migrate_model(db, self.model):\n  46 |                 continue\n  47 |             connection = connections[db]\n  48 |             if not (\n  49 |                 'supports_json_field' in self.model._meta.required_db_features or\n  50 |                 connection.features.supports_json_field\n  51 |             ):\n  52 |                 errors.append(\n  53 |                     checks.Error(\n  54 |                         '%s does not support JSONFields.'\n  55 |                         % connection.display_name,\n  56 |                         obj=self.model,\n  57 |                         id='fields.E180',\n  58 |                     )\n  59 |                 )\n  60 |         return errors\n  61 | \n  62 |     def deconstruct(self):\n  63 |         name, path, args, kwargs = super().deconstruct()\n  64 |         if self.encoder is not None:\n  65 |             kwargs['encoder'] = self.encoder\n  66 |         if self.decoder is not None:\n  67 |             kwargs['decoder'] = self.decoder\n  68 |         return name, path, args, kwargs\n  69 | \n  70 |     def from_db_value(self, value, expression, connection):\n---\nFILE: django/contrib/postgres/fields/jsonb.py (python) | LINES: L1-32 | PROVENANCE: disk_verified | FRESH: True | SHA256: ece1a1fac3f8 | SCORE: 0.612 (lex=0.72, graph=0.10)\nSYMBOLS: django.contrib.postgres.fields.jsonb.JSONField, django/contrib/postgres/fields/jsonb.py | REASON: BM25F[django, field, fields, json, jsonfield] + RESOLVED imports (django/db/models/fields/json.py)\nSOURCE (lines 1-32):\n   1 | import warnings\n   2 | \n   3 | from django.db.models import JSONField as BuiltinJSONField\n   4 | from django.db.models.fields.json import (\n   5 |     KeyTextTransform as BuiltinKeyTextTransform,\n   6 |     KeyTransform as BuiltinKeyTransform,\n   7 | )\n   8 | from django.utils.deprecation import RemovedInDjango40Warning\n   9 | \n  10 | __all__ = ['JSONField']\n  11 | \n  12 | \n  13 | class JSONField(BuiltinJSONField):\n  14 |     system_check_deprecated_details = {\n  15 |         'msg': (\n  16 |             'django.contrib.postgres.fields.JSONField is deprecated. Support '\n  17 |             'for it (except in historical migrations) will be removed in '\n  18 |             'Django 4.0.'\n  19 |         ),\n  20 |         'hint': 'Use django.db.models.JSONField instead.',\n  21 |         'id': 'fields.W904',\n  22 |     }\n  23 | \n  24 | \n  25 | class KeyTransform(BuiltinKeyTransform):\n  26 |     def __init__(self, *args, **kwargs):\n  27 |         warnings.warn(\n  28 |             'django.contrib.postgres.fields.jsonb.KeyTransform is deprecated '\n  29 |             'in favor of django.db.models.fields.json.KeyTransform.',\n  30 |             RemovedInDjango40Warning, stacklevel=2,\n  31 |         )\n  32 |         super().__init__(*args, **kwargs)\n---\nFILE: django/forms/fields.py (python) | LINES: L1209-1234, L1253-1271 | PROVENANCE: disk_verified | FRESH: True | SHA256: 7e2675d83e07 | SCORE: 0.595 (lex=0.73, graph=0.00)\nSYMBOLS: django.forms.fields.JSONField.has_changed, django.forms.fields.JSONField | REASON: BM25F[django, doesn, dumps, field, fields]\nIMPORTS:\n   5 | import copy\n   6 | import datetime\n   7 | import json\n   8 | import math\n   9 | import operator\n  10 | import os\n  11 | import re\n  12 | import uuid\n  13 | from decimal import Decimal, DecimalException\n  14 | from io import BytesIO\nSOURCE (lines 1209-1234):\n1209 | \n1210 | \n1211 | class InvalidJSONInput(str):\n1212 |     pass\n1213 | \n1214 | \n1215 | class JSONString(str):\n1216 |     pass\n1217 | \n1218 | \n1219 | class JSONField(CharField):\n1220 |     default_error_messages = {\n1221 |         'invalid': _('Enter a valid JSON.'),\n1222 |     }\n1223 |     widget = Textarea\n1224 | \n1225 |     def __init__(self, encoder=None, decoder=None, **kwargs):\n1226 |         self.encoder = encoder\n1227 |         self.decoder = decoder\n1228 |         super().__init__(**kwargs)\n1229 | \n1230 |     def to_python(self, value):\n1231 |         if self.disabled:\n1232 |             return value\n1233 |         if value in self.empty_values:\n1234 |             return None\nSOURCE (lines 1253-1271):\n1253 |         try:\n1254 |             return json.loads(data, cls=self.decoder)\n1255 |         except json.JSONDecodeError:\n1256 |             return InvalidJSONInput(data)\n1257 | \n1258 |     def prepare_value(self, value):\n1259 |         if isinstance(value, InvalidJSONInput):\n1260 |             return value\n1261 |         return json.dumps(value, cls=self.encoder)\n1262 | \n1263 |     def has_changed(self, initial, data):\n1264 |         if super().has_changed(initial, data):\n1265 |             return True\n1266 |         # For purposes of seeing whether something has changed, True isn't the\n1267 |         # same as 1 and the order of keys doesn't matter.\n1268 |         return (\n1269 |             json.dumps(initial, sort_keys=True, cls=self.encoder) !=\n1270 |             json.dumps(self.to_python(data), sort_keys=True, cls=self.encoder)\n1271 |         )\n\n## Instructions\nProvide a minimal unified diff patch inside a ```diff ... ``` block that resolves the issue."
+  },
+  "protocol": "P1_baseline_raw_diff",
+  "repair": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "attempted": false,
+    "errors": [],
+    "generation": {},
+    "patch": null,
+    "valid": false
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "file_recall": 0.5,
+    "query_ms": 170.96,
+    "selected_files": [
+      "django/contrib/postgres/fields/jsonb.py",
+      "django/db/models/fields/json.py",
+      "django/forms/fields.py"
+    ],
+    "tokens_used": 1991
+  },
+  "task_id": "django__django-13512",
+  "timestamp_utc": "2026-12-28T02:52:46.464276+00:00"
+}

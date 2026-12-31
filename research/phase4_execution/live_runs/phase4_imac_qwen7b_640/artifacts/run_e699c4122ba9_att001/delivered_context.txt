@@ -1,0 +1,91 @@
+# GraphLox Selected Context | repo=repo_ab277158b6e62829
+---
+[UNRESOLVED_SYMBOL_MENTION: appname.Picking]
+---
+[T2] django/contrib/admin/utils.py | django.contrib.admin.utils.label_for_field
+def label_for_field(name, model, model_admin=None, return_attr=False, form=None): ...
+---
+[T3] django/core/cache/backends/base.py L9-L10 | django.core.cache.backends.base.InvalidCacheBackendError
+class InvalidCacheBackendError(ImproperlyConfigured):
+    pass
+---
+[T3] django/core/exceptions.py L86-L88 | django.core.exceptions.ImproperlyConfigured
+class ImproperlyConfigured(Exception):
+    """Django is somehow improperly configured"""
+    pass
+---
+[T3] django/core/exceptions.py L91-L93 | django.core.exceptions.FieldError
+class FieldError(Exception):
+    """Some kind of problem with a model field."""
+    pass
+---
+[T3] django/db/models/deletion.py L11-L14 | django.db.models.deletion.ProtectedError
+class ProtectedError(IntegrityError):
+    def __init__(self, msg, protected_objects):
+        self.protected_objects = protected_objects
+        super().__init__(msg, protected_objects)
+---
+[T3] django/db/models/deletion.py L32-L39 | django.db.models.deletion.PROTECT
+def PROTECT(collector, field, sub_objs, using):
+    raise ProtectedError(
+        "Cannot delete some instances of model '%s' because they are "
+        "referenced through a protected foreign key: '%s.%s'" % (
+            field.remote_field.model.__name__, sub_objs[0].__class__.__name__, field.name
+        ),
+        sub_objs
+    )
+---
+[T3] django/db/models/deletion.py L70-L76 | django.db.models.deletion.get_candidate_relations_to_delete
+def get_candidate_relations_to_delete(opts):
+    # The candidate relations are the ones that come from N-1 and 1-1 relations.
+    # N-N  (i.e., many-to-many) relations aren't candidates for deletion.
+    return (
+        f for f in opts.get_fields(include_hidden=True)
+        if f.auto_created and not f.concrete and (f.one_to_one or f.one_to_many)
+    )
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related.import:from django.core import checks, exceptions
+from django.core import checks, exceptions
+---
+[T2] django/db/models/fields/reverse_related.py | django.db.models.fields.reverse_related.import:from django.core import exceptions
+from django.core import exceptions
+---
+[T2] django/db/models/query.py | django.db.models.query.import:from django.core import exceptions
+from django.core import exceptions
+---
+[T3] django/test/utils.py L668-L676 | django.test.utils.extend_sys_path
+@contextmanager
+def extend_sys_path(*paths):
+    """Context manager to temporarily add paths to sys.path."""
+    _orig_sys_path = sys.path[:]
+    sys.path.extend(paths)
+    try:
+        yield
+    finally:
+        sys.path = _orig_sys_path
+---
+[T2] tests/model_fields/test_durationfield.py | tests.model_fields.test_durationfield.import:from django.core import exceptions, serializers
+from django.core import exceptions, serializers
+---
+[T2] tests/model_fields/test_uuid.py | tests.model_fields.test_uuid.import:from django.core import exceptions, serializers
+from django.core import exceptions, serializers
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests
+class ModelInheritanceTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceDataTests
+class ModelInheritanceDataTests(TestCase):
+    ...
+---
+[T3] tests/model_inheritance/tests.py L285-L289 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_child_one_to_one_link_on_nonrelated_objects
+def test_parent_child_one_to_one_link_on_nonrelated_objects(self):
+        # This won't work because the Demon Dogs restaurant is not an Italian
+        # restaurant.
+        with self.assertRaises(ItalianRestaurant.DoesNotExist):
+            Place.objects.get(name="Demon Dogs").restaurant.italianrestaurant
+---
+# Preserved Dependencies
+EDGE sym_0b9132edff97f925 --contains[EXTRACTED]--> sym_83b38e2099c4ad34 @L285
+EDGE sym_4a2ca4753c743305 --inherits[EXTRACTED]--> sym_1b6498e24fa7bdbf @L9
+EDGE sym_b74de740c63c7ce1 --calls[EXTRACTED]--> sym_0ad274e175b1b80d @L33

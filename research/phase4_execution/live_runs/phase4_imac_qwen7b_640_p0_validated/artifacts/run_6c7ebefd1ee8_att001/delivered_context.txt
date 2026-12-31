@@ -1,0 +1,132 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-6386
+
+## Issue Description
+Argument expected for short verbose option
+### Bug description
+
+The short option of the `verbose` option expects an argument.
+Also, the help message for the `verbose` option suggests a value `VERBOSE` should be provided.
+
+The long option works ok & doesn't expect an argument:
+`pylint mytest.py --verbose`
+
+
+### Command used
+
+```shell
+pylint mytest.py -v
+```
+
+
+### Pylint output
+
+```shell
+usage: pylint [options]
+pylint: error: argument --verbose/-v: expected one argument
+```
+
+### Expected behavior
+
+Similar behaviour to the long option.
+
+### Pylint version
+
+```shell
+pylint 2.14.0-dev0
+astroid 2.11.2
+Python 3.10.0b2 (v3.10.0b2:317314165a, May 31 2021, 10:02:22) [Clang 12.0.5 (clang-1205.0.22.9)]
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mytest.py (not found in graph)]
+---
+[T2] tests/message/unittest_message_definition.py | tests.message.unittest_message_definition.TestMessagesDefinition.test_may_be_emitted
+class TestMessagesDefinition:
+    def test_may_be_emitted(self) -> None: ...
+---
+[T2] tests/functional/d/deprecated/deprecated_methods_py3.py | tests.functional.d.deprecated.deprecated_methods_py3.MyTest
+class MyTest(unittest.TestCase):
+    def test(self): ...
+---
+[T2] tests/functional/a/arguments.py | tests.functional.a.arguments
+# module: tests.functional.a.arguments
+def decorator(fun): ...
+class DemoClass(object):
+def function_1_arg(first_argument): ...
+def function_3_args(first_argument, second_argument, third_argument): ...
+def function_default_arg(one=1, two=2): ...
+def method_tests(): ...
+class Text(object):
+class TestStaticMethod(object):
+class TypeCheckConstructor(object):
+class Test(object):
+class Issue642(object):
+def no_context_but_redefined(*args): ...
+def no_context_one_elem(*args): ...
+def expect_three(one, two, three): ...
+def no_context(*args): ...
+def no_context_two(*args): ...
+def no_context_three(*args): ...
+def compare_prices(arg): ...
+def find_problems2(prob_dates): ...
+def namedtuple_replace_issue_1036(): ...
+def some_func(first, second, third): ...
+def mutation_decorator(fun): ...
+def other_mutation_decorator(fun): ...
+@mutation_decorator
+def mutated_function(arg): ...
+@other_mutation_decorator
+def mutated(arg): ...
+def func(one, two, three): ...
+---
+[T2] tests/config/test_config.py | tests.config.test_config
+# module: tests.config.test_config
+def check_configuration_file_reader(
+    runner: Run,
+    expected_disabled: set[str] | None = None,
+    expected_jobs: int = 10,
+    expected_reports_truthey: bool = True,
+) -> None: ...
+def test_can_read_toml_env_variable(tmp_path: Path, file_to_lint_path: str) -> None: ...
+def test_unknown_message_id(capsys: CaptureFixture) -> None: ...
+def test_unknown_option_name(capsys: CaptureFixture) -> None: ...
+def test_unknown_short_option_name(capsys: CaptureFixture) -> None: ...
+def test_unknown_confidence(capsys: CaptureFixture) -> None: ...
+def test_unknown_yes_no(capsys: CaptureFixture) -> None: ...
+def test_unknown_py_version(capsys: CaptureFixture) -> None: ...
+---
+[T2] tests/functional/d/deprecated/deprecated_methods_py38.py | tests.functional.d.deprecated.deprecated_methods_py38
+# module: tests.functional.d.deprecated.deprecated_methods_py38
+class MyTest(unittest.TestCase):
+class SuperCrash(unittest.TestCase):
+class Tests(unittest.TestCase):
+class Deprecated:  # pylint: disable=too-few-public-methods:
+---
+[T2] tests/functional/d/deprecated/deprecated_methods_py3.py | tests.functional.d.deprecated.deprecated_methods_py3
+# module: tests.functional.d.deprecated.deprecated_methods_py3
+class MyTest(unittest.TestCase):
+class SuperCrash(unittest.TestCase):
+class Tests(unittest.TestCase):
+---
+[T2] tests/functional/i/invalid/invalid_sequence_index.py | tests.functional.i.invalid.invalid_sequence_index.function28
+def function28(): ...
+---
+[T2] tests/functional/d/deprecated/deprecated_methods_py38.py | tests.functional.d.deprecated.deprecated_methods_py38.MyTest
+class MyTest(unittest.TestCase):
+    def test(self): ...
+---
+[T2] tests/functional/i/invalid/invalid_sequence_index.py | tests.functional.i.invalid.invalid_sequence_index.function28.Works
+@six.add_metaclass(Meta)
+    class Works(object):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_84a714ae5e4b0c6c --contains[EXTRACTED]--> sym_d112e8ba002853b4 @L11
+EDGE sym_a00fb148ce4c292a --contains[EXTRACTED]--> sym_0cea0bce85e1af56 @L13
+EDGE sym_b9e0db665d17e916 --contains[EXTRACTED]--> sym_ebdc3ce74c385da3 @L234
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

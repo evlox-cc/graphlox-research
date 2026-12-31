@@ -1,0 +1,59 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "lib/matplotlib/contour.py",
+      "lib/matplotlib/tri/_tricontour.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "matplotlib/matplotlib",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 2325.22,
+    "query_ms": 160.46,
+    "rendered_context": "FILE: tutorials/introductory/images.py (python)\nLINES: 61-120\nSCORE: 79.4266\nSOURCE:\n  61 | # Matplotlib relies on the Pillow_ library to load image data.\n  62 | #\n  63 | # .. _Pillow: https://pillow.readthedocs.io/en/latest/\n  64 | #\n  65 | # Here's the image we're going to play with:\n  66 | #\n  67 | # .. image:: ../../_static/stinkbug.png\n  68 | #\n  69 | # It's a 24-bit RGB PNG image (8 bits for each of R, G, B).  Depending\n  70 | # on where you get your data, the other kinds of image that you'll most\n  71 | # likely encounter are RGBA images, which allow for transparency, or\n  72 | # single-channel grayscale (luminosity) images.  Download `stinkbug.png\n  73 | # <https://raw.githubusercontent.com/matplotlib/matplotlib/main/doc/_static/stinkbug.png>`_\n  74 | # to your computer for the rest of this tutorial.\n  75 | #\n  76 | # We use Pillow to open an image (with `PIL.Image.open`), and immediately\n  77 | # convert the `PIL.Image.Image` object into an 8-bit (``dtype=uint8``) numpy\n  78 | # array.\n  79 | \n  80 | img = np.asarray(Image.open('../../doc/_static/stinkbug.png'))\n  81 | print(repr(img))\n  82 | \n  83 | ###############################################################################\n  84 | # Each inner list represents a pixel.  Here, with an RGB image, there\n  85 | # are 3 values.  Since it's a black and white image, R, G, and B are all\n  86 | # similar.  An RGBA (where A is alpha, or transparency) has 4 values\n  87 | # per inner list, and a simple luminance image just has one value (and\n  88 | # is thus only a 2-D array, not a 3-D array).  For RGB and RGBA images,\n  89 | # Matplotlib supports float32 and uint8 data types.  For grayscale,\n  90 | # Matplotlib supports only float32.  If your array data does not meet\n  91 | # one of these descriptions, you need to rescale it.\n  92 | #\n  93 | # .. _plotting_data:\n  94 | #\n  95 | # Plotting numpy arrays as images\n  96 | # ===================================\n  97 | #\n  98 | # So, you have your data in a numpy array (either by importing it, or by\n  99 | # generating it).  Let's render it.  In Matplotlib, this is performed\n 100 | # using the :func:`~matplotlib.pyplot.imshow` function.  Here we'll grab\n 101 | # the plot object.  This object gives you an easy way to manipulate the\n 102 | # plot from the prompt.\n 103 | \n 104 | imgplot = plt.imshow(img)\n 105 | \n 106 | ###############################################################################\n 107 | # You can also plot any numpy array.\n 108 | #\n 109 | # .. _Pseudocolor:\n 110 | #\n 111 | # Applying pseudocolor schemes to image plots\n 112 | # -------------------------------------------------\n 113 | #\n 114 | # Pseudocolor can be a useful tool for enhancing contrast and\n 115 | # visualizing your data more easily.  This is especially useful when\n 116 | # making presentations of your data using projectors - their contrast is\n 117 | # typically quite poor.\n 118 | #\n 119 | # Pseudocolor is only relevant to single-channel, grayscale, luminosity\n 120 | # images.  We currently have an RGB image.  Since R, G, and B are all\n---\nFILE: lib/matplotlib/tests/test_contour.py (python)\nLINES: 31-90\nSCORE: 71.1545\nSOURCE:\n  31 |     z = np.random.random((9, 10))\n  32 | \n  33 |     fig, ax = plt.subplots()\n  34 |     ax.contour(xg, yg, z)\n  35 | \n  36 | \n  37 | @pytest.mark.parametrize(\"args, message\", [\n  38 |     ((np.arange(9), np.arange(9), np.empty((9, 10))),\n  39 |      'Length of x (9) must match number of columns in z (10)'),\n  40 |     ((np.arange(10), np.arange(10), np.empty((9, 10))),\n  41 |      'Length of y (10) must match number of rows in z (9)'),\n  42 |     ((np.empty((10, 10)), np.arange(10), np.empty((9, 10))),\n  43 |      'Number of dimensions of x (2) and y (1) do not match'),\n  44 |     ((np.arange(10), np.empty((10, 10)), np.empty((9, 10))),\n  45 |      'Number of dimensions of x (1) and y (2) do not match'),\n  46 |     ((np.empty((9, 9)), np.empty((9, 10)), np.empty((9, 10))),\n  47 |      'Shapes of x (9, 9) and z (9, 10) do not match'),\n  48 |     ((np.empty((9, 10)), np.empty((9, 9)), np.empty((9, 10))),\n  49 |      'Shapes of y (9, 9) and z (9, 10) do not match'),\n  50 |     ((np.empty((3, 3, 3)), np.empty((3, 3, 3)), np.empty((9, 10))),\n  51 |      'Inputs x and y must be 1D or 2D, not 3D'),\n  52 |     ((np.empty((3, 3, 3)), np.empty((3, 3, 3)), np.empty((3, 3, 3))),\n  53 |      'Input z must be 2D, not 3D'),\n  54 |     (([[0]],),  # github issue 8197\n  55 |      'Input z must be at least a (2, 2) shaped array, but has shape (1, 1)'),\n  56 |     (([0], [0], [[0]]),\n  57 |      'Input z must be at least a (2, 2) shaped array, but has shape (1, 1)'),\n  58 | ])\n  59 | def test_contour_shape_error(args, message):\n  60 |     fig, ax = plt.subplots()\n  61 |     with pytest.raises(TypeError, match=re.escape(message)):\n  62 |         ax.contour(*args)\n  63 | \n  64 | \n  65 | def test_contour_empty_levels():\n  66 | \n  67 |     x = np.arange(9)\n  68 |     z = np.random.random((9, 9))\n  69 | \n  70 |     fig, ax = plt.subplots()\n  71 |     with pytest.warns(UserWarning) as record:\n  72 |         ax.contour(x, x, z, levels=[])\n  73 |     assert len(record) == 1\n  74 | \n  75 | \n  76 | def test_contour_Nlevels():\n  77 |     # A scalar levels arg or kwarg should trigger auto level generation.\n  78 |     # https://github.com/matplotlib/matplotlib/issues/11913\n  79 |     z = np.arange(12).reshape((3, 4))\n  80 |     fig, ax = plt.subplots()\n  81 |     cs1 = ax.contour(z, 5)\n  82 |     assert len(cs1.levels) > 1\n  83 |     cs2 = ax.contour(z, levels=5)\n  84 |     assert (cs1.levels == cs2.levels).all()\n  85 | \n  86 | \n  87 | def test_contour_badlevel_fmt():\n  88 |     # Test edge case from https://github.com/matplotlib/matplotlib/issues/9742\n  89 |     # User supplied fmt for each level as a dictionary, but Matplotlib changed\n  90 |     # the level to the minimum data value because no contours possible.",
+    "selected_files": [
+      "lib/matplotlib/tests/test_contour.py",
+      "tutorials/introductory/images.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 120,
+        "file_path": "tutorials/introductory/images.py",
+        "qualified_name": "tutorials/introductory/images.py:61-120",
+        "score": 79.4266,
+        "start_line": 61
+      },
+      {
+        "end_line": 90,
+        "file_path": "lib/matplotlib/tests/test_contour.py",
+        "qualified_name": "lib/matplotlib/tests/test_contour.py:31-90",
+        "score": 71.1545,
+        "start_line": 31
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1910
+  },
+  "run_id": "matplotlib__matplotlib-24870__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "matplotlib__matplotlib-24870",
+  "timestamp_utc": "2026-12-27T20:23:23.474300+00:00",
+  "token_budget": 2000
+}

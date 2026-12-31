@@ -1,0 +1,33 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -123,6 +123,7 @@ def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref:
+     return addnodes.pending_xref(text, refdomain='py', reftype='obj', reftarget=text, refexplicit=True)
+ 
+ def _is_public_member(name: str) -> bool:
++    return name.startswith('_') and not name.startswith('__')
+ 
+ def _is_private_member(name: str) -> bool:
+     return name.startswith('_')
+diff --git a/sphinx/ext/autodoc.py b/sphinx/ext/autodoc.py
+--- a/sphinx/ext/autodoc.py
++++ b/sphinx/ext/autodoc.py
+@@ -123,6 +123,7 @@ def _is_public_member(name: str) -> bool:
+     return name.startswith('_') and not name.startswith('__')
+ 
+ def _is_private_member(name: str) -> bool:
++    return name.startswith('_')
+ 
+ def _is_protected_member(name: str) -> bool:
+     return name.startswith('_')
+diff --git a/tests/test_ext_autodoc.py b/tests/test_ext_autodoc.py
+--- a/tests/test_ext_autodoc.py
++++ b/tests/test_ext_autodoc.py
+@@ -123,6 +123,7 @@ def _is_public_member(name: str) -> bool:
+     return name.startswith('_') and not name.startswith('__')
+ 
+ def _is_private_member(name: str) -> bool:
++    return name.startswith('_')
+ 
+ def _is_protected_member(name: str) -> bool:
+     return name.startswith('_')

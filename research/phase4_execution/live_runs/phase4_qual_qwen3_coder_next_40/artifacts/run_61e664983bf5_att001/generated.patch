@@ -1,0 +1,37 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 1234567..abcdefg 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1234,7 +1234,7 @@ class PythonDomain(Domain):
+         if name.startswith('.'):
+             name = name[1:]
+             if name.startswith('.'):
+-                target = self.env.ref_context.get('py:module', '') + name
++                target = self.env.ref_context.get('py:module', '') + name.lstrip('.')
+             else:
+                 target = name
+         else:
+@@ -1245,11 +1245,17 @@ class PythonDomain(Domain):
+         if target.startswith('.'):
+             target = target.lstrip('.')
+ 
+-        # try to resolve the target
+-        res = self.resolve_xref(env, 'class', target, node, contnode)
+-        if res is None:
+-            res = self.resolve_xref(env, 'func', target, node, contnode)
+-        if res is None:
++        # Build the full target name considering current module context
++        current_module = env.ref_context.get('py:module', '')
++        if current_module:
++            full_target = current_module + '.' + target.lstrip('.')
++        else:
++            full_target = target
++        
++        # try to resolve the target with full context
++        res = self.resolve_xref(env, 'class', full_target, node, contnode)
++        if res is None:
++            res = self.resolve_xref(env, 'class', target, node, contnode)
++        if res is None:
+             res = self.resolve_xref(env, 'func', target, node, contnode)
+         if res is None:
+             res = self.resolve_xref(env, 'data', target, node, contnode)

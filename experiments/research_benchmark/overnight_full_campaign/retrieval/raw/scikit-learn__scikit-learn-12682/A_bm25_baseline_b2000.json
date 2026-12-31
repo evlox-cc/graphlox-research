@@ -1,0 +1,59 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 13,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "examples/decomposition/plot_sparse_coding.py"
+    ],
+    "relevant_files_retrieved": [
+      "sklearn/decomposition/dict_learning.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.2667,
+    "symbol_hits": 2,
+    "symbol_precision": 1.0,
+    "symbol_recall": 0.1538
+  },
+  "repository_id": "scikit-learn/scikit-learn",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 2321.96,
+    "query_ms": 130.83,
+    "rendered_context": "FILE: sklearn/decomposition/dict_learning.py (python)\nLINES: 901-960\nSCORE: 81.7005\nSOURCE:\n 901 |             n_nonzero_coefs=self.transform_n_nonzero_coefs,\n 902 |             alpha=self.transform_alpha, n_jobs=self.n_jobs,\n 903 |             positive=self.positive_code)\n 904 | \n 905 |         if self.split_sign:\n 906 |             # feature vector is split into a positive and negative side\n 907 |             n_samples, n_features = code.shape\n 908 |             split_code = np.empty((n_samples, 2 * n_features))\n 909 |             split_code[:, :n_features] = np.maximum(code, 0)\n 910 |             split_code[:, n_features:] = -np.minimum(code, 0)\n 911 |             code = split_code\n 912 | \n 913 |         return code\n 914 | \n 915 | \n 916 | class SparseCoder(BaseEstimator, SparseCodingMixin):\n 917 |     \"\"\"Sparse coding\n 918 | \n 919 |     Finds a sparse representation of data against a fixed, precomputed\n 920 |     dictionary.\n 921 | \n 922 |     Each row of the result is the solution to a sparse coding problem.\n 923 |     The goal is to find a sparse array `code` such that::\n 924 | \n 925 |         X ~= code * dictionary\n 926 | \n 927 |     Read more in the :ref:`User Guide <SparseCoder>`.\n 928 | \n 929 |     Parameters\n 930 |     ----------\n 931 |     dictionary : array, [n_components, n_features]\n 932 |         The dictionary atoms used for sparse coding. Lines are assumed to be\n 933 |         normalized to unit norm.\n 934 | \n 935 |     transform_algorithm : {'lasso_lars', 'lasso_cd', 'lars', 'omp', \\\n 936 |     'threshold'}\n 937 |         Algorithm used to transform the data:\n 938 |         lars: uses the least angle regression method (linear_model.lars_path)\n 939 |         lasso_lars: uses Lars to compute the Lasso solution\n 940 |         lasso_cd: uses the coordinate descent method to compute the\n 941 |         Lasso solution (linear_model.Lasso). lasso_lars will be faster if\n 942 |         the estimated components are sparse.\n 943 |         omp: uses orthogonal matching pursuit to estimate the sparse solution\n 944 |         threshold: squashes to zero all coefficients less than alpha from\n 945 |         the projection ``dictionary * X'``\n 946 | \n 947 |     transform_n_nonzero_coefs : int, ``0.1 * n_features`` by default\n 948 |         Number of nonzero coefficients to target in each column of the\n 949 |         solution. This is only used by `algorithm='lars'` and `algorithm='omp'`\n 950 |         and is overridden by `alpha` in the `omp` case.\n 951 | \n 952 |     transform_alpha : float, 1. by default\n 953 |         If `algorithm='lasso_lars'` or `algorithm='lasso_cd'`, `alpha` is the\n 954 |         penalty applied to the L1 norm.\n 955 |         If `algorithm='threshold'`, `alpha` is the absolute value of the\n 956 |         threshold below which coefficients will be squashed to zero.\n 957 |         If `algorithm='omp'`, `alpha` is the tolerance parameter: the value of\n 958 |         the reconstruction error targeted. In this case, it overrides\n 959 |         `n_nonzero_coefs`.\n---\nFILE: sklearn/decomposition/dict_learning.py (python)\nLINES: 181-240\nSCORE: 81.2206\nSOURCE:\n 181 |     if new_code.ndim != 2:\n 182 |         return new_code.reshape(n_samples, n_components)\n 183 |     return new_code\n 184 | \n 185 | \n 186 | # XXX : could be moved to the linear_model module\n 187 | def sparse_encode(X, dictionary, gram=None, cov=None, algorithm='lasso_lars',\n 188 |                   n_nonzero_coefs=None, alpha=None, copy_cov=True, init=None,\n 189 |                   max_iter=1000, n_jobs=None, check_input=True, verbose=0,\n 190 |                   positive=False):\n 191 |     \"\"\"Sparse coding\n 192 | \n 193 |     Each row of the result is the solution to a sparse coding problem.\n 194 |     The goal is to find a sparse array `code` such that::\n 195 | \n 196 |         X ~= code * dictionary\n 197 | \n 198 |     Read more in the :ref:`User Guide <SparseCoder>`.\n 199 | \n 200 |     Parameters\n 201 |     ----------\n 202 |     X : array of shape (n_samples, n_features)\n 203 |         Data matrix\n 204 | \n 205 |     dictionary : array of shape (n_components, n_features)\n 206 |         The dictionary matrix against which to solve the sparse coding of\n 207 |         the data. Some of the algorithms assume normalized rows for meaningful\n 208 |         output.\n 209 | \n 210 |     gram : array, shape=(n_components, n_components)\n 211 |         Precomputed Gram matrix, dictionary * dictionary'\n 212 | \n 213 |     cov : array, shape=(n_components, n_samples)\n 214 |         Precomputed covariance, dictionary' * X\n 215 | \n 216 |     algorithm : {'lasso_lars', 'lasso_cd', 'lars', 'omp', 'threshold'}\n 217 |         lars: uses the least angle regression method (linear_model.lars_path)\n 218 |         lasso_lars: uses Lars to compute the Lasso solution\n 219 |         lasso_cd: uses the coordinate descent method to compute the\n 220 |         Lasso solution (linear_model.Lasso). lasso_lars will be faster if\n 221 |         the estimated components are sparse.\n 222 |         omp: uses orthogonal matching pursuit to estimate the sparse solution\n 223 |         threshold: squashes to zero all coefficients less than alpha from\n 224 |         the projection dictionary * X'\n 225 | \n 226 |     n_nonzero_coefs : int, 0.1 * n_features by default\n 227 |         Number of nonzero coefficients to target in each column of the\n 228 |         solution. This is only used by `algorithm='lars'` and `algorithm='omp'`\n 229 |         and is overridden by `alpha` in the `omp` case.\n 230 | \n 231 |     alpha : float, 1. by default\n 232 |         If `algorithm='lasso_lars'` or `algorithm='lasso_cd'`, `alpha` is the\n 233 |         penalty applied to the L1 norm.\n 234 |         If `algorithm='threshold'`, `alpha` is the absolute value of the\n 235 |         threshold below which coefficients will be squashed to zero.\n 236 |         If `algorithm='omp'`, `alpha` is the tolerance parameter: the value of\n 237 |         the reconstruction error targeted. In this case, it overrides\n 238 |         `n_nonzero_coefs`.\n 239 | \n 240 |     copy_cov : boolean, optional",
+    "selected_files": [
+      "sklearn/decomposition/dict_learning.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 960,
+        "file_path": "sklearn/decomposition/dict_learning.py",
+        "qualified_name": "sklearn/decomposition/dict_learning.py:901-960",
+        "score": 81.7005,
+        "start_line": 901
+      },
+      {
+        "end_line": 240,
+        "file_path": "sklearn/decomposition/dict_learning.py",
+        "qualified_name": "sklearn/decomposition/dict_learning.py:181-240",
+        "score": 81.2206,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1607
+  },
+  "run_id": "scikit-learn__scikit-learn-12682__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "scikit-learn__scikit-learn-12682",
+  "timestamp_utc": "2026-12-27T20:26:30.284311+00:00",
+  "token_budget": 2000
+}

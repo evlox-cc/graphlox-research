@@ -1,0 +1,341 @@
+# GraphLox Selected Context | repo=repo_db8426176dfe602c
+---
+[UNRESOLVED_SYMBOL_MENTION: a.is_even]
+---
+[UNRESOLVED_SYMBOL_MENTION: a.is_finite]
+---
+[T2] sympy/assumptions/ask.py | sympy.assumptions.ask.AssumptionKeys
+class AssumptionKeys(object):
+    """This class contains all the supported keys by ``ask``."""
+---
+[T3] sympy/assumptions/ask.py L603-L625 | sympy.assumptions.ask.AssumptionKeys.even
+@predicate_memo
+    def even(self):
+        """
+        Even number predicate.
+
+        ``ask(Q.even(x))`` is true iff ``x`` belongs to the set of even
+        integers.
+
+        Examples
+        ========
+
+        >>> from sympy import Q, ask, pi
+        >>> ask(Q.even(0))
+        True
+        >>> ask(Q.even(2))
+        True
+        >>> ask(Q.even(3))
+        False
+        >>> ask(Q.even(pi))
+        False
+
+        """
+        return Predicate('even')
+---
+[T2] sympy/assumptions/assume.py | sympy.assumptions.assume.Predicate
+class Predicate(Boolean):
+    """A predicate is a function that returns a boolean value."""
+    is_Atom = True
+---
+[T2] sympy/assumptions/handlers/order.py | sympy.assumptions.handlers.order.AskZeroHandler
+class AskZeroHandler(CommonHandler):
+    ...
+---
+[T3] sympy/assumptions/handlers/order.py L197-L200 | sympy.assumptions.handlers.order.AskZeroHandler.Mul
+@staticmethod
+    def Mul(expr, assumptions):
+        # TODO: This should be deducible from the nonzero handler
+        return fuzzy_or(ask(Q.zero(arg), assumptions) for arg in expr.args)
+---
+[T3] sympy/assumptions/sathandlers.py L174-L217 | sympy.assumptions.sathandlers._old_assump_replacer
+def _old_assump_replacer(obj):
+    # Things to be careful of:
+    # - real means real or infinite in the old assumptions.
+    # - nonzero does not imply real in the old assumptions.
+    # - finite means finite and not zero in the old assumptions.
+    if not isinstance(obj, AppliedPredicate):
+        return obj
+
+    e = obj.args[0]
+    ret = None
+
+    if obj.func == Q.positive:
+        ret = fuzzy_and([e.is_finite, e.is_positive])
+    if obj.func == Q.zero:
+        ret = e.is_zero
+    if obj.func == Q.negative:
+        ret = fuzzy_and([e.is_finite, e.is_negative])
+    if obj.func == Q.nonpositive:
+        ret = fuzzy_and([e.is_finite, e.is_nonpositive])
+    if obj.func == Q.nonzero:
+        ret = fuzzy_and([e.is_nonzero, e.is_finite])
+    if obj.func == Q.nonnegative:
+        ret = fuzzy_and([fuzzy_or([e.is_zero, e.is_finite]),
+        e.is_nonnegative])
+
+    if obj.func == Q.rational:
+        ret = e.is_rational
+    if obj.func == Q.irrational:
+        ret = e.is_irrational
+
+    if obj.func == Q.even:
+        ret = e.is_even
+    if obj.func == Q.odd:
+        ret = e.is_odd
+    if obj.func == Q.integer:
+        ret = e.is_integer
+    if obj.func == Q.imaginary:
+        ret = e.is_imaginary
+    if obj.func == Q.commutative:
+        ret = e.is_commutative
+
+    if ret is None:
+        return obj
+    return ret
+---
+[T2] sympy/combinatorics/permutations.py | sympy.combinatorics.permutations.Permutation
+class Permutation(Basic):
+    """A permutation, alternatively known as an 'arrangement number' or 'ordering' is an arrangement of the elements of an ordered list into a one-to-one mapping with itself. The permutation of a given ar..."""
+    is_Permutation = True
+    _array_form = None
+    _cyclic_form = None
+    _cycle_structure = None
+    _size = None
+    _rank = None
+    print_cyclic = True
+---
+[T3] sympy/combinatorics/permutations.py L1840-L1861 | sympy.combinatorics.permutations.Permutation.is_even
+@property
+    def is_even(self):
+        """
+        Checks if a permutation is even.
+
+        Examples
+        ========
+
+        >>> from sympy.combinatorics.permutations import Permutation
+        >>> p = Permutation([0, 1, 2, 3])
+        >>> p.is_even
+        True
+        >>> p = Permutation([3, 2, 1, 0])
+        >>> p.is_even
+        True
+
+        See Also
+        ========
+
+        is_odd
+        """
+        return not self.is_odd
+---
+[T2] sympy/combinatorics/tensor_can.py | sympy.combinatorics.tensor_can.canonicalize
+def canonicalize(g, dummies, msym, *v): ...
+---
+[T1] sympy/core/compatibility.py L1-L949 | module sympy.core.compatibility
+---
+[T2] sympy/core/expr.py | sympy.core.expr.Expr
+class Expr(Basic, EvalfMixin):
+    """Base class for algebraic expressions."""
+    __slots__ = []
+    is_scalar = True
+    _op_priority = 10.0
+---
+[T2] sympy/core/logic.py | sympy.core.logic.fuzzy_and
+def fuzzy_and(args): ...
+---
+[T2] sympy/core/logic.py | sympy.core.logic.fuzzy_or
+def fuzzy_or(args): ...
+---
+[T2] sympy/core/singleton.py | sympy.core.singleton.SingletonRegistry.register
+class SingletonRegistry(Registry):
+    def register(self, cls):
+        # Make sure a duplicate class overwrites the old one: ...
+---
+[T2] sympy/core/singleton.py | sympy.core.singleton.Singleton
+class Singleton(ManagedProperties):
+    """Metaclass for singleton classes."""
+    _instances = {}
+---
+[T3] sympy/core/singleton.py L170-L183 | sympy.core.singleton.Singleton.__call__
+def __call__(self, *args, **kwargs):
+        # Called when application code says SomeClass(), where SomeClass is a
+        # class of which Singleton is the metaclas.
+        # __call__ is invoked first, before __new__() and __init__().
+        if self not in Singleton._instances:
+            Singleton._instances[self] = \
+                super(Singleton, self).__call__(*args, **kwargs)
+                # Invokes the standard constructor of SomeClass.
+        return Singleton._instances[self]
+
+        # Inject pickling support.
+        def __getnewargs__(self):
+            return ()
+        self.__getnewargs__ = __getnewargs__
+---
+[T1] sympy/core/tests/test_singleton.py L1-L88 | module sympy.core.tests.test_singleton
+---
+[T2] sympy/ntheory/factor_.py | sympy.ntheory.factor_.perfect_power
+def perfect_power(n, candidates=None, big=True, factor=True): ...
+---
+[T2] sympy/polys/rootoftools.py | sympy.polys.rootoftools.ComplexRootOf
+@public
+class ComplexRootOf(RootOf):
+    """Represents an indexed complex root of a polynomial."""
+    __slots__ = ['index']
+    is_complex = True
+    is_number = True
+---
+[T3] sympy/polys/rootoftools.py L757-L763 | sympy.polys.rootoftools.ComplexRootOf._get_interval
+def _get_interval(self):
+        """Internal function for retrieving isolation interval from cache. """
+        if self.is_real:
+            return _reals_cache[self.poly][self.index]
+        else:
+            reals_count = len(_reals_cache[self.poly])
+            return _complexes_cache[self.poly][self.index - reals_count]
+---
+[T3] sympy/polys/rootoftools.py L956-L988 | sympy.polys.rootoftools.ComplexRootOf._eval_Eq
+def _eval_Eq(self, other):
+        # CRootOf represents a Root, so if other is that root, it should set
+        # the expression to zero *and* it should be in the interval of the
+        # CRootOf instance. It must also be a number that agrees with the
+        # is_real value of the CRootOf instance.
+        if type(self) == type(other):
+            return sympify(self == other)
+        if not other.is_number:
+            return None
+        if not other.is_finite:
+            return S.false
+        z = self.expr.subs(self.expr.free_symbols.pop(), other).is_zero
+        if z is False:  # all roots will make z True but we don't know
+                        # whether this is the right root if z is True
+            return S.false
+        o = other.is_real, other.is_imaginary
+        s = self.is_real, self.is_imaginary
+        assert None not in s  # this is part of initial refinement
+        if o != s and None not in o:
+            return S.false
+        re, im = other.as_real_imag()
+        if self.is_real:
+            if im:
+                return S.false
+            i = self._get_interval()
+            a, b = [Rational(str(_)) for _ in (i.a, i.b)]
+            return sympify(a <= other and other <= b)
+        i = self._get_interval()
+        r1, r2, i1, i2 = [Rational(str(j)) for j in (
+            i.ax, i.bx, i.ay, i.by)]
+        return sympify((
+            r1 <= re and re <= r2) and (
+            i1 <= im and im <= i2))
+---
+[T3] sympy/simplify/fu.py L496-L522 | sympy.simplify.fu._TR56._f
+def _f(rv):
+        # I'm not sure if this transformation should target all even powers
+        # or only those expressible as powers of 2. Also, should it only
+        # make the changes in powers that appear in sums -- making an isolated
+        # change is not going to allow a simplification as far as I can tell.
+        if not (rv.is_Pow and rv.base.func == f):
+            return rv
+
+        if (rv.exp < 0) == True:
+            return rv
+        if (rv.exp > max) == True:
+            return rv
+        if rv.exp == 2:
+            return h(g(rv.base.args[0])**2)
+        else:
+            if rv.exp == 4:
+                e = 2
+            elif not pow:
+                if rv.exp % 2:
+                    return rv
+                e = rv.exp//2
+            else:
+                p = perfect_power(rv.exp)
+                if not p:
+                    return rv
+                e = rv.exp//2
+            return h(g(rv.base.args[0])**2)**e
+---
+[T1] sympy/simplify/tests/test_fu.py L1-L438 | module sympy.simplify.tests.test_fu
+---
+[T2] sympy/solvers/solveset.py | sympy.solvers.solveset.solveset
+def solveset(f, symbol=None, domain=S.Complexes): ...
+---
+[T3] sympy/solvers/solveset.py L1717-L1718 | sympy.solvers.solveset.solveset_real
+def solveset_real(f, symbol):
+    return solveset(f, symbol, S.Reals)
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.codegen
+def codegen(name_expr, language=None, prefix=None, project="project",
+            to_files=False, header=True, empty=True, argument_sequence=None,
+            global_vars=None, standard=None, code_gen=None, printer = None): ...
+---
+[T3] sympy/utilities/tests/test_codegen_julia.py L474-L504 | sympy.utilities.tests.test_codegen_julia.test_jl_loops
+def test_jl_loops():
+    # Note: an Julia programmer would probably vectorize this across one or
+    # more dimensions.  Also, size(A) would be used rather than passing in m
+    # and n.  Perhaps users would expect us to vectorize automatically here?
+    # Or is it possible to represent such things using IndexedBase?
+    from sympy.tensor import IndexedBase, Idx
+    from sympy import symbols
+    n, m = symbols('n m', integer=True)
+    A = IndexedBase('A')
+    x = IndexedBase('x')
+    y = IndexedBase('y')
+    i = Idx('i', m)
+    j = Idx('j', n)
+    result, = codegen(('mat_vec_mult', Eq(y[i], A[i, j]*x[j])), "Julia",
+                      header=False, empty=False)
+    source = result[1]
+    expected = (
+        'function mat_vec_mult(y, A, m, n, x)\n'
+        '    for i = 1:m\n'
+        '        y[i] = 0\n'
+        '    end\n'
+        '    for i = 1:m\n'
+        '        for j = 1:n\n'
+        '            y[i] = %(rhs)s + y[i]\n'
+        '        end\n'
+        '    end\n'
+        '    return y\n'
+        'end\n'
+    )
+    assert (source == expected % {'rhs': 'A[%s,%s].*x[j]' % (i, j)} or
+            source == expected % {'rhs': 'x[j].*A[%s,%s]' % (i, j)})
+---
+[T1] sympy/utilities/tests/test_pickling.py L1-L690 | module sympy.utilities.tests.test_pickling
+---
+[T3] sympy/utilities/tests/test_wester.py L1053-L1059 | sympy.utilities.tests.test_wester.test_M33
+@XFAIL
+def test_M33():
+    # TODO: Replace solve with solveset, as of now
+    # solveset doesn't supports assumptions
+
+    # Second answer can be written in another form. The second answer is the root of x**3 + 9*x**2 - 18 = 0 in the interval (-2, -1).
+    assert solveset_real(Max(2 - x**2, x) - x**3/9, x) == FiniteSet(-3, -1.554894, 3)
+---
+# Preserved Dependencies
+EDGE sym_02281bc6c95689d4 --calls[EXTRACTED]--> sym_9fb6c74659b9f727 @L518
+EDGE sym_0c346c53cab86579 --calls[EXTRACTED]--> sym_5762cc38bd7756e4 @L200
+EDGE sym_3c82db8d21e6c178 --contains[EXTRACTED]--> sym_656839f100139c16 @L170
+EDGE sym_45b4d105dd3fb782 --calls[EXTRACTED]--> sym_45b4d105dd3fb782 @L1688
+EDGE sym_5762cc38bd7756e4 --calls[EXTRACTED]--> sym_75adac4fc92bfb16 @L189
+EDGE sym_6204f3e4b1caf34f --calls[EXTRACTED]--> sym_5762cc38bd7756e4 @L196
+EDGE sym_6204f3e4b1caf34f --calls[EXTRACTED]--> sym_75adac4fc92bfb16 @L186
+EDGE sym_65ae8a1a7551ecbc --contains[EXTRACTED]--> sym_0c346c53cab86579 @L197
+EDGE sym_708bd0e8423a2d55 --calls[EXTRACTED]--> sym_7a65ba78fa692f5b @L980
+EDGE sym_7b7d448ad66ef470 --imports[EXTRACTED]--> sym_3c82db8d21e6c178 @L3
+EDGE sym_8fac44c322407d13 --contains[EXTRACTED]--> sym_708bd0e8423a2d55 @L956
+EDGE sym_8fac44c322407d13 --contains[EXTRACTED]--> sym_7a65ba78fa692f5b @L757
+EDGE sym_9fb6c74659b9f727 --calls[EXTRACTED]--> sym_9fb6c74659b9f727 @L348
+EDGE sym_ad38dd2fb6234ce2 --calls[EXTRACTED]--> sym_2fc1d5a6eac29512 @L487
+EDGE sym_ad38dd2fb6234ce2 --tests[INFERRED]--> sym_2fc1d5a6eac29512 @L487
+EDGE sym_bbe2bb610b12c0f7 --calls[EXTRACTED]--> sym_45b4d105dd3fb782 @L1718
+EDGE sym_cb13619152534998 --contains[EXTRACTED]--> sym_e3db5d0485a1c95c @L603
+EDGE sym_e2083ac4af4e8853 --calls[EXTRACTED]--> sym_bbe2bb610b12c0f7 @L1059
+EDGE sym_e2083ac4af4e8853 --tests[INFERRED]--> sym_bbe2bb610b12c0f7 @L1059
+EDGE sym_e3db5d0485a1c95c --calls[EXTRACTED]--> sym_b3f72faedcd14ef3 @L625
+EDGE sym_f349c4e45ad47390 --contains[EXTRACTED]--> sym_b8a2a8e3cebf4c90 @L1840

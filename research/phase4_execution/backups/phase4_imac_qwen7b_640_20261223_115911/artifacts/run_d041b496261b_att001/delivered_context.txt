@@ -1,0 +1,340 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-4604
+
+## Issue Description
+unused-import false positive for a module used in a type comment
+### Steps to reproduce
+
+```python
+"""Docstring."""
+
+import abc
+from abc import ABC
+
+X = ...  # type: abc.ABC
+Y = ...  # type: ABC
+```
+
+### Current behavior
+
+```
+************* Module a
+/tmp/a.py:3:0: W0611: Unused import abc (unused-import)
+
+-----------------------------------
+Your code has been rated at 7.50/10
+```
+
+### Expected behavior
+
+`unused-import` should not be emitted.
+
+### pylint --version output
+
+Result of `pylint --version` output:
+
+```
+pylint 2.8.3
+astroid 2.5.6
+Python 3.9.2 (default, Feb 28 2021, 17:03:44) 
+[GCC 10.2.1 20210110]
+```
+
+This is a follow up to #3112.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fa6e03322b783c02
+---
+[T2] pylint/__pkginfo__.py | pylint.__pkginfo__
+# module: pylint.__pkginfo__
+def get_numversion_from_version(v: str) -> Tuple: ...
+---
+[T3] pylint/__pkginfo__.py L8-L32 | pylint.__pkginfo__.get_numversion_from_version
+def get_numversion_from_version(v: str) -> Tuple:
+    """Kept for compatibility reason
+
+    See https://github.com/PyCQA/pylint/issues/4399
+    https://github.com/PyCQA/pylint/issues/4420,
+    """
+    v = v.replace("pylint-", "")
+    version = []
+    for n in v.split(".")[0:3]:
+        try:
+            version.append(int(n))
+        except ValueError:
+            num = ""
+            for c in n:
+                if c.isdigit():
+                    num += c
+                else:
+                    break
+            try:
+                version.append(int(num))
+            except ValueError:
+                version.append(0)
+    while len(version) != 3:
+        version.append(0)
+    return tuple(version)
+---
+[T2] pylint/checkers/base.py | pylint.checkers.base.NameChecker._check_name._should_exempt_from_invalid_name
+def _should_exempt_from_invalid_name(node): ...
+---
+[T1] pylint/checkers/typecheck.py L733-L1844 | class pylint.checkers.typecheck.TypeChecker: class TypeChecker(BaseChecker):
+---
+[T2] pylint/checkers/typecheck.py | pylint.checkers.typecheck.TypeChecker._compiled_generated_members
+class TypeChecker(BaseChecker):
+    @astroid.decorators.cachedproperty
+    def _compiled_generated_members(self) -> Tuple[Pattern, ...]:
+        # do this lazily since config not fully initialized in __init__
+        # generated_members may contain regular expressions
+        # (surrounded by quote `"` and followed by a comma `,`)
+        # REQUEST,aq_parent,"[a-zA-Z]+_set{1,2}"' =>
+        # ('REQUEST', 'aq_parent', '[a-zA-Z]+_set{1,2}'): ...
+---
+[T2] pylint/checkers/typecheck.py | pylint.checkers.typecheck.TypeChecker._check_invalid_sequence_index
+class TypeChecker(BaseChecker):
+    def _check_invalid_sequence_index(self, subscript: astroid.Subscript):
+        # Look for index operations where the parent is a sequence type.
+        # If the types can be determined, only allow indices to be int,
+        # slice or instances with __index__.: ...
+---
+[T1] pylint/checkers/utils.py L1-L1514 | module pylint.checkers.utils
+---
+[T3] pylint/checkers/utils.py L1157-L1161 | pylint.checkers.utils._get_python_type_of_node
+def _get_python_type_of_node(node):
+    pytype = getattr(node, "pytype", None)
+    if callable(pytype):
+        return pytype()
+    return None
+---
+[T2] pylint/testutils/__init__.py | pylint.testutils
+# module: pylint.testutils
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test
+# module: pylint.testutils.lint_module_test
+class LintModuleTest:
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest.setUp
+class LintModuleTest:
+    def setUp(self): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest.runTest
+class LintModuleTest:
+    def runTest(self): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest._should_be_skipped_due_to_version
+class LintModuleTest:
+    def _should_be_skipped_due_to_version(self): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest.get_expected_messages
+class LintModuleTest:
+    @staticmethod
+    def get_expected_messages(stream): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest._open_expected_file
+class LintModuleTest:
+    def _open_expected_file(self): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest._get_expected
+class LintModuleTest:
+    def _get_expected(self): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest._get_actual
+class LintModuleTest:
+    def _get_actual(self): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest.error_msg_for_unequal_messages
+class LintModuleTest:
+    def error_msg_for_unequal_messages(
+        self, actual_messages, expected_messages, actual_output: List[OutputLine]
+    ): ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest.error_msg_for_unequal_output
+class LintModuleTest:
+    def error_msg_for_unequal_output(self, expected_lines, received_lines) -> str: ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest._check_output_text
+class LintModuleTest:
+    def _check_output_text(self, _, expected_output, actual_output): ...
+---
+[T2] tests/checkers/unittest_spelling.py | tests.checkers.unittest_spelling
+# module: tests.checkers.unittest_spelling
+class TestSpellingChecker(CheckerTestCase):  # pylint:disable=too-many-public-methods
+    # This is a test case class, not sure why it would be relevant to have
+    #   this pylint rule enforced for test case classes.:
+---
+[T1] tests/checkers/unittest_spelling.py L41-L614 | class tests.checkers.unittest_spelling.TestSpellingChecker: class TestSpellingChecker(CheckerTestCase):  # pylint:disable=too-many-public-methods
+    # This is a test case class, not sure why it would be relevant to have
+    #   this pylint rule enforced for test case classes.:
+---
+[T3] tests/checkers/unittest_spelling.py L51-L53 | tests.checkers.unittest_spelling.TestSpellingChecker._get_msg_suggestions
+def _get_msg_suggestions(self, word, count=4):
+        suggestions = "' or '".join(self.checker.spelling_dict.suggest(word)[:count])
+        return f"'{suggestions}'"
+---
+[T2] tests/checkers/unittest_stdlib.py | tests.checkers.unittest_stdlib
+# module: tests.checkers.unittest_stdlib
+@contextlib.contextmanager
+def _add_transform(manager, node, transform, predicate=None): ...
+class TestStdlibChecker(CheckerTestCase):
+---
+[T2] tests/checkers/unittest_stdlib.py | tests.checkers.unittest_stdlib.TestStdlibChecker.test_deprecated_no_qname_on_unexpected_nodes
+class TestStdlibChecker(CheckerTestCase):
+    def test_deprecated_no_qname_on_unexpected_nodes(self):
+        # Test that we don't crash on nodes which don't have
+        # a qname method. While this test might seem weird since
+        # it uses a transform, it's actually testing a crash that
+        # happened in production, but there was no way to retrieve
+        # the code for which this occurred (how an AssignAttr
+        # got to be the result of a function inference
+        # beats me..): ...
+---
+[T3] tests/checkers/unittest_stdlib.py L42-L45 | tests.checkers.unittest_stdlib.TestStdlibChecker.test_deprecated_no_qname_on_unexpected_nodes.infer_func
+def infer_func(node, context=None):  # pylint: disable=unused-argument
+            new_node = astroid.AssignAttr()
+            new_node.parent = node
+            yield new_node
+---
+[T2] tests/checkers/unittest_stdlib.py | tests.checkers.unittest_stdlib.TestStdlibChecker.test_copy_environ
+class TestStdlibChecker(CheckerTestCase):
+    def test_copy_environ(self):
+        # shallow copy of os.environ should be reported: ...
+---
+[T2] tests/checkers/unittest_stdlib.py | tests.checkers.unittest_stdlib.TestStdlibChecker.test_copy_environ_hidden
+class TestStdlibChecker(CheckerTestCase):
+    def test_copy_environ_hidden(self):
+        # shallow copy of os.environ should be reported
+        # hide function names to be sure that checker is not just matching text: ...
+---
+[T2] tests/checkers/unittest_stdlib.py | tests.checkers.unittest_stdlib.TestStdlibChecker.test_copy_dict
+class TestStdlibChecker(CheckerTestCase):
+    def test_copy_dict(self):
+        # copy of dict is OK: ...
+---
+[T2] tests/checkers/unittest_stdlib.py | tests.checkers.unittest_stdlib.TestStdlibChecker.test_copy_uninferable
+class TestStdlibChecker(CheckerTestCase):
+    def test_copy_uninferable(self):
+        # copy of uninferable object should not raise exception, nor make
+        # the checker crash: ...
+---
+[T2] tests/functional/u/unpacking_non_sequence.py | tests.functional.u.unpacking_non_sequence
+# module: tests.functional.u.unpacking_non_sequence
+class Seq(object):
+class Iter(object):
+def good_unpacking(): ...
+def good_unpacking2(): ...
+class MetaIter(type):
+class IterClass(metaclass=MetaIter):
+class AbstrClass(object):
+class NonSeq(object):
+class ClassUnpacking(object):
+class TestBase(object):
+class Test(TestBase):
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.: ...
+def flow_control_unpacking(var=None): ...
+---
+[T2] tests/functional/u/unpacking_non_sequence.py | tests.functional.u.unpacking_non_sequence.Test
+class Test(TestBase):
+    def __init__(self):
+            # no error should be emitted here as `test` is overridden in this class: ...
+    @staticmethod
+        def test(data): ...
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L124-L132 | tests.functional.u.unpacking_non_sequence.flow_control_false_positive
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+---
+[T2] tests/test_numversion.py | tests.test_numversion
+# module: tests.test_numversion
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion): ...
+---
+[T3] tests/test_numversion.py L4-L4 | tests.test_numversion.import:import pytest
+import pytest
+---
+[T3] tests/test_numversion.py L6-L6 | tests.test_numversion.import:from pylint.__pkginfo__ import get_numversion_from_version
+from pylint.__pkginfo__ import get_numversion_from_version
+---
+[T3] tests/test_numversion.py L9-L26 | tests.test_numversion.test_numversion
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion):
+    assert get_numversion_from_version(version) == expected_numversion
+---
+[T1] tests/test_self.py L131-L1201 | class tests.test_self.TestRunTC: class TestRunTC:
+---
+[T2] tests/test_self.py | tests.test_self.TestRunTC._test_output_file
+class TestRunTC:
+    def _test_output_file(self, args, filename, expected_output): ...
+---
+[T2] tests/test_self.py | tests.test_self.TestRunTC.test_allow_import_of_files_found_in_modules_during_parallel_check
+class TestRunTC:
+    def test_allow_import_of_files_found_in_modules_during_parallel_check(self, tmpdir): ...
+---
+# Preserved Dependencies
+EDGE sym_01c99557155e73b1 --contains[EXTRACTED]--> sym_0a76e553c0329f04 @L124
+EDGE sym_01c99557155e73b1 --contains[EXTRACTED]--> sym_43a9d801c16139a9 @L109
+EDGE sym_0cc261f94e31a3ac --calls[EXTRACTED]--> sym_de64dc27b4b97b63 @L35
+EDGE sym_0cc261f94e31a3ac --contains[EXTRACTED]--> sym_de64dc27b4b97b63 @L8
+EDGE sym_1d44a1e8b726a3cb --calls[EXTRACTED]--> sym_de896427bb867e4e @L54
+EDGE sym_23baef456cdb2607 --contains[EXTRACTED]--> sym_768a9621cdb855e7 @L41
+EDGE sym_4ce13a5b2701beac --contains[EXTRACTED]--> sym_5a1a4d9d22387a0d @L9
+EDGE sym_4ce13a5b2701beac --contains[EXTRACTED]--> sym_a7f726840949c355 @L4
+EDGE sym_4ce13a5b2701beac --contains[EXTRACTED]--> sym_d4779926a7a32169 @L6
+EDGE sym_4ce13a5b2701beac --imports[EXTRACTED]--> sym_de64dc27b4b97b63 @L6
+EDGE sym_5a1a4d9d22387a0d --calls[EXTRACTED]--> sym_de64dc27b4b97b63 @L26
+EDGE sym_5a1a4d9d22387a0d --tests[INFERRED]--> sym_de64dc27b4b97b63 @L26
+EDGE sym_5dbe00cfdc9d5a66 --contains[EXTRACTED]--> sym_02d0a3ed20191f6d @L1053
+EDGE sym_5dbe00cfdc9d5a66 --contains[EXTRACTED]--> sym_7784e7dafdb61442 @L170
+EDGE sym_768a9621cdb855e7 --contains[EXTRACTED]--> sym_3be2665c7d2be376 @L51
+EDGE sym_794afa0563970a4a --contains[EXTRACTED]--> sym_313a981d8f55dc88 @L879
+EDGE sym_794afa0563970a4a --contains[EXTRACTED]--> sym_38d90abdcd3e3b84 @L1459
+EDGE sym_b73cfe2e26bb9d6f --calls[EXTRACTED]--> sym_68205b19ba210b4d @L158
+EDGE sym_b73cfe2e26bb9d6f --calls[EXTRACTED]--> sym_ddd45d73afa1899d @L161
+EDGE sym_bf3fa38f58ab4f1d --contains[EXTRACTED]--> sym_b1d6f73a4a1b0168 @L1157
+EDGE sym_d20c67475f1eef2f --calls[EXTRACTED]--> sym_cb1afbc337b7802f @L234
+EDGE sym_d8522f630e673f68 --contains[EXTRACTED]--> sym_964cf8337f88d341 @L42
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

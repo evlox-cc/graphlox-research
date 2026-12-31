@@ -1,0 +1,68 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.4,
+    "file_precision": 0.3333,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 7,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/db/backends/sqlite3/features.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/core/servers/basehttp.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.2,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 0.1429
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4106.77,
+    "query_ms": 281.16,
+    "rendered_context": "FILE: django/test/testcases.py (python)\nLINES: 1471-1530\nSCORE: 195.7693\nSOURCE:\n1471 | \n1472 |     def get_base_url(self):\n1473 |         return settings.MEDIA_URL\n1474 | \n1475 | \n1476 | class LiveServerThread(threading.Thread):\n1477 |     \"\"\"Thread for running a live http server while the tests are running.\"\"\"\n1478 | \n1479 |     server_class = ThreadedWSGIServer\n1480 | \n1481 |     def __init__(self, host, static_handler, connections_override=None, port=0):\n1482 |         self.host = host\n1483 |         self.port = port\n1484 |         self.is_ready = threading.Event()\n1485 |         self.error = None\n1486 |         self.static_handler = static_handler\n1487 |         self.connections_override = connections_override\n1488 |         super().__init__()\n1489 | \n1490 |     def run(self):\n1491 |         \"\"\"\n1492 |         Set up the live server and databases, and then loop over handling\n1493 |         HTTP requests.\n1494 |         \"\"\"\n1495 |         if self.connections_override:\n1496 |             # Override this thread's database connections with the ones\n1497 |             # provided by the main thread.\n1498 |             for alias, conn in self.connections_override.items():\n1499 |                 connections[alias] = conn\n1500 |         try:\n1501 |             # Create the handler for serving static and media files\n1502 |             handler = self.static_handler(_MediaFilesHandler(WSGIHandler()))\n1503 |             self.httpd = self._create_server()\n1504 |             # If binding to port zero, assign the port allocated by the OS.\n1505 |             if self.port == 0:\n1506 |                 self.port = self.httpd.server_address[1]\n1507 |             self.httpd.set_app(handler)\n1508 |             self.is_ready.set()\n1509 |             self.httpd.serve_forever()\n1510 |         except Exception as e:\n1511 |             self.error = e\n1512 |             self.is_ready.set()\n1513 |         finally:\n1514 |             connections.close_all()\n1515 | \n1516 |     def _create_server(self):\n1517 |         return self.server_class(\n1518 |             (self.host, self.port),\n1519 |             QuietWSGIRequestHandler,\n1520 |             allow_reuse_address=False,\n1521 |         )\n1522 | \n1523 |     def terminate(self):\n1524 |         if hasattr(self, 'httpd'):\n1525 |             # Stop the WSGI server\n1526 |             self.httpd.shutdown()\n1527 |             self.httpd.server_close()\n1528 |         self.join()\n1529 | \n---\nFILE: tests/servers/tests.py (python)\nLINES: 61-120\nSCORE: 184.4198\nSOURCE:\n  61 |         except RuntimeError:\n  62 |             # LiveServerTestCase's change to ALLOWED_HOSTS should be reverted.\n  63 |             cls.check_allowed_hosts(['testserver'])\n  64 |         else:\n  65 |             raise RuntimeError('Server did not fail.')\n  66 |         cls.set_up_called = True\n  67 | \n  68 |     @classmethod\n  69 |     def tearDownClass(cls):\n  70 |         # Make tearDownClass() a no-op because setUpClass() was already cleaned\n  71 |         # up, and because the error inside setUpClass() was handled, which will\n  72 |         # cause tearDownClass() to be called when it normally wouldn't.\n  73 |         pass\n  74 | \n  75 |     def test_set_up_class(self):\n  76 |         self.assertIs(self.set_up_called, True)\n  77 | \n  78 | \n  79 | class LiveServerAddress(LiveServerBase):\n  80 | \n  81 |     @classmethod\n  82 |     def setUpClass(cls):\n  83 |         super().setUpClass()\n  84 |         # put it in a list to prevent descriptor lookups in test\n  85 |         cls.live_server_url_test = [cls.live_server_url]\n  86 | \n  87 |     def test_live_server_url_is_class_property(self):\n  88 |         self.assertIsInstance(self.live_server_url_test[0], str)\n  89 |         self.assertEqual(self.live_server_url_test[0], self.live_server_url)\n  90 | \n  91 | \n  92 | class LiveServerSingleThread(LiveServerThread):\n  93 |     def _create_server(self):\n  94 |         return WSGIServer((self.host, self.port), QuietWSGIRequestHandler, allow_reuse_address=False)\n  95 | \n  96 | \n  97 | class SingleThreadLiveServerTestCase(LiveServerTestCase):\n  98 |     server_thread_class = LiveServerSingleThread\n  99 | \n 100 | \n 101 | class LiveServerViews(LiveServerBase):\n 102 |     def test_protocol(self):\n 103 |         \"\"\"Launched server serves with HTTP 1.1.\"\"\"\n 104 |         with self.urlopen('/example_view/') as f:\n 105 |             self.assertEqual(f.version, 11)\n 106 | \n 107 |     def test_closes_connection_without_content_length(self):\n 108 |         \"\"\"\n 109 |         A HTTP 1.1 server is supposed to support keep-alive. Since our\n 110 |         development server is rather simple we support it only in cases where\n 111 |         we can detect a content length from the response. This should be doable\n 112 |         for all simple views and streaming responses where an iterable with\n 113 |         length of one is passed. The latter follows as result of `set_content_length`\n 114 |         from https://github.com/python/cpython/blob/master/Lib/wsgiref/handlers.py.\n 115 | \n 116 |         If we cannot detect a content length we explicitly set the `Connection`\n 117 |         header to `close` to notify the client that we do not actually support\n 118 |         it.\n 119 |         \"\"\"\n 120 |         conn = HTTPConnection(LiveServerViews.server_thread.host, LiveServerViews.server_thread.port, timeout=1)\n---\nFILE: django/core/servers/basehttp.py (python)\nLINES: 181-215\nSCORE: 150.0259\nSOURCE:\n 181 |         self.raw_requestline = self.rfile.readline(65537)\n 182 |         if len(self.raw_requestline) > 65536:\n 183 |             self.requestline = ''\n 184 |             self.request_version = ''\n 185 |             self.command = ''\n 186 |             self.send_error(414)\n 187 |             return\n 188 | \n 189 |         if not self.parse_request():  # An error code has been sent, just exit\n 190 |             return\n 191 | \n 192 |         handler = ServerHandler(\n 193 |             self.rfile, self.wfile, self.get_stderr(), self.get_environ()\n 194 |         )\n 195 |         handler.request_handler = self      # backpointer for logging & connection closing\n 196 |         handler.run(self.server.get_app())\n 197 | \n 198 | \n 199 | def run(addr, port, wsgi_handler, ipv6=False, threading=False, server_cls=WSGIServer):\n 200 |     server_address = (addr, port)\n 201 |     if threading:\n 202 |         httpd_cls = type('WSGIServer', (socketserver.ThreadingMixIn, server_cls), {})\n 203 |     else:\n 204 |         httpd_cls = server_cls\n 205 |     httpd = httpd_cls(server_address, WSGIRequestHandler, ipv6=ipv6)\n 206 |     if threading:\n 207 |         # ThreadingMixIn.daemon_threads indicates how threads will behave on an\n 208 |         # abrupt shutdown; like quitting the server by the user or restarting\n 209 |         # by the auto-reloader. True means the server will not wait for thread\n 210 |         # termination before it quits. This will make auto-reloader faster\n 211 |         # and will prevent the need to kill the server manually if a thread\n 212 |         # isn't terminating correctly.\n 213 |         httpd.daemon_threads = True\n 214 |     httpd.set_app(wsgi_handler)\n 215 |     httpd.serve_forever()",
+    "selected_files": [
+      "django/core/servers/basehttp.py",
+      "django/test/testcases.py",
+      "tests/servers/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1530,
+        "file_path": "django/test/testcases.py",
+        "qualified_name": "django/test/testcases.py:1471-1530",
+        "score": 195.7693,
+        "start_line": 1471
+      },
+      {
+        "end_line": 120,
+        "file_path": "tests/servers/tests.py",
+        "qualified_name": "tests/servers/tests.py:61-120",
+        "score": 184.4198,
+        "start_line": 61
+      },
+      {
+        "end_line": 215,
+        "file_path": "django/core/servers/basehttp.py",
+        "qualified_name": "django/core/servers/basehttp.py:181-215",
+        "score": 150.0259,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1853
+  },
+  "run_id": "django__django-14011__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "django__django-14011",
+  "timestamp_utc": "2026-12-27T20:13:54.068460+00:00",
+  "token_budget": 2000
+}

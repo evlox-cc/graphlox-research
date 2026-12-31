@@ -1,0 +1,85 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.25,
+    "file_precision": 0.2,
+    "file_recall": 0.3333,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 4,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/sets/handlers/comparison.py",
+      "sympy/sets/handlers/issubset.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/core/relational.py"
+    ],
+    "retrieved_file_count": 5,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 8810.06,
+    "query_ms": 266.01,
+    "rendered_context": "FILE: sympy/core/containers.py (python)\nLINES: 91-150\nSCORE: 84.2103\nSOURCE:\n  91 |         return self.func(*(self.args*n))\n  92 | \n  93 |     __rmul__ = __mul__\n  94 | \n  95 |     def __eq__(self, other):\n  96 |         if isinstance(other, Basic):\n  97 |             return super().__eq__(other)\n  98 |         return self.args == other\n  99 | \n 100 |     def __ne__(self, other):\n 101 |         if isinstance(other, Basic):\n 102 |             return super().__ne__(other)\n 103 |         return self.args != other\n 104 | \n 105 |     def __hash__(self):\n 106 |         return hash(self.args)\n 107 | \n 108 |     def _to_mpmath(self, prec):\n 109 |         return tuple(a._to_mpmath(prec) for a in self.args)\n 110 | \n 111 |     def __lt__(self, other):\n 112 |         return _sympify(self.args < other.args)\n 113 | \n 114 |     def __le__(self, other):\n 115 |         return _sympify(self.args <= other.args)\n 116 | \n 117 |     # XXX: Basic defines count() as something different, so we can't\n 118 |     # redefine it here. Originally this lead to cse() test failure.\n 119 |     def tuple_count(self, value):\n 120 |         \"\"\"T.count(value) -> integer -- return number of occurrences of value\"\"\"\n 121 |         return self.args.count(value)\n 122 | \n 123 |     def index(self, value, start=None, stop=None):\n 124 |         \"\"\"Searches and returns the first index of the value.\"\"\"\n 125 |         # XXX: One would expect:\n 126 |         #\n 127 |         # return self.args.index(value, start, stop)\n 128 |         #\n 129 |         # here. Any trouble with that? Yes:\n 130 |         #\n 131 |         # >>> (1,).index(1, None, None)\n 132 |         # Traceback (most recent call last):\n 133 |         #   File \"<stdin>\", line 1, in <module>\n 134 |         # TypeError: slice indices must be integers or None or have an __index__ method\n 135 |         #\n 136 |         # See: http://bugs.python.org/issue13340\n 137 | \n 138 |         if start is None and stop is None:\n 139 |             return self.args.index(value)\n 140 |         elif stop is None:\n 141 |             return self.args.index(value, start)\n 142 |         else:\n 143 |             return self.args.index(value, start, stop)\n 144 | \n 145 | \n 146 | converter[tuple] = lambda tup: Tuple(*tup)\n 147 | \n 148 | \n 149 | \n---\nFILE: sympy/core/relational.py (python)\nLINES: 901-960\nSCORE: 80.8324\nSOURCE:\n 901 |     when one or both sides of the test involve a literal relational:\n 902 | \n 903 |         >>> e = x < 1; e\n 904 |         x < 1\n 905 |         >>> e == e  # neither side is a literal\n 906 |         True\n 907 |         >>> e == x < 1  # expecting True, too\n 908 |         False\n 909 |         >>> e != x < 1  # expecting False\n 910 |         x < 1\n 911 |         >>> x < 1 != x < 1  # expecting False or the same thing as before\n 912 |         Traceback (most recent call last):\n 913 |         ...\n 914 |         TypeError: cannot determine truth value of Relational\n 915 | \n 916 |         The solution for this case is to wrap literal relationals in\n 917 |         parentheses:\n 918 | \n 919 |         >>> e == (x < 1)\n 920 |         True\n 921 |         >>> e != (x < 1)\n 922 |         False\n 923 |         >>> (x < 1) != (x < 1)\n 924 |         False\n 925 | \n 926 |     The third gotcha involves chained inequalities not involving\n 927 |     '==' or '!='. Occasionally, one may be tempted to write:\n 928 | \n 929 |         >>> e = x < y < z\n 930 |         Traceback (most recent call last):\n 931 |         ...\n 932 |         TypeError: symbolic boolean expression has no truth value.\n 933 | \n 934 |         Due to an implementation detail or decision of Python [1]_,\n 935 |         there is no way for SymPy to create a chained inequality with\n 936 |         that syntax so one must use And:\n 937 | \n 938 |         >>> e = And(x < y, y < z)\n 939 |         >>> type( e )\n 940 |         And\n 941 |         >>> e\n 942 |         (x < y) & (y < z)\n 943 | \n 944 |         Although this can also be done with the '&' operator, it cannot\n 945 |         be done with the 'and' operarator:\n 946 | \n 947 |         >>> (x < y) & (y < z)\n 948 |         (x < y) & (y < z)\n 949 |         >>> (x < y) and (y < z)\n 950 |         Traceback (most recent call last):\n 951 |         ...\n 952 |         TypeError: cannot determine truth value of Relational\n 953 | \n 954 |     .. [1] This implementation detail is that Python provides no reliable\n 955 |        method to determine that a chained inequality is being built.\n 956 |        Chained comparison operators are evaluated pairwise, using \"and\"\n 957 |        logic (see\n 958 |        http://docs.python.org/2/reference/expressions.html#notin). This\n 959 |        is done in an efficient way, so that each object being compared\n 960 |        is only evaluated once and the comparison can short-circuit. For\n---\nFILE: sympy/sets/sets.py (python)\nLINES: 1531-1590\nSCORE: 79.5849\nSOURCE:\n1531 |     another set.\n1532 | \n1533 |     `A - B = \\{x \\in A \\mid x \\notin B\\}`\n1534 | \n1535 | \n1536 |     Examples\n1537 |     ========\n1538 | \n1539 |     >>> from sympy import Complement, FiniteSet\n1540 |     >>> Complement(FiniteSet(0, 1, 2), FiniteSet(1))\n1541 |     FiniteSet(0, 2)\n1542 | \n1543 |     See Also\n1544 |     =========\n1545 | \n1546 |     Intersection, Union\n1547 | \n1548 |     References\n1549 |     ==========\n1550 | \n1551 |     .. [1] http://mathworld.wolfram.com/ComplementSet.html\n1552 |     \"\"\"\n1553 | \n1554 |     is_Complement = True\n1555 | \n1556 |     def __new__(cls, a, b, evaluate=True):\n1557 |         if evaluate:\n1558 |             return Complement.reduce(a, b)\n1559 | \n1560 |         return Basic.__new__(cls, a, b)\n1561 | \n1562 |     @staticmethod\n1563 |     def reduce(A, B):\n1564 |         \"\"\"\n1565 |         Simplify a :class:`Complement`.\n1566 | \n1567 |         \"\"\"\n1568 |         if B == S.UniversalSet or A.is_subset(B):\n1569 |             return S.EmptySet\n1570 | \n1571 |         if isinstance(B, Union):\n1572 |             return Intersection(*(s.complement(A) for s in B.args))\n1573 | \n1574 |         result = B._complement(A)\n1575 |         if result is not None:\n1576 |             return result\n1577 |         else:\n1578 |             return Complement(A, B, evaluate=False)\n1579 | \n1580 |     def _contains(self, other):\n1581 |         A = self.args[0]\n1582 |         B = self.args[1]\n1583 |         return And(A.contains(other), Not(B.contains(other)))\n1584 | \n1585 |     def as_relational(self, symbol):\n1586 |         \"\"\"Rewrite a complement in terms of equalities and logic\n1587 |         operators\"\"\"\n1588 |         A, B = self.args\n1589 | \n1590 |         A_rel = A.as_relational(symbol)\n---\nFILE: sympy/matrices/matrices.py (python)\nLINES: 1261-1320\nSCORE: 79.3161\nSOURCE:\n1261 |         [1 - I,     0,      0,      0],\n1262 |         [    0, 1 - I,      0,      0],\n1263 |         [    0,     0, -1 + I,      0],\n1264 |         [    2,     0,      0, -1 + I]])\n1265 | \n1266 |         If the matrix does not have 4 rows an AttributeError will be raised\n1267 |         because this property is only defined for matrices with 4 rows.\n1268 | \n1269 |         >>> Matrix(eye(2)).D\n1270 |         Traceback (most recent call last):\n1271 |         ...\n1272 |         AttributeError: Matrix has no attribute D.\n1273 | \n1274 |         See Also\n1275 |         ========\n1276 | \n1277 |         sympy.matrices.common.MatrixCommon.conjugate: By-element conjugation\n1278 |         sympy.matrices.common.MatrixCommon.H: Hermite conjugation\n1279 |         \"\"\"\n1280 |         from sympy.physics.matrices import mgamma\n1281 |         if self.rows != 4:\n1282 |             # In Python 3.2, properties can only return an AttributeError\n1283 |             # so we can't raise a ShapeError -- see commit which added the\n1284 |             # first line of this inline comment. Also, there is no need\n1285 |             # for a message since MatrixBase will raise the AttributeError\n1286 |             raise AttributeError\n1287 |         return self.H * mgamma(0)\n1288 | \n1289 |     def dot(self, b, hermitian=None, conjugate_convention=None):\n1290 |         \"\"\"Return the dot or inner product of two vectors of equal length.\n1291 |         Here ``self`` must be a ``Matrix`` of size 1 x n or n x 1, and ``b``\n1292 |         must be either a matrix of size 1 x n, n x 1, or a list/tuple of length n.\n1293 |         A scalar is returned.\n1294 | \n1295 |         By default, ``dot`` does not conjugate ``self`` or ``b``, even if there are\n1296 |         complex entries. Set ``hermitian=True`` (and optionally a ``conjugate_convention``)\n1297 |         to compute the hermitian inner product.\n1298 | \n1299 |         Possible kwargs are ``hermitian`` and ``conjugate_convention``.\n1300 | \n1301 |         If ``conjugate_convention`` is ``\"left\"``, ``\"math\"`` or ``\"maths\"``,\n1302 |         the conjugate of the first vector (``self``) is used.  If ``\"right\"``\n1303 |         or ``\"physics\"`` is specified, the conjugate of the second vector ``b`` is used.\n1304 | \n1305 |         Examples\n1306 |         ========\n1307 | \n1308 |         >>> from sympy import Matrix\n1309 |         >>> M = Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n1310 |         >>> v = Matrix([1, 1, 1])\n1311 |         >>> M.row(0).dot(v)\n1312 |         6\n1313 |         >>> M.col(0).dot(v)\n1314 |         12\n1315 |         >>> v = [3, 2, 1]\n1316 |         >>> M.row(0).dot(v)\n1317 |         10\n1318 | \n1319 |         >>> from sympy import I\n1320 |         >>> q = Matrix([1*I, 1*I, 1*I])\n---\nFILE: sympy/utilities/lambdify.py (python)\nLINES: 691-750\nSCORE: 78.3548\nSOURCE:\n 691 | \n 692 |     >>> from sympy import sin\n 693 |     >>> g = lambdify(x, x + sin(x), 'numpy')\n 694 | \n 695 |     This works as expected on NumPy arrays:\n 696 | \n 697 |     >>> g(a)\n 698 |     [1.84147098 2.90929743]\n 699 | \n 700 |     But if we try to pass in a SymPy expression, it fails\n 701 | \n 702 |     >>> try:\n 703 |     ...     g(x + 1)\n 704 |     ... # NumPy release after 1.17 raises TypeError instead of\n 705 |     ... # AttributeError\n 706 |     ... except (AttributeError, TypeError):\n 707 |     ...     raise AttributeError() # doctest: +IGNORE_EXCEPTION_DETAIL\n 708 |     Traceback (most recent call last):\n 709 |     ...\n 710 |     AttributeError:\n 711 | \n 712 |     Now, let's look at what happened. The reason this fails is that ``g``\n 713 |     calls ``numpy.sin`` on the input expression, and ``numpy.sin`` does not\n 714 |     know how to operate on a SymPy object. **As a general rule, NumPy\n 715 |     functions do not know how to operate on SymPy expressions, and SymPy\n 716 |     functions do not know how to operate on NumPy arrays. This is why lambdify\n 717 |     exists: to provide a bridge between SymPy and NumPy.**\n 718 | \n 719 |     However, why is it that ``f`` did work? That's because ``f`` doesn't call\n 720 |     any functions, it only adds 1. So the resulting function that is created,\n 721 |     ``def _lambdifygenerated(x): return x + 1`` does not depend on the globals\n 722 |     namespace it is defined in. Thus it works, but only by accident. A future\n 723 |     version of ``lambdify`` may remove this behavior.\n 724 | \n 725 |     Be aware that certain implementation details described here may change in\n 726 |     future versions of SymPy. The API of passing in custom modules and\n 727 |     printers will not change, but the details of how a lambda function is\n 728 |     created may change. However, the basic idea will remain the same, and\n 729 |     understanding it will be helpful to understanding the behavior of\n 730 |     lambdify.\n 731 | \n 732 |     **In general: you should create lambdified functions for one module (say,\n 733 |     NumPy), and only pass it input types that are compatible with that module\n 734 |     (say, NumPy arrays).** Remember that by default, if the ``module``\n 735 |     argument is not provided, ``lambdify`` creates functions using the NumPy\n 736 |     and SciPy namespaces.\n 737 |     \"\"\"\n 738 |     from sympy.core.symbol import Symbol\n 739 | \n 740 |     # If the user hasn't specified any modules, use what is available.\n 741 |     if modules is None:\n 742 |         try:\n 743 |             _import(\"scipy\")\n 744 |         except ImportError:\n 745 |             try:\n 746 |                 _import(\"numpy\")\n 747 |             except ImportError:\n 748 |                 # Use either numpy (if available) or python.math where possible.\n 749 |                 # XXX: This leads to different behaviour on different systems and\n 750 |                 #      might be the reason for irreproducible errors.",
+    "selected_files": [
+      "sympy/core/containers.py",
+      "sympy/core/relational.py",
+      "sympy/matrices/matrices.py",
+      "sympy/sets/sets.py",
+      "sympy/utilities/lambdify.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 150,
+        "file_path": "sympy/core/containers.py",
+        "qualified_name": "sympy/core/containers.py:91-150",
+        "score": 84.2103,
+        "start_line": 91
+      },
+      {
+        "end_line": 960,
+        "file_path": "sympy/core/relational.py",
+        "qualified_name": "sympy/core/relational.py:901-960",
+        "score": 80.8324,
+        "start_line": 901
+      },
+      {
+        "end_line": 1590,
+        "file_path": "sympy/sets/sets.py",
+        "qualified_name": "sympy/sets/sets.py:1531-1590",
+        "score": 79.5849,
+        "start_line": 1531
+      },
+      {
+        "end_line": 1320,
+        "file_path": "sympy/matrices/matrices.py",
+        "qualified_name": "sympy/matrices/matrices.py:1261-1320",
+        "score": 79.3161,
+        "start_line": 1261
+      },
+      {
+        "end_line": 750,
+        "file_path": "sympy/utilities/lambdify.py",
+        "qualified_name": "sympy/utilities/lambdify.py:691-750",
+        "score": 78.3548,
+        "start_line": 691
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3657
+  },
+  "run_id": "sympy__sympy-20438__A_bm25_baseline__b4000",
+  "split": "validation",
+  "task_id": "sympy__sympy-20438",
+  "timestamp_utc": "2026-12-27T20:34:17.388147+00:00",
+  "token_budget": 4000
+}

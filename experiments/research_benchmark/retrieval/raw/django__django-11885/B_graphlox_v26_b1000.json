@@ -1,0 +1,61 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_count": 2,
+    "gold_symbol_count": 8,
+    "irrelevant_files_included": [],
+    "relevant_files_missed": [
+      "django/contrib/admin/utils.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/deletion.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "contract_version": "2.6.0",
+    "freshness": {
+      "all_fresh": true,
+      "indexed_at_utc": "2026-12-27T10:33:39.428910+00:00",
+      "stale_omitted_count": 0
+    },
+    "index_ms": 10217.48,
+    "query_ms": 802.08,
+    "relationships_count": 0,
+    "rendered_context": "FILE: django/db/models/deletion.py (python)\nSYMBOL: django.db.models.deletion.Collector.delete\nTYPE: method\nLINES: 283-349 (context: 280-349)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 54f7fe9c7212c64bbf85bb10a9210cfebf3bec5a8baba453e521b8b8d35a0e41\nREASON: Matched terms: collector, delete, deletion, models\nSOURCE:\n 280 |                 return\n 281 |         self.data = {model: self.data[model] for model in sorted_models}\n 282 | \n 283 |     def delete(self):\n 284 |         # sort instance collections\n 285 |         for model, instances in self.data.items():\n 286 |             self.data[model] = sorted(instances, key=attrgetter(\"pk\"))\n 287 | \n 288 |         # if possible, bring the models in an order suitable for databases that\n 289 |         # don't support transactions or cannot defer constraint checks until the\n 290 |         # end of a transaction.\n 291 |         self.sort()\n 292 |         # number of objects deleted for each model label\n 293 |         deleted_counter = Counter()\n 294 | \n 295 |         # Optimize for the case with a single obj and no dependencies\n 296 |         if len(self.data) == 1 and len(instances) == 1:\n 297 |             instance = list(instances)[0]\n 298 |             if self.can_fast_delete(instance):\n 299 |                 with transaction.mark_for_rollback_on_error():\n 300 |                     count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)\n 301 |                 setattr(instance, model._meta.pk.attname, None)\n 302 |                 return count, {model._meta.label: count}\n 303 | \n 304 |         with transaction.atomic(using=self.using, savepoint=False):\n 305 |             # send pre_delete signals\n 306 |             for model, obj in self.instances_with_model():\n 307 |                 if not model._meta.auto_created:\n 308 |                     signals.pre_delete.send(\n 309 |                         sender=model, instance=obj, using=self.using\n 310 |                     )\n 311 | \n 312 |             # fast deletes\n 313 |             for qs in self.fast_deletes:\n 314 |                 count = qs._raw_delete(using=self.using)\n 315 |                 deleted_counter[qs.model._meta.label] += count\n 316 | \n 317 |             # update fields\n 318 |             for model, instances_for_fieldvalues in self.field_updates.items():\n 319 |                 for (field, value), instances in instances_for_fieldvalues.items():\n 320 |                     query = sql.UpdateQuery(model)\n 321 |                     query.update_batch([obj.pk for obj in instances],\n 322 |                                        {field.name: value}, self.using)\n 323 | \n 324 |             # reverse instance collections\n 325 |             for instances in self.data.values():\n 326 |                 instances.reverse()\n 327 | \n 328 |             # delete instances\n 329 |             for model, instances in self.data.items():\n 330 |                 query = sql.DeleteQuery(model)\n 331 |                 pk_list = [obj.pk for obj in instances]\n 332 |                 count = query.delete_batch(pk_list, self.using)\n 333 |                 deleted_counter[model._meta.label] += count\n 334 | \n 335 |                 if not model._meta.auto_created:\n 336 |                     for obj in instances:\n 337 |                         signals.post_delete.send(\n 338 |                             sender=model, instance=obj, using=self.using\n 339 |                         )\n 340 | \n 341 |         # update collected instances\n 342 |         for instances_for_fieldvalues in self.field_updates.values():\n 343 |             for (field, value), instances in instances_for_fieldvalues.items():\n 344 |                 for obj in instances:\n 345 |                     setattr(obj, field.attname, value)\n 346 |         for model, instances in self.data.items():\n 347 |             for instance in instances:\n 348 |                 setattr(instance, model._meta.pk.attname, None)\n 349 |         return sum(deleted_counter.values()), dict(deleted_counter)",
+    "selected_files": [
+      "django/db/models/deletion.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 349,
+        "context_start_line": 280,
+        "end_line": 349,
+        "file_path": "django/db/models/deletion.py",
+        "file_sha256": "54f7fe9c7212c64bbf85bb10a9210cfebf3bec5a8baba453e521b8b8d35a0e41",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_aef914f70a1dbd67",
+        "qualified_name": "django.db.models.deletion.Collector.delete",
+        "reason": "Matched terms: collector, delete, deletion, models",
+        "score": 1.08,
+        "start_line": 283
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 924,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-11885__B_graphlox_v26__b1000",
+  "task_id": "django__django-11885",
+  "timestamp_utc": "2026-12-27T10:33:45.116672+00:00",
+  "token_budget": 1000
+}

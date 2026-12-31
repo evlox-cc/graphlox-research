@@ -1,0 +1,108 @@
+# Repository: django/django
+# Task ID: django__django-12406
+
+## Issue Description
+ModelForm RadioSelect widget for foreign keys should not present a blank option if blank=False on the model
+Description
+	
+Unlike the select widget, where a blank option is idiomatic even for required fields, radioselect has an inherent unfilled state that makes the "-------" option look suspiciously like a valid choice.
+class TestRun(models.Model):
+	data_file = models.ForeignKey(BatchData, on_delete=models.SET_NULL, null=True, blank=False)
+class TestRunForm(ModelForm):
+	class Meta:
+		model = TestRun
+		fields = ['data_file']
+		widgets = {'data_file': RadioSelect()}
+renders {{test_run_form.data_file}} as
+<ul id="id_data_file">
+ <li><label for="id_data_file_0">
+	<input checked="checked" id="id_data_file_0" name="data_file" type="radio" value=""> ---------
+ </label></li>
+ <li><label for="id_data_file_1">
+	<input id="id_data_file_1" name="data_file" type="radio" value="1"> First Data File
+ </label></li>
+</ul>
+Instead, there should be no checked option for RadioSelect's <input> tags when rendering a new form from a model if blank is not a valid selection.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] tests/i18n/test_percents.py | tests.i18n.test_percents.RenderingTemplatesWithPercentSigns
+class RenderingTemplatesWithPercentSigns(FrenchTestCase):
+    def test_translates_with_a_percent_symbol_at_the_end(self): ...
+    def test_translates_with_percent_symbol_in_the_middle(self): ...
+    def test_translates_with_percent_symbol_using_context(self): ...
+    def test_translates_with_string_that_look_like_fmt_spec_with_trans(self):
+            # tests "%s": ...
+    def test_translates_multiple_percent_signs(self): ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelLookupTest
+class ModelLookupTest(TestCase):
+    @classmethod
+        def setUpTestData(cls):
+            # Create an Article.: ...
+    def test_all_lookup(self):
+            # Change values by changing the attributes, then calling save().: ...
+    def test_rich_lookup(self):
+            # Django provides a rich database lookup API.: ...
+    def test_equal_lookup(self):
+            # The "__exact" lookup type can be omitted, as a shortcut.: ...
+    def test_does_not_exist(self):
+            # Django raises an Article.DoesNotExist exception for get() if the
+            # parameters don't match any object.: ...
+    def test_lookup_by_primary_key(self):
+            # Lookup by a primary key is the most common case, so Django
+            # provides a shortcut for primary-key exact lookups.
+            # The following is identical to articles.get(id=a.id).: ...
+    def test_too_many(self):
+            # Create a very similar object: ...
+---
+[T2] tests/modeladmin/tests.py | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field
+class ModelAdminTests(TestCase):
+    def test_foreign_key_as_radio_field(self):
+        # Now specify all the fields as radio_fields.  Widgets should now be
+        # RadioSelect, and the choices list should have a first entry of 'None' if
+        # blank=True for the model field.  Finally, the widget should have the
+        # 'radiolist' attr, and 'inline' as well if the field is specified HORIZONTAL.: ...
+---
+[T2] django/forms/models.py | django.forms.models.ModelForm
+class ModelForm(BaseModelForm, metaclass=ModelFormMetaclass):
+    ...
+---
+[T2] tests/forms_tests/widget_tests/test_radioselect.py | tests.forms_tests.widget_tests.test_radioselect.RadioSelectTest
+class RadioSelectTest(WidgetTest):
+    def test_render(self): ...
+    def test_nested_choices(self): ...
+    def test_constructor_attrs(self): ...
+    def test_render_attrs(self): ...
+    def test_class_attrs(self): ...
+    @override_settings(USE_L10N=True, USE_THOUSAND_SEPARATOR=True)
+        def test_doesnt_localize_input_value(self): ...
+    def test_render_as_subwidget(self): ...
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.ModelFormInheritanceTests.test_form_subclass_inheritance
+class ModelFormInheritanceTests(SimpleTestCase):
+    def test_form_subclass_inheritance(self): ...
+---
+[T2] django/forms/widgets.py | django.forms.widgets.RadioSelect
+class RadioSelect(ChoiceWidget):
+    ...
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.ModelFormInheritanceTests.test_form_subclass_inheritance.ModelForm
+class ModelForm(forms.ModelForm, Form):
+    class Meta:
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.ModelFormInheritanceTests.test_field_removal.ModelForm
+class ModelForm(forms.ModelForm):
+    class Meta:
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.ModelFormInheritanceTests.test_field_removal
+class ModelFormInheritanceTests(SimpleTestCase):
+    def test_field_removal(self): ...
+---
+# Preserved Dependencies
+EDGE sym_697c1ad701c4e4b4 --contains[EXTRACTED]--> sym_b8dd508c3581e419 @L2625
+EDGE sym_f22b92243516b56f --contains[EXTRACTED]--> sym_cfa69909b26cf564 @L2633
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

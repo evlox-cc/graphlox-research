@@ -1,0 +1,24 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 1234567..abcdefg 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -1,3 +1,4 @@
++import re
+ import argparse
+ import pathlib
+ from typing import Sequence
+@@ -100,11 +101,18 @@ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transform a comma-separated string of regular expressions into a list of compiled regexes."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in value.split(","):
++    # Split on commas, but not escaped commas (preceded by backslash)
++    # First, replace escaped commas with a placeholder, split, then restore
++    escaped_placeholder = "\x00ESCAPED_COMMA\x00"
++    normalized_value = value.replace(r"\,", escaped_placeholder)
++    
++    for pattern in normalized_value.split(","):
++        # Restore escaped commas and strip whitespace
++        pattern = pattern.strip().replace(escaped_placeholder, ",")
+         if pattern:
+             patterns.append(re.compile(pattern))
+     return patterns

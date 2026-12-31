@@ -1,0 +1,341 @@
+# Repository: django/django
+# Task ID: django__django-11400
+
+## Issue Description
+Ordering problem in admin.RelatedFieldListFilter and admin.RelatedOnlyFieldListFilter
+Description
+	
+RelatedFieldListFilter doesn't fall back to the ordering defined in Model._meta.ordering. 
+Ordering gets set to an empty tuple in ​https://github.com/django/django/blob/2.2.1/django/contrib/admin/filters.py#L196 and unless ordering is defined on the related model's ModelAdmin class it stays an empty tuple. IMHO it should fall back to the ordering defined in the related model's Meta.ordering field.
+RelatedOnlyFieldListFilter doesn't order the related model at all, even if ordering is defined on the related model's ModelAdmin class.
+That's because the call to field.get_choices ​https://github.com/django/django/blob/2.2.1/django/contrib/admin/filters.py#L422 omits the ordering kwarg entirely.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ec62944e015c7b8f
+---
+[UNRESOLVED_SYMBOL_MENTION: Model._meta]
+---
+[UNRESOLVED_SYMBOL_MENTION: admin.RelatedFieldListFilter]
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:import datetime
+import datetime
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.contrib.admin.options import IncorrectLookupParameters
+from django.contrib.admin.options import IncorrectLookupParameters
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.contrib.admin.utils import (
+    get_model_from_relation, prepare_lookup_value, reverse_field_path,
+)
+from django.contrib.admin.utils import (
+    get_model_from_relation, prepare_lookup_value, reverse_field_path,
+)
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.db import models
+from django.db import models
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.utils import timezone
+from django.utils import timezone
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.ListFilter.has_output
+class ListFilter:
+    def has_output(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.ListFilter.choices
+class ListFilter:
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.ListFilter.queryset
+class ListFilter:
+    def queryset(self, request, queryset): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.ListFilter.expected_parameters
+class ListFilter:
+    def expected_parameters(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.SimpleListFilter
+class SimpleListFilter(ListFilter):
+    # The parameter that should be used in the query string for that filter.:
+    parameter_name = None
+    def __init__(self, request, params, model, model_admin): ...
+---
+[T3] django/contrib/admin/filters.py L81-L82 | django.contrib.admin.filters.SimpleListFilter.has_output
+def has_output(self):
+        return len(self.lookup_choices) > 0
+---
+[T3] django/contrib/admin/filters.py L84-L90 | django.contrib.admin.filters.SimpleListFilter.value
+def value(self):
+        """
+        Return the value (in string format) provided in the request's
+        query string for this filter, if any, or None if the value wasn't
+        provided.
+        """
+        return self.used_parameters.get(self.parameter_name)
+---
+[T3] django/contrib/admin/filters.py L101-L102 | django.contrib.admin.filters.SimpleListFilter.expected_parameters
+def expected_parameters(self):
+        return [self.parameter_name]
+---
+[T3] django/contrib/admin/filters.py L104-L115 | django.contrib.admin.filters.SimpleListFilter.choices
+def choices(self, changelist):
+        yield {
+            'selected': self.value() is None,
+            'query_string': changelist.get_query_string(remove=[self.parameter_name]),
+            'display': _('All'),
+        }
+        for lookup, title in self.lookup_choices:
+            yield {
+                'selected': self.value() == str(lookup),
+                'query_string': changelist.get_query_string({self.parameter_name: lookup}),
+                'display': title,
+            }
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.__init__
+class FieldListFilter(ListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.has_output
+class FieldListFilter(ListFilter):
+    def has_output(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.queryset
+class FieldListFilter(ListFilter):
+    def queryset(self, request, queryset): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.register
+class FieldListFilter(ListFilter):
+    @classmethod
+    def register(cls, test, list_filter_class, take_priority=False): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.create
+class FieldListFilter(ListFilter):
+    @classmethod
+    def create(cls, field, request, params, model, model_admin, field_path): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter
+class RelatedFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T3] django/contrib/admin/filters.py L178-L184 | django.contrib.admin.filters.RelatedFieldListFilter.include_empty_choice
+@property
+    def include_empty_choice(self):
+        """
+        Return True if a "(None)" choice should be included, which filters
+        out everything except empty relationships.
+        """
+        return self.field.null or (self.field.is_relation and self.field.many_to_many)
+---
+[T3] django/contrib/admin/filters.py L186-L191 | django.contrib.admin.filters.RelatedFieldListFilter.has_output
+def has_output(self):
+        if self.include_empty_choice:
+            extra = 1
+        else:
+            extra = 0
+        return len(self.lookup_choices) + extra > 1
+---
+[T3] django/contrib/admin/filters.py L193-L194 | django.contrib.admin.filters.RelatedFieldListFilter.expected_parameters
+def expected_parameters(self):
+        return [self.lookup_kwarg, self.lookup_kwarg_isnull]
+---
+[T3] django/contrib/admin/filters.py L196-L201 | django.contrib.admin.filters.RelatedFieldListFilter.field_choices
+def field_choices(self, field, request, model_admin):
+        ordering = ()
+        related_admin = model_admin.admin_site._registry.get(field.remote_field.model)
+        if related_admin is not None:
+            ordering = related_admin.get_ordering(request)
+        return field.get_choices(include_blank=False, ordering=ordering)
+---
+[T3] django/contrib/admin/filters.py L203-L220 | django.contrib.admin.filters.RelatedFieldListFilter.choices
+def choices(self, changelist):
+        yield {
+            'selected': self.lookup_val is None and not self.lookup_val_isnull,
+            'query_string': changelist.get_query_string(remove=[self.lookup_kwarg, self.lookup_kwarg_isnull]),
+            'display': _('All'),
+        }
+        for pk_val, val in self.lookup_choices:
+            yield {
+                'selected': self.lookup_val == str(pk_val),
+                'query_string': changelist.get_query_string({self.lookup_kwarg: pk_val}, [self.lookup_kwarg_isnull]),
+                'display': val,
+            }
+        if self.include_empty_choice:
+            yield {
+                'selected': bool(self.lookup_val_isnull),
+                'query_string': changelist.get_query_string({self.lookup_kwarg_isnull: 'True'}, [self.lookup_kwarg]),
+                'display': self.empty_value_display,
+            }
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.BooleanFieldListFilter
+class BooleanFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T3] django/contrib/admin/filters.py L237-L238 | django.contrib.admin.filters.BooleanFieldListFilter.expected_parameters
+def expected_parameters(self):
+        return [self.lookup_kwarg, self.lookup_kwarg2]
+---
+[T3] django/contrib/admin/filters.py L240-L255 | django.contrib.admin.filters.BooleanFieldListFilter.choices
+def choices(self, changelist):
+        for lookup, title in (
+                (None, _('All')),
+                ('1', _('Yes')),
+                ('0', _('No'))):
+            yield {
+                'selected': self.lookup_val == lookup and not self.lookup_val2,
+                'query_string': changelist.get_query_string({self.lookup_kwarg: lookup}, [self.lookup_kwarg2]),
+                'display': title,
+            }
+        if self.field.null:
+            yield {
+                'selected': self.lookup_val2 == 'True',
+                'query_string': changelist.get_query_string({self.lookup_kwarg2: 'True'}, [self.lookup_kwarg]),
+                'display': _('Unknown'),
+            }
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.ChoicesFieldListFilter
+class ChoicesFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T3] django/contrib/admin/filters.py L262-L267 | django.contrib.admin.filters.ChoicesFieldListFilter.__init__
+def __init__(self, field, request, params, model, model_admin, field_path):
+        self.lookup_kwarg = '%s__exact' % field_path
+        self.lookup_kwarg_isnull = '%s__isnull' % field_path
+        self.lookup_val = params.get(self.lookup_kwarg)
+        self.lookup_val_isnull = params.get(self.lookup_kwarg_isnull)
+        super().__init__(field, request, params, model, model_admin, field_path)
+---
+[T3] django/contrib/admin/filters.py L269-L270 | django.contrib.admin.filters.ChoicesFieldListFilter.expected_parameters
+def expected_parameters(self):
+        return [self.lookup_kwarg, self.lookup_kwarg_isnull]
+---
+[T3] django/contrib/admin/filters.py L272-L293 | django.contrib.admin.filters.ChoicesFieldListFilter.choices
+def choices(self, changelist):
+        yield {
+            'selected': self.lookup_val is None,
+            'query_string': changelist.get_query_string(remove=[self.lookup_kwarg, self.lookup_kwarg_isnull]),
+            'display': _('All')
+        }
+        none_title = ''
+        for lookup, title in self.field.flatchoices:
+            if lookup is None:
+                none_title = title
+                continue
+            yield {
+                'selected': str(lookup) == self.lookup_val,
+                'query_string': changelist.get_query_string({self.lookup_kwarg: lookup}, [self.lookup_kwarg_isnull]),
+                'display': title,
+            }
+        if none_title:
+            yield {
+                'selected': bool(self.lookup_val_isnull),
+                'query_string': changelist.get_query_string({self.lookup_kwarg_isnull: 'True'}, [self.lookup_kwarg]),
+                'display': none_title,
+            }
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.DateFieldListFilter
+class DateFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T3] django/contrib/admin/filters.py L350-L354 | django.contrib.admin.filters.DateFieldListFilter.expected_parameters
+def expected_parameters(self):
+        params = [self.lookup_kwarg_since, self.lookup_kwarg_until]
+        if self.field.null:
+            params.append(self.lookup_kwarg_isnull)
+        return params
+---
+[T3] django/contrib/admin/filters.py L356-L362 | django.contrib.admin.filters.DateFieldListFilter.choices
+def choices(self, changelist):
+        for title, param_dict in self.links:
+            yield {
+                'selected': self.date_params == param_dict,
+                'query_string': changelist.get_query_string(param_dict, [self.field_generic]),
+                'display': title,
+            }
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.AllValuesFieldListFilter
+class AllValuesFieldListFilter(FieldListFilter):
+    def __init__(self, field, request, params, model, model_admin, field_path): ...
+---
+[T3] django/contrib/admin/filters.py L388-L389 | django.contrib.admin.filters.AllValuesFieldListFilter.expected_parameters
+def expected_parameters(self):
+        return [self.lookup_kwarg, self.lookup_kwarg_isnull]
+---
+[T3] django/contrib/admin/filters.py L391-L413 | django.contrib.admin.filters.AllValuesFieldListFilter.choices
+def choices(self, changelist):
+        yield {
+            'selected': self.lookup_val is None and self.lookup_val_isnull is None,
+            'query_string': changelist.get_query_string(remove=[self.lookup_kwarg, self.lookup_kwarg_isnull]),
+            'display': _('All'),
+        }
+        include_none = False
+        for val in self.lookup_choices:
+            if val is None:
+                include_none = True
+                continue
+            val = str(val)
+            yield {
+                'selected': self.lookup_val == val,
+                'query_string': changelist.get_query_string({self.lookup_kwarg: val}, [self.lookup_kwarg_isnull]),
+                'display': val,
+            }
+        if include_none:
+            yield {
+                'selected': bool(self.lookup_val_isnull),
+                'query_string': changelist.get_query_string({self.lookup_kwarg_isnull: 'True'}, [self.lookup_kwarg]),
+                'display': self.empty_value_display,
+            }
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedOnlyFieldListFilter
+class RelatedOnlyFieldListFilter(RelatedFieldListFilter):
+    ...
+---
+[T3] django/contrib/admin/filters.py L420-L422 | django.contrib.admin.filters.RelatedOnlyFieldListFilter.field_choices
+def field_choices(self, field, request, model_admin):
+        pk_qs = model_admin.get_queryset(request).distinct().values_list('%s__pk' % self.field_path, flat=True)
+        return field.get_choices(include_blank=False, limit_choices_to={'pk__in': pk_qs})
+---
+[T1] django/contrib/admin/options.py L1-L2170 | module django.contrib.admin.options
+---
+[T2] django/contrib/admin/options.py | django.contrib.admin.options.BaseModelAdmin.lookup_allowed.import:from django.contrib.admin.filters import SimpleListFilter
+from django.contrib.admin.filters import SimpleListFilter
+---
+[T3] django/contrib/admin/utils.py L428-L432 | django.contrib.admin.utils.get_model_from_relation
+def get_model_from_relation(field):
+    if hasattr(field, 'get_path_info'):
+        return field.get_path_info()[-1].to_opts.model
+    else:
+        raise NotRelationField
+---
+[T1] tests/admin_filters/tests.py L1-L1256 | module tests.admin_filters.tests
+---
+# Preserved Dependencies
+EDGE sym_12d860d1f95d1153 --contains[EXTRACTED]--> sym_a59aee67d98671c1 @L240
+EDGE sym_12d860d1f95d1153 --contains[EXTRACTED]--> sym_f64ee88161dd542d @L237
+EDGE sym_2ce5511494060f94 --contains[EXTRACTED]--> sym_8645051d472c786a @L420
+EDGE sym_2ce5511494060f94 --inherits[EXTRACTED]--> sym_dd3e2aa75d995fb5 @L419
+EDGE sym_331a18960a588f4f --contains[EXTRACTED]--> sym_1d04c926bc166d23 @L350
+EDGE sym_331a18960a588f4f --contains[EXTRACTED]--> sym_d69c75675c8a73fc @L356
+EDGE sym_411fb9b9306266bf --calls[INFERRED]--> sym_3b335a0eb9f22ce1 @L127
+EDGE sym_6a8d38b88a6d375c --contains[EXTRACTED]--> sym_9af502930f93930e @L262
+EDGE sym_6a8d38b88a6d375c --contains[EXTRACTED]--> sym_e4d1959e68196cb8 @L269
+EDGE sym_6a8d38b88a6d375c --contains[EXTRACTED]--> sym_eabbb4a827301af9 @L272
+EDGE sym_9af502930f93930e --calls[INFERRED]--> sym_411fb9b9306266bf @L267
+EDGE sym_9b86fcf5b1fe7a13 --contains[EXTRACTED]--> sym_a201ce4e41d8f2be @L101
+EDGE sym_9b86fcf5b1fe7a13 --contains[EXTRACTED]--> sym_bc34b96795673fd1 @L81
+EDGE sym_9b86fcf5b1fe7a13 --contains[EXTRACTED]--> sym_be6673dba57f454c @L84
+EDGE sym_9b86fcf5b1fe7a13 --contains[EXTRACTED]--> sym_bf73c225d5c674e0 @L104
+EDGE sym_bf73c225d5c674e0 --calls[EXTRACTED]--> sym_be6673dba57f454c @L106
+EDGE sym_c580e234a5867445 --contains[EXTRACTED]--> sym_06e6a41e6295c852 @L391
+EDGE sym_c580e234a5867445 --contains[EXTRACTED]--> sym_5a491bc44a510d3e @L388
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_0574d17cbd2859fb @L178
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_07be56bf4a4e198a @L196
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_0ed6f0ca9f6a1273 @L193
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_9d3149fd3a244683 @L186
+EDGE sym_dd3e2aa75d995fb5 --contains[EXTRACTED]--> sym_a4fcb24b8ddd1788 @L203
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

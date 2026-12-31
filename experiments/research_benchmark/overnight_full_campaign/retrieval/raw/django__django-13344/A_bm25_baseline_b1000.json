@@ -1,0 +1,60 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/contrib/sessions/middleware.py",
+      "django/middleware/cache.py",
+      "django/middleware/security.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3866.72,
+    "query_ms": 202.52,
+    "rendered_context": "FILE: django/test/client.py (python)\nLINES: 481-540\nSCORE: 100.9665\nSOURCE:\n 481 |     rf = AsyncRequestFactory()\n 482 |     get_request = await rf.get('/hello/')\n 483 |     post_request = await rf.post('/submit/', {'foo': 'bar'})\n 484 | \n 485 |     Once you have a request object you can pass it to any view function,\n 486 |     including synchronous ones. The reason we have a separate class here is:\n 487 |     a) this makes ASGIRequest subclasses, and\n 488 |     b) AsyncTestClient can subclass it.\n 489 |     \"\"\"\n 490 |     def _base_scope(self, **request):\n 491 |         \"\"\"The base scope for a request.\"\"\"\n 492 |         # This is a minimal valid ASGI scope, plus:\n 493 |         # - headers['cookie'] for cookie support,\n 494 |         # - 'client' often useful, see #8551.\n 495 |         scope = {\n 496 |             'asgi': {'version': '3.0'},\n 497 |             'type': 'http',\n 498 |             'http_version': '1.1',\n 499 |             'client': ['127.0.0.1', 0],\n 500 |             'server': ('testserver', '80'),\n 501 |             'scheme': 'http',\n 502 |             'method': 'GET',\n 503 |             'headers': [],\n 504 |             **self.defaults,\n 505 |             **request,\n 506 |         }\n 507 |         scope['headers'].append((\n 508 |             b'cookie',\n 509 |             b'; '.join(sorted(\n 510 |                 ('%s=%s' % (morsel.key, morsel.coded_value)).encode('ascii')\n 511 |                 for morsel in self.cookies.values()\n 512 |             )),\n 513 |         ))\n 514 |         return scope\n 515 | \n 516 |     def request(self, **request):\n 517 |         \"\"\"Construct a generic request object.\"\"\"\n 518 |         # This is synchronous, which means all methods on this class are.\n 519 |         # AsyncClient, however, has an async request function, which makes all\n 520 |         # its methods async.\n 521 |         if '_body_file' in request:\n 522 |             body_file = request.pop('_body_file')\n 523 |         else:\n 524 |             body_file = FakePayload('')\n 525 |         return ASGIRequest(self._base_scope(**request), body_file)\n 526 | \n 527 |     def generic(\n 528 |         self, method, path, data='', content_type='application/octet-stream',\n 529 |         secure=False, **extra,\n 530 |     ):\n 531 |         \"\"\"Construct an arbitrary HTTP request.\"\"\"\n 532 |         parsed = urlparse(str(path))  # path can be lazy.\n 533 |         data = force_bytes(data, settings.DEFAULT_CHARSET)\n 534 |         s = {\n 535 |             'method': method,\n 536 |             'path': self._get_path(parsed),\n 537 |             'server': ('127.0.0.1', '443' if secure else '80'),\n 538 |             'scheme': 'https' if secure else 'http',\n 539 |             'headers': [(b'host', b'testserver')],\n 540 |         }\n---\nFILE: tests/messages_tests/test_middleware.py (python)\nLINES: 1-15\nSCORE: 54.0661\nSOURCE:\n   1 | import unittest\n   2 | \n   3 | from django.contrib.messages.middleware import MessageMiddleware\n   4 | from django.http import HttpRequest, HttpResponse\n   5 | \n   6 | \n   7 | class MiddlewareTests(unittest.TestCase):\n   8 | \n   9 |     def test_response_without_messages(self):\n  10 |         \"\"\"\n  11 |         MessageMiddleware is tolerant of messages not existing on request.\n  12 |         \"\"\"\n  13 |         request = HttpRequest()\n  14 |         response = HttpResponse()\n  15 |         MessageMiddleware(lambda req: HttpResponse()).process_response(request, response)",
+    "selected_files": [
+      "django/test/client.py",
+      "tests/messages_tests/test_middleware.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 540,
+        "file_path": "django/test/client.py",
+        "qualified_name": "django/test/client.py:481-540",
+        "score": 100.9665,
+        "start_line": 481
+      },
+      {
+        "end_line": 15,
+        "file_path": "tests/messages_tests/test_middleware.py",
+        "qualified_name": "tests/messages_tests/test_middleware.py:1-15",
+        "score": 54.0661,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 908
+  },
+  "run_id": "django__django-13344__A_bm25_baseline__b1000",
+  "split": "development",
+  "task_id": "django__django-13344",
+  "timestamp_utc": "2026-12-27T20:12:44.513087+00:00",
+  "token_budget": 1000
+}

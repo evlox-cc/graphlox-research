@@ -1,0 +1,135 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-4604
+
+## Issue Description
+unused-import false positive for a module used in a type comment
+### Steps to reproduce
+
+```python
+"""Docstring."""
+
+import abc
+from abc import ABC
+
+X = ...  # type: abc.ABC
+Y = ...  # type: ABC
+```
+
+### Current behavior
+
+```
+************* Module a
+/tmp/a.py:3:0: W0611: Unused import abc (unused-import)
+
+-----------------------------------
+Your code has been rated at 7.50/10
+```
+
+### Expected behavior
+
+`unused-import` should not be emitted.
+
+### pylint --version output
+
+Result of `pylint --version` output:
+
+```
+pylint 2.8.3
+astroid 2.5.6
+Python 3.9.2 (default, Feb 28 2021, 17:03:44) 
+[GCC 10.2.1 20210110]
+```
+
+This is a follow up to #3112.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fa6e03322b783c02
+---
+[T3] pylint/__pkginfo__.py L8-L32 | pylint.__pkginfo__.get_numversion_from_version
+def get_numversion_from_version(v: str) -> Tuple:
+    """Kept for compatibility reason
+
+    See https://github.com/PyCQA/pylint/issues/4399
+    https://github.com/PyCQA/pylint/issues/4420,
+    """
+    v = v.replace("pylint-", "")
+    version = []
+    for n in v.split(".")[0:3]:
+        try:
+            version.append(int(n))
+        except ValueError:
+            num = ""
+            for c in n:
+                if c.isdigit():
+                    num += c
+                else:
+                    break
+            try:
+                version.append(int(num))
+            except ValueError:
+                version.append(0)
+    while len(version) != 3:
+        version.append(0)
+    return tuple(version)
+---
+[T2] tests/checkers/unittest_classes.py | tests.checkers.unittest_classes.TestVariablesChecker
+class TestVariablesChecker(CheckerTestCase):
+    ...
+---
+[T1] tests/functional/s/simplifiable/simplifiable_if_statement.py L1-L147 | module tests.functional.s.simplifiable.simplifiable_if_statement
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L42-L50 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiable_1
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.
+    if arg or arg2:
+        var = False
+    else:
+        var = True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L53-L66 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiabile_2
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L124-L132 | tests.functional.u.unpacking_non_sequence.flow_control_false_positive
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+---
+[T2] tests/test_check_parallel.py | tests.test_check_parallel.TestCheckParallel
+class TestCheckParallel:
+    """Tests the check_parallel() function"""
+---
+[T1] tests/test_numversion.py L1-L27 | module tests.test_numversion
+---
+[T2] tests/test_self.py | tests.test_self.TestRunTC
+class TestRunTC:
+    ...
+---
+# Preserved Dependencies
+EDGE sym_4ce13a5b2701beac --imports[EXTRACTED]--> sym_de64dc27b4b97b63 @L6
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_3b6591954d6d70ef @L53
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_8c94b92742240c02 @L42
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

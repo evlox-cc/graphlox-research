@@ -1,0 +1,121 @@
+Looking at the issue description and the repository context, I need to add async versions of `acreate()`, `aget_or_create()`, and `aupdate_or_create()` methods to related managers in the `related_descriptors.py` file.
+
+The issue states that these async methods were accidentally added to QuerySet but should be properly implemented for related managers. Based on the context provided, I can see there are two manager creation functions:
+1. `create_reverse_many_to_one_manager` (for reverse foreign key relationships)
+2. `create_forward_many_to_many_manager` (for forward many-to-many relationships)
+
+I need to add async versions of the three methods (`acreate`, `aget_or_create`, `aupdate_or_create`) to both of these manager types.
+
+Looking at the existing code in the context:
+- In `create_reverse_many_to_one_manager`, I can see `create`, `get_or_create`, and `update_or_create` methods
+- In `create_forward_many_to_many_manager`, I can see `create`, `get_or_create`, and `update_or_create` methods
+
+I need to add the async versions following the same pattern as shown in the issue description.
+
+```diff
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index 04c956bd1e..1cba654f06 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -794,6 +794,10 @@ def create_reverse_many_to_one_manager(superclass, rel):
+         create.alters_data = True
+ 
+         async def acreate(self, **kwargs):
++            self._check_fk_val()
++            kwargs[self.field.name] = self.instance
++            db = router.db_for_write(self.model, instance=self.instance)
++            return await sync_to_async(super(RelatedManager, self.db_manager(db)).create)(**kwargs)
+ 
+         acreate.alters_data = True
+ 
+@@ -801,6 +805,14 @@ def create_reverse_many_to_one_manager(superclass, rel):
+         def get_or_create(self, **kwargs):
+             self._check_fk_val()
+             kwargs[self.field.name] = self.instance
+             db = router.db_for_write(self.model, instance=self.instance)
+             return super(RelatedManager, self.db_manager(db)).get_or_create(**kwargs)
+ 
+         get_or_create.alters_data = True
++
++        async def aget_or_create(self, **kwargs):
++            self._check_fk_val()
++            kwargs[self.field.name] = self.instance
++            db = router.db_for_write(self.model, instance=self.instance)
++            return await sync_to_async(super(RelatedManager, self.db_manager(db)).get_or_create)(**kwargs)
++
++        aget_or_create.alters_data = True
+ 
+         def update_or_create(self, **kwargs):
+             self._check_fk_val()
+@@ -808,6 +820,13 @@ def create_reverse_many_to_one_manager(superclass, rel):
+             return super(RelatedManager, self.db_manager(db)).update_or_create(**kwargs)
+ 
+         update_or_create.alters_data = True
++
++        async def aupdate_or_create(self, **kwargs):
++            self._check_fk_val()
++            kwargs[self.field.name] = self.instance
++            db = router.db_for_write(self.model, instance=self.instance)
++            return await sync_to_async(super(RelatedManager, self.db_manager(db)).update_or_create)(**kwargs)
++
++        aupdate_or_create.alters_data = True
+ 
+         # remove() and clear() are only provided if the ForeignKey can have a
+         # value of null.
+@@ -1192,6 +1211,10 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+         create.alters_data = True
+ 
+         async def acreate(self, **kwargs):
++            db = router.db_for_write(self.instance.__class__, instance=self.instance)
++            return await sync_to_async(super(ManyRelatedManager, self.db_manager(db)).create)(**kwargs)
+ 
+         acreate.alters_data = True
+ 
+@@ -1199,6 +1222,14 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+         def get_or_create(self, *, through_defaults=None, **kwargs):
+             db = router.db_for_write(self.instance.__class__, instance=self.instance)
+             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(
+                 **kwargs
+             )
+             # We only need to add() if created because if we got an object back
+             # from get() then the relationship already exists.
+             if created:
+                 self.add(obj, through_defaults=through_defaults)
+             return obj, created
+ 
+         get_or_create.alters_data = True
++
++        async def aget_or_create(self, *, through_defaults=None, **kwargs):
++            db = router.db_for_write(self.instance.__class__, instance=self.instance)
++            obj, created = await sync_to_async(super(ManyRelatedManager, self.db_manager(db)).get_or_create)(**kwargs)
++            if created:
++                self.add(obj, through_defaults=through_defaults)
++            return obj, created
++
++        aget_or_create.alters_data = True
+ 
+         def update_or_create(self, *, through_defaults=None, **kwargs):
+             db = router.db_for_write(self.instance.__class__, instance=self.instance)
+@@ -1207,6 +1238,14 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+             obj, created = super(
+                 ManyRelatedManager, self.db_manager(db)
+             ).update_or_create(**kwargs)
+             # We only need to add() if created because if we got an object back
+             # from get() then the relationship already exists.
+             if created:
+                 self.add(obj, through_defaults=through_defaults)
+             return obj, created
+ 
+         update_or_create.alters_data = True
++
++        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):
++            db = router.db_for_write(self.instance.__class__, instance=self.instance)
++            obj, created = await sync_to_async(super(
++                ManyRelatedManager, self.db_manager(db)
++            )).update_or_create(**kwargs)
++            if created:
++                self.add(obj, through_defaults=through_defaults)
++            return obj, created
++
++        aupdate_or_create.alters_data = True
+```

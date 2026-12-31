@@ -1,0 +1,289 @@
+# GraphLox Selected Context | repo=repo_e8d39a4f27baec48
+---
+[UNRESOLVED_SYMBOL_MENTION: text.antialias]
+---
+[UNRESOLVED_SYMBOL_MENTION: text.antialiased]
+---
+[T1] lib/matplotlib/__init__.py L1-L1499 | module lib.matplotlib
+---
+[T2] lib/matplotlib/__init__.py | lib.matplotlib.get_configdir
+@_logged_cached('CONFIGDIR=%s')
+def get_configdir(): ...
+---
+[T3] lib/matplotlib/__init__.py L582-L585 | lib.matplotlib.get_data_path
+@_logged_cached('matplotlib data path: %s')
+def get_data_path():
+    """Return the path to Matplotlib data."""
+    return str(Path(__file__).with_name("mpl-data"))
+---
+[T3] lib/matplotlib/__init__.py L609-L623 | lib.matplotlib.matplotlib_fname.gen_candidates
+def gen_candidates():
+        # rely on down-stream code to make absolute.  This protects us
+        # from having to directly get the current working directory
+        # which can fail if the user has ended up with a cwd that is
+        # non-existent.
+        yield 'matplotlibrc'
+        try:
+            matplotlibrc = os.environ['MATPLOTLIBRC']
+        except KeyError:
+            pass
+        else:
+            yield matplotlibrc
+            yield os.path.join(matplotlibrc, 'matplotlibrc')
+        yield os.path.join(get_configdir(), 'matplotlibrc')
+        yield os.path.join(get_data_path(), 'matplotlibrc')
+---
+[T2] lib/matplotlib/animation.py | lib.matplotlib.animation.Animation
+class Animation:
+    """A base class for Animations."""
+    def __init__(self, fig, event_source=None, blit=False): ...
+---
+[T3] lib/matplotlib/animation.py L1129-L1132 | lib.matplotlib.animation.Animation._init_draw
+def _init_draw(self):
+        # Initial draw to clear the frame. Also used by the blitting code
+        # when a clean base is required.
+        self._draw_was_started = True
+---
+[T2] lib/matplotlib/backend_bases.py | lib.matplotlib.backend_bases.GraphicsContextBase
+class GraphicsContextBase:
+    """An abstract base class that provides color, line styles, etc."""
+    def __init__(self): ...
+---
+[T3] lib/matplotlib/backend_bases.py L809-L814 | lib.matplotlib.backend_bases.GraphicsContextBase.get_alpha
+def get_alpha(self):
+        """
+        Return the alpha value used for blending - not supported on all
+        backends.
+        """
+        return self._alpha
+---
+[T3] lib/matplotlib/backend_bases.py L816-L818 | lib.matplotlib.backend_bases.GraphicsContextBase.get_antialiased
+def get_antialiased(self):
+        """Return whether the object should try to do antialiased rendering."""
+        return self._antialiased
+---
+[T3] lib/matplotlib/backend_bases.py L820-L822 | lib.matplotlib.backend_bases.GraphicsContextBase.get_capstyle
+def get_capstyle(self):
+        """Return the `.CapStyle`."""
+        return self._capstyle.name
+---
+[T3] lib/matplotlib/backend_bases.py L870-L872 | lib.matplotlib.backend_bases.GraphicsContextBase.get_rgb
+def get_rgb(self):
+        """Return a tuple of three or four floats from 0-1."""
+        return self._rgb
+---
+[T3] lib/matplotlib/backend_bases.py L874-L876 | lib.matplotlib.backend_bases.GraphicsContextBase.get_url
+def get_url(self):
+        """Return a url if one is set, None otherwise."""
+        return self._url
+---
+[T3] lib/matplotlib/backend_bases.py L910-L913 | lib.matplotlib.backend_bases.GraphicsContextBase.set_antialiased
+def set_antialiased(self, b):
+        """Set whether object should be drawn with antialiased rendering."""
+        # Use ints to make life easier on extension code trying to read the gc.
+        self._antialiased = int(bool(b))
+---
+[T3] lib/matplotlib/backend_bases.py L1023-L1025 | lib.matplotlib.backend_bases.GraphicsContextBase.get_hatch
+def get_hatch(self):
+        """Get the current hatch style."""
+        return self._hatch
+---
+[T3] lib/matplotlib/backend_bases.py L1034-L1036 | lib.matplotlib.backend_bases.GraphicsContextBase.get_hatch_color
+def get_hatch_color(self):
+        """Get the hatch color."""
+        return self._hatch_color
+---
+[T2] lib/matplotlib/backends/backend_cairo.py | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo
+class GraphicsContextCairo(GraphicsContextBase):
+    def __init__(self, renderer): ...
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L295-L297 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.__init__
+def __init__(self, renderer):
+        super().__init__()
+        self.renderer = renderer
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L299-L300 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.restore
+def restore(self):
+        self.ctx.restore()
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L311-L313 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_antialiased
+def set_antialiased(self, b):
+        self.ctx.set_antialias(
+            cairo.ANTIALIAS_DEFAULT if b else cairo.ANTIALIAS_NONE)
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L355-L356 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.get_rgb
+def get_rgb(self):
+        return self.ctx.get_source().get_rgba()[:3]
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L362-L364 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_linewidth
+def set_linewidth(self, w):
+        self._linewidth = float(w)
+        self.ctx.set_line_width(self.renderer.points_to_pixels(w))
+---
+[T2] lib/matplotlib/backends/backend_wx.py | lib.matplotlib.backends.backend_wx.GraphicsContextWx
+class GraphicsContextWx(GraphicsContextBase):
+    """The graphics context provides the color, line styles, etc."""
+    _cache = weakref.WeakKeyDictionary()
+    def __init__(self, bitmap, renderer): ...
+---
+[T3] lib/matplotlib/backends/backend_wx.py L324-L328 | lib.matplotlib.backends.backend_wx.GraphicsContextWx.select
+def select(self):
+        """Select the current bitmap into this wxDC instance."""
+        if sys.platform == 'win32':
+            self.dc.SelectObject(self.bitmap)
+            self.IsSelected = True
+---
+[T3] lib/matplotlib/backends/backend_wx.py L330-L334 | lib.matplotlib.backends.backend_wx.GraphicsContextWx.unselect
+def unselect(self):
+        """Select a Null bitmap into this wxDC instance."""
+        if sys.platform == 'win32':
+            self.dc.SelectObject(wx.NullBitmap)
+            self.IsSelected = False
+---
+[T3] lib/matplotlib/backends/backend_wx.py L336-L349 | lib.matplotlib.backends.backend_wx.GraphicsContextWx.set_foreground
+def set_foreground(self, fg, isRGBA=None):
+        # docstring inherited
+        # Implementation note: wxPython has a separate concept of pen and
+        # brush - the brush fills any outline trace left by the pen.
+        # Here we set both to the same colour - if a figure is not to be
+        # filled, the renderer will set the brush to be transparent
+        # Same goes for text foreground...
+        _log.debug("%s - set_foreground()", type(self))
+        self.select()
+        super().set_foreground(fg, isRGBA)
+
+        self._pen.SetColour(self.get_wxcolour(self.get_rgb()))
+        self.gfx_ctx.SetPen(self._pen)
+        self.unselect()
+---
+[T3] lib/matplotlib/backends/backend_wx.py L384-L387 | lib.matplotlib.backends.backend_wx.GraphicsContextWx.get_wxcolour
+def get_wxcolour(self, color):
+        """Convert an RGB(A) color to a wx.Colour."""
+        _log.debug("%s - get_wx_color()", type(self))
+        return wx.Colour(*[int(255 * x) for x in color])
+---
+[T1] lib/matplotlib/tests/test_dates.py L1-L1412 | module lib.matplotlib.tests.test_dates
+---
+[T3] lib/matplotlib/tests/test_dates.py L640-L658 | lib.matplotlib.tests.test_dates.test_concise_converter_stays
+def test_concise_converter_stays():
+    # This test demonstrates problems introduced by gh-23417 (reverted in gh-25278)
+    # In particular, downstream libraries like Pandas had their designated converters
+    # overridden by actions like setting xlim (or plotting additional points using
+    # stdlib/numpy dates and string date representation, which otherwise work fine with
+    # their date converters)
+    # While this is a bit of a toy example that would be unusual to see it demonstrates
+    # the same ideas (namely having a valid converter already applied that is desired)
+    # without introducing additional subclasses.
+    # See also discussion at gh-25219 for how Pandas was affected
+    x = [datetime.datetime(2000, 1, 1), datetime.datetime(2020, 2, 20)]
+    y = [0, 1]
+    fig, ax = plt.subplots()
+    ax.plot(x, y)
+    # Bypass Switchable date converter
+    ax.xaxis.converter = conv = mdates.ConciseDateConverter()
+    assert ax.xaxis.units is None
+    ax.set_xlim(*x)
+    assert ax.xaxis.converter == conv
+---
+[T1] lib/matplotlib/tests/test_figure.py L1-L1614 | module lib.matplotlib.tests.test_figure
+---
+[T3] lib/matplotlib/tests/test_figure.py L339-L365 | lib.matplotlib.tests.test_figure.test_iterability_axes_argument
+def test_iterability_axes_argument():
+
+    # This is a regression test for matplotlib/matplotlib#3196. If one of the
+    # arguments returned by _as_mpl_axes defines __getitem__ but is not
+    # iterable, this would raise an exception. This is because we check
+    # whether the arguments are iterable, and if so we try and convert them
+    # to a tuple. However, the ``iterable`` function returns True if
+    # __getitem__ is present, but some classes can define __getitem__ without
+    # being iterable. The tuple conversion is now done in a try...except in
+    # case it fails.
+
+    class MyAxes(Axes):
+        def __init__(self, *args, myclass=None, **kwargs):
+            Axes.__init__(self, *args, **kwargs)
+
+    class MyClass:
+
+        def __getitem__(self, item):
+            if item != 'a':
+                raise ValueError("item should be a")
+
+        def _as_mpl_axes(self):
+            return MyAxes, {'myclass': self}
+
+    fig = plt.figure()
+    fig.add_subplot(1, 1, 1, projection=MyClass())
+    plt.close(fig)
+---
+[T1] lib/matplotlib/tests/test_rcparams.py L1-L607 | module lib.matplotlib.tests.test_rcparams
+---
+[T3] lib/matplotlib/tests/test_rcparams.py L512-L521 | lib.matplotlib.tests.test_rcparams.test_rcparams_reset_after_fail
+def test_rcparams_reset_after_fail():
+    # There was previously a bug that meant that if rc_context failed and
+    # raised an exception due to issues in the supplied rc parameters, the
+    # global rc parameters were left in a modified state.
+    with mpl.rc_context(rc={'text.usetex': False}):
+        assert mpl.rcParams['text.usetex'] is False
+        with pytest.raises(KeyError):
+            with mpl.rc_context(rc={'text.usetex': True, 'test.blah': True}):
+                pass
+        assert mpl.rcParams['text.usetex'] is False
+---
+[T1] lib/matplotlib/tests/test_text.py L1-L905 | module lib.matplotlib.tests.test_text
+---
+[T3] lib/matplotlib/tests/test_text.py L604-L611 | lib.matplotlib.tests.test_text.test_single_artist_usetex
+@needs_usetex
+def test_single_artist_usetex():
+    # Check that a single artist marked with usetex does not get passed through
+    # the mathtext parser at all (for the Agg backend) (the mathtext parser
+    # currently fails to parse \frac12, requiring \frac{1}{2} instead).
+    fig = plt.figure()
+    fig.text(.5, .5, r"$\frac12$", usetex=True)
+    fig.canvas.draw()
+---
+[T3] lib/matplotlib/tests/test_text.py L614-L623 | lib.matplotlib.tests.test_text.test_single_artist_usenotex
+@pytest.mark.parametrize("fmt", ["png", "pdf", "svg"])
+def test_single_artist_usenotex(fmt):
+    # Check that a single artist can be marked as not-usetex even though the
+    # rcParam is on ("2_2_2" fails if passed to TeX).  This currently skips
+    # postscript output as the ps renderer doesn't support mixing usetex and
+    # non-usetex.
+    plt.rcParams["text.usetex"] = True
+    fig = plt.figure()
+    fig.text(.5, .5, "2_2_2", usetex=False)
+    fig.savefig(io.BytesIO(), format=fmt)
+---
+[T1] lib/matplotlib/widgets.py L1339-L1597 | class lib.matplotlib.widgets.TextBox: class TextBox(AxesWidget):
+---
+# Preserved Dependencies
+EDGE sym_59311687bdeeb655 --contains[EXTRACTED]--> sym_8866986d901d7013 @L640
+EDGE sym_68796559dab65291 --contains[EXTRACTED]--> sym_1da1ca8891d8865e @L384
+EDGE sym_68796559dab65291 --contains[EXTRACTED]--> sym_55d9eb5ebb7b5aad @L324
+EDGE sym_68796559dab65291 --contains[EXTRACTED]--> sym_704d7772a16383cd @L330
+EDGE sym_68796559dab65291 --contains[EXTRACTED]--> sym_8b53cd2cb75c81ea @L336
+EDGE sym_6ab136994b44b66c --contains[EXTRACTED]--> sym_53abfa76c88f9779 @L552
+EDGE sym_6ab136994b44b66c --contains[EXTRACTED]--> sym_fc73723dead81e53 @L582
+EDGE sym_80e67023cea61abf --contains[EXTRACTED]--> sym_0533c880eb000809 @L339
+EDGE sym_82451ad1a3875089 --contains[EXTRACTED]--> sym_3b87630d1bcbc714 @L604
+EDGE sym_82451ad1a3875089 --contains[EXTRACTED]--> sym_55c8d74d99a0ecfb @L614
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_199007160b4130e5 @L1034
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_2c95860b1df11a05 @L820
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_384800ea3a798332 @L874
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_6168e5874278bdaf @L870
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_622d45dac097f937 @L1023
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_69dc528696be4bc6 @L809
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_6a67020657f181e7 @L816
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_9fb3c9cc3aa1f7ea @L910
+EDGE sym_8b53cd2cb75c81ea --calls[EXTRACTED]--> sym_1da1ca8891d8865e @L347
+EDGE sym_8b53cd2cb75c81ea --calls[EXTRACTED]--> sym_55d9eb5ebb7b5aad @L344
+EDGE sym_8b53cd2cb75c81ea --calls[EXTRACTED]--> sym_704d7772a16383cd @L349
+EDGE sym_91d575f8b6cde17d --contains[EXTRACTED]--> sym_a43bc444bd82863b @L512
+EDGE sym_a7b1622411c5866d --contains[EXTRACTED]--> sym_38784cfadf180e00 @L1129
+EDGE sym_adfb7962829c6e06 --calls[EXTRACTED]--> sym_53abfa76c88f9779 @L622
+EDGE sym_adfb7962829c6e06 --calls[EXTRACTED]--> sym_fc73723dead81e53 @L623
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_378f040893187582 @L299
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_93f557b151ea05f1 @L362
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_c436970069f0b62f @L295
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_c66589714a1e3f80 @L355
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_d32e7a99a0305a16 @L311

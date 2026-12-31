@@ -1,0 +1,125 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-8399
+
+## Issue Description
+Starting v6.2.0, unittest setUpClass fixtures are no longer "private"
+<!--
+Thanks for submitting an issue!
+
+Quick check-list while reporting bugs:
+-->
+Minimal example:
+```
+import unittest
+
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pass
+
+    def test_1(self):
+        pass
+```
+```
+~$  pytest --fixtures
+...
+unittest_setUpClass_fixture_Tests [class scope] -- ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145
+    /home/ubuntu/src/Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145: no docstring available
+```
+The expected (and previously implemented behavior) is that this fixture's name would start with an underscore, and would therefore only get printed if the additional `-v` flag was used. As it stands, I don't see a way to hide such generated fixtures which will not have a docstring.
+
+This breaks a code-quality CI script that makes sure we don't have undocumented pytest fixtures (and the code-base has many legacy tests that use unittest, and that will not get upgraded).
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_03bb92dba2c49f1d
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py (not found in graph)]
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:import traceback
+import traceback
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import Any
+from typing import Any
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import List
+from typing import List
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import Type
+from typing import Type
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:from typing import Union
+from typing import Union
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:import _pytest._code
+import _pytest._code
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.import:import pytest
+import pytest
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.UnitTestCase
+class UnitTestCase(Class):
+    # Marker for fixturemanger.getfixtureinfo()
+    # to declare that our children do not support funcargs.:
+    nofuncargs = True
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.UnitTestCase.collect.import:from unittest import TestLoader
+from unittest import TestLoader
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest._make_xunit_fixture
+def _make_xunit_fixture(
+    obj: type,
+    setup_name: str,
+    teardown_name: str,
+    cleanup_name: Optional[str],
+    scope: "_Scope",
+    pass_self: bool,
+): ...
+---
+[T2] src/_pytest/unittest.py | src._pytest.unittest.TestCaseFunction
+class TestCaseFunction(Function):
+    _excinfo: Optional[List[_pytest._code.ExceptionInfo[BaseException]]] = None
+    _testcase: Optional["unittest.TestCase"] = None
+    nofuncargs = True
+---
+[T3] src/_pytest/unittest.py L189-L196 | src._pytest.unittest.TestCaseFunction.setup
+def setup(self) -> None:
+        # A bound method to be called during teardown() if set (see 'runtest()').
+        self._explicit_tearDown: Optional[Callable[[], None]] = None
+        assert self.parent is not None
+        self._testcase = self.parent.obj(self.name)  # type: ignore[attr-defined]
+        self._obj = getattr(self._testcase, self.name)
+        if hasattr(self, "_request"):
+            self._request._fillfixtures()
+---
+[T3] src/_pytest/unittest.py L198-L203 | src._pytest.unittest.TestCaseFunction.teardown
+def teardown(self) -> None:
+        if self._explicit_tearDown is not None:
+            self._explicit_tearDown()
+            self._explicit_tearDown = None
+        self._testcase = None
+        self._obj = None
+---
+[T3] src/_pytest/unittest.py L394-L401 | src._pytest.unittest.check_testcase_implements_trial_reporter
+def check_testcase_implements_trial_reporter(done: List[int] = []) -> None:
+    if done:
+        return
+    from zope.interface import classImplements
+    from twisted.trial.itrial import IReporter
+
+    classImplements(TestCaseFunction, IReporter)
+    done.append(1)
+---
+[T3] src/_pytest/unittest.py L404-L406 | src._pytest.unittest._is_skipped
+def _is_skipped(obj) -> bool:
+    """Return True if the given object has been marked with @unittest.skip."""
+    return bool(getattr(obj, "__unittest_skip__", False))
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/test_in_sub1.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1.test_1
+def test_1(arg1): ...
+---
+# Preserved Dependencies
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_8e8eb853c8452072 @L198
+EDGE sym_a953014a08eb2395 --contains[EXTRACTED]--> sym_feccd925729018e2 @L189
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

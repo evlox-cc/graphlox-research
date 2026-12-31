@@ -1,0 +1,490 @@
+# GraphLox Selected Context
+---
+[T3] django/contrib/auth/tokens.py L84-L96 | django.contrib.auth.tokens.PasswordResetTokenGenerator._make_token_with_timestamp
+def _make_token_with_timestamp(self, user, timestamp, secret):
+        # timestamp is number of seconds since 2001-1-1. Converted to base 36,
+        # this gives us a 6 digit string until about 2069.
+        ts_b36 = int_to_base36(timestamp)
+        hash_string = salted_hmac(
+            self.key_salt,
+            self._make_hash_value(user, timestamp),
+            secret=secret,
+            algorithm=self.algorithm,
+        ).hexdigest()[
+            ::2
+        ]  # Limit to shorten the URL.
+        return "%s-%s" % (ts_b36, hash_string)
+---
+[T3] django/contrib/auth/base_user.py L56-L158 | django.contrib.auth.base_user.AbstractBaseUser
+class AbstractBaseUser(models.Model):
+    password = models.CharField(_("password"), max_length=128)
+    last_login = models.DateTimeField(_("last login"), blank=True, null=True)
+
+    is_active = True
+
+    REQUIRED_FIELDS = []
+
+    # Stores the raw password if set_password() is called so that it can
+    # be passed to password_changed() after the model is saved.
+    _password = None
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.get_username()
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self._password is not None:
+            password_validation.password_changed(self._password, self)
+            self._password = None
+
+    def get_username(self):
+        """Return the username for this User."""
+        return getattr(self, self.USERNAME_FIELD)
+
+    def clean(self):
+        setattr(self, self.USERNAME_FIELD, self.normalize_username(self.get_username()))
+
+    def natural_key(self):
+        return (self.get_username(),)
+
+    @property
+    def is_anonymous(self):
+        """
+        Always return False. This is a way of comparing User objects to
+        anonymous users.
+        """
+        return False
+
+    @property
+    def is_authenticated(self):
+        """
+        Always return True. This is a way to tell if the user has been
+        authenticated in templates.
+        """
+        return True
+
+    def set_password(self, raw_password):
+        self.password = make_password(raw_password)
+        self._password = raw_password
+
+    def check_password(self, raw_password):
+        """
+        Return a boolean of whether the raw_password was correct. Handles
+        hashing formats behind the scenes.
+        """
+
+        def setter(raw_password):
+            self.set_password(raw_password)
+            # Password hash upgrades shouldn't be considered password changes.
+            self._password = None
+            self.save(update_fields=["password"])
+
+        return check_password(raw_password, self.password, setter)
+
+    def set_unusable_password(self):
+        # Set a value that will never be a valid hash
+        self.password = make_password(None)
+
+    def has_usable_password(self):
+        """
+        Return False if set_unusable_password() has been called for this user.
+        """
+        return is_password_usable(self.password)
+
+    def get_session_auth_hash(self):
+        """
+        Return an HMAC of the password field.
+        """
+        key_salt = "django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash"
+        return salted_hmac(
+            key_salt,
+            self.password,
+            algorithm="sha256",
+        ).hexdigest()
+
+    @classmethod
+    def get_email_field_name(cls):
+        try:
+            return cls.EMAIL_FIELD
+        except AttributeError:
+            return "email"
+
+    @classmethod
+    def normalize_username(cls, username):
+        return (
+            unicodedata.normalize("NFKC", username)
+            if isinstance(username, str)
+            else username
+        )
+---
+[T3] tests/sessions_tests/tests.py L53-L57 | tests.sessions_tests.tests.SessionTestsMixin.tearDown
+def tearDown(self):
+        # NB: be careful to delete any sessions created; stale sessions fill up
+        # the /tmp (with some backends) and eventually overwhelm it after lots
+        # of runs (think buildbots)
+        self.session.delete()
+---
+[T3] django/contrib/auth/base_user.py L124-L126 | django.contrib.auth.base_user.AbstractBaseUser.set_unusable_password
+def set_unusable_password(self):
+        # Set a value that will never be a valid hash
+        self.password = make_password(None)
+---
+[T3] tests/sessions_tests/tests.py L916-L920 | tests.sessions_tests.tests.CookieSessionTests.test_session_save_does_not_resurrect_session_logged_out_in_other_context
+@unittest.skip(
+        "CookieSession is stored in the client and there is no way to query it."
+    )
+    def test_session_save_does_not_resurrect_session_logged_out_in_other_context(self):
+        pass
+---
+[T3] django/contrib/auth/tokens.py L98-L122 | django.contrib.auth.tokens.PasswordResetTokenGenerator._make_hash_value
+def _make_hash_value(self, user, timestamp):
+        """
+        Hash the user's primary key, email (if available), and some user state
+        that's sure to change after a password reset to produce a token that is
+        invalidated when it's used:
+        1. The password field will change upon a password reset (even if the
+           same password is chosen, due to password salting).
+        2. The last_login field will usually be updated very shortly after
+           a password reset.
+        Failing those things, settings.PASSWORD_RESET_TIMEOUT eventually
+        invalidates the token.
+
+        Running this data through salted_hmac() prevents password cracking
+        attempts using the reset token, provided the secret isn't compromised.
+        """
+        # Truncate microseconds so that tokens are consistent even if the
+        # database doesn't support microseconds.
+        login_timestamp = (
+            ""
+            if user.last_login is None
+            else user.last_login.replace(microsecond=0, tzinfo=None)
+        )
+        email_field = user.get_email_field_name()
+        email = getattr(user, email_field, "") or ""
+        return f"{user.pk}{user.password}{login_timestamp}{timestamp}{email}"
+---
+[T3] django/contrib/sessions/backends/cache.py L8-L85 | django.contrib.sessions.backends.cache.SessionStore
+class SessionStore(SessionBase):
+    """
+    A cache-based session store.
+    """
+
+    cache_key_prefix = KEY_PREFIX
+
+    def __init__(self, session_key=None):
+        self._cache = caches[settings.SESSION_CACHE_ALIAS]
+        super().__init__(session_key)
+
+    @property
+    def cache_key(self):
+        return self.cache_key_prefix + self._get_or_create_session_key()
+
+    def load(self):
+        try:
+            session_data = self._cache.get(self.cache_key)
+        except Exception:
+            # Some backends (e.g. memcache) raise an exception on invalid
+            # cache keys. If this happens, reset the session. See #17810.
+            session_data = None
+        if session_data is not None:
+            return session_data
+        self._session_key = None
+        return {}
+
+    def create(self):
+        # Because a cache can fail silently (e.g. memcache), we don't know if
+        # we are failing to create a new session because of a key collision or
+        # because the cache is missing. So we try for a (large) number of times
+        # and then raise an exception. That's the risk you shoulder if using
+        # cache backing.
+        for i in range(10000):
+            self._session_key = self._get_new_session_key()
+            try:
+                self.save(must_create=True)
+            except CreateError:
+                continue
+            self.modified = True
+            return
+        raise RuntimeError(
+            "Unable to create a new session key. "
+            "It is likely that the cache is unavailable."
+        )
+
+    def save(self, must_create=False):
+        if self.session_key is None:
+            return self.create()
+        if must_create:
+            func = self._cache.add
+        elif self._cache.get(self.cache_key) is not None:
+            func = self._cache.set
+        else:
+            raise UpdateError
+        result = func(
+            self.cache_key,
+            self._get_session(no_load=must_create),
+            self.get_expiry_age(),
+        )
+        if must_create and not result:
+            raise CreateError
+
+    def exists(self, session_key):
+        return (
+            bool(session_key) and (self.cache_key_prefix + session_key) in self._cache
+        )
+
+    def delete(self, session_key=None):
+        if session_key is None:
+            if self.session_key is None:
+                return
+            session_key = self.session_key
+        self._cache.delete(self.cache_key_prefix + session_key)
+
+    @classmethod
+    def clear_expired(cls):
+        pass
+---
+[T3] django/contrib/auth/tokens.py L8-L129 | django.contrib.auth.tokens.PasswordResetTokenGenerator
+class PasswordResetTokenGenerator:
+    """
+    Strategy object used to generate and check tokens for the password
+    reset mechanism.
+    """
+
+    key_salt = "django.contrib.auth.tokens.PasswordResetTokenGenerator"
+    algorithm = None
+    _secret = None
+    _secret_fallbacks = None
+
+    def __init__(self):
+        self.algorithm = self.algorithm or "sha256"
+
+    def _get_secret(self):
+        return self._secret or settings.SECRET_KEY
+
+    def _set_secret(self, secret):
+        self._secret = secret
+
+    secret = property(_get_secret, _set_secret)
+
+    def _get_fallbacks(self):
+        if self._secret_fallbacks is None:
+            return settings.SECRET_KEY_FALLBACKS
+        return self._secret_fallbacks
+
+    def _set_fallbacks(self, fallbacks):
+        self._secret_fallbacks = fallbacks
+
+    secret_fallbacks = property(_get_fallbacks, _set_fallbacks)
+
+    def make_token(self, user):
+        """
+        Return a token that can be used once to do a password reset
+        for the given user.
+        """
+        return self._make_token_with_timestamp(
+            user,
+            self._num_seconds(self._now()),
+            self.secret,
+        )
+
+    def check_token(self, user, token):
+        """
+        Check that a password reset token is correct for a given user.
+        """
+        if not (user and token):
+            return False
+        # Parse the token
+        try:
+            ts_b36, _ = token.split("-")
+        except ValueError:
+            return False
+
+        try:
+            ts = base36_to_int(ts_b36)
+        except ValueError:
+            return False
+
+        # Check that the timestamp/uid has not been tampered with
+        for secret in [self.secret, *self.secret_fallbacks]:
+            if constant_time_compare(
+                self._make_token_with_timestamp(user, ts, secret),
+                token,
+            ):
+                break
+        else:
+            return False
+
+        # Check the timestamp is within limit.
+        if (self._num_seconds(self._now()) - ts) > settings.PASSWORD_RESET_TIMEOUT:
+            return False
+
+        return True
+
+    def _make_token_with_timestamp(self, user, timestamp, secret):
+        # timestamp is number of seconds since 2001-1-1. Converted to base 36,
+        # this gives us a 6 digit string until about 2069.
+        ts_b36 = int_to_base36(timestamp)
+        hash_string = salted_hmac(
+            self.key_salt,
+            self._make_hash_value(user, timestamp),
+            secret=secret,
+            algorithm=self.algorithm,
+        ).hexdigest()[
+            ::2
+        ]  # Limit to shorten the URL.
+        return "%s-%s" % (ts_b36, hash_string)
+
+    def _make_hash_value(self, user, timestamp):
+        """
+        Hash the user's primary key, email (if available), and some user state
+        that's sure to change after a password reset to produce a token that is
+        invalidated when it's used:
+        1. The password field will change upon a password reset (even if the
+           same password is chosen, due to password salting).
+        2. The last_login field will usually be updated very shortly after
+           a password reset.
+        Failing those things, settings.PASSWORD_RESET_TIMEOUT eventually
+        invalidates the token.
+
+        Running this data through salted_hmac() prevents password cracking
+        attempts using the reset token, provided the secret isn't compromised.
+        """
+        # Truncate microseconds so that tokens are consistent even if the
+        # database doesn't support microseconds.
+        login_timestamp = (
+            ""
+            if user.last_login is None
+            else user.last_login.replace(microsecond=0, tzinfo=None)
+        )
+        email_field = user.get_email_field_name()
+        email = getattr(user, email_field, "") or ""
+        return f"{user.pk}{user.password}{login_timestamp}{timestamp}{email}"
+
+    def _num_seconds(self, dt):
+        return int((dt - datetime(2001, 1, 1)).total_seconds())
+
+    def _now(self):
+        # Used for mocking in tests
+        return datetime.now()
+---
+[T3] tests/sessions_tests/tests.py L369-L389 | tests.sessions_tests.tests.SessionTestsMixin.test_session_save_does_not_resurrect_session_logged_out_in_other_context
+def test_session_save_does_not_resurrect_session_logged_out_in_other_context(self):
+        """
+        Sessions shouldn't be resurrected by a concurrent request.
+        """
+        # Create new session.
+        s1 = self.backend()
+        s1["test_data"] = "value1"
+        s1.save(must_create=True)
+
+        # Logout in another context.
+        s2 = self.backend(s1.session_key)
+        s2.delete()
+
+        # Modify session in first context.
+        s1["test_data"] = "value2"
+        with self.assertRaises(UpdateError):
+            # This should throw an exception as the session is deleted, not
+            # resurrect the session.
+            s1.save()
+
+        self.assertEqual(s1.load(), {})
+---
+[T3] tests/sessions_tests/tests.py L878-L920 | tests.sessions_tests.tests.CookieSessionTests
+class CookieSessionTests(SessionTestsMixin, SimpleTestCase):
+    backend = CookieSession
+
+    def test_save(self):
+        """
+        This test tested exists() in the other session backends, but that
+        doesn't make sense for us.
+        """
+        pass
+
+    def test_cycle(self):
+        """
+        This test tested cycle_key() which would create a new session
+        key for the same session data. But we can't invalidate previously
+        signed cookies (other than letting them expire naturally) so
+        testing for this behavior is meaningless.
+        """
+        pass
+
+    @unittest.expectedFailure
+    def test_actual_expiry(self):
+        # The cookie backend doesn't handle non-default expiry dates, see #19201
+        super().test_actual_expiry()
+
+    def test_unpickling_exception(self):
+        # signed_cookies backend should handle unpickle exceptions gracefully
+        # by creating a new session
+        self.assertEqual(self.session.serializer, JSONSerializer)
+        self.session.save()
+        with mock.patch("django.core.signing.loads", side_effect=ValueError):
+            self.session.load()
+
+    @unittest.skip(
+        "Cookie backend doesn't have an external store to create records in."
+    )
+    def test_session_load_does_not_create_record(self):
+        pass
+
+    @unittest.skip(
+        "CookieSession is stored in the client and there is no way to query it."
+    )
+    def test_session_save_does_not_resurrect_session_logged_out_in_other_context(self):
+        pass
+---
+[T3] django/utils/crypto.py L18-L44 | django.utils.crypto.salted_hmac
+def salted_hmac(key_salt, value, secret=None, *, algorithm="sha1"):
+    """
+    Return the HMAC of 'value', using a key generated from key_salt and a
+    secret (which defaults to settings.SECRET_KEY). Default algorithm is SHA1,
+    but any algorithm name supported by hashlib can be passed.
+
+    A different key_salt should be passed in for every application of HMAC.
+    """
+    if secret is None:
+        secret = settings.SECRET_KEY
+
+    key_salt = force_bytes(key_salt)
+    secret = force_bytes(secret)
+    try:
+        hasher = getattr(hashlib, algorithm)
+    except AttributeError as e:
+        raise InvalidAlgorithm(
+            "%r is not an algorithm accepted by the hashlib module." % algorithm
+        ) from e
+    # We need to generate a derived key from our base key.  We can do this by
+    # passing the key_salt and our base key through a pseudo-random function.
+    key = hasher(key_salt + secret).digest()
+    # If len(key_salt + secret) > block size of the hash algorithm, the above
+    # line is redundant and could be replaced by key = key_salt + secret, since
+    # the hmac module does the same thing for keys longer than the block size.
+    # However, we need to ensure that we *always* do this.
+    return hmac.new(key, msg=force_bytes(value), digestmod=hasher)
+---
+[T3] django/contrib/auth/base_user.py L134-L143 | django.contrib.auth.base_user.AbstractBaseUser.get_session_auth_hash
+def get_session_auth_hash(self):
+        """
+        Return an HMAC of the password field.
+        """
+        key_salt = "django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash"
+        return salted_hmac(
+            key_salt,
+            self.password,
+            algorithm="sha256",
+        ).hexdigest()
+---
+# Preserved Dependencies
+EDGE sym_0659ca634a374ab2 --calls[EXTRACTED]--> sym_7b7d3e51cc3004d9 @L90
+EDGE sym_0659ca634a374ab2 --calls[EXTRACTED]--> sym_bd95170db0717fdb @L88
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_3cafa56e6200c286 @L124
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_c48563e23c00d49c @L134
+EDGE sym_a65c8282fbd78793 --contains[EXTRACTED]--> sym_0659ca634a374ab2 @L84
+EDGE sym_a65c8282fbd78793 --contains[EXTRACTED]--> sym_7b7d3e51cc3004d9 @L98
+EDGE sym_bd32a3d5118891dc --contains[EXTRACTED]--> sym_724ed7a194e2df0b @L916
+EDGE sym_c48563e23c00d49c --calls[EXTRACTED]--> sym_bd95170db0717fdb @L139

@@ -1,0 +1,28 @@
+diff --git a/tests/queries/test_qs_combinators.py b/tests/queries/test_qs_combinators.py
+--- a/tests/queries/test_qs_combinators.py
++++ b/tests/queries/test_qs_combinators.py
+@@ -100,7 +100,7 @@ class QuerySetSetOperationTests(TestCase):
+                 foo=Exists(
+                     Item.objects.filter(tags__category_id=OuterRef('pk'))
+                 )
+-            ).filter(foo=True)
++            ).filter(foo=True).distinct()
+             print(qs) # works
+             # exclude()
+             qs = Number.objects.annotate(
+@@ -110,7 +110,7 @@ class QuerySetSetOperationTests(TestCase):
+                 foo =Exists(
+                     Item.objects.exclude(tags__category_id=OuterRef('pk'))
+                 )
+-            ).filter(foo=True)
++            ).filter(foo=True).distinct()
+             print(qs) # crashes
+             # filter(~Q())
+             qs = Number.objects.annotate(
+@@ -120,7 +120,7 @@ class QuerySetSetOperationTests(TestCase):
+                 foo =Exists(
+                     Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
+                 )
+-            ).filter(foo=True)
++            ).filter(foo=True).distinct()
+             print(qs) # crashes

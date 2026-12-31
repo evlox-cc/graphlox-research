@@ -1,0 +1,92 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-7590
+
+## Issue Description
+C++ User Defined Literals not supported
+The code as below
+
+```cpp
+namespace units::si {
+
+inline constexpr auto planck_constant = 6.62607015e-34q_J * 1q_s;
+
+}
+```
+
+causes the following error:
+
+```
+WARNING: Invalid definition: Expected end of definition. [error at 58]
+[build]   constexpr auto units::si::planck_constant = 6.62607015e-34q_J * 1q_s
+[build]   ----------------------------------------------------------^
+```
+
+According to <https://github.com/sphinx-doc/sphinx/blob/3.x/sphinx/domains/cpp.py#L4770> Sphinx seems to not have features for UDLs. Could you please add those?
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] tests/test_ext_githubpages.py | tests.test_ext_githubpages.test_cname_for_custom_domain
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.org'})
+def test_cname_for_custom_domain(app, status, warning): ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto
+class ASTTrailingTypeSpecDecltypeAuto(ASTTrailingTypeSpec):
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def get_id(self, version: int) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] tests/test_ext_githubpages.py | tests.test_ext_githubpages.import:import pytest
+import pytest
+---
+[T2] tests/test_ext_githubpages.py | tests.test_ext_githubpages.test_githubpages
+@pytest.mark.sphinx('html', testroot='ext-githubpages')
+def test_githubpages(app, status, warning): ...
+---
+[T2] tests/test_ext_githubpages.py | tests.test_ext_githubpages.test_no_cname_for_github_io_domain
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.github.io'})
+def test_no_cname_for_github_io_domain(app, status, warning): ...
+---
+[T2] tests/test_ext_doctest.py | tests.test_ext_doctest
+# module: tests.test_ext_doctest
+@pytest.mark.sphinx('doctest', testroot='ext-doctest')
+def test_build(app, status, warning): ...
+@pytest.mark.sphinx('dummy', testroot='ext-doctest')
+def test_highlight_language_default(app, status, warning): ...
+@pytest.mark.sphinx('dummy', testroot='ext-doctest',
+                    confoverrides={'highlight_language': 'python'})
+def test_highlight_language_python2(app, status, warning): ...
+def test_is_allowed_version(): ...
+def cleanup_call(): ...
+@pytest.mark.sphinx('doctest', testroot='ext-doctest-skipif')
+def test_skipif(app, status, warning): ...
+def record(directive, part, should_skip): ...
+@pytest.mark.sphinx('doctest', testroot='ext-doctest-with-autodoc')
+def test_reporting_with_autodoc(app, status, warning, capfd):
+    # Patch builder to get a copy of the output: ...
+---
+[T2] tests/test_ext_githubpages.py | tests.test_ext_githubpages
+# module: tests.test_ext_githubpages
+@pytest.mark.sphinx('html', testroot='ext-githubpages')
+def test_githubpages(app, status, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.github.io'})
+def test_no_cname_for_github_io_domain(app, status, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.org'})
+def test_cname_for_custom_domain(app, status, warning): ...
+---
+[T2] tests/test_autodoc.py | tests.test_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+# Preserved Dependencies
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_17b6ce3e28779e33 @L29
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_65385895955e71d3 @L11
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_926666105999d8bd @L14
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_a41571bce5b1a6e5 @L21
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,93 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.4,
+    "file_precision": 0.3333,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 8,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/contrib/postgres/constraints.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/constraints.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.4444,
+    "symbol_hits": 2,
+    "symbol_precision": 2.0,
+    "symbol_recall": 0.25
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 19417.42,
+    "query_ms": 1208.89,
+    "rendered_context": "FILE: django/db/models/constraints.py (python)\nSYMBOL: django.db.models.constraints.BaseConstraint.validate\nTYPE: method\nLINES: 62-63 (context: 59-66)\nPROVENANCE: disk_verified | FRESH: True | SHA256: a7a3c0e513a1a2bf7dbbc0916d1a9a2a579960537b02146478a2afbff6a84622\nREASON: Matched terms: base, constraint, constraints, validate\nSOURCE:\n  59 |     def remove_sql(self, model, schema_editor):\n  60 |         raise NotImplementedError(\"This method must be implemented by a subclass.\")\n  61 | \n  62 |     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):\n  63 |         raise NotImplementedError(\"This method must be implemented by a subclass.\")\n  64 | \n  65 |     def get_violation_error_message(self):\n  66 |         return self.violation_error_message % {\"name\": self.name}\n---\nFILE: tests/constraints/tests.py (python)\nSYMBOL: tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint.validate\nTYPE: method\nLINES: 639-640 (context: 636-643)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 2ee587bf9a72f5b94b96744715aa24355b8be1645cf1a8b7615ccd382542d172\nREASON: Matched terms: code, constraint, constraints, error, validate\nSOURCE:\n 636 | \n 637 |     def test_model_validation_constraint_no_code_error(self):\n 638 |         class ValidateNoCodeErrorConstraint(UniqueConstraint):\n 639 |             def validate(self, model, instance, **kwargs):\n 640 |                 raise ValidationError({\"name\": ValidationError(\"Already exists.\")})\n 641 | \n 642 |         class NoCodeErrorConstraintModel(models.Model):\n 643 |             name = models.CharField(max_length=255)\n---\nFILE: django/contrib/auth/password_validation.py (python)\nSYMBOL: django.contrib.auth.password_validation.UserAttributeSimilarityValidator.validate\nTYPE: method\nLINES: 179-209 (context: 176-212)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 6dc23f2292468a4ebd8b97af23bcb06bd6c43c545290f4cb259f187f5cb89881\nREASON: Matched terms: attribute, validate, validation\nSOURCE:\n 176 |             raise ValueError(\"max_similarity must be at least 0.1\")\n 177 |         self.max_similarity = max_similarity\n 178 | \n 179 |     def validate(self, password, user=None):\n 180 |         if not user:\n 181 |             return\n 182 | \n 183 |         password = password.lower()\n 184 |         for attribute_name in self.user_attributes:\n 185 |             value = getattr(user, attribute_name, None)\n 186 |             if not value or not isinstance(value, str):\n 187 |                 continue\n 188 |             value_lower = value.lower()\n 189 |             value_parts = re.split(r\"\\W+\", value_lower) + [value_lower]\n 190 |             for value_part in value_parts:\n 191 |                 if exceeds_maximum_length_ratio(\n 192 |                     password, self.max_similarity, value_part\n 193 |                 ):\n 194 |                     continue\n 195 |                 if (\n 196 |                     SequenceMatcher(a=password, b=value_part).quick_ratio()\n 197 |                     >= self.max_similarity\n 198 |                 ):\n 199 |                     try:\n 200 |                         verbose_name = str(\n 201 |                             user._meta.get_field(attribute_name).verbose_name\n 202 |                         )\n 203 |                     except FieldDoesNotExist:\n 204 |                         verbose_name = attribute_name\n 205 |                     raise ValidationError(\n 206 |                         _(\"The password is too similar to the %(verbose_name)s.\"),\n 207 |                         code=\"password_too_similar\",\n 208 |                         params={\"verbose_name\": verbose_name},\n 209 |                     )\n 210 | \n 211 |     def get_help_text(self):\n 212 |         return _(",
+    "selected_files": [
+      "django/contrib/auth/password_validation.py",
+      "django/db/models/constraints.py",
+      "tests/constraints/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 66,
+        "context_start_line": 59,
+        "end_line": 63,
+        "file_path": "django/db/models/constraints.py",
+        "file_sha256": "a7a3c0e513a1a2bf7dbbc0916d1a9a2a579960537b02146478a2afbff6a84622",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_102b59b77aa53be4",
+        "qualified_name": "django.db.models.constraints.BaseConstraint.validate",
+        "reason": "Matched terms: base, constraint, constraints, validate",
+        "score": 1.08,
+        "start_line": 62
+      },
+      {
+        "context_end_line": 643,
+        "context_start_line": 636,
+        "end_line": 640,
+        "file_path": "tests/constraints/tests.py",
+        "file_sha256": "2ee587bf9a72f5b94b96744715aa24355b8be1645cf1a8b7615ccd382542d172",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_7836efa1503b552b",
+        "qualified_name": "tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint.validate",
+        "reason": "Matched terms: code, constraint, constraints, error, validate",
+        "score": 1.08,
+        "start_line": 639
+      },
+      {
+        "context_end_line": 212,
+        "context_start_line": 176,
+        "end_line": 209,
+        "file_path": "django/contrib/auth/password_validation.py",
+        "file_sha256": "6dc23f2292468a4ebd8b97af23bcb06bd6c43c545290f4cb259f187f5cb89881",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_7b39c967f15f27a0",
+        "qualified_name": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator.validate",
+        "reason": "Matched terms: attribute, validate, validation",
+        "score": 0.9675,
+        "start_line": 179
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 918,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-16560__B_graphlox_v26__b1000",
+  "split": "final_heldout",
+  "task_id": "django__django-16560",
+  "timestamp_utc": "2026-12-27T20:21:31.662367+00:00",
+  "token_budget": 1000
+}

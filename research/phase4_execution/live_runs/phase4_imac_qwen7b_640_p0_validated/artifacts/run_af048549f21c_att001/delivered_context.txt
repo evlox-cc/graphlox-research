@@ -1,0 +1,304 @@
+# GraphLox Selected Context | repo=repo_3408aeed820b1a83
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/backends/utils.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/models/query.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/models/sql/compiler.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/utils.py (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: Dimension.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: dim.id]
+---
+[T2] django/db/backends/utils.py | django.db.backends.utils.CursorWrapper
+class CursorWrapper:
+    WRAP_ERROR_ATTRS = frozenset(['fetchone', 'fetchmany', 'fetchall', 'nextset'])
+    def __init__(self, cursor, db): ...
+---
+[T3] django/db/backends/utils.py L17-L19 | django.db.backends.utils.CursorWrapper.__init__
+def __init__(self, cursor, db):
+        self.cursor = cursor
+        self.db = db
+---
+[T3] django/db/backends/utils.py L23-L28 | django.db.backends.utils.CursorWrapper.__getattr__
+def __getattr__(self, attr):
+        cursor_attr = getattr(self.cursor, attr)
+        if attr in CursorWrapper.WRAP_ERROR_ATTRS:
+            return self.db.wrap_database_errors(cursor_attr)
+        else:
+            return cursor_attr
+---
+[T3] django/db/backends/utils.py L30-L32 | django.db.backends.utils.CursorWrapper.__iter__
+def __iter__(self):
+        with self.db.wrap_database_errors:
+            yield from self.cursor
+---
+[T3] django/db/backends/utils.py L34-L35 | django.db.backends.utils.CursorWrapper.__enter__
+def __enter__(self):
+        return self
+---
+[T3] django/db/backends/utils.py L37-L44 | django.db.backends.utils.CursorWrapper.__exit__
+def __exit__(self, type, value, traceback):
+        # Close instead of passing through to avoid backend-specific behavior
+        # (#17671). Catch errors liberally because errors in cleanup code
+        # aren't useful.
+        try:
+            self.close()
+        except self.db.Database.Error:
+            pass
+---
+[T3] django/db/backends/utils.py L67-L68 | django.db.backends.utils.CursorWrapper.execute
+def execute(self, sql, params=None):
+        return self._execute_with_wrappers(sql, params, many=False, executor=self._execute)
+---
+[T3] django/db/backends/utils.py L70-L71 | django.db.backends.utils.CursorWrapper.executemany
+def executemany(self, sql, param_list):
+        return self._execute_with_wrappers(sql, param_list, many=True, executor=self._executemany)
+---
+[T3] django/db/backends/utils.py L73-L77 | django.db.backends.utils.CursorWrapper._execute_with_wrappers
+def _execute_with_wrappers(self, sql, params, many, executor):
+        context = {'connection': self.db, 'cursor': self}
+        for wrapper in reversed(self.db.execute_wrappers):
+            executor = functools.partial(wrapper, executor)
+        return executor(sql, params, many, context)
+---
+[T3] django/db/backends/utils.py L79-L86 | django.db.backends.utils.CursorWrapper._execute
+def _execute(self, sql, params, *ignored_wrapper_args):
+        self.db.validate_no_broken_transaction()
+        with self.db.wrap_database_errors:
+            if params is None:
+                # params default might be backend specific.
+                return self.cursor.execute(sql)
+            else:
+                return self.cursor.execute(sql, params)
+---
+[T3] django/db/backends/utils.py L88-L91 | django.db.backends.utils.CursorWrapper._executemany
+def _executemany(self, sql, param_list, *ignored_wrapper_args):
+        self.db.validate_no_broken_transaction()
+        with self.db.wrap_database_errors:
+            return self.cursor.executemany(sql, param_list)
+---
+[T3] django/db/models/query.py L41-L45 | django.db.models.query.BaseIterable
+class BaseIterable:
+    def __init__(self, queryset, chunked_fetch=False, chunk_size=GET_ITERATOR_CHUNK_SIZE):
+        self.queryset = queryset
+        self.chunked_fetch = chunked_fetch
+        self.chunk_size = chunk_size
+---
+[T3] django/db/models/query.py L175-L185 | django.db.models.query.FlatValuesListIterable
+class FlatValuesListIterable(BaseIterable):
+    """
+    Iterable returned by QuerySet.values_list(flat=True) that yields single
+    values.
+    """
+
+    def __iter__(self):
+        queryset = self.queryset
+        compiler = queryset.query.get_compiler(queryset.db)
+        for row in compiler.results_iter(chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size):
+            yield row[0]
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet
+class QuerySet:
+    """Represent a lazy database lookup for a set of objects."""
+    def __init__(self, model=None, query=None, using=None, hints=None): ...
+---
+[T3] django/db/models/query.py L205-L210 | django.db.models.query.QuerySet.as_manager
+def as_manager(cls):
+        # Address the circular dependency between `Queryset` and `Manager`.
+        from django.db.models.manager import Manager
+        manager = Manager.from_queryset(cls)()
+        manager._built_with_as_manager = True
+        return manager
+---
+[T3] django/db/models/query.py L1269-L1274 | django.db.models.query.QuerySet._merge_known_related_objects
+def _merge_known_related_objects(self, other):
+        """
+        Keep track of all known related objects from either QuerySet instance.
+        """
+        for field, objects in other._known_related_objects.items():
+            self._known_related_objects.setdefault(field, {}).update(objects)
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.import:import re
+import re
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.import:from django.core.exceptions import EmptyResultSet, FieldError
+from django.core.exceptions import EmptyResultSet, FieldError
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.import:from django.db.utils import DatabaseError, NotSupportedError
+from django.db.utils import DatabaseError, NotSupportedError
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler
+class SQLCompiler:
+    def __init__(self, query, connection, using): ...
+---
+[T3] django/db/models/sql/compiler.py L1017-L1025 | django.db.models.sql.compiler.SQLCompiler.get_converters
+def get_converters(self, expressions):
+        converters = {}
+        for i, expression in enumerate(expressions):
+            if expression:
+                backend_converters = self.connection.ops.get_db_converters(expression)
+                field_converters = expression.get_db_converters(self.connection)
+                if backend_converters or field_converters:
+                    converters[i] = (backend_converters + field_converters, expression)
+        return converters
+---
+[T3] django/db/models/sql/compiler.py L1027-L1036 | django.db.models.sql.compiler.SQLCompiler.apply_converters
+def apply_converters(self, rows, converters):
+        connection = self.connection
+        converters = list(converters.items())
+        for row in map(list, rows):
+            for pos, (convs, expression) in converters:
+                value = row[pos]
+                for converter in convs:
+                    value = converter(value, expression, connection)
+                row[pos] = value
+            yield row
+---
+[T3] django/db/models/sql/compiler.py L1038-L1050 | django.db.models.sql.compiler.SQLCompiler.results_iter
+def results_iter(self, results=None, tuple_expected=False, chunked_fetch=False,
+                     chunk_size=GET_ITERATOR_CHUNK_SIZE):
+        """Return an iterator over the results from executing this query."""
+        if results is None:
+            results = self.execute_sql(MULTI, chunked_fetch=chunked_fetch, chunk_size=chunk_size)
+        fields = [s[0] for s in self.select[0:self.col_count]]
+        converters = self.get_converters(fields)
+        rows = chain.from_iterable(results)
+        if converters:
+            rows = self.apply_converters(rows, converters)
+            if tuple_expected:
+                rows = map(tuple, rows)
+        return rows
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.execute_sql
+class SQLCompiler:
+    def execute_sql(self, result_type=MULTI, chunked_fetch=False, chunk_size=GET_ITERATOR_CHUNK_SIZE): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLInsertCompiler.execute_sql
+class SQLInsertCompiler(SQLCompiler):
+    def execute_sql(self, return_id=False): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLDeleteCompiler.as_sql
+class SQLDeleteCompiler(SQLCompiler):
+    def as_sql(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLUpdateCompiler.as_sql
+class SQLUpdateCompiler(SQLCompiler):
+    def as_sql(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLAggregateCompiler.as_sql
+class SQLAggregateCompiler(SQLCompiler):
+    def as_sql(self): ...
+---
+[T3] django/db/models/sql/compiler.py L1508-L1517 | django.db.models.sql.compiler.cursor_iter
+def cursor_iter(cursor, sentinel, col_count, itersize):
+    """
+    Yield blocks of rows from a cursor and ensure the cursor is closed when
+    done.
+    """
+    try:
+        for rows in iter((lambda: cursor.fetchmany(itersize)), sentinel):
+            yield rows if col_count is None else [r[:col_count] for r in rows]
+    finally:
+        cursor.close()
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery
+class RawQuery:
+    """A single raw SQL query."""
+    def __init__(self, sql, using, params=None): ...
+---
+[T3] django/db/models/sql/query.py L95-L96 | django.db.models.sql.query.RawQuery.clone
+def clone(self, using):
+        return RawQuery(self.sql, using, params=self.params)
+---
+[T3] django/db/models/sql/query.py L105-L115 | django.db.models.sql.query.RawQuery.__iter__
+def __iter__(self):
+        # Always execute a new query for a new iterator.
+        # This could be optimized with a cache at the expense of RAM.
+        self._execute_query()
+        if not connections[self.using].features.can_use_chunked_reads:
+            # If the database can't use chunked reads we need to make sure we
+            # evaluate the entire query up front.
+            result = list(self.cursor)
+        else:
+            result = self.cursor
+        return iter(result)
+---
+[T3] django/db/models/sql/query.py L117-L118 | django.db.models.sql.query.RawQuery.__repr__
+def __repr__(self):
+        return "<%s: %s>" % (self.__class__.__name__, self)
+---
+[T3] django/db/models/sql/query.py L120-L122 | django.db.models.sql.query.RawQuery.params_type
+@property
+    def params_type(self):
+        return dict if isinstance(self.params, Mapping) else tuple
+---
+[T3] django/db/models/sql/query.py L124-L125 | django.db.models.sql.query.RawQuery.__str__
+def __str__(self):
+        return self.sql % self.params_type(self.params)
+---
+[T3] django/db/models/sql/query.py L127-L142 | django.db.models.sql.query.RawQuery._execute_query
+def _execute_query(self):
+        connection = connections[self.using]
+
+        # Adapt parameters to the database, as much as possible considering
+        # that the target type isn't known. See #17755.
+        params_type = self.params_type
+        adapter = connection.ops.adapt_unknown_value
+        if params_type is tuple:
+            params = tuple(adapter(val) for val in self.params)
+        elif params_type is dict:
+            params = {key: adapter(val) for key, val in self.params.items()}
+        else:
+            raise RuntimeError("Unexpected params type: %s" % params_type)
+
+        self.cursor = connection.cursor()
+        self.cursor.execute(self.sql, params)
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.get_order_dir
+def get_order_dir(field, default='ASC'): ...
+---
+[T2] django/db/utils.py | django.db.utils.DatabaseError
+class DatabaseError(Error):
+    ...
+---
+[T3] django/db/utils.py L47-L48 | django.db.utils.NotSupportedError
+class NotSupportedError(DatabaseError):
+    pass
+---
+# Preserved Dependencies
+EDGE sym_16b53884380ec7af --inherits[EXTRACTED]--> sym_a324883c5f9856ec @L47
+EDGE sym_2e43c5918410c0b8 --inherits[EXTRACTED]--> sym_7352f405dd429a63 @L175
+EDGE sym_329504ce75ffd17a --calls[EXTRACTED]--> sym_89803e820f4b3b20 @L96
+EDGE sym_627a8b2c19418765 --calls[EXTRACTED]--> sym_a40ab5e279917c2c @L68
+EDGE sym_79c65545583a7f5f --contains[EXTRACTED]--> sym_a373415da4b0bc5b @L1017
+EDGE sym_79c65545583a7f5f --contains[EXTRACTED]--> sym_deced8850f013458 @L1038
+EDGE sym_79c65545583a7f5f --contains[EXTRACTED]--> sym_e5d9e49e9a7fe1e7 @L1062
+EDGE sym_79c65545583a7f5f --contains[EXTRACTED]--> sym_eb33a13e77f92d19 @L1027
+EDGE sym_7d480b7f6dc5bb62 --calls[EXTRACTED]--> sym_a40ab5e279917c2c @L71
+EDGE sym_85f0771eb95be731 --calls[EXTRACTED]--> sym_c0b892a1ce65b5d3 @L125
+EDGE sym_89803e820f4b3b20 --contains[EXTRACTED]--> sym_329504ce75ffd17a @L95
+EDGE sym_89803e820f4b3b20 --contains[EXTRACTED]--> sym_85f0771eb95be731 @L124
+EDGE sym_89803e820f4b3b20 --contains[EXTRACTED]--> sym_c0b892a1ce65b5d3 @L120
+EDGE sym_89803e820f4b3b20 --contains[EXTRACTED]--> sym_c3982df66b86c377 @L105
+EDGE sym_89803e820f4b3b20 --contains[EXTRACTED]--> sym_d59e14bb9c835195 @L127
+EDGE sym_89803e820f4b3b20 --contains[EXTRACTED]--> sym_e263c62a84a65357 @L117
+EDGE sym_b85cf5668ab228e3 --contains[EXTRACTED]--> sym_0d99c84f82e5b078 @L1269
+EDGE sym_b85cf5668ab228e3 --contains[EXTRACTED]--> sym_1dbe0bbf307afd4c @L205
+EDGE sym_c3982df66b86c377 --calls[EXTRACTED]--> sym_d59e14bb9c835195 @L108
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_13b4147f65190cb2 @L79
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_52429676e8cb0d66 @L88
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_578b0aca72e536c7 @L17
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_5db25629f73483c3 @L23
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_627a8b2c19418765 @L67
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_7a859feff2edd01c @L34
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_7d480b7f6dc5bb62 @L70
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_a40ab5e279917c2c @L73
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_de73d07981531b39 @L30
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_e666bb2c45869e6d @L37
+EDGE sym_deced8850f013458 --calls[EXTRACTED]--> sym_a373415da4b0bc5b @L1044
+EDGE sym_deced8850f013458 --calls[EXTRACTED]--> sym_e5d9e49e9a7fe1e7 @L1042
+EDGE sym_deced8850f013458 --calls[EXTRACTED]--> sym_eb33a13e77f92d19 @L1047
+EDGE sym_e5d9e49e9a7fe1e7 --calls[EXTRACTED]--> sym_07209283d1804166 @L1112

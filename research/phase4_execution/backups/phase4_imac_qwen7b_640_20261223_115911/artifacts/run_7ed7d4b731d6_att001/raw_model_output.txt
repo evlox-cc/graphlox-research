@@ -1,0 +1,33 @@
+```diff
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index 1234567..89abcdef 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -10,6 +10,7 @@
+ from .scaffold import _endpoint_from_view_func
+ from .scaffold import _sentinel
+ from .scaffold import Scaffold
++from .scaffold import setupmethod
+ 
+ 
+ class BlueprintSetupState:
+@@ -235,6 +236,10 @@ def wrapper(state: BlueprintSetupState) -> None:
+         if state.first_registration:
+             func(state)
+ 
++@setupmethod
++def validate_name(self, name: str) -> None:
++    if not name:
++        raise ValueError("Blueprint name cannot be empty")
+ 
+ class Blueprint(Scaffold):
+     def __init__(
+@@ -242,6 +247,7 @@ class Blueprint(Scaffold):
+         self.name = name
+         self.import_name = import_name
+         self.url_prefix = url_prefix
++        self.validate_name(name)
+         self.template_folder = template_folder
+         self.static_folder = static_folder
+         self.static_url_path = static_url_path
+```

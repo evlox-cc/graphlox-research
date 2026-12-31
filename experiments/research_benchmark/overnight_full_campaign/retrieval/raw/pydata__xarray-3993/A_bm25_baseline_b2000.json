@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "xarray/core/dataarray.py"
+    ],
+    "relevant_files_retrieved": [
+      "xarray/core/dataset.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 884.36,
+    "query_ms": 95.61,
+    "rendered_context": "FILE: xarray/core/dataset.py (python)\nLINES: 3841-3900\nSCORE: 69.0675\nSOURCE:\n3841 |             if non_multi_dims:\n3842 |                 raise ValueError(\n3843 |                     \"cannot unstack dimensions that do not \"\n3844 |                     \"have a MultiIndex: %s\" % non_multi_dims\n3845 |                 )\n3846 | \n3847 |         result = self.copy(deep=False)\n3848 |         for dim in dims:\n3849 | \n3850 |             if (\n3851 |                 # Dask arrays don't support assignment by index, which the fast unstack\n3852 |                 # function requires.\n3853 |                 # https://github.com/pydata/xarray/pull/4746#issuecomment-753282125\n3854 |                 any(is_duck_dask_array(v.data) for v in self.variables.values())\n3855 |                 # Sparse doesn't currently support (though we could special-case\n3856 |                 # it)\n3857 |                 # https://github.com/pydata/sparse/issues/422\n3858 |                 or any(\n3859 |                     isinstance(v.data, sparse_array_type)\n3860 |                     for v in self.variables.values()\n3861 |                 )\n3862 |                 or sparse\n3863 |                 # numpy full_like only added `shape` in 1.17\n3864 |                 or LooseVersion(np.__version__) < LooseVersion(\"1.17\")\n3865 |                 # Until https://github.com/pydata/xarray/pull/4751 is resolved,\n3866 |                 # we check explicitly whether it's a numpy array. Once that is\n3867 |                 # resolved, explicitly exclude pint arrays.\n3868 |                 # # pint doesn't implement `np.full_like` in a way that's\n3869 |                 # # currently compatible.\n3870 |                 # # https://github.com/pydata/xarray/pull/4746#issuecomment-753425173\n3871 |                 # # or any(\n3872 |                 # #     isinstance(v.data, pint_array_type) for v in self.variables.values()\n3873 |                 # # )\n3874 |                 or any(\n3875 |                     not isinstance(v.data, np.ndarray) for v in self.variables.values()\n3876 |                 )\n3877 |             ):\n3878 |                 result = result._unstack_full_reindex(dim, fill_value, sparse)\n3879 |             else:\n3880 |                 result = result._unstack_once(dim, fill_value)\n3881 |         return result\n3882 | \n3883 |     def update(self, other: \"CoercibleMapping\") -> \"Dataset\":\n3884 |         \"\"\"Update this dataset's variables with those from another dataset.\n3885 | \n3886 |         Parameters\n3887 |         ----------\n3888 |         other : Dataset or mapping\n3889 |             Variables with which to update this dataset. One of:\n3890 | \n3891 |             - Dataset\n3892 |             - mapping {var name: DataArray}\n3893 |             - mapping {var name: Variable}\n3894 |             - mapping {var name: (dimension name, array-like)}\n3895 |             - mapping {var name: (tuple of dimension names, array-like)}\n3896 | \n3897 | \n3898 |         Returns\n3899 |         -------\n3900 |         updated : Dataset\n---\nFILE: xarray/core/dataset.py (python)\nLINES: 6931-6990\nSCORE: 61.2594\nSOURCE:\n6931 |             or (not isinstance(dim, Sequence) and dim is not ...)\n6932 |             or isinstance(dim, str)\n6933 |         ):\n6934 |             # Return int index if single dimension is passed, and is not part of a\n6935 |             # sequence\n6936 |             argmin_func = getattr(duck_array_ops, \"argmin\")\n6937 |             return self.reduce(argmin_func, dim=dim, axis=axis, **kwargs)\n6938 |         else:\n6939 |             raise ValueError(\n6940 |                 \"When dim is a sequence or ..., DataArray.argmin() returns a dict. \"\n6941 |                 \"dicts cannot be contained in a Dataset, so cannot call \"\n6942 |                 \"Dataset.argmin() with a sequence or ... for dim\"\n6943 |             )\n6944 | \n6945 |     def argmax(self, dim=None, axis=None, **kwargs):\n6946 |         \"\"\"Indices of the maxima of the member variables.\n6947 | \n6948 |         If there are multiple maxima, the indices of the first one found will be\n6949 |         returned.\n6950 | \n6951 |         Parameters\n6952 |         ----------\n6953 |         dim : str, optional\n6954 |             The dimension over which to find the maximum. By default, finds maximum over\n6955 |             all dimensions - for now returning an int for backward compatibility, but\n6956 |             this is deprecated, in future will be an error, since DataArray.argmax will\n6957 |             return a dict with indices for all dimensions, which does not make sense for\n6958 |             a Dataset.\n6959 |         axis : int, optional\n6960 |             Axis over which to apply `argmax`. Only one of the 'dim' and 'axis' arguments\n6961 |             can be supplied.\n6962 |         keep_attrs : bool, optional\n6963 |             If True, the attributes (`attrs`) will be copied from the original\n6964 |             object to the new one.  If False (default), the new object will be\n6965 |             returned without attributes.\n6966 |         skipna : bool, optional\n6967 |             If True, skip missing values (as marked by NaN). By default, only\n6968 |             skips missing values for float dtypes; other dtypes either do not\n6969 |             have a sentinel missing value (int) or skipna=True has not been\n6970 |             implemented (object, datetime64 or timedelta64).\n6971 | \n6972 |         Returns\n6973 |         -------\n6974 |         result : Dataset\n6975 | \n6976 |         See also\n6977 |         --------\n6978 |         DataArray.argmax\n6979 | \n6980 |         \"\"\"\n6981 |         if dim is None and axis is None:\n6982 |             warnings.warn(\n6983 |                 \"Once the behaviour of DataArray.argmax() and Variable.argmax() with \"\n6984 |                 \"neither dim nor axis argument changes to return a dict of indices of \"\n6985 |                 \"each dimension, for consistency it will be an error to call \"\n6986 |                 \"Dataset.argmax() with no argument, since we don't return a dict of \"\n6987 |                 \"Datasets.\",\n6988 |                 DeprecationWarning,\n6989 |                 stacklevel=2,\n6990 |             )\n---\nFILE: asv_bench/benchmarks/indexing.py (python)\nLINES: 121-161\nSCORE: 44.9190\nSOURCE:\n 121 |     time_assignment_vectorized.param_names = [\"key\"]\n 122 |     time_assignment_vectorized.params = [list(vectorized_indexes.keys())]\n 123 | \n 124 | \n 125 | class IndexingDask(Indexing):\n 126 |     def setup(self, key):\n 127 |         requires_dask()\n 128 |         super().setup(key)\n 129 |         self.ds = self.ds.chunk({\"x\": 100, \"y\": 50, \"t\": 50})\n 130 | \n 131 | \n 132 | class BooleanIndexing:\n 133 |     # https://github.com/pydata/xarray/issues/2227\n 134 |     def setup(self):\n 135 |         self.ds = xr.Dataset(\n 136 |             {\"a\": (\"time\", np.arange(10_000_000))},\n 137 |             coords={\"time\": np.arange(10_000_000)},\n 138 |         )\n 139 |         self.time_filter = self.ds.time > 50_000\n 140 | \n 141 |     def time_indexing(self):\n 142 |         self.ds.isel(time=self.time_filter)\n 143 | \n 144 | \n 145 | class HugeAxisSmallSliceIndexing:\n 146 |     # https://github.com/pydata/xarray/pull/4560\n 147 |     def setup(self):\n 148 |         self.filepath = \"test_indexing_huge_axis_small_slice.nc\"\n 149 |         if not os.path.isfile(self.filepath):\n 150 |             xr.Dataset(\n 151 |                 {\"a\": (\"x\", np.arange(10_000_000))},\n 152 |                 coords={\"x\": np.arange(10_000_000)},\n 153 |             ).to_netcdf(self.filepath, format=\"NETCDF4\")\n 154 | \n 155 |         self.ds = xr.open_dataset(self.filepath)\n 156 | \n 157 |     def time_indexing(self):\n 158 |         self.ds.isel(x=slice(100))\n 159 | \n 160 |     def cleanup(self):\n 161 |         self.ds.close()",
+    "selected_files": [
+      "asv_bench/benchmarks/indexing.py",
+      "xarray/core/dataset.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 3900,
+        "file_path": "xarray/core/dataset.py",
+        "qualified_name": "xarray/core/dataset.py:3841-3900",
+        "score": 69.0675,
+        "start_line": 3841
+      },
+      {
+        "end_line": 6990,
+        "file_path": "xarray/core/dataset.py",
+        "qualified_name": "xarray/core/dataset.py:6931-6990",
+        "score": 61.2594,
+        "start_line": 6931
+      },
+      {
+        "end_line": 161,
+        "file_path": "asv_bench/benchmarks/indexing.py",
+        "qualified_name": "asv_bench/benchmarks/indexing.py:121-161",
+        "score": 44.919,
+        "start_line": 121
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1972
+  },
+  "run_id": "pydata__xarray-3993__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "pydata__xarray-3993",
+  "timestamp_utc": "2026-12-27T20:24:35.023480+00:00",
+  "token_budget": 2000
+}

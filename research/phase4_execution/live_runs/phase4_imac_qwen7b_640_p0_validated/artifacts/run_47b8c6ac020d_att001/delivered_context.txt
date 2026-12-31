@@ -1,0 +1,111 @@
+# Repository: django/django
+# Task ID: django__django-13512
+
+## Issue Description
+Admin doesn't display properly unicode chars in JSONFields.
+Description
+	 
+		(last modified by ZhaoQi99)
+	 
+>>> import json
+>>> print json.dumps('中国')
+"\u4e2d\u56fd"
+json.dumps use ASCII encoding by default when serializing Chinese.
+So when we edit a JsonField which contains Chinese character in Django admin,it will appear in ASCII characters.
+I have try to fix this this problem in ​https://github.com/adamchainz/django-mysql/pull/714.And it works prefectly.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_81b10f502fb4d7a8
+---
+[UNRESOLVED_SYMBOL_MENTION: ZhaoQi99]
+---
+[UNRESOLVED_SYMBOL_MENTION: json.dumps]
+---
+[T3] django/contrib/postgres/fields/jsonb.py L13-L22 | django.contrib.postgres.fields.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    system_check_deprecated_details = {
+        'msg': (
+            'django.contrib.postgres.fields.JSONField is deprecated. Support '
+            'for it (except in historical migrations) will be removed in '
+            'Django 4.0.'
+        ),
+        'hint': 'Use django.db.models.JSONField instead.',
+        'id': 'fields.W904',
+    }
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers.PickleSerializer
+class PickleSerializer:
+    """Simple wrapper around pickle to be used in signing.dumps and signing.loads."""
+---
+[T3] django/contrib/sessions/serializers.py L13-L14 | django.contrib.sessions.serializers.PickleSerializer.dumps
+def dumps(self, obj):
+        return pickle.dumps(obj, self.protocol)
+---
+[T2] django/core/signing.py | django.core.signing.JSONSerializer
+class JSONSerializer:
+    """Simple wrapper around json to be used in signing.dumps and signing.loads."""
+---
+[T3] django/core/signing.py L86-L87 | django.core.signing.JSONSerializer.dumps
+def dumps(self, obj):
+        return json.dumps(obj, separators=(',', ':')).encode('latin-1')
+---
+[T3] django/core/signing.py L89-L90 | django.core.signing.JSONSerializer.loads
+def loads(self, data):
+        return json.loads(data.decode('latin-1'))
+---
+[T2] django/core/signing.py | django.core.signing.dumps
+def dumps(obj, key=None, salt='django.core.signing', serializer=JSONSerializer, compress=False): ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from . import Field
+from . import Field
+---
+[T1] django/db/models/fields/json.py L16-L112 | class django.db.models.fields.json.JSONField: class JSONField(CheckFieldDefaultMixin, Field):
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related.RelatedField
+class RelatedField(FieldCacheMixin, Field):
+    """Base class that all relational fields inherit from."""
+    one_to_many = False
+    one_to_one = False
+    many_to_many = False
+    many_to_one = False
+---
+[T3] django/db/models/fields/related.py L284-L287 | django.db.models.fields.related.RelatedField.db_type
+def db_type(self, connection):
+        # By default related field will not have a column as it relates to
+        # columns from another table.
+        return None
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T3] django/forms/fields.py L1211-L1212 | django.forms.fields.InvalidJSONInput
+class InvalidJSONInput(str):
+    pass
+---
+[T3] django/forms/fields.py L1215-L1216 | django.forms.fields.JSONString
+class JSONString(str):
+    pass
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField
+class JSONField(CharField):
+    default_error_messages = {'invalid': _('Enter a valid JSON.')}
+    def __init__(self, encoder=None, decoder=None, **kwargs): ...
+---
+[T2] tests/cache/tests.py | tests.cache.tests.BaseMemcachedTests
+class BaseMemcachedTests(BaseCacheTests):
+
+    # By default it's assumed that the client doesn't clean up connections
+    # properly, in which case the backend must do so after each request.:
+    should_disconnect_on_close = True
+---
+[T2] tests/signing/tests.py | tests.signing.tests.TestSigner
+class TestSigner(SimpleTestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_7c771b79fc91599a @L13
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_7019f8ac89121fbc @L89
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_c62bfe80bde7e206 @L86
+EDGE sym_ca8754b054c5aa53 --contains[EXTRACTED]--> sym_7ad9de4fafc3a6fd @L284
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

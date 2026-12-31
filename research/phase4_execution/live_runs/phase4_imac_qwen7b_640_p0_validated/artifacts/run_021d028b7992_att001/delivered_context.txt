@@ -1,0 +1,135 @@
+# Repository: django/django
+# Task ID: django__django-14631
+
+## Issue Description
+BaseForm's _clean_fields() and changed_data should access values via BoundField
+Description
+	 
+		(last modified by Chris Jerdonek)
+	 
+While working on #32917, I noticed that ​BaseForm._clean_fields() and ​BaseForm.changed_data don't currently access their values through a BoundField object. It would be better for consistency if they did, and to reduce the number of code paths.
+One consequence of the current code is that form._clean_fields() can return a different value from form[name].initial when they should be the same. This case is almost, but not quite, covered by ​test_datetime_clean_initial_callable_disabled() (the test can be adjusted to cover this case).
+As part of this ticket and in line with accessing data through the BoundField objects, I noticed that the code would also be simpler if the per-field logic of changed_data() were moved into a method of the BoundField class. It could be called something like bf.did_change(). This would be more appropriate because whether form data changed for a field is a property of its BoundField (as it depends on the underlying form data), as opposed to the unbound field. With this change, the method could change from its current ~20 lines to something like this--
+@cached_property
+def changed_data(self):
+	return [name for name, bf in self._bound_items() if bf._did_change()]
+A similar change could be made to BaseForm._clean_fields().
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/admin_utils/admin.py L14-L21 | tests.admin_utils.admin.ArticleAdminForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        if data:
+            # Add arbitrary name to changed_data to test
+            # change message construction.
+            return data + ['not_a_form_field']
+        return data
+---
+[T3] tests/admin_views/admin.py L925-L932 | tests.admin_views.admin.StateAdminForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        if data:
+            # Add arbitrary name to changed_data to test
+            # change message construction.
+            return data + ['not_a_form_field']
+        return data
+---
+[T3] django/contrib/auth/forms.py L437-L443 | django.contrib.auth.forms.AdminPasswordChangeForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        for name in self.fields:
+            if name not in data:
+                return []
+        return ['password']
+---
+[T3] tests/model_forms/tests.py L2906-L2910 | tests.model_forms.tests.FormFieldCallbackTests.test_baseform_with_widgets_in_meta.BaseForm
+class BaseForm(forms.ModelForm):
+            class Meta:
+                model = Person
+                widgets = {'name': widget}
+                fields = "__all__"
+---
+[T3] django/forms/forms.py L194-L198 | django.forms.forms.BaseForm._widget_data_value
+def _widget_data_value(self, widget, html_name):
+        # value_from_datadict() gets the data from the data dictionaries.
+        # Each widget type knows how to retrieve its own data, because some
+        # widgets split data over several HTML fields.
+        return widget.value_from_datadict(self.data, self.files, html_name)
+---
+[T3] django/forms/boundfield.py L63-L71 | django.forms.boundfield.BoundField.__getitem__
+def __getitem__(self, idx):
+        # Prevent unnecessary reevaluation when accessing BoundField's attrs
+        # from templates.
+        if not isinstance(idx, (int, slice)):
+            raise TypeError(
+                'BoundField indices must be integers or slices, not %s.'
+                % type(idx).__name__
+            )
+        return self.subwidgets[idx]
+---
+[T3] tests/forms_tests/tests/test_forms.py L2115-L2123 | tests.forms_tests.tests.test_forms.FormsTestCase.test_datetime_clean_initial_callable_disabled
+def test_datetime_clean_initial_callable_disabled(self):
+        now = datetime.datetime(2006, 10, 25, 14, 30, 45, 123456)
+
+        class DateTimeForm(forms.Form):
+            dt = DateTimeField(initial=lambda: now, disabled=True)
+
+        form = DateTimeForm({})
+        self.assertEqual(form.errors, {})
+        self.assertEqual(form.cleaned_data, {'dt': now})
+---
+[T3] django/forms/forms.py L389-L406 | django.forms.forms.BaseForm._clean_fields
+def _clean_fields(self):
+        for name, field in self.fields.items():
+            if field.disabled:
+                value = self.get_initial_for_field(field, name)
+            else:
+                value = self._field_data_value(field, self.add_prefix(name))
+            try:
+                if isinstance(field, FileField):
+                    initial = self.get_initial_for_field(field, name)
+                    value = field.clean(value, initial)
+                else:
+                    value = field.clean(value)
+                self.cleaned_data[name] = value
+                if hasattr(self, 'clean_%s' % name):
+                    value = getattr(self, 'clean_%s' % name)()
+                    self.cleaned_data[name] = value
+            except ValidationError as e:
+                self.add_error(name, e)
+---
+[T3] django/forms/forms.py L437-L459 | django.forms.forms.BaseForm.changed_data
+@cached_property
+    def changed_data(self):
+        data = []
+        for name, field in self.fields.items():
+            data_value = self._field_data_value(field, self.add_prefix(name))
+            if not field.show_hidden_initial:
+                # Use the BoundField's initial as this is the value passed to
+                # the widget.
+                initial_value = self[name].initial
+            else:
+                initial_prefixed_name = self.add_initial_prefix(name)
+                hidden_widget = field.hidden_widget()
+                try:
+                    initial_value = field.to_python(
+                        self._widget_data_value(hidden_widget, initial_prefixed_name)
+                    )
+                except ValidationError:
+                    # Always assume data has changed if validation fails.
+                    data.append(name)
+                    continue
+            if field.has_changed(initial_value, data_value):
+                data.append(name)
+        return data
+---
+# Preserved Dependencies
+EDGE sym_e9f6a8110e932ccc --calls[EXTRACTED]--> sym_6358afb9e5cc180f @L451
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

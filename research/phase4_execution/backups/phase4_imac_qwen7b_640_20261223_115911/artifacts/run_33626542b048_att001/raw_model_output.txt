@@ -1,0 +1,32 @@
+```diff
+diff --git a/sympy/assumptions/ask.py b/sympy/assumptions/ask.py
+--- a/sympy/assumptions/ask.py
++++ b/sympy/assumptions/ask.py
+@@ -100,6 +100,7 @@ class AssumptionKeys(object):
+     @predicate_memo
+     def even(self):
+         return self._ask('even')
++        return self._ask('finite') and self._ask('even')
+ 
+     @predicate_memo
+     def odd(self):
+diff --git a/sympy/assumptions/sathandlers.py b/sympy/assumptions/sathandlers.py
+--- a/sympy/assumptions/sathandlers.py
++++ b/sympy/assumptions/sathandlers.py
+@@ -100,6 +100,7 @@ def _old_assump_replacer(obj):
+     # - real means real or infinite in the old assumptions.
+     # - nonzero does not imply real in the old assumptions.
+     # - finite means finite and not zero in the old assumptions.
++    return obj.is_finite and obj.is_even
+diff --git a/sympy/combinatorics/permutations.py b/sympy/combinatorics/permutations.py
+--- a/sympy/combinatorics/permutations.py
++++ b/sympy/combinatorics/permutations.py
+@@ -1840,6 +1840,7 @@ class Permutation(Basic):
+     @property
+     def is_even(self):
+         """
++        Checks if a permutation is finite and even.
+         Checks if a permutation is even.
+ 
+         Examples
+```

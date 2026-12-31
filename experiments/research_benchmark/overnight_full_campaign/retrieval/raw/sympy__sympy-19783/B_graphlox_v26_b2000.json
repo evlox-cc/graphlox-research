@@ -1,0 +1,125 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.2857,
+    "file_precision": 0.2,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 4,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/physics/quantum/operator.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/physics/quantum/dagger.py"
+    ],
+    "retrieved_file_count": 5,
+    "symbol_f1": 0.2857,
+    "symbol_hits": 1,
+    "symbol_precision": 0.25,
+    "symbol_recall": 0.3333
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 43326.16,
+    "query_ms": 898.34,
+    "rendered_context": "FILE: sympy/physics/quantum/dagger.py (python)\nSYMBOL: sympy.physics.quantum.dagger.Dagger\nTYPE: class\nLINES: 13-86 (context: 10-89)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 250dd4752157f88630cb1b120f3f6e6b73c1f42c2c75e8ecba6d1d4c573054fe\nREASON: Matched terms: dagger, physics, quantum, sympy\nSOURCE:\n  10 | ]\n  11 | \n  12 | \n  13 | class Dagger(adjoint):\n  14 |     \"\"\"General Hermitian conjugate operation.\n  15 | \n  16 |     Take the Hermetian conjugate of an argument [1]_. For matrices this\n  17 |     operation is equivalent to transpose and complex conjugate [2]_.\n  18 | \n  19 |     Parameters\n  20 |     ==========\n  21 | \n  22 |     arg : Expr\n  23 |         The sympy expression that we want to take the dagger of.\n  24 | \n  25 |     Examples\n  26 |     ========\n  27 | \n  28 |     Daggering various quantum objects:\n  29 | \n  30 |         >>> from sympy.physics.quantum.dagger import Dagger\n  31 |         >>> from sympy.physics.quantum.state import Ket, Bra\n  32 |         >>> from sympy.physics.quantum.operator import Operator\n  33 |         >>> Dagger(Ket('psi'))\n  34 |         <psi|\n  35 |         >>> Dagger(Bra('phi'))\n  36 |         |phi>\n  37 |         >>> Dagger(Operator('A'))\n  38 |         Dagger(A)\n  39 | \n  40 |     Inner and outer products::\n  41 | \n  42 |         >>> from sympy.physics.quantum import InnerProduct, OuterProduct\n  43 |         >>> Dagger(InnerProduct(Bra('a'), Ket('b')))\n  44 |         <b|a>\n  45 |         >>> Dagger(OuterProduct(Ket('a'), Bra('b')))\n  46 |         |b><a|\n  47 | \n  48 |     Powers, sums and products::\n  49 | \n  50 |         >>> A = Operator('A')\n  51 |         >>> B = Operator('B')\n  52 |         >>> Dagger(A*B)\n  53 |         Dagger(B)*Dagger(A)\n  54 |         >>> Dagger(A+B)\n  55 |         Dagger(A) + Dagger(B)\n  56 |         >>> Dagger(A**2)\n  57 |         Dagger(A)**2\n  58 | \n  59 |     Dagger also seamlessly handles complex numbers and matrices::\n  60 | \n  61 |         >>> from sympy import Matrix, I\n  62 |         >>> m = Matrix([[1,I],[2,I]])\n  63 |         >>> m\n  64 |         Matrix([\n  65 |         [1, I],\n  66 |         [2, I]])\n  67 |         >>> Dagger(m)\n  68 |         Matrix([\n  69 |         [ 1,  2],\n  70 |         [-I, -I]])\n  71 | \n  72 |     References\n  73 |     ==========\n  74 | \n  75 |     .. [1] https://en.wikipedia.org/wiki/Hermitian_adjoint\n  76 |     .. [2] https://en.wikipedia.org/wiki/Hermitian_transpose\n  77 |     \"\"\"\n  78 | \n  79 |     def __new__(cls, arg):\n  80 |         if hasattr(arg, 'adjoint'):\n  81 |             obj = arg.adjoint()\n  82 |         elif hasattr(arg, 'conjugate') and hasattr(arg, 'transpose'):\n  83 |             obj = arg.conjugate().transpose()\n  84 |         if obj is not None:\n  85 |             return obj\n  86 |         return Expr.__new__(cls, arg)\n  87 | \n  88 | adjoint.__name__ = \"Dagger\"\n  89 | adjoint._sympyrepr = lambda a, b: \"Dagger(%s)\" % b._print(a.args[0])\n---\nFILE: sympy/physics/quantum/state.py (python)\nSYMBOL: sympy.physics.quantum.state.StateBase.operators\nTYPE: property\nLINES: 96-99 (context: 93-102)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 41c1f7c304159fb38a21807f38694b1184b5e7122421772ded9b416f367645a0\nREASON: Matched terms: operators, physics, quantum, sympy\nSOURCE:\n  93 |             \"Cannot map this state to operators. Method not implemented!\")\n  94 | \n  95 |     @property\n  96 |     def operators(self):\n  97 |         \"\"\"Return the operator(s) that this state is an eigenstate of\"\"\"\n  98 |         from .operatorset import state_to_operators  # import internally to avoid circular import errors\n  99 |         return state_to_operators(self)\n 100 | \n 101 |     def _enumerate_state(self, num_states, **options):\n 102 |         raise NotImplementedError(\"Cannot enumerate this state!\")\n---\nFILE: sympy/multipledispatch/tests/test_dispatcher.py (python)\nSYMBOL: sympy.multipledispatch.tests.test_dispatcher.test_on_ambiguity.identity\nTYPE: function\nLINES: 76-76 (context: 73-79)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 9a6640570b67c4915ae7c2c4d0332733888af24436920a098fb37e139ac76c29\nREASON: Matched terms: identity, on, sympy\nSOURCE:\n  73 | def test_on_ambiguity():\n  74 |     f = Dispatcher('f')\n  75 | \n  76 |     def identity(x): return x\n  77 | \n  78 |     ambiguities = [False]\n  79 | \n---\nFILE: sympy/physics/vector/dyadic.py (python)\nSYMBOL: sympy.physics.vector.dyadic.Dyadic.simplify\nTYPE: method\nLINES: 488-493 (context: 485-496)\nPROVENANCE: disk_verified | FRESH: True | SHA256: d43db2ae973257110318ed0be22f9fbcf9458b326a11ea3054a2d7fd083ec17c\nREASON: Matched terms: physics, simplify, sympy\nSOURCE:\n 485 |         from sympy.physics.vector.functions import time_derivative\n 486 |         return time_derivative(self, frame)\n 487 | \n 488 |     def simplify(self):\n 489 |         \"\"\"Returns a simplified Dyadic.\"\"\"\n 490 |         out = Dyadic(0)\n 491 |         for v in self.args:\n 492 |             out += Dyadic([(v[0].simplify(), v[1], v[2])])\n 493 |         return out\n 494 | \n 495 |     def subs(self, *args, **kwargs):\n 496 |         \"\"\"Substitution on the Dyadic.\n---\nFILE: sympy/physics/vector/vector.py (python)\nSYMBOL: sympy.physics.vector.vector.Vector.simplify\nTYPE: method\nLINES: 648-653 (context: 645-656)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 8e19978f432b655c7f820fc4ae5a2d068955729e8406ab1d9bcfa1c947626bca\nREASON: Matched terms: physics, simplify, sympy\nSOURCE:\n 645 |         from sympy.physics.vector import time_derivative\n 646 |         return time_derivative(self, otherframe)\n 647 | \n 648 |     def simplify(self):\n 649 |         \"\"\"Returns a simplified Vector.\"\"\"\n 650 |         d = {}\n 651 |         for v in self.args:\n 652 |             d[v[1]] = v[0].simplify()\n 653 |         return Vector(d)\n 654 | \n 655 |     def subs(self, *args, **kwargs):\n 656 |         \"\"\"Substitution on the Vector.",
+    "selected_files": [
+      "sympy/multipledispatch/tests/test_dispatcher.py",
+      "sympy/physics/quantum/dagger.py",
+      "sympy/physics/quantum/state.py",
+      "sympy/physics/vector/dyadic.py",
+      "sympy/physics/vector/vector.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 89,
+        "context_start_line": 10,
+        "end_line": 86,
+        "file_path": "sympy/physics/quantum/dagger.py",
+        "file_sha256": "250dd4752157f88630cb1b120f3f6e6b73c1f42c2c75e8ecba6d1d4c573054fe",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_34a7e7e776ebae42",
+        "qualified_name": "sympy.physics.quantum.dagger.Dagger",
+        "reason": "Matched terms: dagger, physics, quantum, sympy",
+        "score": 1.08,
+        "start_line": 13
+      },
+      {
+        "context_end_line": 102,
+        "context_start_line": 93,
+        "end_line": 99,
+        "file_path": "sympy/physics/quantum/state.py",
+        "file_sha256": "41c1f7c304159fb38a21807f38694b1184b5e7122421772ded9b416f367645a0",
+        "is_fresh": true,
+        "kind": "property",
+        "language": "python",
+        "node_id": "property_e47120bf06e95c9c",
+        "qualified_name": "sympy.physics.quantum.state.StateBase.operators",
+        "reason": "Matched terms: operators, physics, quantum, sympy",
+        "score": 1.0,
+        "start_line": 96
+      },
+      {
+        "context_end_line": 79,
+        "context_start_line": 73,
+        "end_line": 76,
+        "file_path": "sympy/multipledispatch/tests/test_dispatcher.py",
+        "file_sha256": "9a6640570b67c4915ae7c2c4d0332733888af24436920a098fb37e139ac76c29",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_fc928481faf36338",
+        "qualified_name": "sympy.multipledispatch.tests.test_dispatcher.test_on_ambiguity.identity",
+        "reason": "Matched terms: identity, on, sympy",
+        "score": 0.9675,
+        "start_line": 76
+      },
+      {
+        "context_end_line": 496,
+        "context_start_line": 485,
+        "end_line": 493,
+        "file_path": "sympy/physics/vector/dyadic.py",
+        "file_sha256": "d43db2ae973257110318ed0be22f9fbcf9458b326a11ea3054a2d7fd083ec17c",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_98a792e68bc99762",
+        "qualified_name": "sympy.physics.vector.dyadic.Dyadic.simplify",
+        "reason": "Matched terms: physics, simplify, sympy",
+        "score": 0.9675,
+        "start_line": 488
+      },
+      {
+        "context_end_line": 656,
+        "context_start_line": 645,
+        "end_line": 653,
+        "file_path": "sympy/physics/vector/vector.py",
+        "file_sha256": "8e19978f432b655c7f820fc4ae5a2d068955729e8406ab1d9bcfa1c947626bca",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_45773772c9248867",
+        "qualified_name": "sympy.physics.vector.vector.Vector.simplify",
+        "reason": "Matched terms: physics, simplify, sympy",
+        "score": 0.9675,
+        "start_line": 648
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1892,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "sympy__sympy-19783__B_graphlox_v26__b2000",
+  "split": "validation",
+  "task_id": "sympy__sympy-19783",
+  "timestamp_utc": "2026-12-27T20:33:14.875915+00:00",
+  "token_budget": 2000
+}

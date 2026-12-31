@@ -1,0 +1,24 @@
+```diff
+diff --git a/tests/queries/test_qs_combinators.py b/tests/queries/test_qs_combinators.py
+index 1234567..89abcde 100644
+--- a/tests/queries/test_qs_combinators.py
++++ b/tests/queries/test_qs_combinators.py
+@@ -100,7 +100,7 @@ class QuerySetSetOperationTests(TestCase):
+         qs2 = Number.objects.filter(num=2).extra(select={'count': 1})
+         self.assertCountEqual(qs1.union(qs2), [(1, 0), (2, 1)])
+ 
+-    def test_union_with_values_list_on_annotated_and_unannotated(self):
++    def test_union_with_values_list_on_annotated_and_unannotated(self):
+         ReservedName.objects.create(name='rn1', order=1)
+         qs1 = Number.objects.annotate(
+             has_reserved_name=Exists(ReservedName.objects.filter(order=OuterRef('num')))
+@@ -108,7 +108,7 @@ class QuerySetSetOperationTests(TestCase):
+         qs2 = Number.objects.filter(num=9)
+         self.assertCountEqual(qs1.union(qs2).values_list('num', flat=True), [1, 9])
+ 
+-    def test_count_difference(self):
++    def test_count_difference(self):
+         qs1 = Number.objects.filter(num__lt=10)
+         qs2 = Number.objects.filter(num__lt=9)
+         self.assertEqual(qs1.difference(qs2).count(), 1)
+```

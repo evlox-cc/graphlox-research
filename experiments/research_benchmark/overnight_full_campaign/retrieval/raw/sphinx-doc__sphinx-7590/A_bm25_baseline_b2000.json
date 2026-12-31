@@ -1,0 +1,61 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.4,
+    "file_precision": 0.5,
+    "file_recall": 0.3333,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 9,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sphinx/domains/c.py",
+      "sphinx/util/cfamily.py"
+    ],
+    "relevant_files_retrieved": [
+      "sphinx/domains/cpp.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sphinx-doc/sphinx",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 1055.74,
+    "query_ms": 93.42,
+    "rendered_context": "FILE: doc/usage/extensions/example_numpy.py (python)\nLINES: 31-90\nSCORE: 48.3923\nSOURCE:\n  31 |     Module level variables may be documented in either the ``Attributes``\n  32 |     section of the module docstring, or in an inline docstring immediately\n  33 |     following the variable.\n  34 | \n  35 |     Either form is acceptable, but the two should not be mixed. Choose\n  36 |     one convention to document module level variables and be consistent\n  37 |     with it.\n  38 | \n  39 | \n  40 | .. _NumPy Documentation HOWTO:\n  41 |    https://github.com/numpy/numpy/blob/master/doc/HOWTO_DOCUMENT.rst.txt\n  42 | \n  43 | \"\"\"\n  44 | \n  45 | module_level_variable1 = 12345\n  46 | \n  47 | module_level_variable2 = 98765\n  48 | \"\"\"int: Module level variable documented inline.\n  49 | \n  50 | The docstring may span multiple lines. The type may optionally be specified\n  51 | on the first line, separated by a colon.\n  52 | \"\"\"\n  53 | \n  54 | \n  55 | def function_with_types_in_docstring(param1, param2):\n  56 |     \"\"\"Example function with types documented in the docstring.\n  57 | \n  58 |     `PEP 484`_ type annotations are supported. If attribute, parameter, and\n  59 |     return types are annotated according to `PEP 484`_, they do not need to be\n  60 |     included in the docstring:\n  61 | \n  62 |     Parameters\n  63 |     ----------\n  64 |     param1 : int\n  65 |         The first parameter.\n  66 |     param2 : str\n  67 |         The second parameter.\n  68 | \n  69 |     Returns\n  70 |     -------\n  71 |     bool\n  72 |         True if successful, False otherwise.\n  73 | \n  74 |     .. _PEP 484:\n  75 |         https://www.python.org/dev/peps/pep-0484/\n  76 | \n  77 |     \"\"\"\n  78 | \n  79 | \n  80 | def function_with_pep484_type_annotations(param1: int, param2: str) -> bool:\n  81 |     \"\"\"Example function with PEP 484 type annotations.\n  82 | \n  83 |     The return type must be duplicated in the docstring to comply\n  84 |     with the NumPy docstring style.\n  85 | \n  86 |     Parameters\n  87 |     ----------\n  88 |     param1\n  89 |         The first parameter.\n  90 |     param2\n---\nFILE: sphinx/domains/cpp.py (python)\nLINES: 271-330\nSCORE: 47.1448\nSOURCE:\n 271 |         grammar:\n 272 |               nested-name \"final\"[opt] (\":\" base-specifier-list)[opt]\n 273 |             base-specifier-list ->\n 274 |               base-specifier \"...\"[opt]\n 275 |             | base-specifier-list, base-specifier \"...\"[opt]\n 276 |             base-specifier ->\n 277 |               base-type-specifier\n 278 |             | \"virtual\" access-spe\"cifier[opt]    base-type-specifier\n 279 |             | access-specifier[opt] \"virtual\"[opt] base-type-specifier\n 280 |         Can start with a templateDeclPrefix.\n 281 | \n 282 |     enum_object:\n 283 |         goal: an unscoped enum or a scoped enum, optionally with the underlying\n 284 |               type specified\n 285 |         grammar:\n 286 |             (\"class\" | \"struct\")[opt] visibility[opt] nested-name (\":\" type)[opt]\n 287 |     enumerator_object:\n 288 |         goal: an element in a scoped or unscoped enum. The name should be\n 289 |               injected according to the scopedness.\n 290 |         grammar:\n 291 |             nested-name (\"=\" constant-expression)\n 292 | \n 293 |     namespace_object:\n 294 |         goal: a directive to put all following declarations in a specific scope\n 295 |         grammar:\n 296 |             nested-name\n 297 | \"\"\"\n 298 | \n 299 | _string_re = re.compile(r\"[LuU8]?('([^'\\\\]*(?:\\\\.[^'\\\\]*)*)'\"\n 300 |                         r'|\"([^\"\\\\]*(?:\\\\.[^\"\\\\]*)*)\")', re.S)\n 301 | _visibility_re = re.compile(r'\\b(public|private|protected)\\b')\n 302 | _operator_re = re.compile(r'''(?x)\n 303 |         \\[\\s*\\]\n 304 |     |   \\(\\s*\\)\n 305 |     |   \\+\\+ | --\n 306 |     |   ->\\*? | \\,\n 307 |     |   (<<|>>)=? | && | \\|\\|\n 308 |     |   [!<>=/*%+|&^~-]=?\n 309 |     |   (\\b(and|and_eq|bitand|bitor|compl|not|not_eq|or|or_eq|xor|xor_eq)\\b)\n 310 | ''')\n 311 | _fold_operator_re = re.compile(r'''(?x)\n 312 |         ->\\*    |    \\.\\*    |    \\,\n 313 |     |   (<<|>>)=?    |    &&    |    \\|\\|\n 314 |     |   !=\n 315 |     |   [<>=/*%+|&^~-]=?\n 316 | ''')\n 317 | # see https://en.cppreference.com/w/cpp/keyword\n 318 | _keywords = [\n 319 |     'alignas', 'alignof', 'and', 'and_eq', 'asm', 'auto', 'bitand', 'bitor',\n 320 |     'bool', 'break', 'case', 'catch', 'char', 'char16_t', 'char32_t', 'class',\n 321 |     'compl', 'concept', 'const', 'constexpr', 'const_cast', 'continue',\n 322 |     'decltype', 'default', 'delete', 'do', 'double', 'dynamic_cast', 'else',\n 323 |     'enum', 'explicit', 'export', 'extern', 'false', 'float', 'for', 'friend',\n 324 |     'goto', 'if', 'inline', 'int', 'long', 'mutable', 'namespace', 'new',\n 325 |     'noexcept', 'not', 'not_eq', 'nullptr', 'operator', 'or', 'or_eq',\n 326 |     'private', 'protected', 'public', 'register', 'reinterpret_cast',\n 327 |     'requires', 'return', 'short', 'signed', 'sizeof', 'static',\n 328 |     'static_assert', 'static_cast', 'struct', 'switch', 'template', 'this',\n 329 |     'thread_local', 'throw', 'true', 'try', 'typedef', 'typeid', 'typename',\n 330 |     'union', 'unsigned', 'using', 'virtual', 'void', 'volatile', 'wchar_t',",
+    "selected_files": [
+      "doc/usage/extensions/example_numpy.py",
+      "sphinx/domains/cpp.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 90,
+        "file_path": "doc/usage/extensions/example_numpy.py",
+        "qualified_name": "doc/usage/extensions/example_numpy.py:31-90",
+        "score": 48.3923,
+        "start_line": 31
+      },
+      {
+        "end_line": 330,
+        "file_path": "sphinx/domains/cpp.py",
+        "qualified_name": "sphinx/domains/cpp.py:271-330",
+        "score": 47.1448,
+        "start_line": 271
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1626
+  },
+  "run_id": "sphinx-doc__sphinx-7590__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "sphinx-doc__sphinx-7590",
+  "timestamp_utc": "2026-12-27T20:27:15.367989+00:00",
+  "token_budget": 2000
+}

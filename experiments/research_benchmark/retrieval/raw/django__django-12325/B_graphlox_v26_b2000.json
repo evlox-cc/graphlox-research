@@ -1,0 +1,143 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.3333,
+    "file_precision": 0.25,
+    "file_recall": 0.5,
+    "gold_file_count": 2,
+    "gold_symbol_count": 2,
+    "irrelevant_files_included": [
+      "django/db/models/fields/files.py",
+      "django/db/models/fields/related_descriptors.py",
+      "tests/contenttypes_tests/test_checks.py"
+    ],
+    "relevant_files_missed": [
+      "django/db/models/options.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/base.py"
+    ],
+    "retrieved_file_count": 4,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "contract_version": "2.6.0",
+    "freshness": {
+      "all_fresh": true,
+      "indexed_at_utc": "2026-12-27T10:34:20.881872+00:00",
+      "stale_omitted_count": 0
+    },
+    "index_ms": 10265.92,
+    "query_ms": 808.98,
+    "relationships_count": 1,
+    "rendered_context": "FILE: django/db/models/base.py (python)\nSYMBOL: django.db.models.base.Model.delete\nTYPE: method\nLINES: 933-942 (context: 930-945)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 96ac7afbdcca9dde6e22581d79134b86a73e8b86df0e962449407bc22943eaf4\nREASON: Matched terms: delete, django, model, models\nSOURCE:\n 930 |             using=using, raw=raw,\n 931 |         )\n 932 | \n 933 |     def delete(self, using=None, keep_parents=False):\n 934 |         using = using or router.db_for_write(self.__class__, instance=self)\n 935 |         assert self.pk is not None, (\n 936 |             \"%s object can't be deleted because its %s attribute is set to None.\" %\n 937 |             (self._meta.object_name, self._meta.pk.attname)\n 938 |         )\n 939 | \n 940 |         collector = Collector(using=using)\n 941 |         collector.collect([self], keep_parents=keep_parents)\n 942 |         return collector.delete()\n 943 | \n 944 |     delete.alters_data = True\n 945 | \n---\nFILE: django/db/models/fields/files.py (python)\nSYMBOL: django.db.models.fields.files.FieldFile.delete\nTYPE: method\nLINES: 96-112 (context: 93-115)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919\nREASON: Matched terms: delete, django, field, models\nSOURCE:\n  93 |             self.instance.save()\n  94 |     save.alters_data = True\n  95 | \n  96 |     def delete(self, save=True):\n  97 |         if not self:\n  98 |             return\n  99 |         # Only close the file if it's already open, which we know by the\n 100 |         # presence of self._file\n 101 |         if hasattr(self, '_file'):\n 102 |             self.close()\n 103 |             del self.file\n 104 | \n 105 |         self.storage.delete(self.name)\n 106 | \n 107 |         self.name = None\n 108 |         setattr(self.instance, self.field.name, self.name)\n 109 |         self._committed = False\n 110 | \n 111 |         if save:\n 112 |             self.instance.save()\n 113 |     delete.alters_data = True\n 114 | \n 115 |     @property\n---\nFILE: django/db/models/fields/files.py (python)\nSYMBOL: django.db.models.fields.files.ImageFieldFile.delete\nTYPE: method\nLINES: 360-364 (context: 357-367)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919\nREASON: Matched terms: delete, django, field, models\nSOURCE:\n 357 | \n 358 | \n 359 | class ImageFieldFile(ImageFile, FieldFile):\n 360 |     def delete(self, save=True):\n 361 |         # Clear the image dimensions cache\n 362 |         if hasattr(self, '_dimensions_cache'):\n 363 |             del self._dimensions_cache\n 364 |         super().delete(save)\n 365 | \n 366 | \n 367 | class ImageField(FileField):\n---\nFILE: django/db/models/fields/related_descriptors.py (python)\nSYMBOL: django.db.models.fields.related_descriptors.create_forward_many_to_many_manager.ManyRelatedManager.add\nTYPE: method\nLINES: 942-958 (context: 939-961)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5344d21dad07f7c6449b98318546af17c951c7f560582c0eb69136cbf3c7b5b3\nREASON: Matched terms: add, django, models, related, to\nSOURCE:\n 939 |                 False,\n 940 |             )\n 941 | \n 942 |         def add(self, *objs, through_defaults=None):\n 943 |             self._remove_prefetched_objects()\n 944 |             db = router.db_for_write(self.through, instance=self.instance)\n 945 |             with transaction.atomic(using=db, savepoint=False):\n 946 |                 self._add_items(\n 947 |                     self.source_field_name, self.target_field_name, *objs,\n 948 |                     through_defaults=through_defaults,\n 949 |                 )\n 950 |                 # If this is a symmetrical m2m relation to self, add the mirror\n 951 |                 # entry in the m2m table.\n 952 |                 if self.symmetrical:\n 953 |                     self._add_items(\n 954 |                         self.target_field_name,\n 955 |                         self.source_field_name,\n 956 |                         *objs,\n 957 |                         through_defaults=through_defaults,\n 958 |                     )\n 959 |         add.alters_data = True\n 960 | \n 961 |         def remove(self, *objs):\n---\nFILE: django/db/models/fields/related_descriptors.py (python)\nSYMBOL: django.db.models.fields.related_descriptors.create_reverse_many_to_one_manager.RelatedManager.add\nTYPE: method\nLINES: 642-671 (context: 639-674)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5344d21dad07f7c6449b98318546af17c951c7f560582c0eb69136cbf3c7b5b3\nREASON: Matched terms: add, django, models, one, related\nSOURCE:\n 639 |             cache_name = self.field.remote_field.get_cache_name()\n 640 |             return queryset, rel_obj_attr, instance_attr, False, cache_name, False\n 641 | \n 642 |         def add(self, *objs, bulk=True):\n 643 |             self._remove_prefetched_objects()\n 644 |             objs = list(objs)\n 645 |             db = router.db_for_write(self.model, instance=self.instance)\n 646 | \n 647 |             def check_and_update_obj(obj):\n 648 |                 if not isinstance(obj, self.model):\n 649 |                     raise TypeError(\"'%s' instance expected, got %r\" % (\n 650 |                         self.model._meta.object_name, obj,\n 651 |                     ))\n 652 |                 setattr(obj, self.field.name, self.instance)\n 653 | \n 654 |             if bulk:\n 655 |                 pks = []\n 656 |                 for obj in objs:\n 657 |                     check_and_update_obj(obj)\n 658 |                     if obj._state.adding or obj._state.db != db:\n 659 |                         raise ValueError(\n 660 |                             \"%r instance isn't saved. Use bulk=False or save \"\n 661 |                             \"the object first.\" % obj\n 662 |                         )\n 663 |                     pks.append(obj.pk)\n 664 |                 self.model._base_manager.using(db).filter(pk__in=pks).update(**{\n 665 |                     self.field.name: self.instance,\n 666 |                 })\n 667 |             else:\n 668 |                 with transaction.atomic(using=db, savepoint=False):\n 669 |                     for obj in objs:\n 670 |                         check_and_update_obj(obj)\n 671 |                         obj.save()\n 672 |         add.alters_data = True\n 673 | \n 674 |         def create(self, **kwargs):\n---\nFILE: tests/contenttypes_tests/test_checks.py (python)\nSYMBOL: tests.contenttypes_tests.test_checks.GenericForeignKeyTests.test_field_name_ending_with_underscore.Model\nTYPE: class\nLINES: 85-88 (context: 82-91)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 642273887537ab95f02deb332d2ab5793faf6d61e74a6828c8c9e3e32940bc9f\nREASON: Matched terms: field, model, name, with\nSOURCE:\n  82 |         ])\n  83 | \n  84 |     def test_field_name_ending_with_underscore(self):\n  85 |         class Model(models.Model):\n  86 |             content_type = models.ForeignKey(ContentType, models.CASCADE)\n  87 |             object_id = models.PositiveIntegerField()\n  88 |             content_object_ = GenericForeignKey('content_type', 'object_id')\n  89 | \n  90 |         self.assertEqual(Model.content_object_.check(), [\n  91 |             checks.Error(",
+    "selected_files": [
+      "django/db/models/base.py",
+      "django/db/models/fields/files.py",
+      "django/db/models/fields/related_descriptors.py",
+      "tests/contenttypes_tests/test_checks.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 945,
+        "context_start_line": 930,
+        "end_line": 942,
+        "file_path": "django/db/models/base.py",
+        "file_sha256": "96ac7afbdcca9dde6e22581d79134b86a73e8b86df0e962449407bc22943eaf4",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_cdbc3d5dc599419e",
+        "qualified_name": "django.db.models.base.Model.delete",
+        "reason": "Matched terms: delete, django, model, models",
+        "score": 1.08,
+        "start_line": 933
+      },
+      {
+        "context_end_line": 115,
+        "context_start_line": 93,
+        "end_line": 112,
+        "file_path": "django/db/models/fields/files.py",
+        "file_sha256": "f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_4a070a1245e21783",
+        "qualified_name": "django.db.models.fields.files.FieldFile.delete",
+        "reason": "Matched terms: delete, django, field, models",
+        "score": 1.08,
+        "start_line": 96
+      },
+      {
+        "context_end_line": 367,
+        "context_start_line": 357,
+        "end_line": 364,
+        "file_path": "django/db/models/fields/files.py",
+        "file_sha256": "f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_308679ee80757c92",
+        "qualified_name": "django.db.models.fields.files.ImageFieldFile.delete",
+        "reason": "Matched terms: delete, django, field, models",
+        "score": 1.08,
+        "start_line": 360
+      },
+      {
+        "context_end_line": 961,
+        "context_start_line": 939,
+        "end_line": 958,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "file_sha256": "5344d21dad07f7c6449b98318546af17c951c7f560582c0eb69136cbf3c7b5b3",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_3b27932c19bb6fe4",
+        "qualified_name": "django.db.models.fields.related_descriptors.create_forward_many_to_many_manager.ManyRelatedManager.add",
+        "reason": "Matched terms: add, django, models, related, to",
+        "score": 1.08,
+        "start_line": 942
+      },
+      {
+        "context_end_line": 674,
+        "context_start_line": 639,
+        "end_line": 671,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "file_sha256": "5344d21dad07f7c6449b98318546af17c951c7f560582c0eb69136cbf3c7b5b3",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_1809a995dc4d2037",
+        "qualified_name": "django.db.models.fields.related_descriptors.create_reverse_many_to_one_manager.RelatedManager.add",
+        "reason": "Matched terms: add, django, models, one, related",
+        "score": 1.08,
+        "start_line": 642
+      },
+      {
+        "context_end_line": 91,
+        "context_start_line": 82,
+        "end_line": 88,
+        "file_path": "tests/contenttypes_tests/test_checks.py",
+        "file_sha256": "642273887537ab95f02deb332d2ab5793faf6d61e74a6828c8c9e3e32940bc9f",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_31b6c845ed1fe33f",
+        "qualified_name": "tests.contenttypes_tests.test_checks.GenericForeignKeyTests.test_field_name_ending_with_underscore.Model",
+        "reason": "Matched terms: field, model, name, with",
+        "score": 1.08,
+        "start_line": 85
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1934,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-12325__B_graphlox_v26__b2000",
+  "task_id": "django__django-12325",
+  "timestamp_utc": "2026-12-27T10:34:27.491526+00:00",
+  "token_budget": 2000
+}

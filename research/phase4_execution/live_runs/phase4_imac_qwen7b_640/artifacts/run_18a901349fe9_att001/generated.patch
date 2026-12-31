@@ -1,0 +1,32 @@
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -645,7 +645,7 @@ def _eval_simplify(self, **kwargs):
+             e = super(Equality, self)._eval_simplify(**kwargs)
+             if isinstance(e, Equality):
+                 # send back Ne with the new args
+-                return self.func(*e.args)
++                return self.func(*e.args).rewrite(Complement)
+             return eq.negated  # result of Ne is the negated Eq
+         return eq
+ 
+diff --git a/sympy/core/relational.py b/sympy/core/relational.py
+--- a/sympy/core/relational.py
++++ b/sympy/core/relational.py
+@@ -304,6 +304,7 @@ def _eval_simplify(self, **kwargs):
+     def _eval_simplify(self, **kwargs):
+         from .add import Add
+         from .set import Complement
++        from .set import FiniteSet
+         # standard simplify
+         e = super()._eval_simplify(**kwargs)
+         if not isinstance(e, Equality):
+@@ -312,7 +313,7 @@ def _eval_simplify(self, **kwargs):
+             free = self.free_symbols
+             if len(free) == 1:
+                 try:
+-                    x = free.pop()
++                    x = free.pop().rewrite(FiniteSet)
+                     m, b = linear_coeffs(
+                         e.rewrite(Add, evaluate=False), x)
+                     if m.is_zero is False:

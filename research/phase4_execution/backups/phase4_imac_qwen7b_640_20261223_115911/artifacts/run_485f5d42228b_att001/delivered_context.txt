@@ -1,0 +1,96 @@
+# Repository: matplotlib/matplotlib
+# Task ID: matplotlib__matplotlib-25775
+
+## Issue Description
+[ENH]: Add get/set_antialiased to Text objects
+### Problem
+
+Currently, Text objects always retrieve their antialiasing state via the global rcParams["text.antialias"], unlike other artists for which this can be configured on a per-artist basis via `set_antialiased` (and read via `set_antialiased`).
+
+### Proposed solution
+
+Add similar getters/setters on Text objects (also adjusting Annotations accordingly, if needed) and use that info in the drawing stage.
+
+Should be relatively easy to implement, except that the slight fiddling needed with backends requires some understanding of backend code (I think we need to replace the access to `rcParams["text.antialiased"]` by going through the GraphicsContext state).
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_e8d39a4f27baec48
+---
+[UNRESOLVED_SYMBOL_MENTION: text.antialias]
+---
+[UNRESOLVED_SYMBOL_MENTION: text.antialiased]
+---
+[T1] lib/matplotlib/__init__.py L1-L1499 | module lib.matplotlib
+---
+[T2] lib/matplotlib/__init__.py | lib.matplotlib.matplotlib_fname.gen_candidates
+def gen_candidates():
+        # rely on down-stream code to make absolute.  This protects us
+        # from having to directly get the current working directory
+        # which can fail if the user has ended up with a cwd that is
+        # non-existent.: ...
+---
+[T2] lib/matplotlib/animation.py | lib.matplotlib.animation.Animation
+class Animation:
+    """A base class for Animations."""
+    def __init__(self, fig, event_source=None, blit=False): ...
+---
+[T3] lib/matplotlib/animation.py L1129-L1132 | lib.matplotlib.animation.Animation._init_draw
+def _init_draw(self):
+        # Initial draw to clear the frame. Also used by the blitting code
+        # when a clean base is required.
+        self._draw_was_started = True
+---
+[T2] lib/matplotlib/backend_bases.py | lib.matplotlib.backend_bases.GraphicsContextBase
+class GraphicsContextBase:
+    """An abstract base class that provides color, line styles, etc."""
+    def __init__(self): ...
+---
+[T3] lib/matplotlib/backend_bases.py L816-L818 | lib.matplotlib.backend_bases.GraphicsContextBase.get_antialiased
+def get_antialiased(self):
+        """Return whether the object should try to do antialiased rendering."""
+        return self._antialiased
+---
+[T3] lib/matplotlib/backend_bases.py L910-L913 | lib.matplotlib.backend_bases.GraphicsContextBase.set_antialiased
+def set_antialiased(self, b):
+        """Set whether object should be drawn with antialiased rendering."""
+        # Use ints to make life easier on extension code trying to read the gc.
+        self._antialiased = int(bool(b))
+---
+[T2] lib/matplotlib/backends/backend_cairo.py | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo
+class GraphicsContextCairo(GraphicsContextBase):
+    def __init__(self, renderer): ...
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L311-L313 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_antialiased
+def set_antialiased(self, b):
+        self.ctx.set_antialias(
+            cairo.ANTIALIAS_DEFAULT if b else cairo.ANTIALIAS_NONE)
+---
+[T1] lib/matplotlib/tests/test_dates.py L1-L1412 | module lib.matplotlib.tests.test_dates
+---
+[T1] lib/matplotlib/tests/test_figure.py L1-L1614 | module lib.matplotlib.tests.test_figure
+---
+[T1] lib/matplotlib/tests/test_rcparams.py L1-L607 | module lib.matplotlib.tests.test_rcparams
+---
+[T3] lib/matplotlib/tests/test_rcparams.py L512-L521 | lib.matplotlib.tests.test_rcparams.test_rcparams_reset_after_fail
+def test_rcparams_reset_after_fail():
+    # There was previously a bug that meant that if rc_context failed and
+    # raised an exception due to issues in the supplied rc parameters, the
+    # global rc parameters were left in a modified state.
+    with mpl.rc_context(rc={'text.usetex': False}):
+        assert mpl.rcParams['text.usetex'] is False
+        with pytest.raises(KeyError):
+            with mpl.rc_context(rc={'text.usetex': True, 'test.blah': True}):
+                pass
+        assert mpl.rcParams['text.usetex'] is False
+---
+[T1] lib/matplotlib/tests/test_text.py L1-L905 | module lib.matplotlib.tests.test_text
+---
+# Preserved Dependencies
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_6a67020657f181e7 @L816
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_9fb3c9cc3aa1f7ea @L910
+EDGE sym_91d575f8b6cde17d --contains[EXTRACTED]--> sym_a43bc444bd82863b @L512
+EDGE sym_a7b1622411c5866d --contains[EXTRACTED]--> sym_38784cfadf180e00 @L1129
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_d32e7a99a0305a16 @L311
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

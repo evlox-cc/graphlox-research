@@ -1,0 +1,66 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "xarray/core/dataset.py",
+      "xarray/core/variable.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 932.14,
+    "query_ms": 95.35,
+    "rendered_context": "FILE: xarray/util/print_versions.py (python)\nLINES: 31-90\nSCORE: 186.1327\nSOURCE:\n  31 |                 try:\n  32 |                     commit = so.decode(\"utf-8\")\n  33 |                 except ValueError:\n  34 |                     pass\n  35 |                 commit = commit.strip().strip('\"')\n  36 | \n  37 |     blob.append((\"commit\", commit))\n  38 | \n  39 |     try:\n  40 |         (sysname, nodename, release, version, machine, processor) = platform.uname()\n  41 |         blob.extend(\n  42 |             [\n  43 |                 (\"python\", sys.version),\n  44 |                 (\"python-bits\", struct.calcsize(\"P\") * 8),\n  45 |                 (\"OS\", \"%s\" % (sysname)),\n  46 |                 (\"OS-release\", \"%s\" % (release)),\n  47 |                 # (\"Version\", \"%s\" % (version)),\n  48 |                 (\"machine\", \"%s\" % (machine)),\n  49 |                 (\"processor\", \"%s\" % (processor)),\n  50 |                 (\"byteorder\", \"%s\" % sys.byteorder),\n  51 |                 (\"LC_ALL\", \"%s\" % os.environ.get(\"LC_ALL\", \"None\")),\n  52 |                 (\"LANG\", \"%s\" % os.environ.get(\"LANG\", \"None\")),\n  53 |                 (\"LOCALE\", \"%s.%s\" % locale.getlocale()),\n  54 |             ]\n  55 |         )\n  56 |     except Exception:\n  57 |         pass\n  58 | \n  59 |     return blob\n  60 | \n  61 | \n  62 | def netcdf_and_hdf5_versions():\n  63 |     libhdf5_version = None\n  64 |     libnetcdf_version = None\n  65 |     try:\n  66 |         import netCDF4\n  67 | \n  68 |         libhdf5_version = netCDF4.__hdf5libversion__\n  69 |         libnetcdf_version = netCDF4.__netcdf4libversion__\n  70 |     except ImportError:\n  71 |         try:\n  72 |             import h5py\n  73 | \n  74 |             libhdf5_version = h5py.version.hdf5_version\n  75 |         except ImportError:\n  76 |             pass\n  77 |     return [(\"libhdf5\", libhdf5_version), (\"libnetcdf\", libnetcdf_version)]\n  78 | \n  79 | \n  80 | def show_versions(file=sys.stdout):\n  81 |     sys_info = get_sys_info()\n  82 | \n  83 |     try:\n  84 |         sys_info.extend(netcdf_and_hdf5_versions())\n  85 |     except Exception as e:\n  86 |         print(\"Error collecting netcdf / hdf5 version: {}\".format(e))\n  87 | \n  88 |     deps = [\n  89 |         # (MODULE_NAME, f(mod) -> mod version)\n  90 |         (\"xarray\", lambda mod: mod.__version__),\n---\nFILE: xarray/util/print_versions.py (python)\nLINES: 91-150\nSCORE: 147.3054\nSOURCE:\n  91 |         (\"pandas\", lambda mod: mod.__version__),\n  92 |         (\"numpy\", lambda mod: mod.__version__),\n  93 |         (\"scipy\", lambda mod: mod.__version__),\n  94 |         # xarray optionals\n  95 |         (\"netCDF4\", lambda mod: mod.__version__),\n  96 |         (\"pydap\", lambda mod: mod.__version__),\n  97 |         (\"h5netcdf\", lambda mod: mod.__version__),\n  98 |         (\"h5py\", lambda mod: mod.__version__),\n  99 |         (\"Nio\", lambda mod: mod.__version__),\n 100 |         (\"zarr\", lambda mod: mod.__version__),\n 101 |         (\"cftime\", lambda mod: mod.__version__),\n 102 |         (\"nc_time_axis\", lambda mod: mod.__version__),\n 103 |         (\"PseudoNetCDF\", lambda mod: mod.__version__),\n 104 |         (\"rasterio\", lambda mod: mod.__version__),\n 105 |         (\"cfgrib\", lambda mod: mod.__version__),\n 106 |         (\"iris\", lambda mod: mod.__version__),\n 107 |         (\"bottleneck\", lambda mod: mod.__version__),\n 108 |         (\"dask\", lambda mod: mod.__version__),\n 109 |         (\"distributed\", lambda mod: mod.__version__),\n 110 |         (\"matplotlib\", lambda mod: mod.__version__),\n 111 |         (\"cartopy\", lambda mod: mod.__version__),\n 112 |         (\"seaborn\", lambda mod: mod.__version__),\n 113 |         (\"numbagg\", lambda mod: mod.__version__),\n 114 |         # xarray setup/test\n 115 |         (\"setuptools\", lambda mod: mod.__version__),\n 116 |         (\"pip\", lambda mod: mod.__version__),\n 117 |         (\"conda\", lambda mod: mod.__version__),\n 118 |         (\"pytest\", lambda mod: mod.__version__),\n 119 |         # Misc.\n 120 |         (\"IPython\", lambda mod: mod.__version__),\n 121 |         (\"sphinx\", lambda mod: mod.__version__),\n 122 |     ]\n 123 | \n 124 |     deps_blob = list()\n 125 |     for (modname, ver_f) in deps:\n 126 |         try:\n 127 |             if modname in sys.modules:\n 128 |                 mod = sys.modules[modname]\n 129 |             else:\n 130 |                 mod = importlib.import_module(modname)\n 131 |         except Exception:\n 132 |             deps_blob.append((modname, None))\n 133 |         else:\n 134 |             try:\n 135 |                 ver = ver_f(mod)\n 136 |                 deps_blob.append((modname, ver))\n 137 |             except Exception:\n 138 |                 deps_blob.append((modname, \"installed\"))\n 139 | \n 140 |     print(\"\\nINSTALLED VERSIONS\", file=file)\n 141 |     print(\"------------------\", file=file)\n 142 | \n 143 |     for k, stat in sys_info:\n 144 |         print(\"%s: %s\" % (k, stat), file=file)\n 145 | \n 146 |     print(\"\", file=file)\n 147 |     for k, stat in deps_blob:\n 148 |         print(\"%s: %s\" % (k, stat), file=file)\n 149 | \n---\nFILE: xarray/backends/__init__.py (python)\nLINES: 1-32\nSCORE: 68.8060\nSOURCE:\n   1 | \"\"\"Backend objects for saving and loading data\n   2 | \n   3 | DataStores provide a uniform interface for saving and loading data in different\n   4 | formats. They should not be used directly, but rather through Dataset objects.\n   5 | \"\"\"\n   6 | from .cfgrib_ import CfGribDataStore\n   7 | from .common import AbstractDataStore\n   8 | from .file_manager import CachingFileManager, DummyFileManager, FileManager\n   9 | from .h5netcdf_ import H5NetCDFStore\n  10 | from .memory import InMemoryDataStore\n  11 | from .netCDF4_ import NetCDF4DataStore\n  12 | from .pseudonetcdf_ import PseudoNetCDFDataStore\n  13 | from .pydap_ import PydapDataStore\n  14 | from .pynio_ import NioDataStore\n  15 | from .scipy_ import ScipyDataStore\n  16 | from .zarr import ZarrStore\n  17 | \n  18 | __all__ = [\n  19 |     \"AbstractDataStore\",\n  20 |     \"FileManager\",\n  21 |     \"CachingFileManager\",\n  22 |     \"CfGribDataStore\",\n  23 |     \"DummyFileManager\",\n  24 |     \"InMemoryDataStore\",\n  25 |     \"NetCDF4DataStore\",\n  26 |     \"PydapDataStore\",\n  27 |     \"NioDataStore\",\n  28 |     \"ScipyDataStore\",\n  29 |     \"H5NetCDFStore\",\n  30 |     \"ZarrStore\",\n  31 |     \"PseudoNetCDFDataStore\",\n  32 | ]",
+    "selected_files": [
+      "xarray/backends/__init__.py",
+      "xarray/util/print_versions.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 90,
+        "file_path": "xarray/util/print_versions.py",
+        "qualified_name": "xarray/util/print_versions.py:31-90",
+        "score": 186.1327,
+        "start_line": 31
+      },
+      {
+        "end_line": 150,
+        "file_path": "xarray/util/print_versions.py",
+        "qualified_name": "xarray/util/print_versions.py:91-150",
+        "score": 147.3054,
+        "start_line": 91
+      },
+      {
+        "end_line": 32,
+        "file_path": "xarray/backends/__init__.py",
+        "qualified_name": "xarray/backends/__init__.py:1-32",
+        "score": 68.806,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1933
+  },
+  "run_id": "pydata__xarray-3305__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "pydata__xarray-3305",
+  "timestamp_utc": "2026-12-27T20:24:28.815595+00:00",
+  "token_budget": 2000
+}

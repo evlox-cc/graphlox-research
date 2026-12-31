@@ -1,0 +1,381 @@
+# Repository: django/django
+# Task ID: django__django-16315
+
+## Issue Description
+QuerySet.bulk_create() crashes on mixed case columns in unique_fields/update_fields.
+Description
+	
+Not sure exactly how to phrase this, but when I I'm calling bulk_update on the manager for a class with db_column set on fields the SQL is invalid. Ellipses indicate other fields excluded for clarity.
+class ActivityBlackListed(models.Model):
+	"""
+	Originally sourced from Activity_BlackListed in /home/josh/PNDS_Interim_MIS-Data.accdb (13 records)
+	"""
+	class Meta:
+		db_table = "Activity_BlackListed"
+	blacklistid = models.IntegerField(primary_key=True, db_column="BlacklistID")
+	sectorid = models.IntegerField(null=True, blank=True, db_column="SectorID")
+	...
+qs.bulk_create(instances, update_conflicts=True, update_fields=["sectorid", ...], unique_fields=["blacklistid"])
+The "INSERT" code does take into account the db_columns
+INSERT INTO "Activity_BlackListed" ("BlacklistID",...) VALUES (%s, ...),
+The code which is generated for "ON CONFLICT" uses the field name and not the db_column which leads to a syntax error
+'ON CONFLICT("blacklistid") DO UPDATE SET "sectorid" = EXCLUDED."sectorid", ...
+PostgreSQL returns ERROR: column "blacklistid" does not exist at character 1508
+What should be generated is I think:
+'ON CONFLICT("BlacklistID") DO UPDATE SET "SectorID" = EXCLUDED."SectorID", ...
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_248bc8b31a61c9c7
+---
+[T1] django/contrib/admin/filters.py L1-L551 | module django.contrib.admin.filters
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.queryset
+class FieldListFilter(ListFilter):
+    def queryset(self, request, queryset): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.register
+class FieldListFilter(ListFilter):
+    @classmethod
+    def register(cls, test, list_filter_class, take_priority=False): ...
+---
+[T1] django/contrib/admin/options.py L1-L2501 | module django.contrib.admin.options
+---
+[T1] django/contrib/contenttypes/fields.py L1-L804 | module django.contrib.contenttypes.fields
+---
+[T1] django/contrib/contenttypes/fields.py L566-L801 | class django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager: class GenericRelatedObjectManager(superclass, AltersData):
+---
+[T2] django/db/migrations/exceptions.py | django.db.migrations.exceptions.InvalidBasesError
+class InvalidBasesError(ValueError):
+    ...
+---
+[T2] django/db/migrations/state.py | django.db.migrations.state.StateApps
+class StateApps(Apps):
+    def __init__(self, real_apps, models, ignore_swappable=False):
+            # Any apps in self.real_apps should have all their models included
+            # in the render. We don't use the original model instances as there
+            # are some variables that refer to the Apps object.
+            # FKs/M2Ms from real apps are also not included as they just
+            # mess things up with partial states (due to lack of dependencies): ...
+    @contextmanager
+        def bulk_update(self):
+            # Avoid clearing each model's cache for each change. Instead, clear
+            # all caches when we're finished updating the model instances.: ...
+    def render_multiple(self, model_states):
+            # We keep trying to render the models in a loop, ignoring invalid
+            # base errors, until the size of the unrendered models doesn't
+            # decrease by at least one, meaning there's a base dependency loop/
+            # missing base.: ...
+    def clone(self): ...
+    def register_model(self, app_label, model): ...
+    def unregister_model(self, app_label, model_name): ...
+---
+[T3] django/db/migrations/state.py L639-L649 | django.db.migrations.state.StateApps.bulk_update
+@contextmanager
+    def bulk_update(self):
+        # Avoid clearing each model's cache for each change. Instead, clear
+        # all caches when we're finished updating the model instances.
+        ready = self.ready
+        self.ready = False
+        try:
+            yield
+        finally:
+            self.ready = ready
+            self.clear_cache()
+---
+[T1] django/db/models/base.py L459-L2450 | class django.db.models.base.Model: class Model(AltersData, metaclass=ModelBase):
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.When.set_source_expressions
+@deconstructible(path="django.db.models.When")
+class When(Expression):
+    def set_source_expressions(self, exprs): ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.When.get_source_fields
+@deconstructible(path="django.db.models.When")
+class When(Expression):
+    def get_source_fields(self):
+        # We're only interested in the fields of the result expressions.: ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.When.resolve_expression
+@deconstructible(path="django.db.models.When")
+class When(Expression):
+    def resolve_expression(
+        self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False
+    ): ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.When.get_group_by_cols
+@deconstructible(path="django.db.models.When")
+class When(Expression):
+    def get_group_by_cols(self):
+        # This is not a complete expression and cannot be used in GROUP BY.: ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.OrderBy.as_oracle
+@deconstructible(path="django.db.models.OrderBy")
+class OrderBy(Expression):
+    def as_oracle(self, compiler, connection):
+        # Oracle doesn't allow ORDER BY EXISTS() or filters unless it's wrapped
+        # in a CASE WHEN.: ...
+---
+[T1] django/db/models/fields/files.py L17-L148 | class django.db.models.fields.files.FieldFile: class FieldFile(File, AltersData):
+---
+[T1] django/db/models/fields/related_descriptors.py L1-L1507 | module django.db.models.fields.related_descriptors
+---
+[T1] django/db/models/fields/related_descriptors.py L640-L926 | class django.db.models.fields.related_descriptors.create_reverse_many_to_one_manager.RelatedManager: class RelatedManager(superclass, AltersData):
+---
+[T1] django/db/models/fields/related_descriptors.py L986-L1504 | class django.db.models.fields.related_descriptors.create_forward_many_to_many_manager.ManyRelatedManager: class ManyRelatedManager(superclass, AltersData):
+---
+[T2] django/db/models/functions/text.py | django.db.models.functions.text.ConcatPair.coalesce
+class ConcatPair(Func):
+    def coalesce(self):
+        # null on either side results in null for expression, wrap with coalesce: ...
+---
+[T2] django/db/models/indexes.py | django.db.models.indexes.IndexExpression.resolve_expression
+class IndexExpression(Func):
+    def resolve_expression(
+        self,
+        query=None,
+        allow_joins=True,
+        reuse=None,
+        summarize=False,
+        for_save=False,
+    ): ...
+---
+[T1] django/db/models/lookups.py L1-L719 | module django.db.models.lookups
+---
+[T2] django/db/models/lookups.py | django.db.models.lookups.Lookup.as_oracle
+class Lookup(Expression):
+    def as_oracle(self, compiler, connection):
+        # Oracle doesn't allow EXISTS() and filters to be compared to another
+        # expression unless they're wrapped in a CASE WHEN.: ...
+---
+[T1] django/db/models/query.py L1-L2651 | module django.db.models.query
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.__and__
+class QuerySet(AltersData):
+    def __and__(self, other): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.__or__
+class QuerySet(AltersData):
+    def __or__(self, other): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.__xor__
+class QuerySet(AltersData):
+    def __xor__(self, other): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.aaggregate
+class QuerySet(AltersData):
+    async def aaggregate(self, *args, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.count
+class QuerySet(AltersData):
+    def count(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.get
+class QuerySet(AltersData):
+    def get(self, *args, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.create
+class QuerySet(AltersData):
+    def create(self, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._prepare_for_bulk_create
+class QuerySet(AltersData):
+    def _prepare_for_bulk_create(self, objs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._check_bulk_create_options
+class QuerySet(AltersData):
+    def _check_bulk_create_options(
+        self, ignore_conflicts, update_conflicts, update_fields, unique_fields
+    ): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.bulk_create
+class QuerySet(AltersData):
+    def bulk_create(
+        self,
+        objs,
+        batch_size=None,
+        ignore_conflicts=False,
+        update_conflicts=False,
+        update_fields=None,
+        unique_fields=None,
+    ): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.bulk_update
+class QuerySet(AltersData):
+    def bulk_update(self, objs, fields, batch_size=None): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._extract_model_params
+class QuerySet(AltersData):
+    def _extract_model_params(self, defaults, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.latest
+class QuerySet(AltersData):
+    def latest(self, *fields): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.in_bulk
+class QuerySet(AltersData):
+    def in_bulk(self, id_list=None, *, field_name="pk"): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.explain
+class QuerySet(AltersData):
+    def explain(self, *, format=None, **options): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._values
+class QuerySet(AltersData):
+    def _values(self, *fields, **expressions): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.values_list
+class QuerySet(AltersData):
+    def values_list(self, *fields, flat=False, named=False): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.none
+class QuerySet(AltersData):
+    def none(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.complex_filter
+class QuerySet(AltersData):
+    def complex_filter(self, filter_obj): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.using
+class QuerySet(AltersData):
+    def using(self, alias): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._insert
+class QuerySet(AltersData):
+    def _insert(
+        self,
+        objs,
+        fields,
+        returning_fields=None,
+        raw=False,
+        using=None,
+        on_conflict=None,
+        update_fields=None,
+        unique_fields=None,
+    ): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._batched_insert
+class QuerySet(AltersData):
+    def _batched_insert(
+        self,
+        objs,
+        fields,
+        batch_size,
+        on_conflict=None,
+        update_fields=None,
+        unique_fields=None,
+    ): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._validate_values_are_expressions
+class QuerySet(AltersData):
+    @staticmethod
+    def _validate_values_are_expressions(values, method_name): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._not_support_combined_queries
+class QuerySet(AltersData):
+    def _not_support_combined_queries(self, operation_name): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.Query.exists
+class Query(BaseExpression):
+    def exists(self, limit=True): ...
+---
+[T2] django/db/models/sql/where.py | django.db.models.sql.where
+# module: django.db.models.sql.where
+class WhereNode(tree.Node):
+class NothingNode:
+class ExtraWhere:
+    # The contents are a black box - assume no aggregates or windows are used.:
+class SubqueryConstraint:
+    # Even if aggregates or windows would be used in a subquery,
+    # the outer query isn't interested about those.:
+---
+[T1] django/db/models/utils.py L1-L70 | module django.db.models.utils
+---
+[T1] django/forms/models.py L333-L550 | class django.forms.models.BaseModelForm: class BaseModelForm(BaseForm, AltersData):
+---
+[T1] django/forms/models.py L648-L997 | class django.forms.models.BaseModelFormSet: class BaseModelFormSet(BaseFormSet, AltersData):
+---
+[T2] tests/admin_filters/tests.py | tests.admin_filters.tests.NotNinetiesListFilter
+class NotNinetiesListFilter(SimpleListFilter):
+    def lookups(self, request, model_admin): ...
+    def queryset(self, request, queryset): ...
+---
+[T3] tests/admin_filters/tests.py L51-L52 | tests.admin_filters.tests.NotNinetiesListFilter.lookups
+def lookups(self, request, model_admin):
+        return (("the 90s", "the 1990's"),)
+---
+[T3] tests/admin_filters/tests.py L54-L58 | tests.admin_filters.tests.NotNinetiesListFilter.queryset
+def queryset(self, request, queryset):
+        if self.value() == "the 90s":
+            return queryset.filter(year__gte=1990, year__lte=1999)
+        else:
+            return queryset.exclude(year__gte=1990, year__lte=1999)
+---
+[T2] tests/admin_filters/tests.py | tests.admin_filters.tests.DecadeListFilterWithTitleAndParameter
+class DecadeListFilterWithTitleAndParameter(DecadeListFilter):
+    ...
+---
+[T2] tests/admin_filters/tests.py | tests.admin_filters.tests.DecadeListFilterWithFailingQueryset
+class DecadeListFilterWithFailingQueryset(DecadeListFilterWithTitleAndParameter):
+    def queryset(self, request, queryset): ...
+---
+[T3] tests/admin_filters/tests.py L80-L81 | tests.admin_filters.tests.DecadeListFilterWithFailingQueryset.queryset
+def queryset(self, request, queryset):
+        raise 1 / 0
+---
+[T2] tests/admin_filters/tests.py | tests.admin_filters.tests.DepartmentListFilterLookupWithNonStringValue
+class DepartmentListFilterLookupWithNonStringValue(SimpleListFilter):
+    def lookups(self, request, model_admin): ...
+    def queryset(self, request, queryset): ...
+---
+[T3] tests/admin_filters/tests.py L120-L122 | tests.admin_filters.tests.DepartmentListFilterLookupWithNonStringValue.queryset
+def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(department__id=self.value())
+---
+[T3] tests/bulk_create/__init__.py L1-L1 | tests.bulk_create
+
+---
+[T1] tests/custom_lookups/tests.py L1-L739 | module tests.custom_lookups.tests
+---
+[T2] tests/custom_lookups/tests.py | tests.custom_lookups.tests.Exactly
+class Exactly(models.lookups.Exact):
+    def get_rhs_op(self, connection, rhs): ...
+---
+[T3] tests/custom_lookups/tests.py L136-L137 | tests.custom_lookups.tests.Exactly.get_rhs_op
+def get_rhs_op(self, connection, rhs):
+        return connection.operators["exact"] % rhs
+---
+[T2] tests/queries/test_query.py | tests.queries.test_query.TestQueryNoModel.test_names_to_path_field
+class TestQueryNoModel(TestCase):
+    def test_names_to_path_field(self): ...
+---
+[T2] tests/select_for_update/tests.py | tests.select_for_update.tests.SelectForUpdateTests.test_for_update_sql_generated_nowait
+class SelectForUpdateTests(TransactionTestCase):
+    @skipUnlessDBFeature("has_select_for_update_nowait")
+    def test_for_update_sql_generated_nowait(self): ...
+---
+[T2] tests/select_for_update/tests.py | tests.select_for_update.tests.SelectForUpdateTests.test_select_for_update_with_limit
+class SelectForUpdateTests(TransactionTestCase):
+    @skipUnlessDBFeature("supports_select_for_update_with_limit")
+    def test_select_for_update_with_limit(self): ...
+---
+# Preserved Dependencies
+EDGE sym_0217df47ced9296e --calls[EXTRACTED]--> sym_323650b1da4cda11 @L1363
+EDGE sym_02db759ba797207c --contains[EXTRACTED]--> sym_56b2f7eff6eb3075 @L120
+EDGE sym_2930a822d7a21d6a --contains[EXTRACTED]--> sym_364ebcce82e8ffe4 @L51
+EDGE sym_2930a822d7a21d6a --contains[EXTRACTED]--> sym_3d49256220317dfa @L54
+EDGE sym_33113ac0c40cbe56 --contains[EXTRACTED]--> sym_cf95f8c0664e1439 @L639
+EDGE sym_421f81017a2d4489 --calls[EXTRACTED]--> sym_092cc8128f0111c6 @L1850
+EDGE sym_421f81017a2d4489 --calls[EXTRACTED]--> sym_092cc8128f0111c6 @L1858
+EDGE sym_67b110a7d27cc01f --contains[EXTRACTED]--> sym_2f6735a83b38c224 @L136
+EDGE sym_71515d750204daaa --calls[EXTRACTED]--> sym_421f81017a2d4489 @L804
+EDGE sym_71515d750204daaa --calls[EXTRACTED]--> sym_421f81017a2d4489 @L821
+EDGE sym_71515d750204daaa --calls[EXTRACTED]--> sym_7d67344ad3c7772e @L791
+EDGE sym_71515d750204daaa --calls[EXTRACTED]--> sym_a59d88eec61c5593 @L800
+EDGE sym_7ad20720e01e5625 --inherits[EXTRACTED]--> sym_45051a6516563e54 @L79
+EDGE sym_7ad20720e01e5625 --contains[EXTRACTED]--> sym_479470d2f4f24b4e @L80
+EDGE sym_882fd99d6523c344 --calls[EXTRACTED]--> sym_f994fc1536a32411 @L907
+EDGE sym_c207ed26574a3b40 --contains[EXTRACTED]--> sym_67b110a7d27cc01f @L129
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

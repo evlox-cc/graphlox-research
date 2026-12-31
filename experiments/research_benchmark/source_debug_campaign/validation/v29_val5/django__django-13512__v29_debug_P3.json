@@ -1,0 +1,52 @@
+{
+  "budget": 2000,
+  "classification": "compile_or_validation_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": "Edit #1 (django/db/models/fields/json.py): SEARCH block not found verbatim in file (first line: '    def to_python(self, value):')",
+        "file_path": "django/db/models/fields/json.py",
+        "indent_shift": 0,
+        "match_line": null,
+        "status": "failed"
+      }
+    ],
+    "edits_extracted": 1,
+    "errors": [
+      "Edit #1 (django/db/models/fields/json.py): SEARCH block not found verbatim in file (first line: '    def to_python(self, value):')"
+    ],
+    "files_modified": [],
+    "ok": false,
+    "partial_failure_rolled_back": false
+  },
+  "file_recall": 0.5,
+  "generation": {
+    "completion_tokens": 286,
+    "ok": true,
+    "prompt_tokens": 2526,
+    "raw_response": "Diagnosis: The issue arises from the default ASCII encoding used by `json.dumps` when serializing Chinese characters in Django's JSONField. The fix involves ensuring that `json.dumps` uses the correct encoding when dealing with Unicode characters.\n\nFILE: django/db/models/fields/json.py\n<<<SEARCH\n    def to_python(self, value):\n        if value in self.empty_values:\n            return None\n        elif isinstance(value, (list, dict, int, float, JSONString)):\n            return value\n        try:\n            converted = json.loads(value, cls=self.decoder)\n        except json.JSONDecodeError:\n            raise ValidationError(\n                self.error_messages['invalid'],\n                code='invalid',\n                params={'value': value},\n            )\n        if isinstance(converted, str):\n            return JSONString(converted)\n        else:\n            return converted\n===\n    def to_python(self, value):\n        if value in self.empty_values:\n            return None\n        elif isinstance(value, (list, dict, int, float, JSONString)):\n            return value\n        try:\n            converted = json.loads(value, cls=self.decoder, ensure_ascii=False)\n        except json.JSONDecodeError:\n            raise ValidationError(\n                self.error_messages['invalid'],\n                code='invalid',\n                params={'value': value},\n            )\n        if isinstance(converted, str):\n            return JSONString(converted)\n        else:\n            return converted\n>>>END",
+    "wall_s": 98.81
+  },
+  "patch": null,
+  "patch_applied": false,
+  "patch_valid": false,
+  "query_ms": 253.23,
+  "repetition_or_truncation": null,
+  "repository_id": "django/django",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "django/contrib/postgres/fields/jsonb.py",
+    "django/db/models/fields/json.py",
+    "django/forms/fields.py"
+  ],
+  "split": "validation",
+  "task_id": "django__django-13512",
+  "test_result": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:09:40.948127+00:00",
+  "tokens_used": 1946,
+  "version": "2.9.0-debug-rc1"
+}

@@ -1,0 +1,65 @@
+{
+  "allow_repair": false,
+  "budget": 2000,
+  "engine": "E_coding_reliability",
+  "final": {
+    "applied": false,
+    "classification": "validation_or_compile_failure",
+    "resolved_official_f2p": false,
+    "test_result": {
+      "executed": false,
+      "resolved_official_f2p": false
+    },
+    "total_completion_tokens": 220,
+    "total_prompt_tokens": 2700,
+    "total_wall_s": 89.95,
+    "used_repair": false
+  },
+  "generation_orig": {
+    "completion_tokens": 220,
+    "ok": true,
+    "prompt_tokens": 2700,
+    "raw_response": "```diff\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\nindex 74dd80e8ff43..b8e2f3a1c9d5 100644\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -73,6 +73,10 @@ def _contour_args(self, args, kwargs):\n             z_check = z[np.unique(tri.get_masked_triangles())]\n             if np.ma.is_masked(z_check):\n                 raise ValueError('z must not contain masked points within the '\n-                                 'triangulation')\n+                                 'triangulation')\n+            if z.dtype == bool:\n+                kwargs['levels'] = [0.5]\n+\n             if not np.isfinite(z_check).all():\n                 raise ValueError('z array must not contain non-finite values '\n                                  'within the triangulation')\n```",
+    "wall_s": 89.95
+  },
+  "original": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "errors": [
+      "Hunk #1 count mismatch: header (-6,+10) vs body (-7,+10)"
+    ],
+    "patch": "diff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\nindex 74dd80e8ff43..b8e2f3a1c9d5 100644\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -73,6 +73,10 @@ def _contour_args(self, args, kwargs):\n             z_check = z[np.unique(tri.get_masked_triangles())]\n             if np.ma.is_masked(z_check):\n                 raise ValueError('z must not contain masked points within the '\n-                                 'triangulation')\n+                                 'triangulation')\n+            if z.dtype == bool:\n+                kwargs['levels'] = [0.5]\n+\n             if not np.isfinite(z_check).all():\n                 raise ValueError('z array must not contain non-finite values '\n                                  'within the triangulation')\n",
+    "valid": false
+  },
+  "prompts": {
+    "repair": "",
+    "system": "You are a senior software engineer fixing a real bug in a Python repository. Use ONLY the provided issue description and retrieved source context. Output a valid unified diff (`diff --git a/... b/...`) enclosed in a ```diff code block that fixes the issue with minimal, targeted changes.",
+    "user": "## Issue Description\n[ENH]: Auto-detect bool arrays passed to contour()?\n### Problem\n\nI find myself fairly regularly calling\r\n```python\r\nplt.contour(boolean_2d_array, levels=[.5], ...)\r\n```\r\nto draw the boundary line between True and False regions on a boolean 2d array.  Without `levels=[.5]`, one gets the default 8 levels which go at 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05 resulting in all the contour lines being drawn on top of one another; but clearly(?), for boolean inputs, the only choice that makes sense is to have a single level at 0.5 (or rather, anywhere between 0 and 1).\r\n```python\r\nfrom pylab import *\r\nii, jj = np.ogrid[:100, :100]; im = (ii+jj) % 20 < 10; subplot(121).contour(im); subplot(122).contour(im, levels=[.5])\r\n```\r\n![test](https://user-images.githubusercontent.com/1322974/199115826-8746ebbc-e469-48fa-a7f0-d302750018b5.png)\r\n\n\n### Proposed solution\n\nAutodetect boolean inputs to contour, and default levels to [0.5] in that case.\r\n\r\nI guess the closest similar kind of autodetection in the library is for imshow, which auto-switches between 0-1 float RGBA arrays and 0-255 uint8 RGBA arrays (when given a 3D array as input).\r\n\r\nThoughts?\n\n## Retrieved Repository Context\nFILE: src/tri/_tri.h (c) | LINES: L356-431 | PROVENANCE: disk_verified | FRESH: True | SHA256: e4a449a3cc01 | SCORE: 0.840 (lex=1.00, graph=0.00)\nSYMBOLS: src.tri._tri.TriContourGenerator | ENCLOSING: L334: class TriContourGenerator | REASON: BM25F[all, array, boundary, contour, find]\nIMPORTS:\n  66 | #include <pybind11/pybind11.h>\n  67 | #include <pybind11/numpy.h>\n  69 | #include <iostream>\n  70 | #include <list>\n  71 | #include <map>\n  72 | #include <set>\n  73 | #include <vector>\nSOURCE (lines 356-431):\n 356 |      *   lower_level: Lower contour level.\n 357 |      *   upper_level: Upper contour level.\n 358 |      * Returns new python tuple (segs, kinds) where\n 359 |      *   segs: double array of shape (n_points,2) of all point coordinates,\n 360 |      *   kinds: ubyte array of shape (n_points) of all point code types. */\n 361 |     py::tuple create_filled_contour(const double& lower_level,\n 362 |                                     const double& upper_level);\n 363 | \n 364 | private:\n 365 |     typedef Triangulation::Boundary Boundary;\n 366 |     typedef Triangulation::Boundaries Boundaries;\n 367 | \n 368 |     /* Clear visited flags.\n 369 |      *   include_boundaries: Whether to clear boundary flags or not, which are\n 370 |      *                       only used for filled contours. */\n 371 |     void clear_visited_flags(bool include_boundaries);\n 372 | \n 373 |     /* Convert a non-filled Contour from C++ to Python.\n 374 |      * Returns new python tuple ([segs0, segs1, ...], [kinds0, kinds1...])\n 375 |      * where\n 376 |      *   segs0: double array of shape (n_points,2) of point coordinates of first\n 377 |      *   contour line, etc.\n 378 |      *   kinds0: ubyte array of shape (n_points) of kinds codes of first contour\n 379 |      *   line, etc. */\n 380 |     py::tuple contour_line_to_segs_and_kinds(const Contour& contour);\n 381 | \n 382 |     /* Convert a filled Contour from C++ to Python.\n 383 |      * Returns new python tuple ([segs], [kinds]) where\n 384 |      *   segs: double array of shape (n_points,2) of all point coordinates,\n 385 |      *   kinds: ubyte array of shape (n_points) of all point code types. */\n 386 |     py::tuple contour_to_segs_and_kinds(const Contour& contour);\n 387 | \n 388 |     /* Return the point on the specified TriEdge that intersects the specified\n 389 |      * level. */\n 390 |     XY edge_interp(int tri, int edge, const double& level);\n 391 | \n 392 |     /* Find and follow non-filled contour lines that start and end on a\n 393 |      * boundary of the Triangulation.\n 394 |      *   contour: Contour to add new lines to.\n 395 |      *   level: Contour level. */\n 396 |     void find_boundary_lines(Contour& contour,\n 397 |                              const double& level);\n 398 | \n 399 |     /* Find and follow filled contour lines at either of the specified contour\n 400 |      * levels that start and end of a boundary of the Triangulation.\n 401 |      *   contour: Contour to add new lines to.\n 402 |      *   lower_level: Lower contour level.\n 403 |      *   upper_level: Upper contour level. */\n 404 |     void find_boundary_lines_filled(Contour& contour,\n 405 |                                     const double& lower_level,\n 406 |                                     const double& upper_level);\n 407 | \n 408 |     /* Find and follow lines at the specified contour level that are\n 409 |      * completely in the interior of the Triangulation and hence do not\n 410 |      * intersect any boundary.\n 411 |      *   contour: Contour to add new lines to.\n 412 |      *   level: Contour level.\n 413 |      *   on_upper: Whether on upper or lower contour level.\n 414 |      *   filled: Whether contours are filled or not. */\n 415 |     void find_interior_lines(Contour& contour,\n 416 |                              const double& level,\n 417 |                              bool on_upper,\n 418 |                              bool filled);\n 419 | \n 420 |     /* Follow contour line around boundary of the Triangulation from the\n 421 |      * specified TriEdge to its end which can be on either the lower or upper\n 422 |      * levels.  Only used for filled contours.\n 423 |      *   contour_line: Contour line to append new points to.\n 424 |      *   tri_edge: On entry, TriEdge to start from.  On exit, TriEdge that is\n 425 |      *             finished on.\n 426 |      *   lower_level: Lower contour level.\n 427 |      *   upper_level: Upper contour level.\n 428 |      *   on_upper: Whether starts on upper level or not.\n 429 |      * Return true if finishes on upper level, false if lower. */\n 430 |     bool follow_boundary(ContourLine& contour_line,\n 431 |                          TriEdge& tri_edge,\n---\nFILE: lib/matplotlib/tri/_tricontour.py (python) | LINES: L45-86 | PROVENANCE: disk_verified | FRESH: True | SHA256: 74dd80e8ff43 | SCORE: 0.720 (lex=0.84, graph=0.09)\nSYMBOLS: lib/matplotlib/tri/_tricontour.py | ENCLOSING: L9: class TriContourSet(ContourSet): | REASON: BM25F[all, array, between, contour, default] + INFERRED instantiates (src.tri._tri.TriContourGenerator)\nSOURCE (lines 45-86):\n  45 |             tri, z = self._contour_args(args, kwargs)\n  46 |             C = _tri.TriContourGenerator(tri.get_cpp_triangulation(), z)\n  47 |             self._mins = [tri.x.min(), tri.y.min()]\n  48 |             self._maxs = [tri.x.max(), tri.y.max()]\n  49 | \n  50 |         self._contour_generator = C\n  51 |         return kwargs\n  52 | \n  53 |     def _contour_args(self, args, kwargs):\n  54 |         tri, args, kwargs = Triangulation.get_from_args_and_kwargs(*args,\n  55 |                                                                    **kwargs)\n  56 |         z = np.ma.asarray(args[0])\n  57 |         if z.shape != tri.x.shape:\n  58 |             raise ValueError('z array must have same length as triangulation x'\n  59 |                              ' and y arrays')\n  60 | \n  61 |         # z values must be finite, only need to check points that are included\n  62 |         # in the triangulation.\n  63 |         z_check = z[np.unique(tri.get_masked_triangles())]\n  64 |         if np.ma.is_masked(z_check):\n  65 |             raise ValueError('z must not contain masked points within the '\n  66 |                              'triangulation')\n  67 |         if not np.isfinite(z_check).all():\n  68 |             raise ValueError('z array must not contain non-finite values '\n  69 |                              'within the triangulation')\n  70 | \n  71 |         z = np.ma.masked_invalid(z, copy=False)\n  72 |         self.zmax = float(z_check.max())\n  73 |         self.zmin = float(z_check.min())\n  74 |         if self.logscale and self.zmin <= 0:\n  75 |             func = 'contourf' if self.filled else 'contour'\n  76 |             raise ValueError(f'Cannot {func} log of negative values.')\n  77 |         self._process_contour_level_args(args[1:])\n  78 |         return (tri, z)\n  79 | \n  80 | \n  81 | _docstring.interpd.update(_tricontour_doc=\"\"\"\n  82 | Draw contour %%(type)s on an unstructured triangular grid.\n  83 | \n  84 | Call signatures::\n  85 | \n  86 |     %%(func)s(triangulation, z, [levels], ...)\n\n## Instructions\nProvide a minimal unified diff patch inside a ```diff ... ``` block that resolves the issue."
+  },
+  "protocol": "P1_baseline_raw_diff",
+  "repair": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "attempted": false,
+    "errors": [],
+    "generation": {},
+    "patch": null,
+    "valid": false
+  },
+  "repository_id": "matplotlib/matplotlib",
+  "retrieval": {
+    "file_recall": 0.5,
+    "query_ms": 732.73,
+    "selected_files": [
+      "lib/matplotlib/tri/_tricontour.py",
+      "src/tri/_tri.h"
+    ],
+    "tokens_used": 1975
+  },
+  "task_id": "matplotlib__matplotlib-24870",
+  "timestamp_utc": "2026-12-28T02:23:18.515530+00:00"
+}

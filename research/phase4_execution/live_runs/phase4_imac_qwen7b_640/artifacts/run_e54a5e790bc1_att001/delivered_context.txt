@@ -1,0 +1,356 @@
+# Repository: django/django
+# Task ID: django__django-12155
+
+## Issue Description
+docutils reports an error rendering view docstring when the first line is not empty
+Description
+	
+Currently admindoc works correctly only with docstrings where the first line is empty, and all Django docstrings are formatted in this way.
+However usually the docstring text starts at the first line, e.g.:
+def test():
+	"""test tests something.
+	"""
+and this cause an error:
+Error in "default-role" directive:
+no content permitted.
+.. default-role:: cmsreference
+The culprit is this code in trim_docstring:
+indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+The problem is that the indentation of the first line is 0.
+The solution is to skip the first line:
+indent = min(len(line) - len(line.lstrip()) for line in lines[1:] if line.lstrip())
+Thanks.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5767a1e2e5d3d9ae
+---
+[UNRESOLVED_SYMBOL_MENTION: line.lstrip]
+---
+[T3] django/contrib/admindocs/utils.py L27-L39 | django.contrib.admindocs.utils.trim_docstring
+def trim_docstring(docstring):
+    """
+    Uniformly trim leading/trailing whitespace from docstrings.
+
+    Based on https://www.python.org/dev/peps/pep-0257/#handling-docstring-indentation
+    """
+    if not docstring or not docstring.strip():
+        return ''
+    # Convert tabs to spaces and split into lines
+    lines = docstring.expandtabs().splitlines()
+    indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+    trimmed = [lines[0].lstrip()] + [line[indent:].rstrip() for line in lines[1:]]
+    return "\n".join(trimmed).strip()
+---
+[T3] django/contrib/admindocs/utils.py L42-L65 | django.contrib.admindocs.utils.parse_docstring
+def parse_docstring(docstring):
+    """
+    Parse out the parts of a docstring.  Return (title, body, metadata).
+    """
+    docstring = trim_docstring(docstring)
+    parts = re.split(r'\n{2,}', docstring)
+    title = parts[0]
+    if len(parts) == 1:
+        body = ''
+        metadata = {}
+    else:
+        parser = HeaderParser()
+        try:
+            metadata = parser.parsestr(parts[-1])
+        except HeaderParseError:
+            metadata = {}
+            body = "\n\n".join(parts[1:])
+        else:
+            metadata = dict(metadata.items())
+            if metadata:
+                body = "\n\n".join(parts[1:-1])
+            else:
+                body = "\n\n".join(parts[1:])
+    return title, body, metadata
+---
+[T2] django/contrib/admindocs/utils.py | django.contrib.admindocs.utils.parse_rst
+def parse_rst(text, default_reference_context, thing_being_parsed=None): ...
+---
+[T3] django/contrib/admindocs/utils.py L110-L124 | django.contrib.admindocs.utils.create_reference_role
+def create_reference_role(rolename, urlbase):
+    def _role(name, rawtext, text, lineno, inliner, options=None, content=None):
+        if options is None:
+            options = {}
+        node = docutils.nodes.reference(
+            rawtext,
+            text,
+            refuri=(urlbase % (
+                inliner.document.settings.link_base,
+                text.lower(),
+            )),
+            **options
+        )
+        return [node], []
+    docutils.parsers.rst.roles.register_canonical_role(rolename, _role)
+---
+[T3] django/contrib/admindocs/utils.py L127-L140 | django.contrib.admindocs.utils.default_reference_role
+def default_reference_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+    if options is None:
+        options = {}
+    context = inliner.document.settings.default_reference_context
+    node = docutils.nodes.reference(
+        rawtext,
+        text,
+        refuri=(ROLES[context] % (
+            inliner.document.settings.link_base,
+            text.lower(),
+        )),
+        **options
+    )
+    return [node], []
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase._get_new_session_key
+class SessionBase:
+    def _get_new_session_key(self): ...
+---
+[T2] django/contrib/sessions/backends/cache.py | django.contrib.sessions.backends.cache.SessionStore
+class SessionStore(SessionBase):
+    """A cache-based session store."""
+    def __init__(self, session_key=None): ...
+---
+[T3] django/contrib/sessions/backends/cache.py L36-L52 | django.contrib.sessions.backends.cache.SessionStore.create
+def create(self):
+        # Because a cache can fail silently (e.g. memcache), we don't know if
+        # we are failing to create a new session because of a key collision or
+        # because the cache is missing. So we try for a (large) number of times
+        # and then raise an exception. That's the risk you shoulder if using
+        # cache backing.
+        for i in range(10000):
+            self._session_key = self._get_new_session_key()
+            try:
+                self.save(must_create=True)
+            except CreateError:
+                continue
+            self.modified = True
+            return
+        raise RuntimeError(
+            "Unable to create a new session key. "
+            "It is likely that the cache is unavailable.")
+---
+[T2] django/contrib/sessions/backends/cache.py | django.contrib.sessions.backends.cache.SessionStore.save
+class SessionStore(SessionBase):
+    def save(self, must_create=False): ...
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None): ...
+---
+[T3] django/core/serializers/base.py L17-L19 | django.core.serializers.base.SerializationError
+class SerializationError(Exception):
+    """Something bad happened during serialization."""
+    pass
+---
+[T2] django/core/serializers/xml_serializer.py | django.core.serializers.xml_serializer.Serializer
+class Serializer(base.Serializer):
+    """Serialize a QuerySet to XML."""
+---
+[T3] django/core/serializers/xml_serializer.py L22-L24 | django.core.serializers.xml_serializer.Serializer.indent
+def indent(self, level):
+        if self.options.get('indent') is not None:
+            self.xml.ignorableWhitespace('\n' + ' ' * self.options.get('indent') * level)
+---
+[T3] django/core/serializers/xml_serializer.py L58-L63 | django.core.serializers.xml_serializer.Serializer.end_object
+def end_object(self, obj):
+        """
+        Called after handling all fields for an object.
+        """
+        self.indent(1)
+        self.xml.endElement("object")
+---
+[T3] django/core/serializers/xml_serializer.py L140-L147 | django.core.serializers.xml_serializer.Serializer._start_relational_field
+def _start_relational_field(self, field):
+        """Output the <field> element for relational fields."""
+        self.indent(2)
+        self.xml.startElement('field', {
+            'name': field.name,
+            'rel': field.remote_field.__class__.__name__,
+            'to': str(field.remote_field.model._meta),
+        })
+---
+[T2] django/db/migrations/writer.py | django.db.migrations.writer.OperationWriter
+class OperationWriter:
+    def __init__(self, operation, indentation=2): ...
+---
+[T3] django/db/migrations/writer.py L19-L22 | django.db.migrations.writer.OperationWriter.__init__
+def __init__(self, operation, indentation=2):
+        self.operation = operation
+        self.buff = []
+        self.indentation = indentation
+---
+[T3] django/db/migrations/writer.py L105-L106 | django.db.migrations.writer.OperationWriter.indent
+def indent(self):
+        self.indentation += 1
+---
+[T3] django/db/migrations/writer.py L111-L112 | django.db.migrations.writer.OperationWriter.feed
+def feed(self, line):
+        self.buff.append(' ' * (self.indentation * 4) + line)
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Ref
+class Ref(Expression):
+    """Reference to column alias of the query. For example, Ref('sum_cost') in qs.annotate(sum_cost=Sum('cost')) query."""
+    def __init__(self, refs, source): ...
+---
+[T3] django/db/models/expressions.py L799-L802 | django.db.models.expressions.Ref.resolve_expression
+def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.Query
+class Query(BaseExpression):
+    """A single SQL query."""
+    alias_prefix = 'T'
+    compiler = 'SQLCompiler'
+    def __init__(self, model, where=WhereNode, alias_cols=True): ...
+---
+[T2] django/forms/boundfield.py | django.forms.boundfield.BoundField
+@html_safe
+class BoundField:
+    """A Field plus data"""
+    def __init__(self, form, field, name): ...
+---
+[T1] django/forms/fields.py L45-L205 | class django.forms.fields.Field: class Field:
+---
+[T2] django/forms/fields.py | django.forms.fields.CharField.__init__
+class CharField(Field):
+    def __init__(self, *, max_length=None, min_length=None, strip=True, empty_value='', **kwargs): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.IntegerField.__init__
+class IntegerField(Field):
+    def __init__(self, *, max_value=None, min_value=None, **kwargs): ...
+---
+[T1] django/forms/models.py L279-L467 | class django.forms.models.BaseModelForm: class BaseModelForm(BaseForm):
+---
+[T1] django/forms/models.py L559-L856 | class django.forms.models.BaseModelFormSet: class BaseModelFormSet(BaseFormSet):
+---
+[T1] django/forms/models.py L1156-L1266 | class django.forms.models.ModelChoiceField: class ModelChoiceField(ChoiceField):
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.common_roots
+@functools.lru_cache(maxsize=1)
+def common_roots(paths): ...
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/autoreload.py L392-L411 | django.utils.autoreload.WatchmanReloader._watch_root
+def _watch_root(self, root):
+        # In practice this shouldn't occur, however, it's possible that a
+        # directory that doesn't exist yet is being watched. If it's outside of
+        # sys.path then this will end up a new root. How to handle this isn't
+        # clear: Not adding the root will likely break when subscribing to the
+        # changes, however, as this is currently an internal API,  no files
+        # will be being watched outside of sys.path. Fixing this by checking
+        # inside watch_glob() and watch_dir() is expensive, instead this could
+        # could fall back to the StatReloader if this case is detected? For
+        # now, watching its parent, if possible, is sufficient.
+        if not root.exists():
+            if not root.parent.exists():
+                logger.warning('Unable to watch root dir %s as neither it or its parent exist.', root)
+                return
+            root = root.parent
+        result = self.client.query('watch-project', str(root.absolute()))
+        if 'warning' in result:
+            logger.warning('Watchman warning: %s', result['warning'])
+        logger.debug('Watchman watch-project result: %s', result)
+        return result['watch'], result.get('relative_path')
+---
+[T3] django/utils/translation/__init__.py L91-L92 | django.utils.translation.gettext
+def gettext(message):
+    return _trans.gettext(message)
+---
+[T2] django/views/i18n.py | django.views.i18n.JavaScriptCatalog.get
+class JavaScriptCatalog(View):
+    def get(self, request, *args, **kwargs): ...
+---
+[T2] django/views/i18n.py | django.views.i18n.JavaScriptCatalog.render_to_response
+class JavaScriptCatalog(View):
+    def render_to_response(self, context, **response_kwargs): ...
+---
+[T3] django/views/i18n.py L289-L290 | django.views.i18n.JavaScriptCatalog.render_to_response.indent
+def indent(s):
+            return s.replace('\n', '\n  ')
+---
+[T2] tests/admin_docs/test_utils.py | tests.admin_docs.test_utils.import:from django.contrib.admindocs.utils import (
+    docutils_is_available, parse_docstring, parse_rst, trim_docstring,
+)
+from django.contrib.admindocs.utils import (
+    docutils_is_available, parse_docstring, parse_rst, trim_docstring,
+)
+---
+[T2] tests/admin_docs/test_utils.py | tests.admin_docs.test_utils.TestUtils
+@unittest.skipUnless(docutils_is_available, "no docutils installed.")
+class TestUtils(AdminDocsSimpleTestCase):
+    """This __doc__ output is required for testing. I copied this example from `admindocs` documentation. (TITLE)"""
+---
+[T3] tests/admin_docs/test_utils.py L34-L45 | tests.admin_docs.test_utils.TestUtils.test_trim_docstring
+def test_trim_docstring(self):
+        trim_docstring_output = trim_docstring(self.docstring)
+        trimmed_docstring = (
+            'This __doc__ output is required for testing. I copied this '
+            'example from\n`admindocs` documentation. (TITLE)\n\n'
+            'Display an individual :model:`myapp.MyModel`.\n\n'
+            '**Context**\n\n``RequestContext``\n\n``mymodel``\n'
+            '    An instance of :model:`myapp.MyModel`.\n\n'
+            '**Template:**\n\n:template:`myapp/my_template.html` '
+            '(DESCRIPTION)\n\nsome_metadata: some data'
+        )
+        self.assertEqual(trim_docstring_output, trimmed_docstring)
+---
+[T1] tests/admin_docs/test_views.py L1-L365 | module tests.admin_docs.test_views
+---
+[T2] tests/auth_tests/test_forms.py | tests.auth_tests.test_forms.PasswordChangeFormTest
+class PasswordChangeFormTest(TestDataMixin, TestCase):
+    ...
+---
+[T2] tests/auth_tests/test_forms.py | tests.auth_tests.test_forms.ReadOnlyPasswordHashTest
+class ReadOnlyPasswordHashTest(SimpleTestCase):
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase.test_update_error_dict.CodeForm
+class CodeForm(Form):
+    code = CharField(max_length=10)
+---
+# Preserved Dependencies
+EDGE sym_050b442817fd01fc --contains[EXTRACTED]--> sym_b7d50e6c29df7fb6 @L34
+EDGE sym_0b5ae4269d49042f --contains[EXTRACTED]--> sym_56963be7db079f42 @L799
+EDGE sym_0fe6b65fd4931262 --calls[EXTRACTED]--> sym_a953b64738c5c3fc @L62
+EDGE sym_1b8ddda322cd17aa --calls[INFERRED]--> sym_7e3791729acb8cbc @L43
+EDGE sym_1b8ddda322cd17aa --calls[EXTRACTED]--> sym_9c4acedbafbef136 @L45
+EDGE sym_3419d54c546df4a1 --contains[EXTRACTED]--> sym_1b8ddda322cd17aa @L36
+EDGE sym_3419d54c546df4a1 --contains[EXTRACTED]--> sym_9c4acedbafbef136 @L54
+EDGE sym_3c28416420b135de --calls[EXTRACTED]--> sym_71b678a777705f69 @L214
+EDGE sym_59446deae410f920 --contains[EXTRACTED]--> sym_284c19753c7dae2d @L105
+EDGE sym_59446deae410f920 --contains[EXTRACTED]--> sym_751f51480772fadf @L19
+EDGE sym_59446deae410f920 --contains[EXTRACTED]--> sym_b6e920adf99e4061 @L111
+EDGE sym_5b37d6adc2492fbe --calls[EXTRACTED]--> sym_a953b64738c5c3fc @L142
+EDGE sym_71b678a777705f69 --contains[EXTRACTED]--> sym_9e19bbc9f0f7f376 @L289
+EDGE sym_9c4acedbafbef136 --calls[EXTRACTED]--> sym_1b8ddda322cd17aa @L56
+EDGE sym_b7d50e6c29df7fb6 --calls[EXTRACTED]--> sym_1bde3e96f4c0fdad @L35
+EDGE sym_b7d50e6c29df7fb6 --tests[INFERRED]--> sym_1bde3e96f4c0fdad @L35
+EDGE sym_bb196a24d40a3dea --contains[EXTRACTED]--> sym_0fe6b65fd4931262 @L58
+EDGE sym_bb196a24d40a3dea --contains[EXTRACTED]--> sym_5b37d6adc2492fbe @L140
+EDGE sym_bb196a24d40a3dea --contains[EXTRACTED]--> sym_a953b64738c5c3fc @L22
+EDGE sym_c8d10b19f38dbe88 --contains[EXTRACTED]--> sym_efce87bd159caca1 @L392
+EDGE sym_eff0611c54b6d87e --calls[EXTRACTED]--> sym_1bde3e96f4c0fdad @L46
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

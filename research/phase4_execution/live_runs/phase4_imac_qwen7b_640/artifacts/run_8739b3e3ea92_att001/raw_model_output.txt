@@ -1,0 +1,37 @@
+```diff
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -100,6 +100,10 @@ class Plotter:
+         if self.ax.xaxis.get_scale() == 'log':
+             self.ax.xaxis.set_minor_locator(LogLocator(subs=(1, 2, 5)))
+ 
++        # Apply custom margin for nominal scales
++        if self.ax.xaxis.get_scale() == 'nominal':
++            self.ax.margins(x=0.5)
++
+         # Apply custom grid settings
+         if self.ax.xaxis.get_scale() == 'nominal':
+             self.ax.grid(True)
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -820,6 +820,10 @@ class PseudoAxis:
+         # TODO how to do this in a configurable / auto way?
+         # Would be cool to have legend density adapt to figure size, etc.
+         return 5
++
++    def get_scale(self):
++        # Return 'nominal' scale for custom handling
++        return 'nominal'
+diff --git a/seaborn/_oldcore.py b/seaborn/_oldcore.py
+--- a/seaborn/_oldcore.py
++++ b/seaborn/_oldcore.py
+@@ -43,6 +43,10 @@ class SemanticMapping:
+         # Fully achieving that is going to take some thinking.
+         self.plotter = plotter
++
++    def get_scale(self):
++        # Return 'nominal' scale for custom handling
++        return 'nominal'
+```

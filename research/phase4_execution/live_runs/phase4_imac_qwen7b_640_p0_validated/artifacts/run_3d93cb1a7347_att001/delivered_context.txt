@@ -1,0 +1,136 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-10673
+
+## Issue Description
+toctree contains reference to nonexisting document 'genindex', 'modindex', 'search'
+**Is your feature request related to a problem? Please describe.**
+A lot of users try to add the following links to the toctree:
+```
+* :ref:`genindex`
+* :ref:`modindex`
+* :ref:`search`
+```
+like this:
+```
+.. toctree::
+   :maxdepth: 1
+   :caption: Indices and tables
+
+   genindex 
+   modindex
+   search
+```
+
+See:
+* https://stackoverflow.com/questions/36235578/how-can-i-include-the-genindex-in-a-sphinx-toc
+* https://stackoverflow.com/questions/25243482/how-to-add-sphinx-generated-index-to-the-sidebar-when-using-read-the-docs-theme
+* https://stackoverflow.com/questions/40556423/how-can-i-link-the-generated-index-page-in-readthedocs-navigation-bar
+
+And probably more.
+
+However when doing this we get:
+```
+$ make html
+...
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'genindex'
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'modindex'
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'search'
+...
+```
+
+**Describe the solution you'd like**
+The following directive should be possible and do not rise errors:
+```
+.. toctree::
+   :maxdepth: 1
+   :caption: Indices and tables
+
+   genindex 
+   modindex
+   search
+``
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_131fc24b4791c9a2
+---
+[UNRESOLVED_SYMBOL_MENTION: stackoverflow.com]
+---
+[T2] sphinx/builders/html/__init__.py | sphinx.builders.html.StandaloneHTMLBuilder.prepare_writing
+class StandaloneHTMLBuilder(Builder):
+    def prepare_writing(self, docnames: Set[str]) -> None:
+        # create the search indexer: ...
+---
+[T2] sphinx/builders/html/__init__.py | sphinx.builders.html.StandaloneHTMLBuilder.write_genindex
+class StandaloneHTMLBuilder(Builder):
+    def write_genindex(self) -> None:
+        # the total count of lines for each index letter, used to distribute
+        # the entries into two columns: ...
+---
+[T1] sphinx/builders/singlehtml.py L20-L178 | class sphinx.builders.singlehtml.SingleFileHTMLBuilder: class SingleFileHTMLBuilder(StandaloneHTMLBuilder):
+---
+[T2] sphinx/ext/extlinks.py | sphinx.ext.extlinks.make_link_role
+def make_link_role(name: str, base_url: str, caption: str) -> RoleFunction:
+    # Check whether we have base_url and caption strings have an '%s' for
+    # expansion.  If not, fall back the the old behaviour and use the string as
+    # a prefix.
+    # Remark: It is an implementation detail that we use Pythons %-formatting.
+    # So far we only expose ``%s`` and require quoting of ``%`` using ``%%``.: ...
+---
+[T1] sphinx/search/__init__.py L1-L482 | module sphinx.search
+---
+[T2] sphinx/search/zh.py | sphinx.search.zh.SearchChinese
+class SearchChinese(SearchLanguage):
+    """Chinese search implementation"""
+    latin_terms: List[str] = []
+    lang = 'zh'
+    language_name = 'Chinese'
+    latin1_letters = re.compile('[a-zA-Z0-9_]+')
+---
+[T3] sphinx/util/console.py L85-L95 | sphinx.util.console.colorize.escseq
+def escseq(name: str) -> str:
+        # Wrap escape sequence with ``\1`` and ``\2`` to let readline know
+        # it is non-printable characters
+        # ref: https://tiswww.case.edu/php/chet/readline/readline.html
+        #
+        # Note: This hack does not work well in Windows (see #5059)
+        escape = codes.get(name, '')
+        if input_mode and escape and sys.platform != 'win32':
+            return '\1' + escape + '\2'
+        else:
+            return escape
+---
+[T2] sphinx/writers/html.py | sphinx.writers.html.HTMLTranslator
+class HTMLTranslator(SphinxTranslator, BaseTranslator):
+    """Our custom HTML translator."""
+    builder: "StandaloneHTMLBuilder" = None
+    def __init__(self, document: nodes.document, builder: Builder) -> None: ...
+---
+[T3] sphinx/writers/html.py L666-L669 | sphinx.writers.html.HTMLTranslator.visit_toctree
+def visit_toctree(self, node: Element) -> None:
+        # this only happens when formatting a toc from env.tocs -- in this
+        # case we don't want to include the subtree
+        raise nodes.SkipNode
+---
+[T2] sphinx/writers/html5.py | sphinx.writers.html5.HTML5Translator
+class HTML5Translator(SphinxTranslator, BaseTranslator):
+    """Our custom HTML translator."""
+    builder: "StandaloneHTMLBuilder" = None
+    supported_inline_tags: Set[str] = set()
+    def __init__(self, document: nodes.document, builder: Builder) -> None: ...
+---
+[T3] sphinx/writers/html5.py L614-L617 | sphinx.writers.html5.HTML5Translator.visit_toctree
+def visit_toctree(self, node: Element) -> None:
+        # this only happens when formatting a toc from env.tocs -- in this
+        # case we don't want to include the subtree
+        raise nodes.SkipNode
+---
+[T1] tests/test_theming.py L1-L138 | module tests.test_theming
+---
+[T1] tests/test_util_logging.py L1-L398 | module tests.test_util_logging
+---
+# Preserved Dependencies
+EDGE sym_08895656efbf18b2 --contains[EXTRACTED]--> sym_c9e73738d0d06e33 @L614
+EDGE sym_8defa9901bfe52bc --contains[EXTRACTED]--> sym_43d5ffa3c75e5f3d @L666
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

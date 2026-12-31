@@ -1,0 +1,104 @@
+# Repository: matplotlib/matplotlib
+# Task ID: matplotlib__matplotlib-25775
+
+## Issue Description
+[ENH]: Add get/set_antialiased to Text objects
+### Problem
+
+Currently, Text objects always retrieve their antialiasing state via the global rcParams["text.antialias"], unlike other artists for which this can be configured on a per-artist basis via `set_antialiased` (and read via `set_antialiased`).
+
+### Proposed solution
+
+Add similar getters/setters on Text objects (also adjusting Annotations accordingly, if needed) and use that info in the drawing stage.
+
+Should be relatively easy to implement, except that the slight fiddling needed with backends requires some understanding of backend code (I think we need to replace the access to `rcParams["text.antialiased"]` by going through the GraphicsContext state).
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_e8d39a4f27baec48
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: rcParams["text.antialiased"] (not found in graph)]
+---
+[T1] lib/matplotlib/artist.py L1-L1860 | module lib.matplotlib.artist
+---
+[T2] lib/matplotlib/artist.py | lib.matplotlib.artist.ArtistInspector.get_setters
+class ArtistInspector:
+    def get_setters(self): ...
+---
+[T2] lib/matplotlib/artist.py | lib.matplotlib.artist.ArtistInspector.pprint_getters
+class ArtistInspector:
+    def pprint_getters(self): ...
+---
+[T1] lib/matplotlib/backend_bases.py L759-L1083 | class lib.matplotlib.backend_bases.GraphicsContextBase: class GraphicsContextBase:
+---
+[T2] lib/matplotlib/backend_bases.py | lib.matplotlib.backend_bases.GraphicsContextBase.get_antialiased
+class GraphicsContextBase:
+    def get_antialiased(self): ...
+---
+[T3] lib/matplotlib/backend_bases.py L910-L913 | lib.matplotlib.backend_bases.GraphicsContextBase.set_antialiased
+def set_antialiased(self, b):
+        """Set whether object should be drawn with antialiased rendering."""
+        # Use ints to make life easier on extension code trying to read the gc.
+        self._antialiased = int(bool(b))
+---
+[T2] lib/matplotlib/backends/backend_cairo.py | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo
+class GraphicsContextCairo(GraphicsContextBase):
+    def __init__(self, renderer): ...
+    def restore(self): ...
+    def set_alpha(self, alpha): ...
+    def set_antialiased(self, b): ...
+    def set_capstyle(self, cs): ...
+    def set_clip_rectangle(self, rectangle): ...
+    def set_clip_path(self, path): ...
+    def set_dashes(self, offset, dashes): ...
+    def set_foreground(self, fg, isRGBA=None): ...
+    def get_rgb(self): ...
+    def set_joinstyle(self, js): ...
+    def set_linewidth(self, w): ...
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L311-L313 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_antialiased
+def set_antialiased(self, b):
+        self.ctx.set_antialias(
+            cairo.ANTIALIAS_DEFAULT if b else cairo.ANTIALIAS_NONE)
+---
+[T1] lib/matplotlib/collections.py L697-L708 | method lib.matplotlib.collections.Collection.set_antialiased: def set_antialiased(self, aa): ...
+---
+[T1] lib/matplotlib/lines.py L1041-L1051 | method lib.matplotlib.lines.Line2D.set_antialiased: def set_antialiased(self, b): ...
+---
+[T1] lib/matplotlib/patches.py L27-L608 | class lib.matplotlib.patches.Patch: @_docstring.interpd
+@_api.define_aliases({
+    "antialiased": ["aa"],
+    "edgecolor": ["ec"],
+    "facecolor": ["fc"],
+    "linestyle": ["ls"],
+    "linewidth": ["lw"],
+})
+class Patch(artist.Artist):
+---
+[T3] lib/matplotlib/patches.py L302-L313 | lib.matplotlib.patches.Patch.set_antialiased
+def set_antialiased(self, aa):
+        """
+        Set whether to use antialiased rendering.
+
+        Parameters
+        ----------
+        aa : bool or None
+        """
+        if aa is None:
+            aa = mpl.rcParams['patch.antialiased']
+        self._antialiased = aa
+        self.stale = True
+---
+[T1] lib/matplotlib/tests/test_image.py L1-L1498 | module lib.matplotlib.tests.test_image
+---
+[T2] lib/matplotlib/tests/test_text.py | lib.matplotlib.tests.test_text.test_antialiasing
+@image_comparison(['antialiased.png'])
+def test_antialiasing(): ...
+---
+# Preserved Dependencies
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_6a67020657f181e7 @L816
+EDGE sym_8835b81726eba946 --contains[EXTRACTED]--> sym_9fb3c9cc3aa1f7ea @L910
+EDGE sym_9e6e69ebd52d6c19 --contains[EXTRACTED]--> sym_d7b851e8626e4b44 @L302
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_d32e7a99a0305a16 @L311
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

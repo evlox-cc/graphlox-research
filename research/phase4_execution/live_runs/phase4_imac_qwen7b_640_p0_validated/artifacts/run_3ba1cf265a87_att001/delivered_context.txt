@@ -1,0 +1,413 @@
+# Repository: django/django
+# Task ID: django__django-14315
+
+## Issue Description
+database client runshell doesn't respect os.environ values in some cases
+Description
+	 
+		(last modified by Konstantin Alekseev)
+	 
+postgresql client returns empty dict instead of None for env
+as a result os.environ is not used and empty env passed
+to subprocess.
+Bug introduced in ​https://github.com/django/django/commit/bbe6fbb8768e8fb1aecb96d51c049d7ceaf802d3#diff-e98866ed4d445fbc94bb60bedffd5d8cf07af55dca6e8ffa4945931486efc3eeR23-R26
+PR ​https://github.com/django/django/pull/14315
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] django/db/backends/oracle/client.py L10-L18 | django.db.backends.oracle.client.DatabaseClient.connect_string
+@staticmethod
+    def connect_string(settings_dict):
+        from django.db.backends.oracle.utils import dsn
+
+        return '%s/"%s"@%s' % (
+            settings_dict['USER'],
+            settings_dict['PASSWORD'],
+            dsn(settings_dict),
+        )
+---
+[T3] django/db/backends/sqlite3/client.py L4-L10 | django.db.backends.sqlite3.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'sqlite3'
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, settings_dict['NAME'], *parameters]
+        return args, None
+---
+[T3] django/db/backends/oracle/client.py L20-L27 | django.db.backends.oracle.client.DatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, '-L', cls.connect_string(settings_dict)]
+        wrapper_path = shutil.which(cls.wrapper_name)
+        if wrapper_path:
+            args = [wrapper_path, *args]
+        args.extend(parameters)
+        return args, None
+---
+[T3] django/db/backends/postgresql/operations.py L189-L190 | django.db.backends.postgresql.operations.DatabaseOperations.prep_for_iexact_query
+def prep_for_iexact_query(self, x):
+        return x
+---
+[T3] django/db/backends/mysql/client.py L4-L57 | django.db.backends.mysql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'mysql'
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name]
+        env = None
+        db = settings_dict['OPTIONS'].get('db', settings_dict['NAME'])
+        user = settings_dict['OPTIONS'].get('user', settings_dict['USER'])
+        password = settings_dict['OPTIONS'].get(
+            'password',
+            settings_dict['OPTIONS'].get('passwd', settings_dict['PASSWORD'])
+        )
+        host = settings_dict['OPTIONS'].get('host', settings_dict['HOST'])
+        port = settings_dict['OPTIONS'].get('port', settings_dict['PORT'])
+        server_ca = settings_dict['OPTIONS'].get('ssl', {}).get('ca')
+        client_cert = settings_dict['OPTIONS'].get('ssl', {}).get('cert')
+        client_key = settings_dict['OPTIONS'].get('ssl', {}).get('key')
+        defaults_file = settings_dict['OPTIONS'].get('read_default_file')
+        charset = settings_dict['OPTIONS'].get('charset')
+        # Seems to be no good way to set sql_mode with CLI.
+
+        if defaults_file:
+            args += ["--defaults-file=%s" % defaults_file]
+        if user:
+            args += ["--user=%s" % user]
+        if password:
+            # The MYSQL_PWD environment variable usage is discouraged per
+            # MySQL's documentation due to the possibility of exposure through
+            # `ps` on old Unix flavors but --password suffers from the same
+            # flaw on even more systems. Usage of an environment variable also
+            # prevents password exposure if the subprocess.run(check=True) call
+            # raises a CalledProcessError since the string representation of
+            # the latter includes all of the provided `args`.
+            env = {'MYSQL_PWD': password}
+        if host:
+            if '/' in host:
+                args += ["--socket=%s" % host]
+            else:
+                args += ["--host=%s" % host]
+        if port:
+            args += ["--port=%s" % port]
+        if server_ca:
+            args += ["--ssl-ca=%s" % server_ca]
+        if client_cert:
+            args += ["--ssl-cert=%s" % client_cert]
+        if client_key:
+            args += ["--ssl-key=%s" % client_key]
+        if charset:
+            args += ['--default-character-set=%s' % charset]
+        if db:
+            args += [db]
+        args.extend(parameters)
+        return args, env
+---
+[T3] django/template/defaultfilters.py L552-L558 | django.template.defaultfilters.last
+@register.filter(is_safe=True)
+def last(value):
+    """Return the last item in a list."""
+    try:
+        return value[-1]
+    except IndexError:
+        return ''
+---
+[T3] django/db/backends/postgresql/client.py L9-L54 | django.db.backends.postgresql.client.DatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name]
+        options = settings_dict.get('OPTIONS', {})
+
+        host = settings_dict.get('HOST')
+        port = settings_dict.get('PORT')
+        dbname = settings_dict.get('NAME')
+        user = settings_dict.get('USER')
+        passwd = settings_dict.get('PASSWORD')
+        passfile = options.get('passfile')
+        service = options.get('service')
+        sslmode = options.get('sslmode')
+        sslrootcert = options.get('sslrootcert')
+        sslcert = options.get('sslcert')
+        sslkey = options.get('sslkey')
+
+        if not dbname and not service:
+            # Connect to the default 'postgres' db.
+            dbname = 'postgres'
+        if user:
+            args += ['-U', user]
+        if host:
+            args += ['-h', host]
+        if port:
+            args += ['-p', str(port)]
+        if dbname:
+            args += [dbname]
+        args.extend(parameters)
+
+        env = {}
+        if passwd:
+            env['PGPASSWORD'] = str(passwd)
+        if service:
+            env['PGSERVICE'] = str(service)
+        if sslmode:
+            env['PGSSLMODE'] = str(sslmode)
+        if sslrootcert:
+            env['PGSSLROOTCERT'] = str(sslrootcert)
+        if sslcert:
+            env['PGSSLCERT'] = str(sslcert)
+        if sslkey:
+            env['PGSSLKEY'] = str(sslkey)
+        if passfile:
+            env['PGPASSFILE'] = str(passfile)
+        return args, env
+---
+[T3] django/db/backends/base/client.py L5-L26 | django.db.backends.base.client.BaseDatabaseClient
+class BaseDatabaseClient:
+    """Encapsulate backend-specific methods for opening a client shell."""
+    # This should be a string representing the name of the executable
+    # (e.g., "psql"). Subclasses must override this.
+    executable_name = None
+
+    def __init__(self, connection):
+        # connection is an instance of BaseDatabaseWrapper.
+        self.connection = connection
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        raise NotImplementedError(
+            'subclasses of BaseDatabaseClient must provide a '
+            'settings_to_cmd_args_env() method or override a runshell().'
+        )
+
+    def runshell(self, parameters):
+        args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)
+        if env:
+            env = {**os.environ, **env}
+        subprocess.run(args, env=env, check=True)
+---
+[T3] django/db/backends/oracle/client.py L6-L27 | django.db.backends.oracle.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'sqlplus'
+    wrapper_name = 'rlwrap'
+
+    @staticmethod
+    def connect_string(settings_dict):
+        from django.db.backends.oracle.utils import dsn
+
+        return '%s/"%s"@%s' % (
+            settings_dict['USER'],
+            settings_dict['PASSWORD'],
+            dsn(settings_dict),
+        )
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, '-L', cls.connect_string(settings_dict)]
+        wrapper_path = shutil.which(cls.wrapper_name)
+        if wrapper_path:
+            args = [wrapper_path, *args]
+        args.extend(parameters)
+        return args, None
+---
+[T3] django/db/backends/base/client.py L22-L26 | django.db.backends.base.client.BaseDatabaseClient.runshell
+def runshell(self, parameters):
+        args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)
+        if env:
+            env = {**os.environ, **env}
+        subprocess.run(args, env=env, check=True)
+---
+[T3] django/db/backends/sqlite3/client.py L7-L10 | django.db.backends.sqlite3.client.DatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, settings_dict['NAME'], *parameters]
+        return args, None
+---
+[T3] django/db/backends/postgresql/client.py L56-L64 | django.db.backends.postgresql.client.DatabaseClient.runshell
+def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T3] django/core/servers/basehttp.py L181-L190 | django.core.servers.basehttp.WSGIRequestHandler.get_environ
+def get_environ(self):
+        # Strip all headers with underscores in the name before constructing
+        # the WSGI environ. This prevents header-spoofing based on ambiguity
+        # between underscores and dashes both normalized to underscores in WSGI
+        # env vars. Nginx and Apache 2.4+ both do this as well.
+        for k in self.headers:
+            if '_' in k:
+                del self.headers[k]
+
+        return super().get_environ()
+---
+[T3] django/db/backends/mysql/client.py L7-L57 | django.db.backends.mysql.client.DatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name]
+        env = None
+        db = settings_dict['OPTIONS'].get('db', settings_dict['NAME'])
+        user = settings_dict['OPTIONS'].get('user', settings_dict['USER'])
+        password = settings_dict['OPTIONS'].get(
+            'password',
+            settings_dict['OPTIONS'].get('passwd', settings_dict['PASSWORD'])
+        )
+        host = settings_dict['OPTIONS'].get('host', settings_dict['HOST'])
+        port = settings_dict['OPTIONS'].get('port', settings_dict['PORT'])
+        server_ca = settings_dict['OPTIONS'].get('ssl', {}).get('ca')
+        client_cert = settings_dict['OPTIONS'].get('ssl', {}).get('cert')
+        client_key = settings_dict['OPTIONS'].get('ssl', {}).get('key')
+        defaults_file = settings_dict['OPTIONS'].get('read_default_file')
+        charset = settings_dict['OPTIONS'].get('charset')
+        # Seems to be no good way to set sql_mode with CLI.
+
+        if defaults_file:
+            args += ["--defaults-file=%s" % defaults_file]
+        if user:
+            args += ["--user=%s" % user]
+        if password:
+            # The MYSQL_PWD environment variable usage is discouraged per
+            # MySQL's documentation due to the possibility of exposure through
+            # `ps` on old Unix flavors but --password suffers from the same
+            # flaw on even more systems. Usage of an environment variable also
+            # prevents password exposure if the subprocess.run(check=True) call
+            # raises a CalledProcessError since the string representation of
+            # the latter includes all of the provided `args`.
+            env = {'MYSQL_PWD': password}
+        if host:
+            if '/' in host:
+                args += ["--socket=%s" % host]
+            else:
+                args += ["--host=%s" % host]
+        if port:
+            args += ["--port=%s" % port]
+        if server_ca:
+            args += ["--ssl-ca=%s" % server_ca]
+        if client_cert:
+            args += ["--ssl-cert=%s" % client_cert]
+        if client_key:
+            args += ["--ssl-key=%s" % client_key]
+        if charset:
+            args += ['--default-character-set=%s' % charset]
+        if db:
+            args += [db]
+        args.extend(parameters)
+        return args, env
+---
+[T3] django/db/backends/base/client.py L11-L13 | django.db.backends.base.client.BaseDatabaseClient.__init__
+def __init__(self, connection):
+        # connection is an instance of BaseDatabaseWrapper.
+        self.connection = connection
+---
+[T3] django/db/models/query.py L678-L681 | django.db.models.query.QuerySet.last
+def last(self):
+        """Return the last object of a query or None if no match is found."""
+        for obj in (self.reverse() if self.ordered else self.order_by('-pk'))[:1]:
+            return obj
+---
+[T3] django/db/backends/postgresql/client.py L6-L64 | django.db.backends.postgresql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'psql'
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name]
+        options = settings_dict.get('OPTIONS', {})
+
+        host = settings_dict.get('HOST')
+        port = settings_dict.get('PORT')
+        dbname = settings_dict.get('NAME')
+        user = settings_dict.get('USER')
+        passwd = settings_dict.get('PASSWORD')
+        passfile = options.get('passfile')
+        service = options.get('service')
+        sslmode = options.get('sslmode')
+        sslrootcert = options.get('sslrootcert')
+        sslcert = options.get('sslcert')
+        sslkey = options.get('sslkey')
+
+        if not dbname and not service:
+            # Connect to the default 'postgres' db.
+            dbname = 'postgres'
+        if user:
+            args += ['-U', user]
+        if host:
+            args += ['-h', host]
+        if port:
+            args += ['-p', str(port)]
+        if dbname:
+            args += [dbname]
+        args.extend(parameters)
+
+        env = {}
+        if passwd:
+            env['PGPASSWORD'] = str(passwd)
+        if service:
+            env['PGSERVICE'] = str(service)
+        if sslmode:
+            env['PGSSLMODE'] = str(sslmode)
+        if sslrootcert:
+            env['PGSSLROOTCERT'] = str(sslrootcert)
+        if sslcert:
+            env['PGSSLCERT'] = str(sslcert)
+        if sslkey:
+            env['PGSSLKEY'] = str(sslkey)
+        if passfile:
+            env['PGPASSFILE'] = str(passfile)
+        return args, env
+
+    def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T3] django/db/backends/dummy/base.py L33-L34 | django.db.backends.dummy.base.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    runshell = complain
+---
+[T3] django/db/backends/postgresql/operations.py L212-L217 | django.db.backends.postgresql.operations.DatabaseOperations.last_executed_query
+def last_executed_query(self, cursor, sql, params):
+        # https://www.psycopg.org/docs/cursor.html#cursor.query
+        # The query attribute is a Psycopg extension to the DB API 2.0.
+        if cursor.query is not None:
+            return cursor.query.decode()
+        return None
+---
+[T3] django/db/backends/base/client.py L15-L20 | django.db.backends.base.client.BaseDatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        raise NotImplementedError(
+            'subclasses of BaseDatabaseClient must provide a '
+            'settings_to_cmd_args_env() method or override a runshell().'
+        )
+---
+# Preserved Dependencies
+EDGE sym_3459071bf230d42a --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L4
+EDGE sym_3459071bf230d42a --contains[EXTRACTED]--> sym_aaa14888a6315d40 @L7
+EDGE sym_5e3b01c3e55fbeb2 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L4
+EDGE sym_5e3b01c3e55fbeb2 --contains[EXTRACTED]--> sym_c183bd5ace41401d @L7
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_a584b33b1ef32946 @L22
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_cbde5c91d9b230ef @L11
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_fe248adde9b7b8f6 @L15
+EDGE sym_a41697d6abf67aa1 --contains[EXTRACTED]--> sym_2d78e53410f21880 @L10
+EDGE sym_a41697d6abf67aa1 --contains[EXTRACTED]--> sym_3b936e0af19ed68e @L20
+EDGE sym_a41697d6abf67aa1 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_a584b33b1ef32946 --calls[EXTRACTED]--> sym_fe248adde9b7b8f6 @L23
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_971c4f384c0d4389 @L9
+EDGE sym_da8c99ab166438c7 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_aef842ba7b5357c9 @L56
+EDGE sym_e5fbed9631441be5 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L33
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

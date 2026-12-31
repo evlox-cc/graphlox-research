@@ -1,0 +1,105 @@
+# GraphLox Selected Context | repo=repo_d9adb0c9417e181f
+---
+[UNRESOLVED_SYMBOL_MENTION: Book.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: Publisher.objects]
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests
+class AggregationTests(TestCase):
+    ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.NonAggregateAnnotationTestCase
+class NonAggregateAnnotationTestCase(TestCase):
+    ...
+---
+[T3] tests/annotations/tests.py L419-L422 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_filter_annotation
+def test_filter_annotation(self):
+        books = Book.objects.annotate(is_book=Value(1)).filter(is_book=1)
+        for book in books:
+            self.assertEqual(book.is_book, 1)
+---
+[T3] tests/annotations/tests.py L443-L451 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_filter_wrong_annotation
+def test_filter_wrong_annotation(self):
+        with self.assertRaisesMessage(
+            FieldError, "Cannot resolve keyword 'nope' into field."
+        ):
+            list(
+                Book.objects.annotate(sum_rating=Sum("rating")).filter(
+                    sum_rating=F("nope")
+                )
+            )
+---
+[T3] tests/annotations/tests.py L545-L551 | tests.annotations.tests.NonAggregateAnnotationTestCase.test_values_with_pk_annotation
+def test_values_with_pk_annotation(self):
+        # annotate references a field in values() with pk
+        publishers = Publisher.objects.values("id", "book__rating").annotate(
+            total=Sum("book__rating")
+        )
+        for publisher in publishers.filter(pk=self.p1.pk):
+            self.assertEqual(publisher["book__rating"], publisher["total"])
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelInstanceCreationTests
+class ModelInstanceCreationTests(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelTest
+class ModelTest(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelLookupTest
+class ModelLookupTest(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.SelectOnSaveTests
+class SelectOnSaveTests(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelRefreshTests
+class ModelRefreshTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests
+class BasicExpressionsTests(TestCase):
+    ...
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.import:from django.db import connection, models
+from django.db import connection, models
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests
+class LookupTests(TestCase):
+    ...
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupQueryingTests
+class LookupQueryingTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests
+class ModelInheritanceTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceDataTests
+class ModelInheritanceDataTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance_regress/tests.py | tests.model_inheritance_regress.tests.ModelInheritanceTest
+class ModelInheritanceTest(TestCase):
+    ...
+---
+[T3] tests/model_inheritance_regress/tests.py L496-L502 | tests.model_inheritance_regress.tests.ModelInheritanceTest.test_inheritance_values_joins
+@expectedFailure
+    def test_inheritance_values_joins(self):
+        # It would be nice (but not too important) to skip the middle join in
+        # this case. Skipping is possible as nothing from the middle model is
+        # used in the qs and top contains direct pointer to the bottom model.
+        qs = ItalianRestaurant.objects.values_list("serves_gnocchi").filter(name="foo")
+        self.assertEqual(str(qs.query).count("JOIN"), 1)
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries1Tests
+class Queries1Tests(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_2263070783537cac --contains[EXTRACTED]--> sym_498088122494fd76 @L496
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_1df6576c747c8274 @L443
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_2aedfa383cdcba38 @L419
+EDGE sym_956c7831d47dadb8 --contains[EXTRACTED]--> sym_33c607a58d58b601 @L545

@@ -1,0 +1,101 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1142
+
+## Issue Description
+requests.get is ALWAYS sending content length
+Hi,
+
+It seems like that request.get always adds 'content-length' header to the request.
+I think that the right behavior is not to add this header automatically in GET requests or add the possibility to not send it.
+
+For example http://amazon.com returns 503 for every get request that contains 'content-length' header.
+
+Thanks,
+
+Oren
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_2a61fe4a49cca5fc
+---
+[UNRESOLVED_SYMBOL_MENTION: amazon.com]
+---
+[UNRESOLVED_SYMBOL_MENTION: requests.get]
+---
+[T2] requests/models.py | requests.models.PreparedRequest.__init__
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+    def __init__(self):
+        #: HTTP verb to send to the server.: ...
+---
+[T2] requests/models.py | requests.models.Response.iter_content.generate
+def generate(): ...
+---
+[T2] requests/models.py | requests.models.Response.content
+class Response(object):
+    @property
+    def content(self): ...
+---
+[T2] requests/packages/charade/chardistribution.py | requests.packages.charade.chardistribution.CharDistributionAnalysis
+class CharDistributionAnalysis:
+    def __init__(self):
+            # Mapping table to get frequency order from char order (get from
+            # GetOrder()): ...
+---
+[T3] requests/packages/charade/chardistribution.py L97-L100 | requests.packages.charade.chardistribution.CharDistributionAnalysis.got_enough_data
+def got_enough_data(self):
+        # It is not necessary to receive all data to draw conclusion.
+        # For charset detection, certain amount of data is enough
+        return self._mTotalChars > ENOUGH_DATA_THRESHOLD
+---
+[T3] requests/packages/charade/compat.py L22-L26 | requests.packages.charade.compat.wrap_ord
+def wrap_ord(a):
+    if isinstance(a, str):
+        return ord(a)
+    elif isinstance(a, int):
+        return a
+---
+[T2] requests/packages/charade/hebrewprober.py | requests.packages.charade.hebrewprober.HebrewProber
+class HebrewProber(CharSetProber):
+    def __init__(self): ...
+---
+[T3] requests/packages/charade/hebrewprober.py L180-L191 | requests.packages.charade.hebrewprober.HebrewProber.is_non_final
+def is_non_final(self, c):
+        # The normal Tsadi is not a good Non-Final letter due to words like
+        # 'lechotet' (to chat) containing an apostrophe after the tsadi. This
+        # apostrophe is converted to a space in FilterWithoutEnglishLetters
+        # causing the Non-Final tsadi to appear at an end of a word even
+        # though this is not the case in the original text.
+        # The letters Pe and Kaf rarely display a related behavior of not being
+        # a good Non-Final letter. Words like 'Pop', 'Winamp' and 'Mubarak'
+        # for example legally end with a Non-Final Pe or Kaf. However, the
+        # benefit of these letters as Non-Final letters outweighs the damage
+        # since these words are quite rare.
+        return wrap_ord(c) in [NORMAL_KAF, NORMAL_MEM, NORMAL_NUN, NORMAL_PE]
+---
+[T2] requests/packages/charade/jpcntx.py | requests.packages.charade.jpcntx.JapaneseContextAnalysis
+class JapaneseContextAnalysis:
+    def __init__(self): ...
+---
+[T3] requests/packages/charade/jpcntx.py L169-L174 | requests.packages.charade.jpcntx.JapaneseContextAnalysis.get_confidence
+def get_confidence(self):
+        # This is just one way to calculate confidence. It works well for me.
+        if self._mTotalRel > MINIMUM_DATA_THRESHOLD:
+            return (self._mTotalRel - self._mRelSample[0]) / self._mTotalRel
+        else:
+            return DONT_KNOW
+---
+[T3] requests/utils.py L306-L311 | requests.utils.iter_slices
+def iter_slices(string, slice_length):
+    """Iterate over slices of a string."""
+    pos = 0
+    while pos < len(string):
+        yield string[pos:pos + slice_length]
+        pos += slice_length
+---
+# Preserved Dependencies
+EDGE sym_506d6bb6c1a007a8 --contains[EXTRACTED]--> sym_854bb64d3d4669dd @L169
+EDGE sym_9cf7ea6c0fb6faa7 --contains[EXTRACTED]--> sym_c1364882a9ed1832 @L180
+EDGE sym_a7e3ef2963b96d3e --contains[EXTRACTED]--> sym_a0ceea12ef46b0db @L97
+EDGE sym_c1364882a9ed1832 --calls[EXTRACTED]--> sym_ed818d8e4e1064cb @L191
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,14 @@
+```diff
+diff --git a/xarray/core/ops.py b/xarray/core/ops.py
+index 69c7e01e5167..b8f9d0e1c234 100644
+--- a/xarray/core/ops.py
++++ b/xarray/core/ops.py
+@@ -321,6 +321,7 @@ def inject_all_ops_and_reduce_methods(cls, priority=50, array_only=True):
+     # patch in numpy/pandas methods
+     for name in NUMPY_UNARY_METHODS:
+         setattr(cls, name, cls._unary_op(_method_wrapper(name)))
++        setattr(cls, name, cls._unary_op(_method_wrapper(name), keep_attrs=True))
+ 
+     for name in PANDAS_UNARY_FUNCTIONS:
+         f = _func_slash_method_wrapper(getattr(duck_array_ops, name), name=name)
+```

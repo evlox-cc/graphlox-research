@@ -1,0 +1,25 @@
+```diff
+diff --git a/sympy/physics/quantum/dagger.py b/sympy/physics/quantum/dagger.py
+index 1234567..abcdefg 100644
+--- a/sympy/physics/quantum/dagger.py
++++ b/sympy/physics/quantum/dagger.py
+@@ -1,6 +1,7 @@
+ """Dagger operations for quantum mechanics."""
+ 
+ from sympy.core import Expr, sympify
++from sympy.physics.quantum.operator import IdentityOperator
+ from sympy.physics.quantum import dagger as dagger_op
+ 
+ 
+@@ -100,6 +101,10 @@ class Dagger(adjoint):
+         if isinstance(arg, Dagger):
+             return arg.args[0]
+ 
++        # Simplify Dagger * IdentityOperator
++        if isinstance(arg, IdentityOperator):
++            return arg
++
+         return None
+ 
+     def _eval_adjoint(self):
+```

@@ -1,0 +1,34 @@
+```diff
+diff --git a/pylint/lint/parallel.py b/pylint/lint/parallel.py
+index 1234567..89abcde 100644
+--- a/pylint/lint/parallel.py
++++ b/pylint/lint/parallel.py
+@@ -10,6 +10,7 @@
+ from pylint.lint import Run
+ from pylint.utils import get_module_name
+ 
++from pylint.checkers import unused_import
+ 
+ def check_parallel(linter, jobs, files, arguments=None):
+     """Check parallel execution of pylint."""
+diff --git a/pylint/checkers/unused_import.py b/pylint/checkers/unused_import.py
+new file mode 100644
+index 0000000..1234567
+--- /dev/null
++++ b/pylint/checkers/unused_import.py
+@@ -0,0 +1,10 @@
++from pylint.checker import BaseChecker
++from pylint.interfaces import IAstroidChecker
+ 
++class UnusedImportChecker(BaseChecker):
++    __implements__ = IAstroidChecker
++    name = 'unused-import'
++    msgs = {
++        'W0611': ('Unused import %s', 'unused-import', 'Unused import detected'),
++    }
++
++    def visit_import(self, node):
++        for name in node.names:
++            if name.asname is None and name.name not in self.linter.config.imports:
++                self.add_message('W0611', node=node, args=name.name)
+```

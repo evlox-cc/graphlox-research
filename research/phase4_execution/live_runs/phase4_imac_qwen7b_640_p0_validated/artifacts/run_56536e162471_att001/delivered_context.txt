@@ -1,0 +1,94 @@
+# GraphLox Selected Context | repo=repo_0645a2c84dbc131a
+---
+[UNRESOLVED_SYMBOL_MENTION: bitbucket.org]
+---
+[T3] sphinx/domains/c.py L1452-L1458 | sphinx.domains.c.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTIdentifier, str]]) -> None:
+        self.data = data
+
+    def __str__(self) -> str:
+        return '[{}]'.format(', '.join("({}, {})".format(
+            ident, id_) for ident, id_ in self.data))
+---
+[T3] sphinx/domains/cpp.py L3775-L3780 | sphinx.domains.cpp.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTNestedNameElement,
+                                        Union[ASTTemplateParams,
+                                              ASTTemplateIntroduction],
+                                        str]]) -> None:
+        self.data = data
+---
+[T1] sphinx/search/zh.py L223-L267 | class sphinx.search.zh.SearchChinese: class SearchChinese(SearchLanguage):
+---
+[T2] sphinx/writers/latex.py | sphinx.writers.latex.LaTeXTranslator
+class LaTeXTranslator(SphinxTranslator):
+    builder = None
+    secnumdepth = 2
+    ignore_missing_images = False
+    docclasses = ('howto', 'manual')
+    def __init__(self, document: nodes.document, builder: "LaTeXBuilder",
+                     theme: "Theme" = None) -> None: ...
+---
+[T3] sphinx/writers/latex.py L1177-L1184 | sphinx.writers.latex.LaTeXTranslator.visit_hlist
+def visit_hlist(self, node: Element) -> None:
+        # for now, we don't support a more compact list format
+        # don't add individual itemize environments, but one for all columns
+        self.compact_list += 1
+        self.body.append('\\begin{itemize}\\setlength{\\itemsep}{0pt}'
+                         '\\setlength{\\parskip}{0pt}\n')
+        if self.table:
+            self.table.has_problematic = True
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L4-L25 | tests.roots.test-ext-autodoc.target.methods.Base
+class Base():
+    def meth(self):
+        pass
+
+    @staticmethod
+    def staticmeth():
+        pass
+
+    @classmethod
+    def classmeth(cls):
+        pass
+
+    @property
+    def prop(self):
+        pass
+
+    partialmeth = partialmethod(meth)
+
+    async def coroutinemeth(self):
+        pass
+
+    partial_coroutinemeth = partialmethod(coroutinemeth)
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L28-L29 | tests.roots.test-ext-autodoc.target.methods.Inherited
+class Inherited(Base):
+    pass
+---
+[T2] tests/test_domain_c.py | tests.test_domain_c._check
+def _check(name, input, idDict, output, key, asTextOutput): ...
+---
+[T2] tests/test_domain_cpp.py | tests.test_domain_cpp._check
+def _check(name, input, idDict, output, key, asTextOutput): ...
+---
+[T3] tests/test_domain_cpp.py L108-L115 | tests.test_domain_cpp.check
+def check(name, input, idDict, output=None, key=None, asTextOutput=None):
+    if output is None:
+        output = input
+    # First, check without semicolon
+    _check(name, input, idDict, output, key, asTextOutput)
+    # Second, check with semicolon
+    _check(name, input + ' ;', idDict, output + ';', key,
+           asTextOutput + ';' if asTextOutput is not None else None)
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_inherited_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members(app): ...
+---
+# Preserved Dependencies
+EDGE sym_7feb6baeed60cb6c --contains[EXTRACTED]--> sym_8c624cd6949820fb @L1177
+EDGE sym_95d629e1d5928389 --calls[EXTRACTED]--> sym_f64a869f84d18189 @L112
+EDGE sym_eae2d04c13e09631 --inherits[EXTRACTED]--> sym_e4d4544287b984a3 @L28

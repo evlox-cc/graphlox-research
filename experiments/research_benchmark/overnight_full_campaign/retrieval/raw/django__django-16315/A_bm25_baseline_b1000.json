@@ -1,0 +1,52 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/db/models/sql/compiler.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/query.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.5,
+    "symbol_hits": 1,
+    "symbol_precision": 1.0,
+    "symbol_recall": 0.3333
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4778.51,
+    "query_ms": 251.98,
+    "rendered_context": "FILE: django/db/models/query.py (python)\nLINES: 721-780\nSCORE: 150.3152\nSOURCE:\n 721 |                 )\n 722 |             # Updating primary keys and non-concrete fields is forbidden.\n 723 |             update_fields = [self.model._meta.get_field(name) for name in update_fields]\n 724 |             if any(not f.concrete or f.many_to_many for f in update_fields):\n 725 |                 raise ValueError(\n 726 |                     \"bulk_create() can only be used with concrete fields in \"\n 727 |                     \"update_fields.\"\n 728 |                 )\n 729 |             if any(f.primary_key for f in update_fields):\n 730 |                 raise ValueError(\n 731 |                     \"bulk_create() cannot be used with primary keys in \"\n 732 |                     \"update_fields.\"\n 733 |                 )\n 734 |             if unique_fields:\n 735 |                 unique_fields = [\n 736 |                     self.model._meta.get_field(name) for name in unique_fields\n 737 |                 ]\n 738 |                 if any(not f.concrete or f.many_to_many for f in unique_fields):\n 739 |                     raise ValueError(\n 740 |                         \"bulk_create() can only be used with concrete fields \"\n 741 |                         \"in unique_fields.\"\n 742 |                     )\n 743 |             return OnConflict.UPDATE\n 744 |         return None\n 745 | \n 746 |     def bulk_create(\n 747 |         self,\n 748 |         objs,\n 749 |         batch_size=None,\n 750 |         ignore_conflicts=False,\n 751 |         update_conflicts=False,\n 752 |         update_fields=None,\n 753 |         unique_fields=None,\n 754 |     ):\n 755 |         \"\"\"\n 756 |         Insert each of the instances into the database. Do *not* call\n 757 |         save() on each of the instances, do not send any pre/post_save\n 758 |         signals, and do not set the primary key attribute if it is an\n 759 |         autoincrement field (except if features.can_return_rows_from_bulk_insert=True).\n 760 |         Multi-table models are not supported.\n 761 |         \"\"\"\n 762 |         # When you bulk insert you don't get the primary keys back (if it's an\n 763 |         # autoincrement, except if can_return_rows_from_bulk_insert=True), so\n 764 |         # you can't insert into the child tables which references this. There\n 765 |         # are two workarounds:\n 766 |         # 1) This could be implemented if you didn't have an autoincrement pk\n 767 |         # 2) You could do it by doing O(n) normal inserts into the parent\n 768 |         #    tables to get the primary keys back and then doing a single bulk\n 769 |         #    insert into the childmost table.\n 770 |         # We currently set the primary keys on the objects when using\n 771 |         # PostgreSQL via the RETURNING ID clause. It should be possible for\n 772 |         # Oracle as well, but the semantics for extracting the primary keys is\n 773 |         # trickier so it's not done yet.\n 774 |         if batch_size is not None and batch_size <= 0:\n 775 |             raise ValueError(\"Batch size must be a positive integer.\")\n 776 |         # Check that the parents share the same concrete model with the our\n 777 |         # model to detect the inheritance pattern ConcreteGrandParent ->\n 778 |         # MultiTableParent -> ProxyChild. Simply checking self.model._meta.proxy\n 779 |         # would not identify that case as involving multiple tables.\n 780 |         for parent in self.model._meta.get_parent_list():",
+    "selected_files": [
+      "django/db/models/query.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 780,
+        "file_path": "django/db/models/query.py",
+        "qualified_name": "django/db/models/query.py:721-780",
+        "score": 150.3152,
+        "start_line": 721
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 799
+  },
+  "run_id": "django__django-16315__A_bm25_baseline__b1000",
+  "split": "validation",
+  "task_id": "django__django-16315",
+  "timestamp_utc": "2026-12-27T20:20:55.293765+00:00",
+  "token_budget": 1000
+}

@@ -1,0 +1,97 @@
+# Repository: astropy/astropy
+# Task ID: astropy__astropy-8707
+
+## Issue Description
+Header.fromstring does not accept Python 3 bytes
+According to [the docs](http://docs.astropy.org/en/stable/_modules/astropy/io/fits/header.html#Header.fromstring), the method `Header.fromstring` "...creates an HDU header from a byte string containing the entire header data."
+
+By "byte string" here it really means the `str` type which on Python 2 could be raw binary data, but on Python 3 explicitly is not.   In fact it does work on Python 3's unicode `str`s, but here it assumes that the data can be ASCII-encoded.
+
+Its counterpart, `Header.fromfile` will work with files opened in text or binary mode.  So probably the simplest solution for now (as opposed to adding new methods or something like that) is to change `Header.fromstring` to accept unicode or bytes string types.
+
+`Card.fromstring` likely needs a similar treatment.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_81b1349191cc49df
+---
+[T2] astropy/io/ascii/tests/test_write.py | astropy.io.ascii.tests.test_write.test_byte_string_output
+@pytest.mark.parametrize("fast_writer", [True, False])
+def test_byte_string_output(fast_writer): ...
+---
+[T1] astropy/io/fits/card.py L42-L1177 | class astropy.io.fits.card.Card: class Card(_Verify):
+---
+[T3] astropy/io/fits/card.py L547-L559 | astropy.io.fits.card.Card.fromstring
+@classmethod
+    def fromstring(cls, image):
+        """
+        Construct a `Card` object from a (raw) string. It will pad the string
+        if it is not the length of a card image (80 columns).  If the card
+        image is longer than 80 columns, assume it contains ``CONTINUE``
+        card(s).
+        """
+
+        card = cls()
+        card._image = _pad(image)
+        card._verified = False
+        return card
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card._pad
+def _pad(input): ...
+---
+[T2] astropy/io/fits/hdu/base.py | astropy.io.fits.hdu.base._ValidHDU._encode_byte
+class _ValidHDU(_BaseHDU, _Verify):
+    def _encode_byte(self, byte): ...
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table._binary_table_byte_swap
+@contextlib.contextmanager
+def _binary_table_byte_swap(data): ...
+---
+[T1] astropy/io/fits/header.py L40-L1899 | class astropy.io.fits.header.Header: class Header:
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromstring
+class Header:
+    @classmethod
+    def fromstring(cls, data, sep=''): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromfile
+class Header:
+    @classmethod
+    def fromfile(cls, fileobj, sep='', endcard=True, padding=True): ...
+---
+[T2] astropy/io/fits/tests/test_core.py | astropy.io.fits.tests.test_core.TestFileFunctions._test_write_string_bytes_io
+class TestFileFunctions(FitsTestCase):
+    def _test_write_string_bytes_io(self, fileobj): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.decode_ascii
+def decode_ascii(s): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.fileobj_mode
+def fileobj_mode(f): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.fileobj_is_binary
+def fileobj_is_binary(f): ...
+---
+[T2] astropy/nddata/tests/test_decorators.py | astropy.nddata.tests.test_decorators.test_accepting_property_meta_empty
+def test_accepting_property_meta_empty():
+    # Meta is always set (OrderedDict) so it has a special case that it's
+    # ignored if it's empty but not None: ...
+---
+[T2] astropy/table/tests/test_table.py | astropy.table.tests.test_table.TestSort.test_multiple_with_bytes
+@pytest.mark.usefixtures('table_types')
+class TestSort():
+    def test_multiple_with_bytes(self, table_types): ...
+---
+[T2] astropy/units/tests/test_quantity_array_methods.py | astropy.units.tests.test_quantity_array_methods.TestArrayConversion.test_byte_type_view_field_changes
+class TestArrayConversion:
+    def test_byte_type_view_field_changes(self): ...
+---
+# Preserved Dependencies
+EDGE sym_4d5bbc57a1cc8f2c --calls[EXTRACTED]--> sym_deb7d95dfd8ed033 @L442
+EDGE sym_625fde40e13da204 --contains[EXTRACTED]--> sym_9b4a2a6a33b25f3a @L547
+EDGE sym_783c0fe772084261 --contains[EXTRACTED]--> sym_30e59767719362dd @L329
+EDGE sym_783c0fe772084261 --contains[EXTRACTED]--> sym_4d5bbc57a1cc8f2c @L399
+EDGE sym_9b4a2a6a33b25f3a --calls[EXTRACTED]--> sym_8163b8069cbb03ec @L557
+EDGE sym_deb7d95dfd8ed033 --calls[EXTRACTED]--> sym_86c509ce010df0cc @L514
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

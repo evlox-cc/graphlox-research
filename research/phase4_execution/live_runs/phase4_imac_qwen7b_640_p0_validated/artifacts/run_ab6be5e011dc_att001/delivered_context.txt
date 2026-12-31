@@ -1,0 +1,327 @@
+# GraphLox Selected Context | repo=repo_832c60b0456d9f7c
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mytest.py (not found in graph)]
+---
+[T3] pylint/__pkginfo__.py L10-L35 | pylint.__pkginfo__.get_numversion_from_version
+def get_numversion_from_version(v: str) -> tuple[int, int, int]:
+    """Kept for compatibility reason.
+
+    See https://github.com/PyCQA/pylint/issues/4399
+    https://github.com/PyCQA/pylint/issues/4420,
+    """
+    v = v.replace("pylint-", "")
+    version = []
+    for n in v.split(".")[0:3]:
+        try:
+            version.append(int(n))
+        except ValueError:
+            num = ""
+            for c in n:
+                if c.isdigit():
+                    num += c
+                else:
+                    break
+            try:
+                version.append(int(num))
+            except ValueError:
+                version.append(0)
+    while len(version) != 3:
+        version.append(0)
+
+    return tuple(version)  # type: ignore[return-value] # mypy can't infer the length
+---
+[T1] pylint/lint/pylinter.py L1-L1478 | module pylint.lint.pylinter
+---
+[T1] pylint/lint/utils.py L1-L102 | module pylint.lint.utils
+---
+[T3] pylint/pyreverse/inspector.py L56-L69 | pylint.pyreverse.inspector.IdGeneratorMixIn
+class IdGeneratorMixIn:
+    """Mixin adding the ability to generate integer uid."""
+
+    def __init__(self, start_value=0):
+        self.id_count = start_value
+
+    def init_counter(self, start_value=0):
+        """Init the id counter."""
+        self.id_count = start_value
+
+    def generate_id(self):
+        """Generate a new identifier."""
+        self.id_count += 1
+        return self.id_count
+---
+[T1] pylint/pyreverse/main.py L1-L248 | module pylint.pyreverse.main
+---
+[T2] pylint/pyreverse/utils.py | pylint.pyreverse.utils.get_default_options
+def get_default_options() -> list[str]: ...
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L230-L232 | tests.functional.i.invalid.invalid_sequence_index.function28.Meta
+class Meta(type):
+        def __getitem__(cls, arg):
+            return 24
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L234-L236 | tests.functional.i.invalid.invalid_sequence_index.function28.Works
+@six.add_metaclass(Meta)
+    class Works(object):
+        pass
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L238-L240 | tests.functional.i.invalid.invalid_sequence_index.function28.Error
+@six.add_metaclass(Meta)
+    class Error(list):
+        pass
+---
+[T1] tests/functional/s/simplifiable/simplifiable_if_statement.py L1-L147 | module tests.functional.s.simplifiable.simplifiable_if_statement
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L14-L19 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_2
+def test_simplifiable_2(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L22-L28 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_3
+def test_simplifiable_3(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        var = True
+    else:
+        var = False
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L42-L50 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiable_1
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.
+    if arg or arg2:
+        var = False
+    else:
+        var = True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L53-L66 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiabile_2
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L69-L77 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_3
+def test_not_simplifiable_3(arg):
+    if arg:
+        test_not_necessarily_simplifiabile_2(arg)
+        test_not_necessarily_simplifiable_1(arg, arg)
+        return False
+    else:
+        if arg < 3:
+            test_simplifiable_3(arg, 42)
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L90-L96 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_5
+def test_not_simplifiable_5(arg):
+    # Different actions in each branch
+    if arg == "any":
+        return True
+    else:
+        var = 42
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L115-L120 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_8
+def test_not_simplifiable_8(arg):
+    # Only one of the branch returns something boolean
+    if arg == "any":
+        return True
+    else:
+        return 0
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L123-L135 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_9
+def test_not_simplifiable_9():
+    # Not the same targets
+    first = True
+    second = 1
+    third = [1]
+    fourth = False
+    fifth = False
+
+    if first and second in third:
+        fourth = True
+    else:
+        fifth = True
+    return fourth + fifth
+---
+[T1] tests/message/unittest_message_definition_store.py L1-L288 | module tests.message.unittest_message_definition_store
+---
+[T3] tests/message/unittest_message_definition_store.py L124-L129 | tests.message.unittest_message_definition_store.test_register_error.Checker
+class Checker(BaseChecker):
+        def __init__(self) -> None:
+            super().__init__(PyLinter())
+
+        name = "checker"
+        msgs = messages
+---
+[T3] tests/message/unittest_message_definition_store.py L139-L144 | tests.message.unittest_message_definition_store.test_register_error_new_id_duplicate_of_new.CheckerOne
+class CheckerOne(BaseChecker):
+        def __init__(self) -> None:
+            super().__init__(PyLinter())
+
+        name = "checker_one"
+        msgs = {"W1234": ("message one", "msg-symbol-one", "msg description.")}
+---
+[T3] tests/message/unittest_message_definition_store.py L146-L151 | tests.message.unittest_message_definition_store.test_register_error_new_id_duplicate_of_new.CheckerTwo
+class CheckerTwo(BaseChecker):
+        def __init__(self) -> None:
+            super().__init__(PyLinter())
+
+        name = "checker_two"
+        msgs = {"W1234": ("message two", "msg-symbol-two", "another msg description.")}
+---
+[T2] tests/message/unittest_message_definition_store.py | tests.message.unittest_message_definition_store.TestMessageDefinitionStore
+class TestMessageDefinitionStore:
+    ...
+---
+[T3] tests/message/unittest_message_definition_store.py L202-L206 | tests.message.unittest_message_definition_store.TestMessageDefinitionStore._compare_messages
+@staticmethod
+    def _compare_messages(
+        desc: str, msg: MessageDefinition, checkerref: bool = False
+    ) -> None:
+        assert desc == msg.format_help(checkerref=checkerref)
+---
+[T3] tests/message/unittest_message_definition_store.py L208-L221 | tests.message.unittest_message_definition_store.TestMessageDefinitionStore.test_message_help
+def test_message_help(self, store: MessageDefinitionStore) -> None:
+        message_definition = store.get_message_definitions("W1234")[0]
+        self._compare_messages(
+            """:msg-symbol (W1234): *message*
+  msg description. This message belongs to the achecker checker.""",
+            message_definition,
+            checkerref=True,
+        )
+        self._compare_messages(
+            """:msg-symbol (W1234): *message*
+  msg description.""",
+            message_definition,
+            checkerref=False,
+        )
+---
+[T3] tests/message/unittest_message_definition_store.py L223-L240 | tests.message.unittest_message_definition_store.TestMessageDefinitionStore.test_message_help_minmax
+def test_message_help_minmax(self, store: MessageDefinitionStore) -> None:
+        # build the message manually to be python version independent
+        message_definition = store.get_message_definitions("E1234")[0]
+        self._compare_messages(
+            """:duplicate-keyword-arg (E1234): *Duplicate keyword argument %r in %s call*
+  Used when a function call passes the same keyword argument multiple times.
+  This message belongs to the achecker checker. It can't be emitted when using
+  Python >= 2.6.""",
+            message_definition,
+            checkerref=True,
+        )
+        self._compare_messages(
+            """:duplicate-keyword-arg (E1234): *Duplicate keyword argument %r in %s call*
+  Used when a function call passes the same keyword argument multiple times.
+  This message can't be emitted when using Python >= 2.6.""",
+            message_definition,
+            checkerref=False,
+        )
+---
+[T1] tests/test_numversion.py L1-L28 | module tests.test_numversion
+---
+[T3] tests/test_numversion.py L10-L27 | tests.test_numversion.test_numversion
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion):
+    assert get_numversion_from_version(version) == expected_numversion
+---
+[T2] tests/test_self.py | tests.test_self.TestRunTC
+class TestRunTC:
+    ...
+---
+[T2] tests/test_self.py | tests.test_self.TestCallbackOptions
+class TestCallbackOptions:
+    """Test for all callback options we support."""
+---
+[T3] tests/test_self.py L1271-L1293 | tests.test_self.TestCallbackOptions.test_output_of_callback_options
+@staticmethod
+    @pytest.mark.parametrize(
+        "command,expected",
+        [
+            (["--list-msgs"], "Emittable messages with current interpreter:"),
+            (["--list-msgs-enabled"], "Enabled messages:"),
+            (["--list-groups"], "nonascii-checker"),
+            (["--list-conf-levels"], "Confidence(name='HIGH', description="),
+            (["--list-extensions"], "pylint.extensions.empty_comment"),
+            (["--full-documentation"], "Pylint global options and switches"),
+            (["--long-help"], "Environment variables:"),
+        ],
+    )
+    def test_output_of_callback_options(command: list[str], expected: str) -> None:
+        """Test whether certain strings are in the output of a callback command."""
+
+        process = subprocess.run(
+            [sys.executable, "-m", "pylint"] + command,
+            capture_output=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert expected in process.stdout
+---
+[T3] tests/test_self.py L1421-L1430 | tests.test_self.TestCallbackOptions.test_verbose
+@staticmethod
+    def test_verbose() -> None:
+        """Test the --verbose flag."""
+        with pytest.raises(SystemExit):
+            run = Run(["--verbose"])
+            assert run.verbose
+
+        with pytest.raises(SystemExit):
+            run = Run(["--verbose=True"])
+            assert run.verbose
+---
+# Preserved Dependencies
+EDGE sym_1dd051800d3c7187 --contains[EXTRACTED]--> sym_495f7967aa170eb1 @L10
+EDGE sym_1dd051800d3c7187 --imports[EXTRACTED]--> sym_01ac3ef1a4dfa379 @L7
+EDGE sym_30f6a95e7c568b58 --contains[EXTRACTED]--> sym_9be6290ceb029d49 @L223
+EDGE sym_30f6a95e7c568b58 --contains[EXTRACTED]--> sym_9cb4c69fe2a9bb1d @L208
+EDGE sym_30f6a95e7c568b58 --contains[EXTRACTED]--> sym_c20f1e528c822723 @L202
+EDGE sym_385f9150f967c10d --contains[EXTRACTED]--> sym_139b8739cfdcde32 @L1421
+EDGE sym_385f9150f967c10d --contains[EXTRACTED]--> sym_cf5c683b12e84053 @L1271
+EDGE sym_495f7967aa170eb1 --calls[EXTRACTED]--> sym_01ac3ef1a4dfa379 @L27
+EDGE sym_495f7967aa170eb1 --tests[INFERRED]--> sym_01ac3ef1a4dfa379 @L27
+EDGE sym_60a1e736d04e6653 --calls[EXTRACTED]--> sym_0666ed3058fcf345 @L72
+EDGE sym_60a1e736d04e6653 --calls[EXTRACTED]--> sym_2ce8a99c654f93e5 @L71
+EDGE sym_60a1e736d04e6653 --calls[EXTRACTED]--> sym_31abed4b7e0b49cc @L76
+EDGE sym_9be6290ceb029d49 --calls[EXTRACTED]--> sym_c20f1e528c822723 @L226
+EDGE sym_9be6290ceb029d49 --tests[INFERRED]--> sym_c20f1e528c822723 @L226
+EDGE sym_9cb4c69fe2a9bb1d --calls[EXTRACTED]--> sym_c20f1e528c822723 @L210
+EDGE sym_9cb4c69fe2a9bb1d --tests[INFERRED]--> sym_c20f1e528c822723 @L210
+EDGE sym_d569e9bd5c4f6a05 --contains[EXTRACTED]--> sym_30f6a95e7c568b58 @L201
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_0666ed3058fcf345 @L42
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_2ce8a99c654f93e5 @L53
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_31abed4b7e0b49cc @L22
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_60a1e736d04e6653 @L69
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_758380a22a458f13 @L14
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_b0a3f330b86081c8 @L123
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_c32a31cf6eeb5a49 @L90
+EDGE sym_d7f010d657b04a0f --contains[EXTRACTED]--> sym_d5171b1e8521e1b1 @L115

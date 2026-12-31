@@ -1,0 +1,12 @@
+diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py
+--- a/django/db/backends/mysql/operations.py
++++ b/django/db/backends/mysql/operations.py
+@@ -49,7 +49,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+         if use_tz and not connection.features.supports_timezones:
+             # Convert to UTC before comparing
+             return "CONVERT_TZ(%s, 'UTC', %s)" % (quote_name(value), quote_name(connection.settings_dict['TIME_ZONE']))
+-        return quote_name(value)
++        return "CONVERT_TZ(%s, %s, %s)" % (quote_name(value), quote_name(connection.settings_dict['TIME_ZONE']), quote_name(connection.settings_dict['TIME_ZONE']))
+ 
+     def date_trunc_sql(self, lookup_type, field_name):
+         if lookup_type == 'year':

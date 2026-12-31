@@ -1,0 +1,52 @@
+{
+  "budget": 2000,
+  "classification": "compile_or_validation_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": "Edit #1 (lib/matplotlib/contour.py): SEARCH block not found verbatim in file (first line: '    def contour(self, *args, **kwargs):')",
+        "file_path": "lib/matplotlib/contour.py",
+        "indent_shift": 0,
+        "match_line": null,
+        "status": "failed"
+      }
+    ],
+    "edits_extracted": 1,
+    "errors": [
+      "Edit #1 (lib/matplotlib/contour.py): SEARCH block not found verbatim in file (first line: '    def contour(self, *args, **kwargs):')"
+    ],
+    "files_modified": [],
+    "ok": false,
+    "partial_failure_rolled_back": false
+  },
+  "file_recall": 1.0,
+  "generation": {
+    "completion_tokens": 195,
+    "ok": true,
+    "prompt_tokens": 2765,
+    "raw_response": "Diagnosis: The issue requires modifying the `contour` function in `lib/matplotlib/contour.py` to automatically detect boolean arrays and set the default levels to `[0.5]` in such cases.\n\nFILE: lib/matplotlib/contour.py\n<<<SEARCH\n    def contour(self, *args, **kwargs):\n        \"\"\"\n        Draw contour lines on an unstructured triangular grid.\n        \"\"\"\n        args, kwargs = self._contour_args(args, kwargs)\n        return self._contour(*args, **kwargs)\n===\n    def contour(self, *args, **kwargs):\n        \"\"\"\n        Draw contour lines on an unstructured triangular grid.\n        \"\"\"\n        args, kwargs = self._contour_args(args, kwargs)\n        if isinstance(args[0], np.ndarray) and args[0].dtype == bool:\n            kwargs.setdefault('levels', [0.5])\n        return self._contour(*args, **kwargs)\n>>>END",
+    "wall_s": 92.01
+  },
+  "patch": null,
+  "patch_applied": false,
+  "patch_valid": false,
+  "query_ms": 428.43,
+  "repetition_or_truncation": null,
+  "repository_id": "matplotlib/matplotlib",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "lib/matplotlib/contour.py",
+    "lib/matplotlib/tri/_tricontour.py",
+    "src/tri/_tri.h"
+  ],
+  "split": "development",
+  "task_id": "matplotlib__matplotlib-24870",
+  "test_result": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:01:04.123519+00:00",
+  "tokens_used": 1905,
+  "version": "2.9.0-debug-rc1"
+}

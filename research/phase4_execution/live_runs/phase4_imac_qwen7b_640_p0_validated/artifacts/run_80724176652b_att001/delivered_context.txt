@@ -1,0 +1,102 @@
+# Repository: django/django
+# Task ID: django__django-16263
+
+## Issue Description
+Strip unused annotations from count queries
+Description
+	
+The query below produces a SQL statement that includes the Count('chapters'), despite not not being used in any filter operations.
+Book.objects.annotate(Count('chapters')).count()
+It produces the same results as:
+Book.objects.count()
+Django could be more intelligent about what annotations to include in the query produced by queryset.count(), stripping out any annotations that are not referenced by filters, other annotations or ordering. This should speed up calls to count() with complex annotations.
+There seems to be precedent for this: select_related calls are ignored with count() queries.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5a9646314feb6445
+---
+[T1] django/db/models/query.py L291-L1993 | class django.db.models.query.QuerySet: class QuerySet(AltersData):
+---
+[T3] django/db/models/query.py L614-L625 | django.db.models.query.QuerySet.count
+def count(self):
+        """
+        Perform a SELECT COUNT() and return the number of records as an
+        integer.
+
+        If the QuerySet is already fully cached, return the length of the
+        cached results set to avoid multiple SELECT COUNT(*) calls.
+        """
+        if self._result_cache is not None:
+            return len(self._result_cache)
+
+        return self.query.get_count(using=self.db)
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.select_related
+class QuerySet(AltersData):
+    def select_related(self, *fields): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.annotate
+class QuerySet(AltersData):
+    def annotate(self, *args, **kwargs): ...
+---
+[T1] tests/admin_views/models.py L1-L1137 | module tests.admin_views.models
+---
+[T3] tests/admin_views/models.py L1028-L1030 | tests.admin_views.models.NotReferenced
+class NotReferenced(models.Model):
+    # Don't point any FK at this model.
+    pass
+---
+[T1] tests/aggregation_regress/tests.py L46-L1828 | class tests.aggregation_regress.tests.AggregationTests: class AggregationTests(TestCase):
+---
+[T1] tests/expressions/tests.py L91-L966 | class tests.expressions.tests.BasicExpressionsTests: class BasicExpressionsTests(TestCase):
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_annotate_values_not_in_order_by
+class CaseExpressionTests(TestCase):
+    def test_annotate_values_not_in_order_by(self): ...
+---
+[T2] tests/gis_tests/geoapp/test_regress.py | tests.gis_tests.geoapp.test_regress.GeoRegressionTests.test_defer_or_only_with_annotate
+class GeoRegressionTests(TestCase):
+    @skipUnlessDBFeature("allows_group_by_lob")
+    def test_defer_or_only_with_annotate(self): ...
+---
+[T3] tests/model_inheritance/tests.py L579-L581 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referenced
+class Referenced(models.Model):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referenced.Meta
+class Meta:
+    ...
+---
+[T3] tests/model_inheritance/tests.py L583-L590 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.AbstractReferent
+class AbstractReferent(models.Model):
+            reference = models.ForeignKey(
+                Referenced, models.CASCADE, related_name=related_name
+            )
+
+            class Meta:
+                app_label = "model_inheritance"
+                abstract = True
+---
+[T3] tests/model_inheritance/tests.py L592-L594 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T3] tests/model_inheritance/tests.py L598-L600 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "tests"
+---
+[T3] tests/select_related/__init__.py L1-L1 | tests.select_related
+
+---
+# Preserved Dependencies
+EDGE sym_697421b7ac6fc2d7 --contains[EXTRACTED]--> sym_ba292d33e30e7787 @L1028
+EDGE sym_a7e4c2d25d25ea39 --contains[EXTRACTED]--> sym_74da8b92632a5002 @L580
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_319599ba2cdbb7f8 @L1551
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_4908a99bf98ee1cc @L614
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_b575d80733c97554 @L1600
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

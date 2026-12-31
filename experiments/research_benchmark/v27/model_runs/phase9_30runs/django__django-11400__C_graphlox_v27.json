@@ -1,0 +1,52 @@
+{
+  "classification": "validation_failure",
+  "condition": "C_graphlox_v27",
+  "context_tokens": 1957,
+  "eval_count": 276,
+  "eval_duration_ms": 45100.36,
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/contrib/admin/filters.py b/django/contrib/admin/filters.py\n--- a/django/contrib/admin/filters.py\n+++ b/django/contrib/admin/filters.py\n@@ -196,7 +196,7 @@ class RelatedFieldListFilter(FieldListFilter):\n     def field_choices(self, field, request, model_admin):\n         ordering = ()\n         related_admin = model_admin.admin_site._registry.get(field.remote_field.model)\n-        if related_admin is not None:\n+        if related_admin is not None and related_admin.get_ordering(request):\n             ordering = related_admin.get_ordering(request)\n         return field.get_choices(include_blank=False, ordering=ordering)\n \n@@ -421,7 +421,7 @@ class RelatedOnlyFieldListFilter(RelatedFieldListFilter):\n     def field_choices(self, field, request, model_admin):\n         pk_qs = model_admin.get_queryset(request).distinct().values_list('%s__pk' % self.field_path, flat=True)\n         # Ensure ordering is passed to get_choices\n-        return field.get_choices(include_blank=False, limit_choices_to={'pk__in': pk_qs})\n+        return field.get_choices(include_blank=False, limit_choices_to={'pk__in': pk_qs}, ordering=())\n",
+  "model": "qwen2.5-coder:7b",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "patch_application": {
+    "applied": false
+  },
+  "patch_extracted": true,
+  "patch_valid": false,
+  "prompt_eval_count": 2512,
+  "prompt_eval_duration_ms": 49378.28,
+  "raw_response": "```diff\ndiff --git a/django/contrib/admin/filters.py b/django/contrib/admin/filters.py\n--- a/django/contrib/admin/filters.py\n+++ b/django/contrib/admin/filters.py\n@@ -196,7 +196,7 @@ class RelatedFieldListFilter(FieldListFilter):\n     def field_choices(self, field, request, model_admin):\n         ordering = ()\n         related_admin = model_admin.admin_site._registry.get(field.remote_field.model)\n-        if related_admin is not None:\n+        if related_admin is not None and related_admin.get_ordering(request):\n             ordering = related_admin.get_ordering(request)\n         return field.get_choices(include_blank=False, ordering=ordering)\n \n@@ -421,7 +421,7 @@ class RelatedOnlyFieldListFilter(RelatedFieldListFilter):\n     def field_choices(self, field, request, model_admin):\n         pk_qs = model_admin.get_queryset(request).distinct().values_list('%s__pk' % self.field_path, flat=True)\n         # Ensure ordering is passed to get_choices\n-        return field.get_choices(include_blank=False, limit_choices_to={'pk__in': pk_qs})\n+        return field.get_choices(include_blank=False, limit_choices_to={'pk__in': pk_qs}, ordering=())\n```",
+  "retrieval_summary": {
+    "file_f1": 0.6667,
+    "file_precision": 0.6667,
+    "file_recall": 0.6667,
+    "index_ms": 17803.52,
+    "query_ms": 641.87,
+    "selected_files": [
+      "django/contrib/admin/__init__.py",
+      "django/contrib/admin/filters.py",
+      "django/db/models/fields/__init__.py"
+    ],
+    "symbol_recall": 0.8,
+    "token_budget": 2000,
+    "tokens_used": 1957
+  },
+  "run_id": "django__django-11400__C_graphlox_v27__1798378706",
+  "task_id": "django__django-11400",
+  "test_result": {
+    "executed": false,
+    "passed": false
+  },
+  "timestamp_utc": "2026-12-27T13:40:01.544327+00:00",
+  "total_duration_ms": 94614.51,
+  "validation_errors": [
+    "Hunk #2 count mismatch: header (-7,+7) vs body (-4,+4)"
+  ],
+  "wall_elapsed_s": 94.62
+}

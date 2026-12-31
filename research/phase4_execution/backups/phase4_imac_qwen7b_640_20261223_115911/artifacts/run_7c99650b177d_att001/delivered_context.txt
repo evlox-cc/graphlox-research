@@ -1,0 +1,412 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3069
+
+## Issue Description
+Nominal scale should be drawn the same way as categorical scales
+Three distinctive things happen on the categorical axis in seaborn's categorical plots:
+
+1. The scale is drawn to +/- 0.5 from the first and last tick, rather than using the normal margin logic
+2. A grid is not shown, even when it otherwise would be with the active style
+3. If on the y axis, the axis is inverted
+
+It probably makes sense to have `so.Nominal` scales (including inferred ones) do this too. Some comments on implementation:
+
+1. This is actually trickier than you'd think; I may have posted an issue over in matplotlib about this at one point, or just discussed on their gitter. I believe the suggested approach is to add an invisible artist with sticky edges and set the margin to 0. Feels like a hack! I might have looked into setting the sticky edges _on the spine artist_ at one point?
+
+2. Probably straightforward to do in `Plotter._finalize_figure`. Always a good idea? How do we defer to the theme if the user wants to force a grid? Should the grid be something that is set in the scale object itself
+
+3. Probably straightforward to implement but I am not exactly sure where would be best.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: so.Nominal (not found in graph)]
+---
+[T3] seaborn/_core/plot.py L822-L856 | seaborn._core.plot.Plot._plot
+def _plot(self, pyplot: bool = False) -> Plotter:
+
+        # TODO if we have _target object, pyplot should be determined by whether it
+        # is hooked into the pyplot state machine (how do we check?)
+
+        plotter = Plotter(pyplot=pyplot, theme=self._theme_with_defaults())
+
+        # Process the variable assignments and initialize the figure
+        common, layers = plotter._extract_data(self)
+        plotter._setup_figure(self, common, layers)
+
+        # Process the scale spec for coordinate variables and transform their data
+        coord_vars = [v for v in self._variables if re.match(r"^x|y", v)]
+        plotter._setup_scales(self, common, layers, coord_vars)
+
+        # Apply statistical transform(s)
+        plotter._compute_stats(self, layers)
+
+        # Process scale spec for semantic variables and coordinates computed by stat
+        plotter._setup_scales(self, common, layers)
+
+        # TODO Remove these after updating other methods
+        # ---- Maybe have debug= param that attaches these when True?
+        plotter._data = common
+        plotter._layers = layers
+
+        # Process the data for each layer and add matplotlib artists
+        for layer in layers:
+            plotter._plot_layer(self, layer)
+
+        # Add various figure decorations
+        plotter._make_legend(self)
+        plotter._finalize_figure(self)
+
+        return plotter
+---
+[T3] tests/_core/test_plot.py L606-L609 | tests._core.test_plot.TestScaling.test_inferred_nominal_passed_to_stat.MockStat
+class MockStat(Stat):
+            def __call__(self, data, groupby, orient, scales):
+                self.scales = scales
+                return data
+---
+[T3] tests/_core/test_plot.py L638-L646 | tests._core.test_plot.TestScaling.test_undefined_variable_raises
+@pytest.mark.xfail(
+        reason="Need decision on what to do with scale defined for unused variable"
+    )
+    def test_undefined_variable_raises(self):
+
+        p = Plot(x=[1, 2, 3], color=["a", "b", "c"]).scale(y=Continuous())
+        err = r"No data found for variable\(s\) with explicit scale: {'y'}"
+        with pytest.raises(RuntimeError, match=err):
+            p.plot()
+---
+[T3] seaborn/_core/plot.py L1360-L1390 | seaborn._core.plot.Plotter._unscale_coords
+def _unscale_coords(
+        self, subplots: list[dict], df: DataFrame, orient: str,
+    ) -> DataFrame:
+        # TODO do we still have numbers in the variable name at this point?
+        coord_cols = [c for c in df if re.match(r"^[xy]\D*$", str(c))]
+        drop_cols = [*coord_cols, "width"] if "width" in df else coord_cols
+        out_df = (
+            df
+            .drop(drop_cols, axis=1)
+            .reindex(df.columns, axis=1)  # So unscaled columns retain their place
+            .copy(deep=False)
+        )
+
+        for view in subplots:
+            view_df = self._filter_subplot_data(df, view)
+            axes_df = view_df[coord_cols]
+            for var, values in axes_df.items():
+
+                axis = getattr(view["ax"], f"{str(var)[0]}axis")
+                # TODO see https://github.com/matplotlib/matplotlib/issues/22713
+                transform = axis.get_transform().inverted().transform
+                inverted = transform(values)
+                out_df.loc[values.index, str(var)] = inverted
+
+                if var == orient and "width" in view_df:
+                    width = view_df["width"]
+                    out_df.loc[values.index, "width"] = (
+                        transform(values + width / 2) - transform(values - width / 2)
+                    )
+
+        return out_df
+---
+[T3] tests/_core/test_plot.py L568-L583 | tests._core.test_plot.TestScaling.test_pair_categories_shared
+@pytest.mark.xfail(
+        Version(mpl.__version__) < Version("3.4.0"),
+        reason="Sharing paired categorical axes requires matplotlib>3.4.0"
+    )
+    def test_pair_categories_shared(self):
+
+        data = [("a", "a"), ("b", "c")]
+        df = pd.DataFrame(data, columns=["x1", "x2"]).assign(y=1)
+        m = MockMark()
+        p = Plot(df, y="y").pair(x=["x1", "x2"]).add(m).share(x=True).plot()
+
+        for ax in p._figure.axes:
+            assert ax.get_xticks() == [0, 1, 2]
+        print(m.passed_data)
+        assert_vector_equal(m.passed_data[0]["x"], pd.Series([0., 1.], [0, 1]))
+        assert_vector_equal(m.passed_data[1]["x"], pd.Series([0., 2.], [0, 1]))
+---
+[T3] seaborn/_core/properties.py L222-L256 | seaborn._core.properties.IntervalProperty._get_categorical_mapping
+def _get_categorical_mapping(
+        self, scale: Nominal, data: ArrayLike
+    ) -> Callable[[ArrayLike], ArrayLike]:
+        """Identify evenly-spaced values using interval or explicit mapping."""
+        levels = categorical_order(data, scale.order)
+
+        if isinstance(scale.values, dict):
+            self._check_dict_entries(levels, scale.values)
+            values = [scale.values[x] for x in levels]
+        elif isinstance(scale.values, list):
+            values = self._check_list_length(levels, scale.values)
+        else:
+            if scale.values is None:
+                vmin, vmax = self.default_range
+            elif isinstance(scale.values, tuple):
+                vmin, vmax = scale.values
+            else:
+                scale_class = scale.__class__.__name__
+                err = " ".join([
+                    f"Values for {self.variable} variables with {scale_class} scale",
+                    f"must be a dict, list or tuple; not {type(scale.values)}",
+                ])
+                raise TypeError(err)
+
+            vmin, vmax = self._forward([vmin, vmax])
+            values = self._inverse(np.linspace(vmax, vmin, len(levels)))
+
+        def mapping(x):
+            ixs = np.asarray(x, np.intp)
+            out = np.full(len(x), np.nan)
+            use = np.isfinite(x)
+            out[use] = np.take(values, ixs[use])
+            return out
+
+        return mapping
+---
+[T3] tests/_core/test_plot.py L607-L609 | tests._core.test_plot.TestScaling.test_inferred_nominal_passed_to_stat.MockStat.__call__
+def __call__(self, data, groupby, orient, scales):
+                self.scales = scales
+                return data
+---
+[T3] seaborn/_core/plot.py L909-L946 | seaborn._core.plot.Plotter._repr_png_
+def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+
+        # TODO better to do this through a Jupyter hook? e.g.
+        # ipy = IPython.core.formatters.get_ipython()
+        # fmt = ipy.display_formatter.formatters["text/html"]
+        # fmt.for_type(Plot, ...)
+        # Would like to have a svg option too, not sure how to make that flexible
+
+        # TODO use matplotlib backend directly instead of going through savefig?
+
+        # TODO perhaps have self.show() flip a switch to disable this, so that
+        # user does not end up with two versions of the figure in the output
+
+        # TODO use bbox_inches="tight" like the inline backend?
+        # pro: better results,  con: (sometimes) confusing results
+        # Better solution would be to default (with option to change)
+        # to using constrained/tight layout.
+
+        # TODO need to decide what the right default behavior here is:
+        # - Use dpi=72 to match default InlineBackend figure size?
+        # - Accept a generic "scaling" somewhere and scale DPI from that,
+        #   either with 1x -> 72 or 1x -> 96 and the default scaling be .75?
+        # - Listen to rcParams? InlineBackend behavior makes that so complicated :(
+        # - Do we ever want to *not* use retina mode at this point?
+
+        from PIL import Image
+
+        dpi = 96
+        buffer = io.BytesIO()
+
+        with theme_context(self._theme):
+            self._figure.savefig(buffer, dpi=dpi * 2, format="png", bbox_inches="tight")
+        data = buffer.getvalue()
+
+        scaling = .85 / 2
+        w, h = Image.open(buffer).size
+        metadata = {"width": w * scaling, "height": h * scaling}
+        return data, metadata
+---
+[T3] tests/test_axisgrid.py L1471-L1475 | tests.test_axisgrid.TestJointGrid.test_margin_grid_from_lists
+def test_margin_grid_from_lists(self):
+
+        g = ag.JointGrid(x=self.x.tolist(), y=self.y.tolist())
+        npt.assert_array_equal(g.x, self.x)
+        npt.assert_array_equal(g.y, self.y)
+---
+[T3] seaborn/axisgrid.py L1681-L1761 | seaborn.axisgrid.JointGrid.__init__
+def __init__(
+        self, data=None, *,
+        x=None, y=None, hue=None,
+        height=6, ratio=5, space=.2,
+        palette=None, hue_order=None, hue_norm=None,
+        dropna=False, xlim=None, ylim=None, marginal_ticks=False,
+    ):
+
+        # Set up the subplot grid
+        f = plt.figure(figsize=(height, height))
+        gs = plt.GridSpec(ratio + 1, ratio + 1)
+
+        ax_joint = f.add_subplot(gs[1:, :-1])
+        ax_marg_x = f.add_subplot(gs[0, :-1], sharex=ax_joint)
+        ax_marg_y = f.add_subplot(gs[1:, -1], sharey=ax_joint)
+
+        self._figure = f
+        self.ax_joint = ax_joint
+        self.ax_marg_x = ax_marg_x
+        self.ax_marg_y = ax_marg_y
+
+        # Turn off tick visibility for the measure axis on the marginal plots
+        plt.setp(ax_marg_x.get_xticklabels(), visible=False)
+        plt.setp(ax_marg_y.get_yticklabels(), visible=False)
+        plt.setp(ax_marg_x.get_xticklabels(minor=True), visible=False)
+        plt.setp(ax_marg_y.get_yticklabels(minor=True), visible=False)
+
+        # Turn off the ticks on the density axis for the marginal plots
+        if not marginal_ticks:
+            plt.setp(ax_marg_x.yaxis.get_majorticklines(), visible=False)
+            plt.setp(ax_marg_x.yaxis.get_minorticklines(), visible=False)
+            plt.setp(ax_marg_y.xaxis.get_majorticklines(), visible=False)
+            plt.setp(ax_marg_y.xaxis.get_minorticklines(), visible=False)
+            plt.setp(ax_marg_x.get_yticklabels(), visible=False)
+            plt.setp(ax_marg_y.get_xticklabels(), visible=False)
+            plt.setp(ax_marg_x.get_yticklabels(minor=True), visible=False)
+            plt.setp(ax_marg_y.get_xticklabels(minor=True), visible=False)
+            ax_marg_x.yaxis.grid(False)
+            ax_marg_y.xaxis.grid(False)
+
+        # Process the input variables
+        p = VectorPlotter(data=data, variables=dict(x=x, y=y, hue=hue))
+        plot_data = p.plot_data.loc[:, p.plot_data.notna().any()]
+
+        # Possibly drop NA
+        if dropna:
+            plot_data = plot_data.dropna()
+
+        def get_var(var):
+            vector = plot_data.get(var, None)
+            if vector is not None:
+                vector = vector.rename(p.variables.get(var, None))
+            return vector
+
+        self.x = get_var("x")
+        self.y = get_var("y")
+        self.hue = get_var("hue")
+
+        for axis in "xy":
+            name = p.variables.get(axis, None)
+            if name is not None:
+                getattr(ax_joint, f"set_{axis}label")(name)
+
+        if xlim is not None:
+            ax_joint.set_xlim(xlim)
+        if ylim is not None:
+            ax_joint.set_ylim(ylim)
+
+        # Store the semantic mapping parameters for axes-level functions
+        self._hue_params = dict(palette=palette, hue_order=hue_order, hue_norm=hue_norm)
+
+        # Make the grid look nice
+        utils.despine(f)
+        if not marginal_ticks:
+            utils.despine(ax=ax_marg_x, left=True)
+            utils.despine(ax=ax_marg_y, bottom=True)
+        for axes in [ax_marg_x, ax_marg_y]:
+            for axis in [axes.xaxis, axes.yaxis]:
+                axis.label.set_visible(False)
+        f.tight_layout()
+        f.subplots_adjust(hspace=space, wspace=space)
+---
+[T3] tests/test_distributions.py L856-L866 | tests.test_distributions.TestKDEPlotUnivariate.test_sticky_edges
+def test_sticky_edges(self, long_df):
+
+        f, (ax1, ax2) = plt.subplots(ncols=2)
+
+        kdeplot(data=long_df, x="x", fill=True, ax=ax1)
+        assert ax1.collections[0].sticky_edges.y[:] == [0, np.inf]
+
+        kdeplot(
+            data=long_df, x="x", hue="a", multiple="fill", fill=True, ax=ax2
+        )
+        assert ax2.collections[0].sticky_edges.y[:] == [0, 1]
+---
+[T3] seaborn/_core/plot.py L1628-L1649 | seaborn._core.plot.Plotter._finalize_figure
+def _finalize_figure(self, p: Plot) -> None:
+
+        for sub in self._subplots:
+            ax = sub["ax"]
+            for axis in "xy":
+                axis_key = sub[axis]
+
+                # Axis limits
+                if axis_key in p._limits:
+                    convert_units = getattr(ax, f"{axis}axis").convert_units
+                    a, b = p._limits[axis_key]
+                    lo = a if a is None else convert_units(a)
+                    hi = b if b is None else convert_units(b)
+                    if isinstance(a, str):
+                        lo = cast(float, lo) - 0.5
+                    if isinstance(b, str):
+                        hi = cast(float, hi) + 0.5
+                    ax.set(**{f"{axis}lim": (lo, hi)})
+
+        engine_default = None if p._target is not None else "tight"
+        layout_engine = p._layout_spec.get("engine", engine_default)
+        set_layout_engine(self._figure, layout_engine)
+---
+[T3] tests/test_regression.py L669-L675 | tests.test_regression.TestRegressionPlots.test_three_point_colors
+def test_three_point_colors(self):
+
+        x, y = np.random.randn(2, 3)
+        ax = lm.regplot(x=x, y=y, color=(1, 0, 0))
+        color = ax.collections[0].get_facecolors()
+        npt.assert_almost_equal(color[0, :3],
+                                (1, 0, 0))
+---
+[T3] tests/test_axisgrid.py L1500-L1511 | tests.test_axisgrid.TestJointGrid.test_margin_grid_axis_labels
+def test_margin_grid_axis_labels(self):
+
+        g = ag.JointGrid(x="x", y="y", data=self.data)
+
+        xlabel, ylabel = g.ax_joint.get_xlabel(), g.ax_joint.get_ylabel()
+        assert xlabel == "x"
+        assert ylabel == "y"
+
+        g.set_axis_labels("x variable", "y variable")
+        xlabel, ylabel = g.ax_joint.get_xlabel(), g.ax_joint.get_ylabel()
+        assert xlabel == "x variable"
+        assert ylabel == "y variable"
+---
+[T3] tests/_core/test_plot.py L1069-L1084 | tests._core.test_plot.TestPlotting.test_on_subfigure
+@pytest.mark.skipif(
+        Version(mpl.__version__) < Version("3.4"),
+        reason="mpl<3.4 does not have SubFigure",
+    )
+    @pytest.mark.parametrize("facet", [True, False])
+    def test_on_subfigure(self, facet):
+
+        sf1, sf2 = mpl.figure.Figure().subfigures(2)
+        sf1.subplots()
+        m = MockMark()
+        p = Plot().on(sf2).add(m)
+        if facet:
+            p = p.facet(["a", "b"])
+        p = p.plot()
+        assert m.passed_axes == sf2.figure.axes[1:]
+        assert p._figure is sf2.figure
+---
+[T3] tests/_core/test_plot.py L604-L614 | tests._core.test_plot.TestScaling.test_inferred_nominal_passed_to_stat
+def test_inferred_nominal_passed_to_stat(self):
+
+        class MockStat(Stat):
+            def __call__(self, data, groupby, orient, scales):
+                self.scales = scales
+                return data
+
+        s = MockStat()
+        y = ["a", "a", "b", "c"]
+        Plot(y=y).add(MockMark(), s).plot()
+        assert s.scales["y"].__class__.__name__ == "Nominal"
+---
+[T3] tests/test_distributions.py L1938-L1949 | tests.test_distributions.TestHistPlotBivariate.test_mesh_sticky_edges
+def test_mesh_sticky_edges(self, long_df):
+
+        ax = histplot(long_df, x="x", y="y", thresh=None)
+        mesh = ax.collections[0]
+        assert mesh.sticky_edges.x == [long_df["x"].min(), long_df["x"].max()]
+        assert mesh.sticky_edges.y == [long_df["y"].min(), long_df["y"].max()]
+
+        ax.clear()
+        ax = histplot(long_df, x="x", y="y")
+        mesh = ax.collections[0]
+        assert not mesh.sticky_edges.x
+        assert not mesh.sticky_edges.y
+---
+# Preserved Dependencies
+EDGE sym_04e1df7fe8aff3aa --contains[EXTRACTED]--> sym_30f61d7cb2792213 @L607
+EDGE sym_f9487719fd79d751 --contains[EXTRACTED]--> sym_04e1df7fe8aff3aa @L606
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

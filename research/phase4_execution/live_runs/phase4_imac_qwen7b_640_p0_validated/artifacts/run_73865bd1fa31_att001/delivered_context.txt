@@ -1,0 +1,115 @@
+# Repository: django/django
+# Task ID: django__django-13121
+
+## Issue Description
+durations-only expressions doesn't work on SQLite and MySQL
+Description
+	
+class Experiment(models.Model):
+	estimated_time = models.DurationField()
+list(Experiment.objects.annotate(duration=F('estimated_time') + datime.timedelta(1)))
+Traceback (most recent call last):
+ File "/home/sergey/dev/django/tests/expressions/tests.py", line 1218, in test_duration_expressions
+	list(Experiment.objects.annotate(duration=F('estimated_time') + delta))
+ File "/home/sergey/dev/django/django/db/models/query.py", line 269, in __iter__
+	self._fetch_all()
+ File "/home/sergey/dev/django/django/db/models/query.py", line 1172, in _fetch_all
+	self._result_cache = list(self._iterable_class(self))
+ File "/home/sergey/dev/django/django/db/models/query.py", line 63, in __iter__
+	for row in compiler.results_iter(results):
+ File "/home/sergey/dev/django/django/db/models/sql/compiler.py", line 998, in apply_converters
+	value = converter(value, expression, connection)
+ File "/home/sergey/dev/django/django/db/backends/base/operations.py", line 571, in convert_durationfield_value
+	value = str(decimal.Decimal(value) / decimal.Decimal(1000000))
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_2fef98ef0de33a22
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/backends/base/operations.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/query.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/sql/compiler.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/tests/expressions/tests.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: test_duration_expressions (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: Experiment.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: datime.timedelta]
+---
+[T2] django/contrib/gis/db/backends/mysql/operations.py | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.get_geometry_converter.converter
+def converter(value, expression, connection): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations
+class BaseDatabaseOperations:
+    """Encapsulate backend-specific differences, such as the way a backend performs ordering or calculates the ID of a recently-inserted row."""
+    compiler_module = 'django.db.models.sql.compiler'
+    cast_data_types = {}
+    cast_char_field_without_max_length = None
+    PRECEDING = 'PRECEDING'
+    FOLLOWING = 'FOLLOWING'
+    CURRENT_ROW = 'CURRENT ROW'
+    explain_prefix = None
+    def __init__(self, connection): ...
+---
+[T3] django/db/backends/base/operations.py L581-L583 | django.db.backends.base.operations.BaseDatabaseOperations.convert_durationfield_value
+def convert_durationfield_value(self, value, expression, connection):
+        if value is not None:
+            return datetime.timedelta(0, 0, value)
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    compiler_module = 'django.db.backends.mysql.compiler'
+    cast_char_field_without_max_length = 'char'
+    explain_prefix = 'EXPLAIN'
+---
+[T3] django/db/backends/mysql/operations.py L313-L316 | django.db.backends.mysql.operations.DatabaseOperations.convert_uuidfield_value
+def convert_uuidfield_value(self, value, expression, connection):
+        if value is not None:
+            value = uuid.UUID(value)
+        return value
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def __init__(self, query, connection, using): ...
+---
+[T3] django/db/models/sql/compiler.py L1098-L1107 | django.db.models.sql.compiler.SQLCompiler.apply_converters
+def apply_converters(self, rows, converters):
+        connection = self.connection
+        converters = list(converters.items())
+        for row in map(list, rows):
+            for pos, (convs, expression) in converters:
+                value = row[pos]
+                for converter in convs:
+                    value = converter(value, expression, connection)
+                row[pos] = value
+            yield row
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests
+class BasicExpressionsTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.FTests
+class FTests(SimpleTestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.ExpressionOperatorTests
+class ExpressionOperatorTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.FTimeDeltaTests
+class FTimeDeltaTests(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_64ccd0b257d21333 @L313
+EDGE sym_211b6b30c7580f7f --inherits[EXTRACTED]--> sym_6ee3aa518bea9dd4 @L10
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_b935a731ea85c605 @L581
+EDGE sym_d3f8ce9b7547fa16 --contains[EXTRACTED]--> sym_130e8232c4f6bbe8 @L1098
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

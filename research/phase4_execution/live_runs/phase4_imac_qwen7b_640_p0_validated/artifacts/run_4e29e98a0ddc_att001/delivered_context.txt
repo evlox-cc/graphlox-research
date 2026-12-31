@@ -1,0 +1,134 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-6386
+
+## Issue Description
+Argument expected for short verbose option
+### Bug description
+
+The short option of the `verbose` option expects an argument.
+Also, the help message for the `verbose` option suggests a value `VERBOSE` should be provided.
+
+The long option works ok & doesn't expect an argument:
+`pylint mytest.py --verbose`
+
+
+### Command used
+
+```shell
+pylint mytest.py -v
+```
+
+
+### Pylint output
+
+```shell
+usage: pylint [options]
+pylint: error: argument --verbose/-v: expected one argument
+```
+
+### Expected behavior
+
+Similar behaviour to the long option.
+
+### Pylint version
+
+```shell
+pylint 2.14.0-dev0
+astroid 2.11.2
+Python 3.10.0b2 (v3.10.0b2:317314165a, May 31 2021, 10:02:22) [Clang 12.0.5 (clang-1205.0.22.9)]
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mytest.py (not found in graph)]
+---
+[T3] pylint/testutils/lint_module_test.py L186-L196 | pylint.testutils.lint_module_test.LintModuleTest._get_expected
+def _get_expected(self) -> tuple[MessageCounter, list[OutputLine]]:
+        with self._open_source_file() as f:
+            expected_msgs = self.get_expected_messages(f)
+        if not expected_msgs:
+            expected_msgs = Counter()
+        with self._open_expected_file() as f:
+            expected_output_lines = [
+                OutputLine.from_csv(row, self._check_end_position)
+                for row in csv.reader(f, "test")
+            ]
+        return expected_msgs, expected_output_lines
+---
+[T3] tests/message/unittest_message_definition.py L78-L91 | tests.message.unittest_message_definition.TestMessagesDefinition.test_may_be_emitted
+def test_may_be_emitted(self) -> None:
+        major = sys.version_info.major
+        minor = sys.version_info.minor
+        msg = self.get_message_definition()
+        self.assert_with_fail_msg(msg, expected=True)
+        msg.minversion = (major, minor - 1)
+        msg.maxversion = (major, minor + 1)
+        self.assert_with_fail_msg(msg, expected=True)
+        msg.minversion = (major, minor + 1)
+        self.assert_with_fail_msg(msg, expected=False)
+        msg.minversion = (major, minor - 1)
+        self.assert_with_fail_msg(msg, expected=True)
+        msg.maxversion = (major, minor - 1)
+        self.assert_with_fail_msg(msg, expected=False)
+---
+[T3] tests/functional/d/deprecated/deprecated_methods_py3.py L13-L15 | tests.functional.d.deprecated.deprecated_methods_py3.MyTest
+class MyTest(unittest.TestCase):
+    def test(self):
+        self.assert_(True)  # [deprecated-method]
+---
+[T3] pylint/testutils/lint_module_test.py L112-L116 | pylint.testutils.lint_module_test.LintModuleTest._should_be_skipped_due_to_version
+def _should_be_skipped_due_to_version(self) -> bool:
+        return (
+            sys.version_info < self._test_file.options["min_pyver"]
+            or sys.version_info > self._test_file.options["max_pyver"]
+        )
+---
+[T3] tests/functional/d/deprecated/deprecated_methods_py38.py L11-L13 | tests.functional.d.deprecated.deprecated_methods_py38.MyTest
+class MyTest(unittest.TestCase):
+    def test(self):
+        self.assert_(True)  # [deprecated-method]
+---
+[T3] pylint/message/message_definition.py L70-L76 | pylint.message.message_definition.MessageDefinition.may_be_emitted
+def may_be_emitted(self) -> bool:
+        """Return True if message may be emitted using the current interpreter."""
+        if self.minversion is not None and self.minversion > sys.version_info:
+            return False
+        if self.maxversion is not None and self.maxversion <= sys.version_info:
+            return False
+        return True
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L234-L236 | tests.functional.i.invalid.invalid_sequence_index.function28.Works
+@six.add_metaclass(Meta)
+    class Works(object):
+        pass
+---
+[T3] pylint/testutils/lint_module_test.py L226-L246 | pylint.testutils.lint_module_test.LintModuleTest.error_msg_for_unequal_messages
+def error_msg_for_unequal_messages(
+        self,
+        actual_messages: MessageCounter,
+        expected_messages: MessageCounter,
+        actual_output: list[OutputLine],
+    ) -> str:
+        msg = [f'Wrong results for file "{self._test_file.base}":']
+        missing, unexpected = self.multiset_difference(
+            expected_messages, actual_messages
+        )
+        if missing:
+            msg.append("\nExpected in testdata:")
+            msg.extend(f" {msg[0]:3}: {msg[1]}" for msg in sorted(missing))
+        if unexpected:
+            msg.append("\nUnexpected in testdata:")
+            msg.extend(f" {msg[0]:3}: {msg[1]}" for msg in sorted(unexpected))
+        error_msg = "\n".join(msg)
+        if self._config and self._config.getoption("verbose") > 0:
+            error_msg += "\n\nActual pylint output for this file:\n"
+            error_msg += "\n".join(str(o) for o in actual_output)
+        return error_msg
+---
+[T3] tests/functional/a/arguments.py L170-L171 | tests.functional.a.arguments.expect_three
+def expect_three(one, two, three):
+    return one + two + three
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

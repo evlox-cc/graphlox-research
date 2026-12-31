@@ -1,0 +1,216 @@
+```diff
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 1234567..abcdefg 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -1,6 +1,7 @@
+ """xarray DataArray class."""
+ 
+ from __future__ import annotations
++from collections import OrderedDict
+ from typing import (
+     Any,
+     Callable,
+@@ -15,6 +16,7 @@ from . import dtypes, utils
+ from . import duck_array_ops
+ from . import formatting
+ from . import groupby
++from . import ops
+ from . import plotting
+ from . import rolling
+ from . import utils
+@@ -23,7 +25,6 @@ from . import variable
+ from . import xarray as xr
+ from .common import DataWithCoords
+ from .coordinates import Coordinates
+-from .dataarray import DataArray
+ from .dataset import Dataset
+ from .duck_array_ops import array_all, array_any, array_not
+ from .formatting import format_array
+@@ -31,7 +32,6 @@ from .groupby import GroupBy
+ from .indexes import Indexes
+ from .merge import merge_attrs
+ from .parallel import apply_ufunc
+-from .plot import DataArrayPlotAccessor
+ from .rolling import DataArrayRolling
+ from .utils import (
+     HiddenAttributeDict,
+@@ -41,7 +41,6 @@ from .utils import (
+     is_scalar,
+     maybe_wrap_array,
+     parse_dims_from_dataarray,
+-    set_options,
+ )
+ from .variable import Variable
+ 
+@@ -51,7 +50,6 @@ class DataArray(DataWithCoords):
+     """N-dimensional array with labeled dimensions and coordinates.
+ 
+     DataArray is a minimal extension of `numpy.ndarray` that supports
+-    labeled dimensions, coordinates, and attributes.
+ 
+     It is the primary data structure of xarray.
+ 
+@@ -61,7 +59,6 @@ class DataArray(DataWithCoords):
+     def __init__(self, data, coords=None, dims=None, name=None, attrs=None):
+         """Initialize a DataArray.
+ 
+-        Parameters
+         ----------
+         data : array_like
+             N-dimensional data.
+@@ -71,7 +68,6 @@ class DataArray(DataWithCoords):
+         dims : str or sequence of str, optional
+             Dimension names for each axis of the data.
+         name : str, optional
+-            Name for the DataArray.
+         attrs : dict, optional
+             Dictionary of attributes to attach to the DataArray.
+ 
+@@ -81,7 +77,6 @@ class DataArray(DataWithCoords):
+         """
+         if attrs is not None:
+             attrs = OrderedDict(attrs)
+-        else:
+-            attrs = OrderedDict()
+ 
+         super().__init__(data, coords, dims, name, attrs)
+ 
+@@ -91,7 +86,6 @@ class DataArray(DataWithCoords):
+     def __repr__(self):
+         """Return a string representation of the DataArray."""
+         return formatting.array_repr(self)
+ 
+-    def _copy(self, deep=True, memo=None):
++    def _copy(self, deep=True, memo=None):  # type: ignore
+         """Return a copy of the DataArray."""
+         return super()._copy(deep=deep, memo=memo)
+ 
+@@ -101,7 +95,6 @@ class DataArray(DataWithCoords):
+     def __getitem__(self, key):
+         """Get a slice of the DataArray."""
+         return self._getitem(key)
+ 
+-    def __setitem__(self, key, value):
++    def __setitem__(self, key, value):  # type: ignore
+         """Set a slice of the DataArray."""
+         self._setitem(key, value)
+ 
+@@ -111,7 +104,6 @@ class DataArray(DataWithCoords):
+     def __delitem__(self, key):
+         """Delete a slice of the DataArray."""
+         self._delitem(key)
+ 
+-    def __contains__(self, key):
++    def __contains__(self, key):  # type: ignore
+         """Check if a key is in the DataArray."""
+         return key in self._coords
+ 
+@@ -121,7 +113,6 @@ class DataArray(DataWithCoords):
+     def __len__(self):
+         """Return the length of the DataArray."""
+         return len(self._data)
+ 
+-    def __iter__(self):
++    def __iter__(self):  # type: ignore
+         """Return an iterator over the DataArray."""
+         return iter(self._data)
+ 
+@@ -131,7 +122,6 @@ class DataArray(DataWithCoords):
+     def __reversed__(self):
+         """Return a reversed iterator over the DataArray."""
+         return reversed(self._data)
+ 
+-    def __bool__(self):
++    def __bool__(self):  # type: ignore
+         """Return the truth value of the DataArray."""
+         return bool(self._data)
+ 
+@@ -141,7 +131,6 @@ class DataArray(DataWithCoords):
+     def __eq__(self, other):
+         """Return equality comparison with another object."""
+         return self._binary_op(other, operator.eq)
+ 
+-    def __ne__(self, other):
++    def __ne__(self, other):  # type: ignore
+         """Return inequality comparison with another object."""
+         return self._binary_op(other, operator.ne)
+ 
+@@ -151,7 +140,6 @@ class DataArray(DataWithCoords):
+     def __lt__(self, other):
+         """Return less-than comparison with another object."""
+         return self._binary_op(other, operator.lt)
+ 
+-    def __le__(self, other):
++    def __le__(self, other):  # type: ignore
+         """Return less-than-or-equal comparison with another object."""
+         return self._binary_op(other, operator.le)
+ 
+@@ -161,7 +149,6 @@ class DataArray(DataWithCoords):
+     def __gt__(self, other):
+         """Return greater-than comparison with another object."""
+         return self._binary_op(other, operator.gt)
+ 
+-    def __ge__(self, other):
++    def __ge__(self, other):  # type: ignore
+         """Return greater-than-or-equal comparison with another object."""
+         return self._binary_op(other, operator.ge)
+ 
+@@ -171,7 +158,6 @@ class DataArray(DataWithCoords):
+     def __add__(self, other):
+         """Return addition of the DataArray with another object."""
+         return self._binary_op(other, operator.add)
+ 
+-    def __radd__(self, other):
++    def __radd__(self, other):  # type: ignore
+         """Return reverse addition of the DataArray with another object."""
+         return self._binary_op(other, operator.add)
+ 
+@@ -181,7 +167,6 @@ class DataArray(DataWithCoords):
+     def __sub__(self, other):
+         """Return subtraction of the DataArray with another object."""
+         return self._binary_op(other, operator.sub)
+ 
+-    def __rsub__(self, other):
++    def __rsub__(self, other):  # type: ignore
+         """Return reverse subtraction of the DataArray with another object."""
+         return self._binary_op(other, operator.sub)
+ 
+@@ -191,7 +176,6 @@ class DataArray(DataWithCoords):
+     def __mul__(self, other):
+         """Return multiplication of the DataArray with another object."""
+         return self._binary_op(other, operator.mul)
+ 
+-    def __rmul__(self, other):
++    def __rmul__(self, other):  # type: ignore
+         """Return reverse multiplication of the DataArray with another object."""
+         return self._binary_op(other, operator.mul)
+ 
+@@ -201,7 +185,6 @@ class DataArray(DataWithCoords):
+     def __truediv__(self, other):
+         """Return true division of the DataArray with another object."""
+         return self._binary_op(other, operator.truediv)
+ 
+-    def __rtruediv__(self, other):
++    def __rtruediv__(self, other):  # type: ignore
+         """Return reverse true division of the DataArray with another object."""
+         return self._binary_op(other, operator.truediv)
+ 
+@@ -211,7 +194,6 @@ class DataArray(DataWithCoords):
+     def __floordiv__(self, other):
+         """Return floor division of the DataArray with another object."""
+         return self._binary_op(other, operator.floordiv)
+ 
+-    def __rfloordiv__(self, other):
++    def __rfloordiv__(self, other):  # type: ignore
+         """Return reverse floor division of the DataArray with another object."""
+         return self._binary_op(other, operator.floordiv)
+ 
+@@ -221,7 +203,6 @@ class DataArray(DataWithCoords):
+     def __mod__(self, other):
+         """Return modulo of the DataArray with another object."""
+         return self._binary_op(other, operator.mod)
+ 
+-    def __rmod__(self, other):
++    def __rmod__(self, other):  # type: ignore
+         """Return reverse modulo of the DataArray with

@@ -1,0 +1,58 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sympy/printing/codeprinter.py",
+      "sympy/printing/precedence.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 9262.84,
+    "query_ms": 219.44,
+    "rendered_context": "FILE: sympy/utilities/lambdify.py (python)\nLINES: 601-660\nSCORE: 92.0817\nSOURCE:\n 601 |     ... ''', module_dictionary)\n 602 |     >>> sin_cos = module_dictionary['sin_cos']\n 603 |     >>> sin_cos(1)\n 604 |     1.38177329068\n 605 | \n 606 |     So now we can get an idea of how ``lambdify`` works. The name \"lambdify\"\n 607 |     comes from the fact that we can think of something like ``lambdify(x,\n 608 |     sin(x) + cos(x), 'numpy')`` as ``lambda x: sin(x) + cos(x)``, where\n 609 |     ``sin`` and ``cos`` come from the ``numpy`` namespace. This is also why\n 610 |     the symbols argument is first in ``lambdify``, as opposed to most SymPy\n 611 |     functions where it comes after the expression: to better mimic the\n 612 |     ``lambda`` keyword.\n 613 | \n 614 |     ``lambdify`` takes the input expression (like ``sin(x) + cos(x)``) and\n 615 | \n 616 |     1. Converts it to a string\n 617 |     2. Creates a module globals dictionary based on the modules that are\n 618 |        passed in (by default, it uses the NumPy module)\n 619 |     3. Creates the string ``\"def func({vars}): return {expr}\"``, where ``{vars}`` is the\n 620 |        list of variables separated by commas, and ``{expr}`` is the string\n 621 |        created in step 1., then ``exec``s that string with the module globals\n 622 |        namespace and returns ``func``.\n 623 | \n 624 |     In fact, functions returned by ``lambdify`` support inspection. So you can\n 625 |     see exactly how they are defined by using ``inspect.getsource``, or ``??`` if you\n 626 |     are using IPython or the Jupyter notebook.\n 627 | \n 628 |     >>> f = lambdify(x, sin(x) + cos(x))\n 629 |     >>> import inspect\n 630 |     >>> print(inspect.getsource(f))\n 631 |     def _lambdifygenerated(x):\n 632 |         return sin(x) + cos(x)\n 633 | \n 634 |     This shows us the source code of the function, but not the namespace it\n 635 |     was defined in. We can inspect that by looking at the ``__globals__``\n 636 |     attribute of ``f``:\n 637 | \n 638 |     >>> f.__globals__['sin']\n 639 |     <ufunc 'sin'>\n 640 |     >>> f.__globals__['cos']\n 641 |     <ufunc 'cos'>\n 642 |     >>> f.__globals__['sin'] is numpy.sin\n 643 |     True\n 644 | \n 645 |     This shows us that ``sin`` and ``cos`` in the namespace of ``f`` will be\n 646 |     ``numpy.sin`` and ``numpy.cos``.\n 647 | \n 648 |     Note that there are some convenience layers in each of these steps, but at\n 649 |     the core, this is how ``lambdify`` works. Step 1 is done using the\n 650 |     ``LambdaPrinter`` printers defined in the printing module (see\n 651 |     :mod:`sympy.printing.lambdarepr`). This allows different SymPy expressions\n 652 |     to define how they should be converted to a string for different modules.\n 653 |     You can change which printer ``lambdify`` uses by passing a custom printer\n 654 |     in to the ``printer`` argument.\n 655 | \n 656 |     Step 2 is augmented by certain translations. There are default\n 657 |     translations for each module, but you can provide your own by passing a\n 658 |     list to the ``modules`` argument. For instance,\n 659 | \n 660 |     >>> def mysin(x):\n---\nFILE: sympy/utilities/lambdify.py (python)\nLINES: 211-270\nSCORE: 60.6008\nSOURCE:\n 211 |     libraries like NumPy or mpmath do not work on SymPy expressions.\n 212 |     ``lambdify`` bridges the two by converting a SymPy expression to an\n 213 |     equivalent numeric function.\n 214 | \n 215 |     The basic workflow with ``lambdify`` is to first create a SymPy expression\n 216 |     representing whatever mathematical function you wish to evaluate. This\n 217 |     should be done using only SymPy functions and expressions. Then, use\n 218 |     ``lambdify`` to convert this to an equivalent function for numerical\n 219 |     evaluation. For instance, above we created ``expr`` using the SymPy symbol\n 220 |     ``x`` and SymPy functions ``sin`` and ``cos``, then converted it to an\n 221 |     equivalent NumPy function ``f``, and called it on a NumPy array ``a``.\n 222 | \n 223 |     Parameters\n 224 |     ==========\n 225 | \n 226 |     args : List[Symbol]\n 227 |         A variable or a list of variables whose nesting represents the\n 228 |         nesting of the arguments that will be passed to the function.\n 229 | \n 230 |         Variables can be symbols, undefined functions, or matrix symbols.\n 231 | \n 232 |         >>> from sympy import Eq\n 233 |         >>> from sympy.abc import x, y, z\n 234 | \n 235 |         The list of variables should match the structure of how the\n 236 |         arguments will be passed to the function. Simply enclose the\n 237 |         parameters as they will be passed in a list.\n 238 | \n 239 |         To call a function like ``f(x)`` then ``[x]``\n 240 |         should be the first argument to ``lambdify``; for this\n 241 |         case a single ``x`` can also be used:\n 242 | \n 243 |         >>> f = lambdify(x, x + 1)\n 244 |         >>> f(1)\n 245 |         2\n 246 |         >>> f = lambdify([x], x + 1)\n 247 |         >>> f(1)\n 248 |         2\n 249 | \n 250 |         To call a function like ``f(x, y)`` then ``[x, y]`` will\n 251 |         be the first argument of the ``lambdify``:\n 252 | \n 253 |         >>> f = lambdify([x, y], x + y)\n 254 |         >>> f(1, 1)\n 255 |         2\n 256 | \n 257 |         To call a function with a single 3-element tuple like\n 258 |         ``f((x, y, z))`` then ``[(x, y, z)]`` will be the first\n 259 |         argument of the ``lambdify``:\n 260 | \n 261 |         >>> f = lambdify([(x, y, z)], Eq(z**2, x**2 + y**2))\n 262 |         >>> f((3, 4, 5))\n 263 |         True\n 264 | \n 265 |         If two args will be passed and the first is a scalar but\n 266 |         the second is a tuple with two arguments then the items\n 267 |         in the list should match that structure:\n 268 | \n 269 |         >>> f = lambdify([x, (y, z)], x + y + z)\n 270 |         >>> f(1, (2, 3))",
+    "selected_files": [
+      "sympy/utilities/lambdify.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 660,
+        "file_path": "sympy/utilities/lambdify.py",
+        "qualified_name": "sympy/utilities/lambdify.py:601-660",
+        "score": 92.0817,
+        "start_line": 601
+      },
+      {
+        "end_line": 270,
+        "file_path": "sympy/utilities/lambdify.py",
+        "qualified_name": "sympy/utilities/lambdify.py:211-270",
+        "score": 60.6008,
+        "start_line": 211
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1748
+  },
+  "run_id": "sympy__sympy-22080__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "sympy__sympy-22080",
+  "timestamp_utc": "2026-12-27T20:35:20.771996+00:00",
+  "token_budget": 2000
+}

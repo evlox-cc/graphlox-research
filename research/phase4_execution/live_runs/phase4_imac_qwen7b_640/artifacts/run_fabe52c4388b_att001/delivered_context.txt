@@ -1,0 +1,124 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1921
+
+## Issue Description
+Removing a default header of a session
+[The docs](http://docs.python-requests.org/en/latest/user/advanced/#session-objects) say that you can prevent sending a session header by setting the headers value to None in the method's arguments. You would expect (as [discussed on IRC](https://botbot.me/freenode/python-requests/msg/10788170/)) that this would work for session's default headers, too:
+
+``` python
+session = requests.Session()
+# Do not send Accept-Encoding
+session.headers['Accept-Encoding'] = None
+```
+
+What happens is that "None"  gets sent as the value of header.
+
+```
+Accept-Encoding: None
+```
+
+For the reference, here is a way that works:
+
+``` python
+del session.headers['Accept-Encoding']
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_6a8c4e14be7457a0
+---
+[T2] requests/__init__.py | requests
+# module: requests
+---
+[T2] requests/adapters.py | requests.adapters.BaseAdapter
+class BaseAdapter(object):
+    def __init__(self): ...
+    def send(self): ...
+    def close(self): ...
+---
+[T3] requests/adapters.py L41-L42 | requests.adapters.BaseAdapter.send
+def send(self):
+        raise NotImplementedError
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.proxy_headers
+class HTTPAdapter(BaseAdapter):
+    def proxy_headers(self, proxy): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.send
+class HTTPAdapter(BaseAdapter):
+    def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None): ...
+---
+[T1] requests/exceptions.py L1-L76 | module requests.exceptions
+---
+[T2] requests/models.py | requests.models
+# module: requests.models
+class RequestEncodingMixin(object):
+class RequestHooksMixin(object):
+class Request(RequestHooksMixin):
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+class Response(object):
+---
+[T2] requests/packages/urllib3/util.py | requests.packages.urllib3.util.make_headers
+def make_headers(keep_alive=None, accept_encoding=None, user_agent=None,
+                 basic_auth=None, proxy_basic_auth=None): ...
+---
+[T2] requests/sessions.py | requests.sessions
+# module: requests.sessions
+def merge_setting(request_setting, session_setting, dict_class=OrderedDict): ...
+def merge_hooks(request_hooks, session_hooks, dict_class=OrderedDict): ...
+class SessionRedirectMixin(object):
+class Session(SessionRedirectMixin):
+def session(): ...
+---
+[T3] requests/sessions.py L21-L21 | requests.sessions.import:from .exceptions import TooManyRedirects, InvalidSchema
+from .exceptions import TooManyRedirects, InvalidSchema
+---
+[T2] requests/sessions.py | requests.sessions.merge_setting
+def merge_setting(request_setting, session_setting, dict_class=OrderedDict): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.__init__
+class Session(SessionRedirectMixin):
+    def __init__(self):
+
+        #: A case-insensitive dictionary of headers to be sent on each
+        #: :class:`Request <Request>` sent from this
+        #: :class:`Session <Session>`.: ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.send
+class Session(SessionRedirectMixin):
+    def send(self, request, **kwargs): ...
+---
+[T2] requests/utils.py | requests.utils.unquote_header_value
+def unquote_header_value(value, is_filename=False): ...
+---
+[T2] requests/utils.py | requests.utils.get_encoding_from_headers
+def get_encoding_from_headers(headers): ...
+---
+[T2] requests/utils.py | requests.utils.default_user_agent
+def default_user_agent(name="python-requests"): ...
+---
+[T2] requests/utils.py | requests.utils.except_on_missing_scheme
+def except_on_missing_scheme(url): ...
+---
+[T2] test_requests.py | test_requests.httpbin
+def httpbin(*suffix): ...
+---
+[T1] test_requests.py L37-L858 | class test_requests.RequestsTestCase: class RequestsTestCase(unittest.TestCase):
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_transport_adapter_ordering
+class RequestsTestCase(unittest.TestCase):
+    def test_transport_adapter_ordering(self): ...
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_can_send_nonstring_objects_with_files
+class RequestsTestCase(unittest.TestCase):
+    def test_can_send_nonstring_objects_with_files(self): ...
+---
+# Preserved Dependencies
+EDGE sym_14e3e16e7c3cb85a --calls[EXTRACTED]--> sym_4ae5e091586894c5 @L836
+EDGE sym_22778972e7424b99 --contains[EXTRACTED]--> sym_14e3e16e7c3cb85a @L833
+EDGE sym_22778972e7424b99 --contains[EXTRACTED]--> sym_569af5a8a2d63488 @L762
+EDGE sym_b30d94fa65f29bb7 --contains[EXTRACTED]--> sym_25c2085ccbf7a7f3 @L34
+EDGE sym_b30d94fa65f29bb7 --contains[EXTRACTED]--> sym_ccbe26a8b3b651b0 @L21
+EDGE sym_e14334a58c603612 --contains[EXTRACTED]--> sym_79f3cca243124817 @L41
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

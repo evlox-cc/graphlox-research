@@ -1,0 +1,120 @@
+# Repository: django/django
+# Task ID: django__django-16560
+
+## Issue Description
+Allow to customize the code attribute of ValidationError raised by BaseConstraint.validate
+Description
+	
+It is currently possible to customize the violation_error_message of a ValidationError raised by a constraint but not the code.
+I'd like to add a new violation_error_message parameter to BaseConstraint to allow to easily add one.
+Currently, to achieve the same result, you have to subclass the constraint to tweak validate to catch and reraise the ValidationError.
+Since the documentation recommends to Provide a descriptive error code to the constructor: when raising a ValidationError in ​https://docs.djangoproject.com/en/4.1/ref/forms/validation/#raising-validationerror , I think it would make sense to provide this possibility for errors raised by constraints.
+If you think it would be a good idea, I'd be happy to work on a PR.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_73b9e82efa94ff0f
+---
+[UNRESOLVED_SYMBOL_MENTION: docs.djangoproject]
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.BaseConstraint
+class BaseConstraint:
+    default_violation_error_message = _('Constraint “%(name)s” is violated.')
+    violation_error_message = None
+    def __init__(self, *args, name=None, violation_error_message=None):
+            # RemovedInDjango60Warning.: ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.__init__
+class CheckConstraint(BaseConstraint):
+    def __init__(self, *, check, name, violation_error_message=None): ...
+---
+[T3] django/test/runner.py L1076-L1097 | django.test.runner.find_top_level
+def find_top_level(top_level):
+    # Try to be a bit smarter than unittest about finding the default top-level
+    # for a given directory path, to avoid breaking relative imports.
+    # (Unittest's default is to set top-level equal to the path, which means
+    # relative imports will result in "Attempted relative import in
+    # non-package.").
+
+    # We'd be happy to skip this and require dotted module paths (which don't
+    # cause this problem) instead of file paths (which do), but in the case of
+    # a directory in the cwd, which would be equally valid if considered as a
+    # top-level module or as a directory path, unittest unfortunately prefers
+    # the latter.
+    while True:
+        init_py = os.path.join(top_level, "__init__.py")
+        if not os.path.exists(init_py):
+            break
+        try_next = os.path.dirname(top_level)
+        if try_next == top_level:
+            # __init__.py all the way down? give up.
+            break
+        top_level = try_next
+    return top_level
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T2] tests/constraints/tests.py | tests.constraints.tests.BaseConstraintTests
+class BaseConstraintTests(SimpleTestCase):
+    ...
+---
+[T2] tests/constraints/tests.py | tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint
+class ValidateNoCodeErrorConstraint(UniqueConstraint):
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L57-L60 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/many_to_one/models.py L18-L27 | tests.many_to_one.models.Article
+class Article(models.Model):
+    headline = models.CharField(max_length=100)
+    pub_date = models.DateField()
+    reporter = models.ForeignKey(Reporter, models.CASCADE)
+
+    class Meta:
+        ordering = ("headline",)
+
+    def __str__(self):
+        return self.headline
+---
+[T2] tests/many_to_one/tests.py | tests.many_to_one.tests.ManyToOneTests
+class ManyToOneTests(TestCase):
+    ...
+---
+[T3] tests/one_to_one/models.py L98-L100 | tests.one_to_one.models.School
+class School(models.Model):
+    is_public = models.BooleanField(default=False)
+    objects = SchoolManager()
+---
+[T3] tests/one_to_one/models.py L108-L111 | tests.one_to_one.models.Director
+class Director(models.Model):
+    is_temp = models.BooleanField(default=False)
+    school = models.OneToOneField(School, models.CASCADE)
+    objects = DirectorManager()
+---
+[T2] tests/one_to_one/tests.py | tests.one_to_one.tests.OneToOneTests
+class OneToOneTests(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries1Tests
+class Queries1Tests(TestCase):
+    ...
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

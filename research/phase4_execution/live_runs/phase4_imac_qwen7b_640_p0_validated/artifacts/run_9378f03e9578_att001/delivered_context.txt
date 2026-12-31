@@ -1,0 +1,334 @@
+# Repository: django/django
+# Task ID: django__django-13212
+
+## Issue Description
+Make validators include the provided value in ValidationError
+Description
+	
+It is sometimes desirable to include the provide value in a custom error message. For example:
+“blah” is not a valid email.
+By making built-in validators provide value to ValidationError, one can override an error message and use a %(value)s placeholder.
+This placeholder value matches an example already in the docs:
+​https://docs.djangoproject.com/en/3.0/ref/validators/#writing-validators
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ada6bdd56061327d
+---
+[T2] django/contrib/postgres/fields/array.py | django.contrib.postgres.fields.array.ArrayField.run_validators
+class ArrayField(CheckFieldDefaultMixin, Field):
+    def run_validators(self, value): ...
+---
+[T1] django/core/exceptions.py L1-L194 | module django.core.exceptions
+---
+[T2] django/core/exceptions.py | django.core.exceptions.FieldError
+class FieldError(Exception):
+    ...
+---
+[T3] django/core/exceptions.py L99-L183 | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None):
+        """
+        The `message` argument can be a single error, a list of errors, or a
+        dictionary that maps field names to lists of errors. What we define as
+        an "error" can be either a simple string or an instance of
+        ValidationError with its message attribute set, and what we define as
+        list or dictionary can be an actual `list` or `dict` or an instance
+        of ValidationError with its `error_list` or `error_dict` attribute set.
+        """
+        super().__init__(message, code, params)
+
+        if isinstance(message, ValidationError):
+            if hasattr(message, 'error_dict'):
+                message = message.error_dict
+            elif not hasattr(message, 'message'):
+                message = message.error_list
+            else:
+                message, code, params = message.message, message.code, message.params
+
+        if isinstance(message, dict):
+            self.error_dict = {}
+            for field, messages in message.items():
+                if not isinstance(messages, ValidationError):
+                    messages = ValidationError(messages)
+                self.error_dict[field] = messages.error_list
+
+        elif isinstance(message, list):
+            self.error_list = []
+            for message in message:
+                # Normalize plain strings to instances of ValidationError.
+                if not isinstance(message, ValidationError):
+                    message = ValidationError(message)
+                if hasattr(message, 'error_dict'):
+                    self.error_list.extend(sum(message.error_dict.values(), []))
+                else:
+                    self.error_list.extend(message.error_list)
+
+        else:
+            self.message = message
+            self.code = code
+            self.params = params
+            self.error_list = [self]
+
+    @property
+    def message_dict(self):
+        # Trigger an AttributeError if this ValidationError
+        # doesn't have an error_dict.
+        getattr(self, 'error_dict')
+
+        return dict(self)
+
+    @property
+    def messages(self):
+        if hasattr(self, 'error_dict'):
+            return sum(dict(self).values(), [])
+        return list(self)
+
+    def update_error_dict(self, error_dict):
+        if hasattr(self, 'error_dict'):
+            for field, error_list in self.error_dict.items():
+                error_dict.setdefault(field, []).extend(error_list)
+        else:
+            error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
+        return error_dict
+
+    def __iter__(self):
+        if hasattr(self, 'error_dict'):
+            for field, errors in self.error_dict.items():
+                yield field, list(ValidationError(errors))
+        else:
+            for error in self.error_list:
+                message = error.message
+                if error.params:
+                    message %= error.params
+                yield str(message)
+
+    def __str__(self):
+        if hasattr(self, 'error_dict'):
+            return repr(dict(self))
+        return repr(list(self))
+
+    def __repr__(self):
+        return 'ValidationError(%s)' % self
+---
+[T1] django/db/backends/sqlite3/operations.py L17-L356 | class django.db.backends.sqlite3.operations.DatabaseOperations: class DatabaseOperations(BaseDatabaseOperations):
+---
+[T3] django/db/backends/sqlite3/operations.py L189-L193 | django.db.backends.sqlite3.operations.DatabaseOperations._references_graph
+@cached_property
+    def _references_graph(self):
+        # 512 is large enough to fit the ~330 tables (as of this writing) in
+        # Django's test suite.
+        return lru_cache(maxsize=512)(self.__references_graph)
+---
+[T2] django/db/backends/sqlite3/operations.py | django.db.backends.sqlite3.operations.DatabaseOperations.sequence_reset_by_name_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def sequence_reset_by_name_sql(self, style, sequences): ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.import:from django.db import NotSupportedError, connection
+from django.db import NotSupportedError, connection
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Ref
+class Ref(Expression):
+    def __init__(self, refs, source): ...
+    def __repr__(self): ...
+    def get_source_expressions(self): ...
+    def set_source_expressions(self, exprs): ...
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+            # The sub-expression `source` has already been resolved, as this is
+            # just a reference to the name of `source`.: ...
+    def relabeled_clone(self, relabels): ...
+    def as_sql(self, compiler, connection): ...
+    def get_group_by_cols(self, alias=None): ...
+---
+[T3] django/db/models/expressions.py L872-L873 | django.db.models.expressions.Ref.get_source_expressions
+def get_source_expressions(self):
+        return [self.source]
+---
+[T3] django/db/models/expressions.py L875-L876 | django.db.models.expressions.Ref.set_source_expressions
+def set_source_expressions(self, exprs):
+        self.source, = exprs
+---
+[T3] django/db/models/expressions.py L878-L881 | django.db.models.expressions.Ref.resolve_expression
+def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+---
+[T3] django/db/models/expressions.py L883-L884 | django.db.models.expressions.Ref.relabeled_clone
+def relabeled_clone(self, relabels):
+        return self
+---
+[T3] django/db/models/expressions.py L886-L887 | django.db.models.expressions.Ref.as_sql
+def as_sql(self, compiler, connection):
+        return connection.ops.quote_name(self.refs), []
+---
+[T3] django/db/models/expressions.py L889-L890 | django.db.models.expressions.Ref.get_group_by_cols
+def get_group_by_cols(self, alias=None):
+        return [self]
+---
+[T1] django/db/models/expressions.py L938-L1002 | class django.db.models.expressions.When: class When(Expression):
+---
+[T1] django/db/models/expressions.py L1174-L1254 | class django.db.models.expressions.OrderBy: class OrderBy(BaseExpression):
+---
+[T1] django/db/models/sql/query.py L136-L2332 | class django.db.models.sql.query.Query: class Query(BaseExpression):
+---
+[T2] django/utils/hashable.py | django.utils.hashable.make_hashable
+def make_hashable(value): ...
+---
+[T2] tests/csrf_tests/tests.py | tests.csrf_tests.tests.CsrfViewMiddlewareTests
+class CsrfViewMiddlewareTests(CsrfViewMiddlewareTestMixin, SimpleTestCase):
+    def _get_GET_csrf_cookie_request(self): ...
+    def _get_POST_bare_secret_csrf_cookie_request(self): ...
+    def _get_POST_bare_secret_csrf_cookie_request_with_token(self): ...
+    def test_ensures_csrf_cookie_no_middleware(self): ...
+    def test_ensures_csrf_cookie_with_middleware(self): ...
+    def test_csrf_cookie_age(self): ...
+    def test_csrf_cookie_age_none(self): ...
+    def test_csrf_cookie_samesite(self): ...
+    def test_process_view_token_too_long(self): ...
+    def test_process_view_token_invalid_chars(self): ...
+    def test_bare_secret_accepted_and_replaced(self): ...
+    @override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com', USE_X_FORWARDED_PORT=True)
+        def test_https_good_referer_behind_proxy(self): ...
+    @override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com')
+        def test_https_good_referer_matches_cookie_domain(self): ...
+    @override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com')
+        def test_https_good_referer_matches_cookie_domain_with_different_port(self): ...
+    @override_settings(CSRF_COOKIE_DOMAIN='.example.com', DEBUG=True)
+        def test_https_reject_insecure_referer(self): ...
+---
+[T3] tests/csrf_tests/tests.py L645-L650 | tests.csrf_tests.tests.CsrfViewMiddlewareTests.test_https_good_referer_behind_proxy
+@override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com', USE_X_FORWARDED_PORT=True)
+    def test_https_good_referer_behind_proxy(self):
+        """
+        A POST HTTPS request is accepted when USE_X_FORWARDED_PORT=True.
+        """
+        self._test_https_good_referer_behind_proxy()
+---
+[T3] tests/csrf_tests/tests.py L652-L658 | tests.csrf_tests.tests.CsrfViewMiddlewareTests.test_https_good_referer_matches_cookie_domain
+@override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by CSRF_COOKIE_DOMAIN.
+        """
+        self._test_https_good_referer_matches_cookie_domain()
+---
+[T3] tests/csrf_tests/tests.py L660-L666 | tests.csrf_tests.tests.CsrfViewMiddlewareTests.test_https_good_referer_matches_cookie_domain_with_different_port
+@override_settings(ALLOWED_HOSTS=['www.example.com'], CSRF_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain_with_different_port(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by CSRF_COOKIE_DOMAIN and a non-443 port.
+        """
+        self._test_https_good_referer_matches_cookie_domain_with_different_port()
+---
+[T2] tests/csrf_tests/tests.py | tests.csrf_tests.tests.CsrfViewMiddlewareTests.test_https_reject_insecure_referer
+class CsrfViewMiddlewareTests(CsrfViewMiddlewareTestMixin, SimpleTestCase):
+    @override_settings(CSRF_COOKIE_DOMAIN='.example.com', DEBUG=True)
+    def test_https_reject_insecure_referer(self): ...
+---
+[T2] tests/csrf_tests/tests.py | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests
+@override_settings(CSRF_USE_SESSIONS=True, CSRF_COOKIE_DOMAIN=None)
+class CsrfViewMiddlewareUseSessionsTests(CsrfViewMiddlewareTestMixin, SimpleTestCase):
+    def _get_POST_bare_secret_csrf_cookie_request(self): ...
+    def _get_GET_csrf_cookie_request(self): ...
+    def test_no_session_on_request(self): ...
+    def test_process_response_get_token_used(self): ...
+    def test_session_modify(self): ...
+    def test_ensures_csrf_cookie_with_middleware(self): ...
+    def test_token_node_with_new_csrf_cookie(self): ...
+    @override_settings(
+            ALLOWED_HOSTS=['www.example.com'],
+            SESSION_COOKIE_DOMAIN='.example.com',
+            USE_X_FORWARDED_PORT=True,
+            DEBUG=True,
+        )
+        def test_https_good_referer_behind_proxy(self): ...
+    @override_settings(ALLOWED_HOSTS=['www.example.com'], SESSION_COOKIE_DOMAIN='.example.com')
+        def test_https_good_referer_matches_cookie_domain(self): ...
+    @override_settings(ALLOWED_HOSTS=['www.example.com'], SESSION_COOKIE_DOMAIN='.example.com')
+        def test_https_good_referer_matches_cookie_domain_with_different_port(self): ...
+    @override_settings(SESSION_COOKIE_DOMAIN='.example.com', DEBUG=True)
+        def test_https_reject_insecure_referer(self): ...
+---
+[T3] tests/csrf_tests/tests.py L752-L762 | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests.test_https_good_referer_behind_proxy
+@override_settings(
+        ALLOWED_HOSTS=['www.example.com'],
+        SESSION_COOKIE_DOMAIN='.example.com',
+        USE_X_FORWARDED_PORT=True,
+        DEBUG=True,
+    )
+    def test_https_good_referer_behind_proxy(self):
+        """
+        A POST HTTPS request is accepted when USE_X_FORWARDED_PORT=True.
+        """
+        self._test_https_good_referer_behind_proxy()
+---
+[T3] tests/csrf_tests/tests.py L764-L770 | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests.test_https_good_referer_matches_cookie_domain
+@override_settings(ALLOWED_HOSTS=['www.example.com'], SESSION_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by SESSION_COOKIE_DOMAIN.
+        """
+        self._test_https_good_referer_matches_cookie_domain()
+---
+[T3] tests/csrf_tests/tests.py L772-L778 | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests.test_https_good_referer_matches_cookie_domain_with_different_port
+@override_settings(ALLOWED_HOSTS=['www.example.com'], SESSION_COOKIE_DOMAIN='.example.com')
+    def test_https_good_referer_matches_cookie_domain_with_different_port(self):
+        """
+        A POST HTTPS request with a good referer should be accepted from a
+        subdomain that's allowed by SESSION_COOKIE_DOMAIN and a non-443 port.
+        """
+        self._test_https_good_referer_matches_cookie_domain_with_different_port()
+---
+[T2] tests/csrf_tests/tests.py | tests.csrf_tests.tests.CsrfViewMiddlewareUseSessionsTests.test_https_reject_insecure_referer
+@override_settings(CSRF_USE_SESSIONS=True, CSRF_COOKIE_DOMAIN=None)
+class CsrfViewMiddlewareUseSessionsTests(CsrfViewMiddlewareTestMixin, SimpleTestCase):
+    @override_settings(SESSION_COOKIE_DOMAIN='.example.com', DEBUG=True)
+    def test_https_reject_insecure_referer(self): ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.import:from django.db import DatabaseError, NotSupportedError, connection
+from django.db import DatabaseError, NotSupportedError, connection
+---
+[T1] tests/expressions/tests.py L34-L800 | class tests.expressions.tests.BasicExpressionsTests: class BasicExpressionsTests(TestCase):
+---
+[T1] tests/expressions/tests.py L803-L938 | class tests.expressions.tests.IterableLookupInnerExpressionsTests: class IterableLookupInnerExpressionsTests(TestCase):
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    ...
+---
+[T1] tests/forms_tests/tests/test_forms.py L43-L3749 | class tests.forms_tests.tests.test_forms.FormsTestCase: class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+---
+[T2] tests/validation/models.py | tests.validation.models.ModelToValidate
+class ModelToValidate(models.Model):
+    def clean(self): ...
+---
+# Preserved Dependencies
+EDGE sym_1ef595e76280bb96 --contains[EXTRACTED]--> sym_041794b67c0f872f @L752
+EDGE sym_1ef595e76280bb96 --contains[EXTRACTED]--> sym_7ced20c63042962e @L780
+EDGE sym_1ef595e76280bb96 --contains[EXTRACTED]--> sym_a677468f2633b5c1 @L764
+EDGE sym_1ef595e76280bb96 --contains[EXTRACTED]--> sym_f5bd3ebe032fcd2c @L772
+EDGE sym_3786ef044ccebfd8 --contains[EXTRACTED]--> sym_2c9955f8de0679a2 @L91
+EDGE sym_3786ef044ccebfd8 --contains[EXTRACTED]--> sym_7ba40fed58a0e8f9 @L99
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_03b9115a7323254b @L878
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_4670a051335be125 @L883
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_4c19afb3c9785f07 @L872
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_5f4566746de8ff79 @L889
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_fbabcd9977546d06 @L875
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_ffeef613666972f3 @L886
+EDGE sym_9ebe1252ff23e6f6 --contains[EXTRACTED]--> sym_2ad50d039bf5d4f6 @L189
+EDGE sym_9ebe1252ff23e6f6 --contains[EXTRACTED]--> sym_2ff3f0f432d8b475 @L210
+EDGE sym_d2dd88a9e812536f --contains[EXTRACTED]--> sym_0e1e843686ced71c @L660
+EDGE sym_d2dd88a9e812536f --contains[EXTRACTED]--> sym_1f8e624367c97119 @L652
+EDGE sym_d2dd88a9e812536f --contains[EXTRACTED]--> sym_4c564fb6c11a61e3 @L645
+EDGE sym_d2dd88a9e812536f --contains[EXTRACTED]--> sym_60a43a2709787386 @L668
+EDGE sym_e58dcda0af83a027 --calls[EXTRACTED]--> sym_e58dcda0af83a027 @L7
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

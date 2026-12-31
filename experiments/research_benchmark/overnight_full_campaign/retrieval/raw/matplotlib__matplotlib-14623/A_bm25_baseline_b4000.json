@@ -1,0 +1,91 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 5,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "lib/matplotlib/axes/_base.py",
+      "lib/matplotlib/ticker.py",
+      "lib/mpl_toolkits/mplot3d/axes3d.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 5,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "matplotlib/matplotlib",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 2331.47,
+    "query_ms": 136.33,
+    "rendered_context": "FILE: lib/matplotlib/tests/test_scale.py (python)\nLINES: 121-180\nSCORE: 71.1410\nSOURCE:\n 121 | \n 122 |     # direct test of log transform inversion\n 123 |     assert isinstance(Log10Transform().inverted(), InvertedLog10Transform)\n 124 | \n 125 | \n 126 | def test_logscale_transform_repr():\n 127 |     # check that repr of log transform succeeds\n 128 |     fig, ax = plt.subplots()\n 129 |     ax.set_yscale('log')\n 130 |     s = repr(ax.transData)\n 131 | \n 132 |     # check that repr of log transform succeeds\n 133 |     s = repr(Log10Transform(nonpos='clip'))\n 134 | \n 135 | \n 136 | @image_comparison(baseline_images=['logscale_nonpos_values'], remove_text=True,\n 137 |                   extensions=['png'], tol=0.02, style='mpl20')\n 138 | def test_logscale_nonpos_values():\n 139 |     np.random.seed(19680801)\n 140 |     xs = np.random.normal(size=int(1e3))\n 141 |     fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2)\n 142 |     ax1.hist(xs, range=(-5, 5), bins=10)\n 143 |     ax1.set_yscale('log')\n 144 |     ax2.hist(xs, range=(-5, 5), bins=10)\n 145 |     ax2.set_yscale('log', nonposy='mask')\n 146 | \n 147 |     xdata = np.arange(0, 10, 0.01)\n 148 |     ydata = np.exp(-xdata)\n 149 |     edata = 0.2*(10-xdata)*np.cos(5*xdata)*np.exp(-xdata)\n 150 | \n 151 |     ax3.fill_between(xdata, ydata - edata, ydata + edata)\n 152 |     ax3.set_yscale('log')\n 153 | \n 154 |     x = np.logspace(-1, 1)\n 155 |     y = x ** 3\n 156 |     yerr = x**2\n 157 |     ax4.errorbar(x, y, yerr=yerr)\n 158 | \n 159 |     ax4.set_yscale('log')\n 160 |     ax4.set_xscale('log')\n 161 | \n 162 | \n 163 | def test_invalid_log_lims():\n 164 |     # Check that invalid log scale limits are ignored\n 165 |     fig, ax = plt.subplots()\n 166 |     ax.scatter(range(0, 4), range(0, 4))\n 167 | \n 168 |     ax.set_xscale('log')\n 169 |     original_xlim = ax.get_xlim()\n 170 |     with pytest.warns(UserWarning):\n 171 |         ax.set_xlim(left=0)\n 172 |     assert ax.get_xlim() == original_xlim\n 173 |     with pytest.warns(UserWarning):\n 174 |         ax.set_xlim(right=-1)\n 175 |     assert ax.get_xlim() == original_xlim\n 176 | \n 177 |     ax.set_yscale('log')\n 178 |     original_ylim = ax.get_ylim()\n 179 |     with pytest.warns(UserWarning):\n 180 |         ax.set_ylim(bottom=0)\n---\nFILE: tutorials/colors/colormapnorms.py (python)\nLINES: 31-90\nSCORE: 71.0066\nSOURCE:\n  31 | \n  32 | However, there are sometimes cases where it is useful to map data to\n  33 | colormaps in a non-linear fashion.\n  34 | \n  35 | Logarithmic\n  36 | -----------\n  37 | \n  38 | One of the most common transformations is to plot data by taking\n  39 | its logarithm (to the base-10).  This transformation is useful to\n  40 | display changes across disparate scales.  Using :func:`colors.LogNorm`\n  41 | normalizes the data via :math:`log_{10}`.  In the example below,\n  42 | there are two bumps, one much smaller than the other. Using\n  43 | :func:`colors.LogNorm`, the shape and location of each bump can clearly\n  44 | be seen:\n  45 | \"\"\"\n  46 | import numpy as np\n  47 | import matplotlib.pyplot as plt\n  48 | import matplotlib.colors as colors\n  49 | import matplotlib.cbook as cbook\n  50 | \n  51 | N = 100\n  52 | X, Y = np.mgrid[-3:3:complex(0, N), -2:2:complex(0, N)]\n  53 | \n  54 | # A low hump with a spike coming out of the top right.  Needs to have\n  55 | # z/colour axis on a log scale so we see both hump and spike.  linear\n  56 | # scale only shows the spike.\n  57 | Z1 = np.exp(-(X)**2 - (Y)**2)\n  58 | Z2 = np.exp(-(X * 10)**2 - (Y * 10)**2)\n  59 | Z = Z1 + 50 * Z2\n  60 | \n  61 | fig, ax = plt.subplots(2, 1)\n  62 | \n  63 | pcm = ax[0].pcolor(X, Y, Z,\n  64 |                    norm=colors.LogNorm(vmin=Z.min(), vmax=Z.max()),\n  65 |                    cmap='PuBu_r')\n  66 | fig.colorbar(pcm, ax=ax[0], extend='max')\n  67 | \n  68 | pcm = ax[1].pcolor(X, Y, Z, cmap='PuBu_r')\n  69 | fig.colorbar(pcm, ax=ax[1], extend='max')\n  70 | plt.show()\n  71 | \n  72 | ###############################################################################\n  73 | # Symmetric logarithmic\n  74 | # ---------------------\n  75 | #\n  76 | # Similarly, it sometimes happens that there is data that is positive\n  77 | # and negative, but we would still like a logarithmic scaling applied to\n  78 | # both.  In this case, the negative numbers are also scaled\n  79 | # logarithmically, and mapped to smaller numbers; e.g., if `vmin=-vmax`,\n  80 | # then they the negative numbers are mapped from 0 to 0.5 and the\n  81 | # positive from 0.5 to 1.\n  82 | #\n  83 | # Since the logarithm of values close to zero tends toward infinity, a\n  84 | # small range around zero needs to be mapped linearly.  The parameter\n  85 | # *linthresh* allows the user to specify the size of this range\n  86 | # (-*linthresh*, *linthresh*).  The size of this range in the colormap is\n  87 | # set by *linscale*.  When *linscale* == 1.0 (the default), the space used\n  88 | # for the positive and negative halves of the linear range will be equal\n  89 | # to one decade in the logarithmic range.\n---\nFILE: examples/images_contours_and_fields/contourf_log.py (python)\nLINES: 1-60\nSCORE: 68.0633\nSOURCE:\n   1 | \"\"\"\n   2 | ============================\n   3 | Contourf and log color scale\n   4 | ============================\n   5 | \n   6 | Demonstrate use of a log color scale in contourf\n   7 | \"\"\"\n   8 | \n   9 | import matplotlib.pyplot as plt\n  10 | import numpy as np\n  11 | from numpy import ma\n  12 | from matplotlib import ticker, cm\n  13 | \n  14 | N = 100\n  15 | x = np.linspace(-3.0, 3.0, N)\n  16 | y = np.linspace(-2.0, 2.0, N)\n  17 | \n  18 | X, Y = np.meshgrid(x, y)\n  19 | \n  20 | # A low hump with a spike coming out.\n  21 | # Needs to have z/colour axis on a log scale so we see both hump and spike.\n  22 | # linear scale only shows the spike.\n  23 | Z1 = np.exp(-(X)**2 - (Y)**2)\n  24 | Z2 = np.exp(-(X * 10)**2 - (Y * 10)**2)\n  25 | z = Z1 + 50 * Z2\n  26 | \n  27 | # Put in some negative values (lower left corner) to cause trouble with logs:\n  28 | z[:5, :5] = -1\n  29 | \n  30 | # The following is not strictly essential, but it will eliminate\n  31 | # a warning.  Comment it out to see the warning.\n  32 | z = ma.masked_where(z <= 0, z)\n  33 | \n  34 | \n  35 | # Automatic selection of levels works; setting the\n  36 | # log locator tells contourf to use a log scale:\n  37 | fig, ax = plt.subplots()\n  38 | cs = ax.contourf(X, Y, z, locator=ticker.LogLocator(), cmap=cm.PuBu_r)\n  39 | \n  40 | # Alternatively, you can manually set the levels\n  41 | # and the norm:\n  42 | # lev_exp = np.arange(np.floor(np.log10(z.min())-1),\n  43 | #                    np.ceil(np.log10(z.max())+1))\n  44 | # levs = np.power(10, lev_exp)\n  45 | # cs = ax.contourf(X, Y, z, levs, norm=colors.LogNorm())\n  46 | \n  47 | cbar = fig.colorbar(cs)\n  48 | \n  49 | plt.show()\n  50 | \n  51 | #############################################################################\n  52 | #\n  53 | # ------------\n  54 | #\n  55 | # References\n  56 | # \"\"\"\"\"\"\"\"\"\"\n  57 | #\n  58 | # The use of the following functions, methods and classes is shown\n  59 | # in this example:\n---\nFILE: examples/scales/scales.py (python)\nLINES: 1-60\nSCORE: 66.1066\nSOURCE:\n   1 | \"\"\"\n   2 | ======\n   3 | Scales\n   4 | ======\n   5 | \n   6 | Illustrate the scale transformations applied to axes, e.g. log, symlog, logit.\n   7 | \n   8 | The last two examples are examples of using the ``'function'`` scale by\n   9 | supplying forward and inverse functions for the scale transformation.\n  10 | \"\"\"\n  11 | import numpy as np\n  12 | import matplotlib.pyplot as plt\n  13 | from matplotlib.ticker import NullFormatter, FixedLocator\n  14 | \n  15 | # Fixing random state for reproducibility\n  16 | np.random.seed(19680801)\n  17 | \n  18 | # make up some data in the interval ]0, 1[\n  19 | y = np.random.normal(loc=0.5, scale=0.4, size=1000)\n  20 | y = y[(y > 0) & (y < 1)]\n  21 | y.sort()\n  22 | x = np.arange(len(y))\n  23 | \n  24 | # plot with various axes scales\n  25 | fig, axs = plt.subplots(3, 2, figsize=(6, 8),\n  26 |                         constrained_layout=True)\n  27 | \n  28 | # linear\n  29 | ax = axs[0, 0]\n  30 | ax.plot(x, y)\n  31 | ax.set_yscale('linear')\n  32 | ax.set_title('linear')\n  33 | ax.grid(True)\n  34 | \n  35 | \n  36 | # log\n  37 | ax = axs[0, 1]\n  38 | ax.plot(x, y)\n  39 | ax.set_yscale('log')\n  40 | ax.set_title('log')\n  41 | ax.grid(True)\n  42 | \n  43 | \n  44 | # symmetric log\n  45 | ax = axs[1, 1]\n  46 | ax.plot(x, y - y.mean())\n  47 | ax.set_yscale('symlog', linthreshy=0.02)\n  48 | ax.set_title('symlog')\n  49 | ax.grid(True)\n  50 | \n  51 | # logit\n  52 | ax = axs[1, 0]\n  53 | ax.plot(x, y)\n  54 | ax.set_yscale('logit')\n  55 | ax.set_title('logit')\n  56 | ax.grid(True)\n  57 | ax.yaxis.set_minor_formatter(NullFormatter())\n  58 | \n  59 | \n  60 | # Function x**(1/2)\n---\nFILE: lib/matplotlib/tests/test_scale.py (python)\nLINES: 61-120\nSCORE: 65.1380\nSOURCE:\n  61 |     y = 1.0 / x\n  62 | \n  63 |     ax.plot(x, y)\n  64 |     ax.set_xscale('logit')\n  65 |     ax.grid(True)\n  66 |     bbox = ax.get_tightbbox(fig.canvas.get_renderer())\n  67 |     assert np.isfinite(bbox.x0)\n  68 |     assert np.isfinite(bbox.y0)\n  69 | \n  70 | \n  71 | def test_log_scatter():\n  72 |     \"\"\"Issue #1799\"\"\"\n  73 |     fig, ax = plt.subplots(1)\n  74 | \n  75 |     x = np.arange(10)\n  76 |     y = np.arange(10) - 1\n  77 | \n  78 |     ax.scatter(x, y)\n  79 | \n  80 |     buf = io.BytesIO()\n  81 |     fig.savefig(buf, format='pdf')\n  82 | \n  83 |     buf = io.BytesIO()\n  84 |     fig.savefig(buf, format='eps')\n  85 | \n  86 |     buf = io.BytesIO()\n  87 |     fig.savefig(buf, format='svg')\n  88 | \n  89 | \n  90 | def test_logscale_subs():\n  91 |     fig, ax = plt.subplots()\n  92 |     ax.set_yscale('log', subsy=np.array([2, 3, 4]))\n  93 |     # force draw\n  94 |     fig.canvas.draw()\n  95 | \n  96 | \n  97 | @image_comparison(baseline_images=['logscale_mask'], remove_text=True,\n  98 |                   extensions=['png'])\n  99 | def test_logscale_mask():\n 100 |     # Check that zero values are masked correctly on log scales.\n 101 |     # See github issue 8045\n 102 |     xs = np.linspace(0, 50, 1001)\n 103 | \n 104 |     fig, ax = plt.subplots()\n 105 |     ax.plot(np.exp(-xs**2))\n 106 |     fig.canvas.draw()\n 107 |     ax.set(yscale=\"log\")\n 108 | \n 109 | \n 110 | def test_extra_kwargs_raise():\n 111 |     fig, ax = plt.subplots()\n 112 |     with pytest.raises(ValueError):\n 113 |         ax.set_yscale('log', nonpos='mask')\n 114 | \n 115 | \n 116 | def test_logscale_invert_transform():\n 117 |     fig, ax = plt.subplots()\n 118 |     ax.set_yscale('log')\n 119 |     # get transformation from data to axes\n 120 |     tform = (ax.transAxes + ax.transData.inverted()).inverted()\n---\nFILE: examples/animation/animation_demo.py (python)\nLINES: 1-28\nSCORE: 52.9623\nSOURCE:\n   1 | \"\"\"\n   2 | ================\n   3 | pyplot animation\n   4 | ================\n   5 | \n   6 | Generating an animation by calling `~.pyplot.pause` between plotting commands.\n   7 | \n   8 | The method shown here is only suitable for simple, low-performance use.  For\n   9 | more demanding applications, look at the :mod:`animation` module and the\n  10 | examples that use it.\n  11 | \n  12 | Note that calling `time.sleep` instead of `~.pyplot.pause` would *not* work.\n  13 | \"\"\"\n  14 | \n  15 | import matplotlib.pyplot as plt\n  16 | import numpy as np\n  17 | \n  18 | np.random.seed(19680801)\n  19 | data = np.random.random((50, 50, 50))\n  20 | \n  21 | fig, ax = plt.subplots()\n  22 | \n  23 | for i in range(len(data)):\n  24 |     ax.cla()\n  25 |     ax.imshow(data[i])\n  26 |     ax.set_title(\"frame {}\".format(i))\n  27 |     # Note that using time.sleep does *not* work here!\n  28 |     plt.pause(0.1)",
+    "selected_files": [
+      "examples/animation/animation_demo.py",
+      "examples/images_contours_and_fields/contourf_log.py",
+      "examples/scales/scales.py",
+      "lib/matplotlib/tests/test_scale.py",
+      "tutorials/colors/colormapnorms.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 180,
+        "file_path": "lib/matplotlib/tests/test_scale.py",
+        "qualified_name": "lib/matplotlib/tests/test_scale.py:121-180",
+        "score": 71.141,
+        "start_line": 121
+      },
+      {
+        "end_line": 90,
+        "file_path": "tutorials/colors/colormapnorms.py",
+        "qualified_name": "tutorials/colors/colormapnorms.py:31-90",
+        "score": 71.0066,
+        "start_line": 31
+      },
+      {
+        "end_line": 60,
+        "file_path": "examples/images_contours_and_fields/contourf_log.py",
+        "qualified_name": "examples/images_contours_and_fields/contourf_log.py:1-60",
+        "score": 68.0633,
+        "start_line": 1
+      },
+      {
+        "end_line": 60,
+        "file_path": "examples/scales/scales.py",
+        "qualified_name": "examples/scales/scales.py:1-60",
+        "score": 66.1066,
+        "start_line": 1
+      },
+      {
+        "end_line": 120,
+        "file_path": "lib/matplotlib/tests/test_scale.py",
+        "qualified_name": "lib/matplotlib/tests/test_scale.py:61-120",
+        "score": 65.138,
+        "start_line": 61
+      },
+      {
+        "end_line": 28,
+        "file_path": "examples/animation/animation_demo.py",
+        "qualified_name": "examples/animation/animation_demo.py:1-28",
+        "score": 52.9623,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3976
+  },
+  "run_id": "matplotlib__matplotlib-14623__A_bm25_baseline__b4000",
+  "split": "final_heldout",
+  "task_id": "matplotlib__matplotlib-14623",
+  "timestamp_utc": "2026-12-27T20:23:06.502383+00:00",
+  "token_budget": 4000
+}

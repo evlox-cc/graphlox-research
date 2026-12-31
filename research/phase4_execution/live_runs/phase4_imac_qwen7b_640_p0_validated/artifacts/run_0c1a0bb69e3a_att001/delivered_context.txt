@@ -1,0 +1,291 @@
+# GraphLox Selected Context | repo=repo_2fef98ef0de33a22
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/backends/base/operations.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/query.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/sql/compiler.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/tests/expressions/tests.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: test_duration_expressions (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: Experiment.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: datime.timedelta]
+---
+[T2] django/contrib/gis/db/backends/mysql/operations.py | django.contrib.gis.db.backends.mysql.operations.MySQLOperations
+class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+    mysql = True
+    name = 'mysql'
+    geom_func_prefix = 'ST_'
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L22-L24 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.select
+@cached_property
+    def select(self):
+        return self.geom_func_prefix + 'AsBinary(%s)'
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L73-L74 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.geo_db_type
+def geo_db_type(self, f):
+        return f.geom_type
+---
+[T2] django/contrib/gis/db/backends/mysql/operations.py | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.get_geometry_converter.converter
+def converter(value, expression, connection): ...
+---
+[T2] django/contrib/gis/db/backends/oracle/operations.py | django.contrib.gis.db.backends.oracle.operations.OracleOperations.get_geometry_converter.converter
+def converter(value, expression, connection): ...
+---
+[T2] django/contrib/gis/db/backends/postgis/operations.py | django.contrib.gis.db.backends.postgis.operations.PostGISOperations.get_geometry_converter.converter
+def converter(value, expression, connection): ...
+---
+[T2] django/contrib/gis/db/backends/spatialite/operations.py | django.contrib.gis.db.backends.spatialite.operations.SpatiaLiteOperations.get_geometry_converter.converter
+def converter(value, expression, connection): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations
+class BaseDatabaseOperations:
+    """Encapsulate backend-specific differences, such as the way a backend performs ordering or calculates the ID of a recently-inserted row."""
+    compiler_module = 'django.db.models.sql.compiler'
+    cast_data_types = {}
+    cast_char_field_without_max_length = None
+    PRECEDING = 'PRECEDING'
+    FOLLOWING = 'FOLLOWING'
+    CURRENT_ROW = 'CURRENT ROW'
+    explain_prefix = None
+    def __init__(self, connection): ...
+---
+[T3] django/db/backends/base/operations.py L441-L443 | django.db.backends.base.operations.BaseDatabaseOperations.start_transaction_sql
+def start_transaction_sql(self):
+        """Return the SQL statement required to start a transaction."""
+        return "BEGIN;"
+---
+[T3] django/db/backends/base/operations.py L581-L583 | django.db.backends.base.operations.BaseDatabaseOperations.convert_durationfield_value
+def convert_durationfield_value(self, value, expression, connection):
+        if value is not None:
+            return datetime.timedelta(0, 0, value)
+---
+[T3] django/db/backends/base/operations.py L596-L601 | django.db.backends.base.operations.BaseDatabaseOperations.conditional_expression_supported_in_where_clause
+def conditional_expression_supported_in_where_clause(self, expression):
+        """
+        Return True, if the conditional expression is supported in the WHERE
+        clause.
+        """
+        return True
+---
+[T3] django/db/backends/base/operations.py L603-L611 | django.db.backends.base.operations.BaseDatabaseOperations.combine_expression
+def combine_expression(self, connector, sub_expressions):
+        """
+        Combine a list of subexpressions into a single expression, using
+        the provided connecting operator. This is required because operators
+        can vary between backends (e.g., Oracle with %% and &) and between
+        subexpression types (e.g., date expressions).
+        """
+        conn = ' %s ' % connector
+        return conn.join(sub_expressions)
+---
+[T3] django/db/backends/base/operations.py L613-L614 | django.db.backends.base.operations.BaseDatabaseOperations.combine_duration_expression
+def combine_duration_expression(self, connector, sub_expressions):
+        return self.combine_expression(connector, sub_expressions)
+---
+[T3] django/db/backends/base/operations.py L616-L621 | django.db.backends.base.operations.BaseDatabaseOperations.binary_placeholder_sql
+def binary_placeholder_sql(self, value):
+        """
+        Some backends require special syntax to insert binary content (MySQL
+        for example uses '_binary %s').
+        """
+        return '%s'
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    compiler_module = 'django.db.backends.mysql.compiler'
+    cast_char_field_without_max_length = 'char'
+    explain_prefix = 'EXPLAIN'
+---
+[T3] django/db/backends/mysql/operations.py L77-L82 | django.db.backends.mysql.operations.DatabaseOperations._prepare_tzname_delta
+def _prepare_tzname_delta(self, tzname):
+        if '+' in tzname:
+            return tzname[tzname.find('+'):]
+        elif '-' in tzname:
+            return tzname[tzname.find('-'):]
+        return tzname
+---
+[T3] django/db/backends/mysql/operations.py L171-L173 | django.db.backends.mysql.operations.DatabaseOperations.no_limit_value
+def no_limit_value(self):
+        # 2**64 - 1, as recommended by the MySQL documentation
+        return 18446744073709551615
+---
+[T3] django/db/backends/mysql/operations.py L180-L181 | django.db.backends.mysql.operations.DatabaseOperations.random_function_sql
+def random_function_sql(self):
+        return 'RAND()'
+---
+[T3] django/db/backends/mysql/operations.py L233-L238 | django.db.backends.mysql.operations.DatabaseOperations.validate_autopk_value
+def validate_autopk_value(self, value):
+        # MySQLism: zero in AUTO_INCREMENT field does not work. Refs #17653.
+        if value == 0:
+            raise ValueError('The database backend does not accept 0 as a '
+                             'value for AutoField.')
+        return value
+---
+[T3] django/db/backends/mysql/operations.py L303-L306 | django.db.backends.mysql.operations.DatabaseOperations.convert_booleanfield_value
+def convert_booleanfield_value(self, value, expression, connection):
+        if value in (0, 1):
+            value = bool(value)
+        return value
+---
+[T3] django/db/backends/mysql/operations.py L313-L316 | django.db.backends.mysql.operations.DatabaseOperations.convert_uuidfield_value
+def convert_uuidfield_value(self, value, expression, connection):
+        if value is not None:
+            value = uuid.UUID(value)
+        return value
+---
+[T3] django/db/backends/mysql/operations.py L318-L319 | django.db.backends.mysql.operations.DatabaseOperations.binary_placeholder_sql
+def binary_placeholder_sql(self, value):
+        return '_binary %s' if value is not None and not hasattr(value, 'as_sql') else '%s'
+---
+[T3] django/db/backends/mysql/operations.py L355-L364 | django.db.backends.mysql.operations.DatabaseOperations.regex_lookup
+def regex_lookup(self, lookup_type):
+        # REGEXP BINARY doesn't work correctly in MySQL 8+ and REGEXP_LIKE
+        # doesn't exist in MySQL 5.x or in MariaDB.
+        if self.connection.mysql_version < (8, 0, 0) or self.connection.mysql_is_mariadb:
+            if lookup_type == 'regex':
+                return '%s REGEXP BINARY %s'
+            return '%s REGEXP %s'
+
+        match_option = 'c' if lookup_type == 'regex' else 'i'
+        return "REGEXP_LIKE(%%s, %%s, '%s')" % match_option
+---
+[T2] django/db/backends/sqlite3/operations.py | django.db.backends.sqlite3.operations.import:import decimal
+import decimal
+---
+[T2] django/db/backends/sqlite3/operations.py | django.db.backends.sqlite3.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    cast_char_field_without_max_length = 'text'
+    cast_data_types = {'DateField': 'TEXT', 'DateTimeField': 'TEXT'}
+    explain_prefix = 'EXPLAIN QUERY PLAN'
+---
+[T3] django/db/backends/sqlite3/operations.py L87-L88 | django.db.backends.sqlite3.operations.DatabaseOperations.time_trunc_sql
+def time_trunc_sql(self, lookup_type, field_name):
+        return "django_time_trunc('%s', %s)" % (lookup_type.lower(), field_name)
+---
+[T3] django/db/backends/sqlite3/operations.py L90-L93 | django.db.backends.sqlite3.operations.DatabaseOperations._convert_tznames_to_sql
+def _convert_tznames_to_sql(self, tzname):
+        if settings.USE_TZ:
+            return "'%s'" % tzname, "'%s'" % self.connection.timezone_name
+        return 'NULL', 'NULL'
+---
+[T3] django/db/backends/sqlite3/operations.py L166-L169 | django.db.backends.sqlite3.operations.DatabaseOperations.quote_name
+def quote_name(self, name):
+        if name.startswith('"') and name.endswith('"'):
+            return name  # Quoting once is enough.
+        return '"%s"' % name
+---
+[T3] django/db/backends/sqlite3/operations.py L316-L319 | django.db.backends.sqlite3.operations.DatabaseOperations.convert_uuidfield_value
+def convert_uuidfield_value(self, value, expression, connection):
+        if value is not None:
+            value = uuid.UUID(value)
+        return value
+---
+[T3] django/db/backends/sqlite3/operations.py L330-L337 | django.db.backends.sqlite3.operations.DatabaseOperations.combine_expression
+def combine_expression(self, connector, sub_expressions):
+        # SQLite doesn't have a ^ operator, so use the user-defined POWER
+        # function that's registered in connect().
+        if connector == '^':
+            return 'POWER(%s)' % ','.join(sub_expressions)
+        elif connector == '#':
+            return 'BITXOR(%s)' % ','.join(sub_expressions)
+        return super().combine_expression(connector, sub_expressions)
+---
+[T3] django/db/backends/sqlite3/operations.py L347-L349 | django.db.backends.sqlite3.operations.DatabaseOperations.integer_field_range
+def integer_field_range(self, internal_type):
+        # SQLite doesn't enforce any integer constraints
+        return (None, None)
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def __init__(self, query, connection, using): ...
+---
+[T3] django/db/models/sql/compiler.py L1088-L1096 | django.db.models.sql.compiler.SQLCompiler.get_converters
+def get_converters(self, expressions):
+        converters = {}
+        for i, expression in enumerate(expressions):
+            if expression:
+                backend_converters = self.connection.ops.get_db_converters(expression)
+                field_converters = expression.get_db_converters(self.connection)
+                if backend_converters or field_converters:
+                    converters[i] = (backend_converters + field_converters, expression)
+        return converters
+---
+[T3] django/db/models/sql/compiler.py L1098-L1107 | django.db.models.sql.compiler.SQLCompiler.apply_converters
+def apply_converters(self, rows, converters):
+        connection = self.connection
+        converters = list(converters.items())
+        for row in map(list, rows):
+            for pos, (convs, expression) in converters:
+                value = row[pos]
+                for converter in convs:
+                    value = converter(value, expression, connection)
+                row[pos] = value
+            yield row
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLUpdateCompiler.execute_sql
+class SQLUpdateCompiler(SQLCompiler):
+    def execute_sql(self, result_type): ...
+---
+[T3] django/db/models/sql/compiler.py L1600-L1609 | django.db.models.sql.compiler.cursor_iter
+def cursor_iter(cursor, sentinel, col_count, itersize):
+    """
+    Yield blocks of rows from a cursor and ensure the cursor is closed when
+    done.
+    """
+    try:
+        for rows in iter((lambda: cursor.fetchmany(itersize)), sentinel):
+            yield rows if col_count is None else [r[:col_count] for r in rows]
+    finally:
+        cursor.close()
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests
+class BasicExpressionsTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.FTests
+class FTests(SimpleTestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.ExpressionOperatorTests
+class ExpressionOperatorTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.FTimeDeltaTests
+class FTimeDeltaTests(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_0fa68f481b8b7b72 @L180
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_12b263548602e087 @L77
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_1eff5e67c9fd9570 @L318
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_296ea70b6dadb773 @L233
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_35a5d6ba50a1727c @L171
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_64ccd0b257d21333 @L313
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_813474ae56c0aff2 @L303
+EDGE sym_211b6b30c7580f7f --contains[EXTRACTED]--> sym_fc0485fe790dbde8 @L355
+EDGE sym_211b6b30c7580f7f --inherits[EXTRACTED]--> sym_6ee3aa518bea9dd4 @L10
+EDGE sym_2fc3f4366bce8a74 --calls[EXTRACTED]--> sym_c3717f486d0a9c76 @L614
+EDGE sym_327e3b50a82a8b78 --calls[INFERRED]--> sym_c3717f486d0a9c76 @L337
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_137ee3ec432dfb59 @L596
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_14b6cadef7a74746 @L616
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_24fe3deb45e36354 @L441
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_2fc3f4366bce8a74 @L613
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_b935a731ea85c605 @L581
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_c3717f486d0a9c76 @L603
+EDGE sym_c532cdd180ce207a --contains[EXTRACTED]--> sym_212123cc70cc8500 @L166
+EDGE sym_c532cdd180ce207a --contains[EXTRACTED]--> sym_21b19399723c3f9f @L347
+EDGE sym_c532cdd180ce207a --contains[EXTRACTED]--> sym_2c355a5cf538632c @L316
+EDGE sym_c532cdd180ce207a --contains[EXTRACTED]--> sym_327e3b50a82a8b78 @L330
+EDGE sym_c532cdd180ce207a --contains[EXTRACTED]--> sym_3db861f1ecc6a627 @L87
+EDGE sym_c532cdd180ce207a --contains[EXTRACTED]--> sym_fe4d5a31817e2a56 @L90
+EDGE sym_c532cdd180ce207a --inherits[EXTRACTED]--> sym_6ee3aa518bea9dd4 @L18
+EDGE sym_d3f8ce9b7547fa16 --contains[EXTRACTED]--> sym_130e8232c4f6bbe8 @L1098
+EDGE sym_d3f8ce9b7547fa16 --contains[EXTRACTED]--> sym_cb8f9c6285cd59b9 @L1088
+EDGE sym_f986d77b427a2336 --contains[EXTRACTED]--> sym_3cc847248577607a @L22
+EDGE sym_f986d77b427a2336 --contains[EXTRACTED]--> sym_c35dadd7076e3cd1 @L73
+EDGE sym_f986d77b427a2336 --inherits[EXTRACTED]--> sym_211b6b30c7580f7f @L14

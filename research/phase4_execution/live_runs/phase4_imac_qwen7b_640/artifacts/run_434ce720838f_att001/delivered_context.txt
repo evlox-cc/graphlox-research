@@ -1,0 +1,353 @@
+# Repository: django/django
+# Task ID: django__django-14170
+
+## Issue Description
+Query optimization in YearLookup breaks filtering by "__iso_year"
+Description
+	 
+		(last modified by Florian Demmer)
+	 
+The optimization to use BETWEEN instead of the EXTRACT operation in ​YearLookup is also registered for the ​"__iso_year" lookup, which breaks the functionality provided by ​ExtractIsoYear when used via the lookup.
+This has unfortunately been broken ever since ExtractIsoYear was introduced in ​Django 2.2 via #28649 and wasn't easy to track down since ExtractIsoYear when used by itself eg. in an annotation works perfectly fine. Just when using the lookup in a filter, the optimization is used (even when explicitly using an annotation):
+# annotation works
+>>> qs = DTModel.objects.annotate(extracted=ExtractIsoYear('start_date')).only('id')
+>>> print(qs.query)
+SELECT "db_functions_dtmodel"."id", EXTRACT('isoyear' FROM "db_functions_dtmodel"."start_date") AS "extracted" FROM "db_functions_dtmodel"
+# explicit annotation used in filter does not use "extracted" and adds BETWEEN
+>>> print(qs.filter(extracted=2020).query)
+SELECT "db_functions_dtmodel"."id", EXTRACT('isoyear' FROM "db_functions_dtmodel"."start_date") AS "extracted" FROM "db_functions_dtmodel" WHERE "db_functions_dtmodel"."start_date" BETWEEN 2020-01-01 AND 2020-12-31
+# implicit lookup uses BETWEEN
+>>> print(DTModel.objects.filter(start_date__iso_year=2020).only('id').query)
+SELECT "db_functions_dtmodel"."id" FROM "db_functions_dtmodel" WHERE "db_functions_dtmodel"."start_date" BETWEEN 2020-01-01 AND 2020-12-31
+This results in the wrong data being returned by filters using iso_year.
+This PR fixes the behaviour, reverts the invalid changes to the tests and extends one test to catch this problem: ​https://github.com/django/django/pull/14157
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_1b1b93bfd69f22f1
+---
+[UNRESOLVED_SYMBOL_MENTION: DTModel.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: qs.filter]
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Ref
+class Ref(Expression):
+    """Reference to column alias of the query. For example, Ref('sum_cost') in qs.annotate(sum_cost=Sum('cost')) query."""
+    def __init__(self, refs, source): ...
+---
+[T3] django/db/models/expressions.py L872-L875 | django.db.models.expressions.Ref.resolve_expression
+def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.Extract
+class Extract(TimezoneMixin, Transform):
+    lookup_name = None
+    output_field = IntegerField()
+    def __init__(self, expression, lookup_name=None, tzinfo=None, **extra): ...
+---
+[T3] django/db/models/functions/datetime.py L89-L90 | django.db.models.functions.datetime.ExtractYear
+class ExtractYear(Extract):
+    lookup_name = 'year'
+---
+[T3] django/db/models/functions/datetime.py L93-L95 | django.db.models.functions.datetime.ExtractIsoYear
+class ExtractIsoYear(Extract):
+    """Return the ISO-8601 week-numbering year."""
+    lookup_name = 'iso_year'
+---
+[T3] django/db/models/functions/datetime.py L98-L99 | django.db.models.functions.datetime.ExtractMonth
+class ExtractMonth(Extract):
+    lookup_name = 'month'
+---
+[T3] django/db/models/functions/datetime.py L102-L103 | django.db.models.functions.datetime.ExtractDay
+class ExtractDay(Extract):
+    lookup_name = 'day'
+---
+[T3] django/db/models/functions/datetime.py L123-L125 | django.db.models.functions.datetime.ExtractIsoWeekDay
+class ExtractIsoWeekDay(Extract):
+    """Return Monday=1 through Sunday=7, based on ISO-8601."""
+    lookup_name = 'iso_week_day'
+---
+[T3] django/db/models/functions/datetime.py L128-L129 | django.db.models.functions.datetime.ExtractQuarter
+class ExtractQuarter(Extract):
+    lookup_name = 'quarter'
+---
+[T3] django/db/models/functions/datetime.py L132-L133 | django.db.models.functions.datetime.ExtractHour
+class ExtractHour(Extract):
+    lookup_name = 'hour'
+---
+[T3] django/db/models/functions/datetime.py L136-L137 | django.db.models.functions.datetime.ExtractMinute
+class ExtractMinute(Extract):
+    lookup_name = 'minute'
+---
+[T3] django/db/models/functions/datetime.py L140-L141 | django.db.models.functions.datetime.ExtractSecond
+class ExtractSecond(Extract):
+    lookup_name = 'second'
+---
+[T1] django/db/models/functions/datetime.py L174-L182 | class django.db.models.functions.datetime.Now: class Now(Func):
+---
+[T2] django/db/models/lookups.py | django.db.models.lookups.Lookup
+class Lookup:
+    lookup_name = None
+    prepare_rhs = True
+    can_use_none_as_rhs = False
+    def __init__(self, lhs, rhs): ...
+---
+[T3] django/db/models/lookups.py L540-L569 | django.db.models.lookups.YearLookup
+class YearLookup(Lookup):
+    def year_lookup_bounds(self, connection, year):
+        output_field = self.lhs.lhs.output_field
+        if isinstance(output_field, DateTimeField):
+            bounds = connection.ops.year_lookup_bounds_for_datetime_field(year)
+        else:
+            bounds = connection.ops.year_lookup_bounds_for_date_field(year)
+        return bounds
+
+    def as_sql(self, compiler, connection):
+        # Avoid the extract operation if the rhs is a direct value to allow
+        # indexes to be used.
+        if self.rhs_is_direct_value():
+            # Skip the extract part by directly using the originating field,
+            # that is self.lhs.lhs.
+            lhs_sql, params = self.process_lhs(compiler, connection, self.lhs.lhs)
+            rhs_sql, _ = self.process_rhs(compiler, connection)
+            rhs_sql = self.get_direct_rhs_sql(connection, rhs_sql)
+            start, finish = self.year_lookup_bounds(connection, self.rhs)
+            params.extend(self.get_bound_params(start, finish))
+            return '%s %s' % (lhs_sql, rhs_sql), params
+        return super().as_sql(compiler, connection)
+
+    def get_direct_rhs_sql(self, connection, rhs):
+        return connection.operators[self.lookup_name] % rhs
+
+    def get_bound_params(self, start, finish):
+        raise NotImplementedError(
+            'subclasses of YearLookup must provide a get_bound_params() method'
+        )
+---
+[T1] django/test/runner.py L1-L858 | module django.test.runner
+---
+[T3] django/test/runner.py L783-L804 | django.test.runner.find_top_level
+def find_top_level(top_level):
+    # Try to be a bit smarter than unittest about finding the default top-level
+    # for a given directory path, to avoid breaking relative imports.
+    # (Unittest's default is to set top-level equal to the path, which means
+    # relative imports will result in "Attempted relative import in
+    # non-package.").
+
+    # We'd be happy to skip this and require dotted module paths (which don't
+    # cause this problem) instead of file paths (which do), but in the case of
+    # a directory in the cwd, which would be equally valid if considered as a
+    # top-level module or as a directory path, unittest unfortunately prefers
+    # the latter.
+    while True:
+        init_py = os.path.join(top_level, '__init__.py')
+        if not os.path.exists(init_py):
+            break
+        try_next = os.path.dirname(top_level)
+        if try_next == top_level:
+            # __init__.py all the way down? give up.
+            break
+        top_level = try_next
+    return top_level
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/autoreload.py L417-L436 | django.utils.autoreload.WatchmanReloader._watch_root
+def _watch_root(self, root):
+        # In practice this shouldn't occur, however, it's possible that a
+        # directory that doesn't exist yet is being watched. If it's outside of
+        # sys.path then this will end up a new root. How to handle this isn't
+        # clear: Not adding the root will likely break when subscribing to the
+        # changes, however, as this is currently an internal API,  no files
+        # will be being watched outside of sys.path. Fixing this by checking
+        # inside watch_glob() and watch_dir() is expensive, instead this could
+        # could fall back to the StatReloader if this case is detected? For
+        # now, watching its parent, if possible, is sufficient.
+        if not root.exists():
+            if not root.parent.exists():
+                logger.warning('Unable to watch root dir %s as neither it or its parent exist.', root)
+                return
+            root = root.parent
+        result = self.client.query('watch-project', str(root.absolute()))
+        if 'warning' in result:
+            logger.warning('Watchman warning: %s', result['warning'])
+        logger.debug('Watchman watch-project result: %s', result)
+        return result['watch'], result.get('relative_path')
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests
+class AggregationTests(TestCase):
+    ...
+---
+[T3] tests/aggregation_regress/tests.py L1172-L1202 | tests.aggregation_regress.tests.AggregationTests.test_filtering_by_annotation_name
+def test_filtering_by_annotation_name(self):
+        # Regression test for #14476
+
+        # The name of the explicitly provided annotation name in this case
+        # poses no problem
+        qs = Author.objects.annotate(book_cnt=Count('book')).filter(book_cnt=2).order_by('name')
+        self.assertQuerysetEqual(
+            qs,
+            ['Peter Norvig'],
+            lambda b: b.name
+        )
+        # Neither in this case
+        qs = Author.objects.annotate(book_count=Count('book')).filter(book_count=2).order_by('name')
+        self.assertQuerysetEqual(
+            qs,
+            ['Peter Norvig'],
+            lambda b: b.name
+        )
+        # This case used to fail because the ORM couldn't resolve the
+        # automatically generated annotation name `book__count`
+        qs = Author.objects.annotate(Count('book')).filter(book__count=2).order_by('name')
+        self.assertQuerysetEqual(
+            qs,
+            ['Peter Norvig'],
+            lambda b: b.name
+        )
+        # Referencing the auto-generated name in an aggregate() also works.
+        self.assertEqual(
+            Author.objects.annotate(Count('book')).aggregate(Max('book__count')),
+            {'book__count__max': 2}
+        )
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L1754-L1756 | tests.forms_tests.tests.test_forms.FormsTestCase.test_initial_data.UserRegistration
+class UserRegistration(Form):
+            username = CharField(max_length=10, initial='django')
+            password = CharField(widget=PasswordInput)
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests
+class ModelInheritanceTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceDataTests
+class ModelInheritanceDataTests(TestCase):
+    ...
+---
+[T3] tests/model_inheritance/tests.py L266-L279 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_fields_available_for_filtering_in_child_model
+def test_parent_fields_available_for_filtering_in_child_model(self):
+        # Parent fields can be used directly in filters on the child model.
+        self.assertQuerysetEqual(
+            Restaurant.objects.filter(name="Demon Dogs"), [
+                "Demon Dogs",
+            ],
+            attrgetter("name")
+        )
+        self.assertQuerysetEqual(
+            ItalianRestaurant.objects.filter(address="1234 W. Ash"), [
+                "Ristorante Miron",
+            ],
+            attrgetter("name")
+        )
+---
+[T3] tests/model_inheritance/tests.py L303-L307 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_child_one_to_one_link_on_nonrelated_objects
+def test_parent_child_one_to_one_link_on_nonrelated_objects(self):
+        # This won't work because the Demon Dogs restaurant is not an Italian
+        # restaurant.
+        with self.assertRaises(ItalianRestaurant.DoesNotExist):
+            Place.objects.get(name="Demon Dogs").restaurant.italianrestaurant
+---
+[T3] tests/model_inheritance/tests.py L309-L313 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_inherited_does_not_exist_exception
+def test_inherited_does_not_exist_exception(self):
+        # An ItalianRestaurant which does not exist is also a Place which does
+        # not exist.
+        with self.assertRaises(Place.DoesNotExist):
+            ItalianRestaurant.objects.get(name="The Noodle Void")
+---
+[T3] tests/model_inheritance/tests.py L315-L318 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_inherited_multiple_objects_returned_exception
+def test_inherited_multiple_objects_returned_exception(self):
+        # MultipleObjectsReturned is also inherited.
+        with self.assertRaises(Place.MultipleObjectsReturned):
+            Restaurant.objects.get()
+---
+[T3] tests/model_inheritance/tests.py L389-L397 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_select_related_works_on_parent_model_fields
+def test_select_related_works_on_parent_model_fields(self):
+        # select_related works with fields from the parent object as if they
+        # were a normal part of the model.
+        self.assertNumQueries(
+            2, lambda: ItalianRestaurant.objects.all()[0].chef
+        )
+        self.assertNumQueries(
+            1, lambda: ItalianRestaurant.objects.select_related("chef")[0].chef
+        )
+---
+[T3] tests/validation/models.py L90-L97 | tests.validation.models.Article
+class Article(models.Model):
+    title = models.CharField(max_length=100)
+    author = models.ForeignKey(Author, models.CASCADE)
+    pub_date = models.DateTimeField(blank=True)
+
+    def clean(self):
+        if self.pub_date is None:
+            self.pub_date = datetime.now()
+---
+[T3] tests/validation/tests.py L86-L89 | tests.validation.tests.ArticleForm
+class ArticleForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        exclude = ['author']
+---
+[T2] tests/validation/tests.py | tests.validation.tests.ModelFormsTests
+class ModelFormsTests(TestCase):
+    ...
+---
+[T3] tests/validation/tests.py L110-L123 | tests.validation.tests.ModelFormsTests.test_validation_with_empty_blank_field
+def test_validation_with_empty_blank_field(self):
+        # Since a value for pub_date wasn't provided and the field is
+        # blank=True, model-validation should pass.
+        # Also, Article.clean() should be run, so pub_date will be filled after
+        # validation, so the form should save cleanly even though pub_date is
+        # not allowed to be null.
+        data = {
+            'title': 'The state of model validation',
+        }
+        article = Article(author_id=self.author.id)
+        form = ArticleForm(data, instance=article)
+        self.assertEqual(list(form.errors), [])
+        self.assertIsNotNone(form.instance.pub_date)
+        article = form.save()
+---
+# Preserved Dependencies
+EDGE sym_2a027fca85dede49 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L136
+EDGE sym_36de45f3187f5fbc --contains[EXTRACTED]--> sym_fe99ee5ff5e5e78f @L783
+EDGE sym_49547e471b9075e0 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L132
+EDGE sym_510224f3248026e1 --calls[EXTRACTED]--> sym_45c42e4eef99a0f1 @L120
+EDGE sym_510224f3248026e1 --calls[EXTRACTED]--> sym_905216fad2aa513c @L119
+EDGE sym_510224f3248026e1 --tests[INFERRED]--> sym_45c42e4eef99a0f1 @L120
+EDGE sym_510224f3248026e1 --tests[INFERRED]--> sym_905216fad2aa513c @L119
+EDGE sym_587859f5f30d51e5 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L128
+EDGE sym_5e6ce8daf76fa52f --contains[EXTRACTED]--> sym_91c00e4057637a0c @L417
+EDGE sym_6ac88f1b43864fb6 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L93
+EDGE sym_7d21a590708be4c7 --contains[EXTRACTED]--> sym_306bfbecee1e452a @L872
+EDGE sym_a3b0473c245ffc7b --inherits[EXTRACTED]--> sym_8a82f9ee595e7c50 @L540
+EDGE sym_ad0f8b920b0663ff --contains[EXTRACTED]--> sym_510224f3248026e1 @L110
+EDGE sym_b654d4e2f3b9636b --contains[EXTRACTED]--> sym_1078ef016a45fc46 @L309
+EDGE sym_b654d4e2f3b9636b --contains[EXTRACTED]--> sym_1a53b7b14fd837b3 @L315
+EDGE sym_b654d4e2f3b9636b --contains[EXTRACTED]--> sym_1b47c612f20faaa2 @L303
+EDGE sym_b654d4e2f3b9636b --contains[EXTRACTED]--> sym_346de54308a748eb @L389
+EDGE sym_b654d4e2f3b9636b --contains[EXTRACTED]--> sym_8d1331e0334cff83 @L266
+EDGE sym_bd2da15d016a55ef --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L140
+EDGE sym_de3a8e6afdd341f2 --contains[EXTRACTED]--> sym_e818b445be48199a @L1172
+EDGE sym_ee94c9f2ec59e1c4 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L98
+EDGE sym_f1a79f35346679b8 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L123
+EDGE sym_f505f8e7e8014404 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L102
+EDGE sym_f632d0b67f248308 --inherits[EXTRACTED]--> sym_eaebc144b9be6259 @L89
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

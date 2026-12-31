@@ -1,0 +1,129 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-4604
+
+## Issue Description
+unused-import false positive for a module used in a type comment
+### Steps to reproduce
+
+```python
+"""Docstring."""
+
+import abc
+from abc import ABC
+
+X = ...  # type: abc.ABC
+Y = ...  # type: ABC
+```
+
+### Current behavior
+
+```
+************* Module a
+/tmp/a.py:3:0: W0611: Unused import abc (unused-import)
+
+-----------------------------------
+Your code has been rated at 7.50/10
+```
+
+### Expected behavior
+
+`unused-import` should not be emitted.
+
+### pylint --version output
+
+Result of `pylint --version` output:
+
+```
+pylint 2.8.3
+astroid 2.5.6
+Python 3.9.2 (default, Feb 28 2021, 17:03:44) 
+[GCC 10.2.1 20210110]
+```
+
+This is a follow up to #3112.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] pylint/checkers/utils.py L57-L57 | pylint.checkers.utils.import:from functools import lru_cache, partial
+from functools import lru_cache, partial
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L124-L132 | tests.functional.u.unpacking_non_sequence.flow_control_false_positive
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+---
+[T3] tests/test_numversion.py L1-L27 | tests.test_numversion
+# Licensed under the GPL: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+# For details: https://github.com/PyCQA/pylint/blob/master/LICENSE
+
+import pytest
+
+from pylint.__pkginfo__ import get_numversion_from_version
+
+
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion):
+    assert get_numversion_from_version(version) == expected_numversion
+
+---
+[T3] tests/test_numversion.py L9-L26 | tests.test_numversion.test_numversion
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion):
+    assert get_numversion_from_version(version) == expected_numversion
+---
+[T3] pylint/checkers/utils.py L1157-L1161 | pylint.checkers.utils._get_python_type_of_node
+def _get_python_type_of_node(node):
+    pytype = getattr(node, "pytype", None)
+    if callable(pytype):
+        return pytype()
+    return None
+---
+[T3] pylint/testutils/lint_module_test.py L82-L86 | pylint.testutils.lint_module_test.LintModuleTest._should_be_skipped_due_to_version
+def _should_be_skipped_due_to_version(self):
+        return (
+            sys.version_info < self._test_file.options["min_pyver"]
+            or sys.version_info > self._test_file.options["max_pyver"]
+        )
+---
+# Preserved Dependencies
+EDGE sym_4ce13a5b2701beac --contains[EXTRACTED]--> sym_5a1a4d9d22387a0d @L9
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

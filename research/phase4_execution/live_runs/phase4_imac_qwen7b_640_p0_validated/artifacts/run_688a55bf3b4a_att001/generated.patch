@@ -1,0 +1,36 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -10,6 +10,7 @@
+ from typing import Any, Callable, Dict, Optional, Type, Union
+ 
+ from .scaffold import Scaffold
++from .utils import ensure_not_empty
+ 
+ 
+ class Blueprint(Scaffold):
+@@ -20,6 +21,7 @@
+         self,
+         name: str,
+         import_name: str,
++        ensure_name: bool = True,
+         static_folder: Optional[Union[str, os.PathLike]] = None,
+         static_url_path: Optional[str] = None,
+         template_folder: Optional[Union[str, os.PathLike]] = None,
+@@ -28,6 +30,7 @@
+         url_prefix: Optional[str] = None,
+         subdomain: Optional[str] = None,
+         url_defaults: Optional[dict] = None,
++        root_path: Optional[str] = None,
+         cli_group: Optional[str] = _sentinel,  # type: ignore
+     ):
+         #: The name of the package or module that this object belongs
+@@ -35,6 +38,7 @@
+         #: to. Do not change this once it is set by the constructor.: ...
+         self.name = name
+         self.import_name = import_name
++        if ensure_name:
++            ensure_not_empty(self.name, "Blueprint name cannot be empty")
+         self.static_folder = static_folder
+         self.static_url_path = static_url_path
+         self.template_folder = template_folder

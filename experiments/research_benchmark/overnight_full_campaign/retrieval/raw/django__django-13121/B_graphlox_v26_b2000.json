@@ -1,0 +1,79 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.3333,
+    "file_precision": 0.5,
+    "file_recall": 0.25,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 4,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 13,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/db/backends/mysql/operations.py",
+      "django/db/backends/sqlite3/operations.py",
+      "django/db/models/expressions.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/backends/base/operations.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 17406.52,
+    "query_ms": 1290.57,
+    "rendered_context": "FILE: django/db/backends/base/operations.py (python)\nSYMBOL: django.db.backends.base.operations.BaseDatabaseOperations.compiler\nTYPE: method\nLINES: 333-341 (context: 330-344)\nPROVENANCE: disk_verified | FRESH: True | SHA256: e980919c4bf71e1108633b2fce5770d04ceab25265dab4f4a7153b9001ed0758\nREASON: Matched terms: backends, base, compiler, db, django\nSOURCE:\n 330 |         \"\"\"\n 331 |         pass\n 332 | \n 333 |     def compiler(self, compiler_name):\n 334 |         \"\"\"\n 335 |         Return the SQLCompiler class corresponding to the given name,\n 336 |         in the namespace corresponding to the `compiler_module` attribute\n 337 |         on this backend.\n 338 |         \"\"\"\n 339 |         if self._cache is None:\n 340 |             self._cache = import_module(self.compiler_module)\n 341 |         return getattr(self._cache, compiler_name)\n 342 | \n 343 |     def quote_name(self, name):\n 344 |         \"\"\"\n---\nFILE: django/db/migrations/operations/base.py (python)\nSYMBOL: django.db.migrations.operations.base.Operation\nTYPE: class\nLINES: 4-140 (context: 1-140)\nPROVENANCE: disk_verified | FRESH: True | SHA256: fabe9ce10ec2202053f79ef81fbddd479a6ff7812ab28cd2e4fd9a357f15c939\nREASON: Matched terms: base, db, django, operation, operations\nSOURCE:\n   1 | from django.db import router\n   2 | \n   3 | \n   4 | class Operation:\n   5 |     \"\"\"\n   6 |     Base class for migration operations.\n   7 | \n   8 |     It's responsible for both mutating the in-memory model state\n   9 |     (see db/migrations/state.py) to represent what it performs, as well\n  10 |     as actually performing it against a live database.\n  11 | \n  12 |     Note that some operations won't modify memory state at all (e.g. data\n  13 |     copying operations), and some will need their modifications to be\n  14 |     optionally specified by the user (e.g. custom Python code snippets)\n  15 | \n  16 |     Due to the way this class deals with deconstruction, it should be\n  17 |     considered immutable.\n  18 |     \"\"\"\n  19 | \n  20 |     # If this migration can be run in reverse.\n  21 |     # Some operations are impossible to reverse, like deleting data.\n  22 |     reversible = True\n  23 | \n  24 |     # Can this migration be represented as SQL? (things like RunPython cannot)\n  25 |     reduces_to_sql = True\n  26 | \n  27 |     # Should this operation be forced as atomic even on backends with no\n  28 |     # DDL transaction support (i.e., does it have no DDL, like RunPython)\n  29 |     atomic = False\n  30 | \n  31 |     # Should this operation be considered safe to elide and optimize across?\n  32 |     elidable = False\n  33 | \n  34 |     serialization_expand_args = []\n  35 | \n  36 |     def __new__(cls, *args, **kwargs):\n  37 |         # We capture the arguments to make returning them trivial\n  38 |         self = object.__new__(cls)\n  39 |         self._constructor_args = (args, kwargs)\n  40 |         return self\n  41 | \n  42 |     def deconstruct(self):\n  43 |         \"\"\"\n  44 |         Return a 3-tuple of class import path (or just name if it lives\n  45 |         under django.db.migrations), positional arguments, and keyword\n  46 |         arguments.\n  47 |         \"\"\"\n  48 |         return (\n  49 |             self.__class__.__name__,\n  50 |             self._constructor_args[0],\n  51 |             self._constructor_args[1],\n  52 |         )\n  53 | \n  54 |     def state_forwards(self, app_label, state):\n  55 |         \"\"\"\n  56 |         Take the state from the previous migration, and mutate it\n  57 |         so that it matches what this migration would perform.\n  58 |         \"\"\"\n  59 |         raise NotImplementedError('subclasses of Operation must provide a state_forwards() method')\n  60 | \n  61 |     def database_forwards(self, app_label, schema_editor, from_state, to_state):\n  62 |         \"\"\"\n  63 |         Perform the mutation on the database schema in the normal\n  64 |         (forwards) direction.\n  65 |         \"\"\"\n  66 |         raise NotImplementedError('subclasses of Operation must provide a database_forwards() method')\n  67 | \n  68 |     def database_backwards(self, app_label, schema_editor, from_state, to_state):\n  69 |         \"\"\"\n  70 |         Perform the mutation on the database schema in the reverse\n  71 |         direction - e.g. if this were CreateModel, it would in fact\n  72 |         drop the model's table.\n  73 |         \"\"\"\n  74 |         raise NotImplementedError('subclasses of Operation must provide a database_backwards() method')\n  75 | \n  76 |     def describe(self):\n  77 |         \"\"\"\n  78 |         Output a brief summary of what the action does.\n  79 |         \"\"\"\n  80 |         return \"%s: %s\" % (self.__class__.__name__, self._constructor_args)\n  81 | \n  82 |     @property\n  83 |     def migration_name_fragment(self):\n  84 |         \"\"\"\n  85 |         A filename part suitable for automatically naming a migration\n  86 |         containing this operation, or None if not applicable.\n  87 |         \"\"\"\n  88 |         return None\n  89 | \n  90 |     def references_model(self, name, app_label):\n  91 |         \"\"\"\n  92 |         Return True if there is a chance this operation references the given\n  93 |         model name (as a string), with an app label for accuracy.\n  94 | \n  95 |         Used for optimization. If in doubt, return True;\n  96 |         returning a false positive will merely make the optimizer a little\n  97 |         less efficient, while returning a false negative may result in an\n  98 |         unusable optimized migration.\n  99 |         \"\"\"\n 100 |         return True\n 101 | \n 102 |     def references_field(self, model_name, name, app_label):\n 103 |         \"\"\"\n 104 |         Return True if there is a chance this operation references the given\n 105 |         field name, with an app label for accuracy.\n 106 | \n 107 |         Used for optimization. If in doubt, return True.\n 108 |         \"\"\"\n 109 |         return self.references_model(model_name, app_label)\n 110 | \n 111 |     def allow_migrate_model(self, connection_alias, model):\n 112 |         \"\"\"\n 113 |         Return whether or not a model may be migrated.\n 114 | \n 115 |         This is a thin wrapper around router.allow_migrate_model() that\n 116 |         preemptively rejects any proxy, swapped out, or unmanaged model.\n 117 |         \"\"\"\n 118 |         if not model._meta.can_migrate(connection_alias):\n 119 |             return False\n 120 | \n 121 |         return router.allow_migrate_model(connection_alias, model)\n 122 | \n 123 |     def reduce(self, operation, app_label):\n 124 |         \"\"\"\n 125 |         Return either a list of operations the actual operation should be\n 126 |         replaced with or a boolean that indicates whether or not the specified\n 127 |         operation can be optimized across.\n 128 |         \"\"\"\n 129 |         if self.elidable:\n 130 |             return [operation]\n 131 |         elif operation.elidable:\n 132 |             return [self]\n 133 |         return False\n 134 | \n 135 |     def __repr__(self):\n 136 |         return \"<%s %s%s>\" % (\n 137 |             self.__class__.__name__,\n 138 |             \", \".join(map(repr, self._constructor_args[0])),\n 139 |             \",\".join(\" %s=%r\" % x for x in self._constructor_args[1].items()),\n 140 |         )",
+    "selected_files": [
+      "django/db/backends/base/operations.py",
+      "django/db/migrations/operations/base.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 344,
+        "context_start_line": 330,
+        "end_line": 341,
+        "file_path": "django/db/backends/base/operations.py",
+        "file_sha256": "e980919c4bf71e1108633b2fce5770d04ceab25265dab4f4a7153b9001ed0758",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_04c7b86140cf7f7f",
+        "qualified_name": "django.db.backends.base.operations.BaseDatabaseOperations.compiler",
+        "reason": "Matched terms: backends, base, compiler, db, django",
+        "score": 1.08,
+        "start_line": 333
+      },
+      {
+        "context_end_line": 140,
+        "context_start_line": 1,
+        "end_line": 140,
+        "file_path": "django/db/migrations/operations/base.py",
+        "file_sha256": "fabe9ce10ec2202053f79ef81fbddd479a6ff7812ab28cd2e4fd9a357f15c939",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_439aeb87669c44a6",
+        "qualified_name": "django.db.migrations.operations.base.Operation",
+        "reason": "Matched terms: base, db, django, operation, operations",
+        "score": 1.08,
+        "start_line": 4
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1939,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-13121__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-13121",
+  "timestamp_utc": "2026-12-27T20:11:09.925655+00:00",
+  "token_budget": 2000
+}

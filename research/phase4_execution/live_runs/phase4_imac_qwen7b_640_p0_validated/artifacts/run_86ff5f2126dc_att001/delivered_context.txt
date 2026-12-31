@@ -1,0 +1,133 @@
+# Repository: django/django
+# Task ID: django__django-12406
+
+## Issue Description
+ModelForm RadioSelect widget for foreign keys should not present a blank option if blank=False on the model
+Description
+	
+Unlike the select widget, where a blank option is idiomatic even for required fields, radioselect has an inherent unfilled state that makes the "-------" option look suspiciously like a valid choice.
+class TestRun(models.Model):
+	data_file = models.ForeignKey(BatchData, on_delete=models.SET_NULL, null=True, blank=False)
+class TestRunForm(ModelForm):
+	class Meta:
+		model = TestRun
+		fields = ['data_file']
+		widgets = {'data_file': RadioSelect()}
+renders {{test_run_form.data_file}} as
+<ul id="id_data_file">
+ <li><label for="id_data_file_0">
+	<input checked="checked" id="id_data_file_0" name="data_file" type="radio" value=""> ---------
+ </label></li>
+ <li><label for="id_data_file_1">
+	<input id="id_data_file_1" name="data_file" type="radio" value="1"> First Data File
+ </label></li>
+</ul>
+Instead, there should be no checked option for RadioSelect's <input> tags when rendering a new form from a model if blank is not a valid selection.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/modeladmin/tests.py L561-L638 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field
+def test_foreign_key_as_radio_field(self):
+        # Now specify all the fields as radio_fields.  Widgets should now be
+        # RadioSelect, and the choices list should have a first entry of 'None' if
+        # blank=True for the model field.  Finally, the widget should have the
+        # 'radiolist' attr, and 'inline' as well if the field is specified HORIZONTAL.
+        class ConcertAdmin(ModelAdmin):
+            radio_fields = {
+                'main_band': HORIZONTAL,
+                'opening_band': VERTICAL,
+                'day': VERTICAL,
+                'transport': HORIZONTAL,
+            }
+
+        cma = ConcertAdmin(Concert, self.site)
+        cmafa = cma.get_form(request)
+
+        self.assertEqual(type(cmafa.base_fields['main_band'].widget.widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['main_band'].widget.attrs, {'class': 'radiolist inline'})
+        self.assertEqual(
+            list(cmafa.base_fields['main_band'].widget.choices),
+            [(self.band.id, 'The Doors')]
+        )
+
+        self.assertEqual(type(cmafa.base_fields['opening_band'].widget.widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['opening_band'].widget.attrs, {'class': 'radiolist'})
+        self.assertEqual(
+            list(cmafa.base_fields['opening_band'].widget.choices),
+            [('', 'None'), (self.band.id, 'The Doors')]
+        )
+        self.assertEqual(type(cmafa.base_fields['day'].widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['day'].widget.attrs, {'class': 'radiolist'})
+        self.assertEqual(list(cmafa.base_fields['day'].widget.choices), [(1, 'Fri'), (2, 'Sat')])
+
+        self.assertEqual(type(cmafa.base_fields['transport'].widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['transport'].widget.attrs, {'class': 'radiolist inline'})
+        self.assertEqual(
+            list(cmafa.base_fields['transport'].widget.choices),
+            [('', 'None'), (1, 'Plane'), (2, 'Train'), (3, 'Bus')]
+        )
+
+        class AdminConcertForm(forms.ModelForm):
+            class Meta:
+                model = Concert
+                exclude = ('transport',)
+
+        class ConcertAdmin(ModelAdmin):
+            form = AdminConcertForm
+
+        ma = ConcertAdmin(Concert, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['main_band', 'opening_band', 'day'])
+
+        class AdminConcertForm(forms.ModelForm):
+            extra = forms.CharField()
+
+            class Meta:
+                model = Concert
+                fields = ['extra', 'transport']
+
+        class ConcertAdmin(ModelAdmin):
+            form = AdminConcertForm
+
+        ma = ConcertAdmin(Concert, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['extra', 'transport'])
+
+        class ConcertInline(TabularInline):
+            form = AdminConcertForm
+            model = Concert
+            fk_name = 'main_band'
+            can_delete = True
+
+        class BandAdmin(ModelAdmin):
+            inlines = [ConcertInline]
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(
+            list(list(ma.get_formsets_with_inlines(request))[0][0]().forms[0].fields),
+            ['extra', 'transport', 'id', 'DELETE', 'main_band']
+        )
+---
+[T3] django/db/models/deletion.py L58-L59 | django.db.models.deletion.SET_NULL
+def SET_NULL(collector, field, sub_objs, using):
+    collector.add_field_update(field, None, sub_objs)
+---
+[T3] django/forms/widgets.py L757-L760 | django.forms.widgets.RadioSelect
+class RadioSelect(ChoiceWidget):
+    input_type = 'radio'
+    template_name = 'django/forms/widgets/radio.html'
+    option_template_name = 'django/forms/widgets/radio_option.html'
+---
+[T3] tests/model_forms/tests.py L2625-L2628 | tests.model_forms.tests.ModelFormInheritanceTests.test_form_subclass_inheritance.ModelForm
+class ModelForm(forms.ModelForm, Form):
+            class Meta:
+                model = Writer
+                fields = '__all__'
+---
+[T3] tests/model_forms/tests.py L2633-L2636 | tests.model_forms.tests.ModelFormInheritanceTests.test_field_removal.ModelForm
+class ModelForm(forms.ModelForm):
+            class Meta:
+                model = Writer
+                fields = '__all__'
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

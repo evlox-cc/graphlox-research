@@ -1,0 +1,374 @@
+{
+  "arm": "graphlox_v33",
+  "arm_cost_usd": 0.05804,
+  "budget_stopped": false,
+  "cumulative_campaign_cost_usd": 0.95984,
+  "delivered_files": [
+    "sklearn/linear_model/ridge.py",
+    "sklearn/linear_model/coordinate_descent.py",
+    "sklearn/linear_model/__init__.py"
+  ],
+  "final_context_tokens": 3241,
+  "model": "claude-sonnet-5-6",
+  "official_verification": {
+    "all_fail_to_pass_passed": true,
+    "command": "/opt/miniconda3/envs/testbed/bin/pytest -rA sklearn/linear_model/tests/test_ridge.py",
+    "docker_image": "swebench/sweb.eval.x86_64.scikit-learn_1776_scikit-learn-10297:latest",
+    "docker_infra_error": false,
+    "elapsed_s": 1.71,
+    "environment_error_detail": "",
+    "environment_failure": false,
+    "executed": true,
+    "exit_code": 0,
+    "fail_to_pass_results": {
+      "sklearn/linear_model/tests/test_ridge.py::test_ridge_classifier_cv_store_cv_values": "PASSED"
+    },
+    "failed_tests": [],
+    "model_patch_applied": true,
+    "new_regressions": [],
+    "official_test_patch_applied": true,
+    "output_tail": "============================= test session starts ==============================\nplatform linux -- Python 3.6.13, pytest-6.2.4, py-1.11.0, pluggy-0.13.1\nrootdir: /testbed, configfile: setup.cfg\ncollected 30 items\n\nsklearn/linear_model/tests/test_ridge.py ..........x...................  [100%]\n\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge\nPASSED sklearn/linear_model/tests/test_ridge.py::test_primal_dual_relationship\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_singular\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_regression_sample_weights\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_sample_weights\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_shapes\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_intercept\nPASSED sklearn/linear_model/tests/test_ridge.py::test_toy_ridge_object\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_vs_lstsq\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_individual_penalties\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_cv_sparse_svd\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_sparse_svd\nPASSED sklearn/linear_model/tests/test_ridge.py::test_class_weights\nPASSED sklearn/linear_model/tests/test_ridge.py::test_class_weight_vs_sample_weight\nPASSED sklearn/linear_model/tests/test_ridge.py::test_class_weights_cv\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridgecv_store_cv_values\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_classifier_cv_store_cv_values\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridgecv_sample_weight\nPASSED sklearn/linear_model/tests/test_ridge.py::test_raises_value_error_if_sample_weights_greater_than_1d\nPASSED sklearn/linear_model/tests/test_ridge.py::test_sparse_design_with_sample_weights\nPASSED sklearn/linear_model/tests/test_ridge.py::test_raises_value_error_if_solver_not_supported\nPASSED sklearn/linear_model/tests/test_ridge.py::test_sparse_cg_max_iter\nPASSED sklearn/linear_model/tests/test_ridge.py::test_n_iter\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_fit_intercept_sparse\nPASSED sklearn/linear_model/tests/test_ridge.py::test_errors_and_values_helper\nPASSED sklearn/linear_model/tests/test_ridge.py::test_errors_and_values_svd_helper\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_classifier_no_support_multilabel\nPASSED sklearn/linear_model/tests/test_ridge.py::test_dtype_match\nPASSED sklearn/linear_model/tests/test_ridge.py::test_dtype_match_cholesky\nXFAIL sklearn/linear_model/tests/test_ridge.py::test_dense_sparse\n  reason: [NOTRUN] yield tests were removed in pytest 4.0 - test_dense_sparse will be ignored\n================== 29 passed, 1 xfailed, 22 warnings in 0.95s ==================\n\n",
+    "pass_to_pass_results": {},
+    "passed_count": 29,
+    "pre_existing_failures": [],
+    "resolved_official_f2p": true,
+    "timed_out": false,
+    "verdict": "RESOLVED",
+    "verdict_reason": "All 1/1 F2P tests PASSED with 0 new regressions (0 pre-existing unrelated failure(s) accounted for)."
+  },
+  "patch_audits": [
+    {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "sklearn/linear_model/ridge.py"
+      ],
+      "git_diff_after_apply": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\nindex 911c74ae3..653e25a74 100644\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1253,6 +1253,14 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n \n     Read more in the :ref:`User Guide <ridge_regression>`.\n \n+    If the parameter ``store_cv_values`` (boolean, default False) is True,\n+    the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n+    This is only compatible with ``cv=None``. n_targets is 1 for binary\n+    classification and n_classes for multiclass. The values are computed\n+    against the binarized targets: they are squared errors if ``scoring`` is\n+    None, and otherwise the values used for custom scoring.\n+\n     Parameters\n     ----------\n     alphas : numpy array of shape [n_alphas]\n@@ -1333,10 +1341,11 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n     advantage of the multi-variate response support in Ridge.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 2506,
+      "parsed_diff": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1253,6 +1253,14 @@\n \n     Read more in the :ref:`User Guide <ridge_regression>`.\n \n+    If the parameter ``store_cv_values`` (boolean, default False) is True,\n+    the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n+    This is only compatible with ``cv=None``. n_targets is 1 for binary\n+    classification and n_classes for multiclass. The values are computed\n+    against the binarized targets: they are squared errors if ``scoring`` is\n+    None, and otherwise the values used for custom scoring.\n+\n     Parameters\n     ----------\n     alphas : numpy array of shape [n_alphas]\n@@ -1333,10 +1341,11 @@\n     advantage of the multi-variate response support in Ridge.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    }
+  ],
+  "repository_id": "scikit-learn/scikit-learn",
+  "retrieval_latency_ms": 1028.0,
+  "split": "development",
+  "task_id": "scikit-learn__scikit-learn-10297",
+  "timestamp_utc": "2026-12-29T15:25:03.993024+00:00",
+  "version": "3.3.0-rc1",
+  "workflow_state": {
+    "attempts": [
+      {
+        "attempt_index": 0,
+        "compile_ok": true,
+        "completion_tokens": 1284,
+        "errors": [],
+        "existing_tests_executed": true,
+        "existing_tests_passed": true,
+        "patch_applied": true,
+        "patch_text": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1253,6 +1253,14 @@\n \n     Read more in the :ref:`User Guide <ridge_regression>`.\n \n+    If the parameter ``store_cv_values`` (boolean, default False) is True,\n+    the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n+    This is only compatible with ``cv=None``. n_targets is 1 for binary\n+    classification and n_classes for multiclass. The values are computed\n+    against the binarized targets: they are squared errors if ``scoring`` is\n+    None, and otherwise the values used for custom scoring.\n+\n     Parameters\n     ----------\n     alphas : numpy array of shape [n_alphas]\n@@ -1333,10 +1341,11 @@\n     advantage of the multi-variate response support in Ridge.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+        "patch_valid": true,
+        "prompt_tokens": 6918,
+        "raw_response": "`RidgeClassifierCV` now accepts `store_cv_values` and forwards it to `_BaseRidgeCV`, which already handles `cv_values_` and rejects `cv != None`. I haven't run any tests.\n\nThe excerpt didn't include the docstring's `Parameters` and `Attributes` sections, so I documented both items in a paragraph in the class introduction. You may want to move them into those sections.\n\nFILE: sklearn/linear_model/ridge.py\n<<<SEARCH\nclass RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n    \"\"\"Ridge classifier with built-in cross-validation.\n\n    By default, it performs Generalized Cross-Validation, which is a form of\n    efficient Leave-One-Out cross-validation. Currently, only the n_features >\n    n_samples case is handled efficiently.\n\n    Read more in the :ref:`User Guide <ridge_regression>`.\n===\nclass RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n    \"\"\"Ridge classifier with built-in cross-validation.\n\n    By default, it performs Generalized Cross-Validation, which is a form of\n    efficient Leave-One-Out cross-validation. Currently, only the n_features >\n    n_samples case is handled efficiently.\n\n    Read more in the :ref:`User Guide <ridge_regression>`.\n\n    If the parameter ``store_cv_values`` (boolean, default False) is True,\n    the cross-validation values for each alpha are stored in the\n    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n    This is only compatible with ``cv=None``. n_targets is 1 for binary\n    classification and n_classes for multiclass. The values are computed\n    against the binarized targets: they are squared errors if ``scoring`` is\n    None, and otherwise the values used for custom scoring.\n>>>END\nFILE: sklearn/linear_model/ridge.py\n<<<SEARCH\n    def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n                 normalize=False, scoring=None, cv=None, class_weight=None):\n        super(RidgeClassifierCV, self).__init__(\n            alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n            scoring=scoring, cv=cv)\n        self.class_weight = class_weight\n===\n    def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n                 normalize=False, scoring=None, cv=None, class_weight=None,\n                 store_cv_values=False):\n        super(RidgeClassifierCV, self).__init__(\n            alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n        self.class_weight = class_weight\n>>>END",
+        "stage": "IMPLEMENTATION",
+        "syntax_ok": true,
+        "test_output_tail": "ar_model/tests/test_ridge.py::test_ridgecv_sample_weight\nPASSED sklearn/linear_model/tests/test_ridge.py::test_raises_value_error_if_sample_weights_greater_than_1d\nPASSED sklearn/linear_model/tests/test_ridge.py::test_sparse_design_with_sample_weights\nPASSED sklearn/linear_model/tests/test_ridge.py::test_raises_value_error_if_solver_not_supported\nPASSED sklearn/linear_model/tests/test_ridge.py::test_sparse_cg_max_iter\nPASSED sklearn/linear_model/tests/test_ridge.py::test_n_iter\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_fit_intercept_sparse\nPASSED sklearn/linear_model/tests/test_ridge.py::test_errors_and_values_helper\nPASSED sklearn/linear_model/tests/test_ridge.py::test_errors_and_values_svd_helper\nPASSED sklearn/linear_model/tests/test_ridge.py::test_ridge_classifier_no_support_multilabel\nPASSED sklearn/linear_model/tests/test_ridge.py::test_dtype_match\nPASSED sklearn/linear_model/tests/test_ridge.py::test_dtype_match_cholesky\nXFAIL sklearn/linear_model/tests/test_ridge.py::test_dense_sparse\n  reason: [NOTRUN] yield tests were removed in pytest 4.0 - test_dense_sparse will be ignored\n================== 28 passed, 1 xfailed, 22 warnings in 0.93s ==================",
+        "wall_s": 8.14
+      }
+    ],
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1253,6 +1253,14 @@\n \n     Read more in the :ref:`User Guide <ridge_regression>`.\n \n+    If the parameter ``store_cv_values`` (boolean, default False) is True,\n+    the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n+    This is only compatible with ``cv=None``. n_targets is 1 for binary\n+    classification and n_classes for multiclass. The values are computed\n+    against the binarized targets: they are squared errors if ``scoring`` is\n+    None, and otherwise the values used for custom scoring.\n+\n     Parameters\n     ----------\n     alphas : numpy array of shape [n_alphas]\n@@ -1333,10 +1341,11 @@\n     advantage of the multi-variate response support in Ridge.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+    "exploration": {
+      "context_ordering_mode": "graphlox_v33_adaptive_5tier",
+      "graph_relationships_count": 0,
+      "provenances": [],
+      "ranked_files": [
+        "sklearn/linear_model/ridge.py",
+        "sklearn/linear_model/tests/test_ridge.py",
+        "sklearn/linear_model/__init__.py",
+        "sklearn/linear_model/coordinate_descent.py",
+        "sklearn/linear_model/least_angle.py",
+        "sklearn/linear_model/base.py",
+        "sklearn/linear_model/tests/test_coordinate_descent.py",
+        "sklearn/linear_model/omp.py",
+        "sklearn/linear_model/randomized_l1.py",
+        "sklearn/linear_model/sag.py",
+        "sklearn/linear_model/logistic.py",
+        "sklearn/linear_model/bayes.py",
+        "sklearn/linear_model/tests/test_sparse_coordinate_descent.py",
+        "sklearn/utils/validation.py",
+        "sklearn/linear_model/tests/test_ransac.py",
+        "sklearn/kernel_ridge.py",
+        "sklearn/linear_model/tests/test_bayes.py",
+        "sklearn/linear_model/huber.py",
+        "sklearn/__init__.py",
+        "sklearn/linear_model/stochastic_gradient.py",
+        "sklearn/linear_model/tests/test_sag.py",
+        "sklearn/linear_model/passive_aggressive.py",
+        "sklearn/tests/test_pipeline.py",
+        "sklearn/linear_model/tests/test_sgd.py",
+        "sklearn/externals/joblib/__init__.py",
+        "sklearn/utils/__init__.py",
+        "sklearn/covariance/graph_lasso_.py",
+        "sklearn/model_selection/_validation.py",
+        "sklearn/model_selection/tests/test_validation.py",
+        "sklearn/linear_model/tests/test_huber.py",
+        "sklearn/learning_curve.py",
+        "build_tools/circle/list_versions.py",
+        "sklearn/utils/fixes.py",
+        "sklearn/utils/estimator_checks.py",
+        "sklearn/cross_validation.py",
+        "setup.py",
+        "sklearn/grid_search.py",
+        "sklearn/dummy.py",
+        "sklearn/model_selection/_split.py",
+        "sklearn/linear_model/tests/test_logistic.py",
+        "sklearn/base.py",
+        "sklearn/cluster/tests/test_birch.py",
+        "sklearn/decomposition/tests/test_kernel_pca.py",
+        "sklearn/ensemble/tests/test_bagging.py",
+        "sklearn/ensemble/tests/test_base.py",
+        "sklearn/ensemble/tests/test_voting_classifier.py",
+        "sklearn/feature_selection/tests/test_from_model.py",
+        "sklearn/linear_model/tests/test_omp.py",
+        "sklearn/linear_model/tests/test_passive_aggressive.py",
+        "sklearn/linear_model/tests/test_perceptron.py",
+        "sklearn/linear_model/tests/test_theil_sen.py",
+        "sklearn/metrics/tests/test_score_objects.py",
+        "sklearn/model_selection/tests/test_search.py",
+        "sklearn/model_selection/tests/test_split.py",
+        "sklearn/preprocessing/tests/test_target.py",
+        "sklearn/svm/tests/test_svm.py",
+        "sklearn/tests/test_cross_validation.py",
+        "sklearn/tests/test_kernel_ridge.py",
+        "sklearn/tests/test_learning_curve.py",
+        "sklearn/tests/test_multiclass.py",
+        "sklearn/tests/test_multioutput.py",
+        "sklearn/utils/tests/test_class_weight.py",
+        "examples/linear_model/plot_ridge_coeffs.py",
+        "examples/linear_model/plot_huber_vs_ridge.py",
+        "examples/exercises/plot_cv_diabetes.py",
+        "examples/linear_model/plot_bayesian_ridge.py",
+        "examples/linear_model/plot_lasso_and_elasticnet.py",
+        "examples/linear_model/plot_ard.py",
+        "examples/linear_model/plot_lasso_model_selection.py",
+        "examples/cluster/plot_feature_agglomeration_vs_univariate_selection.py",
+        "examples/linear_model/plot_polynomial_interpolation.py",
+        "examples/linear_model/plot_multi_task_lasso_support.py",
+        "examples/linear_model/plot_ridge_path.py",
+        "examples/linear_model/plot_logistic.py",
+        "examples/linear_model/plot_ols_ridge_variance.py",
+        "benchmarks/bench_glm.py",
+        "examples/model_selection/plot_train_error_vs_test_error.py",
+        "examples/linear_model/plot_ols.py",
+        "examples/model_selection/plot_nested_cross_validation_iris.py",
+        "examples/plot_kernel_ridge_regression.py",
+        "benchmarks/bench_plot_ward.py"
+      ],
+      "related_test_files": [],
+      "retrieval_calls": 2,
+      "retrieval_latency_ms": 1028.0,
+      "selected_files": [
+        "sklearn/linear_model/ridge.py",
+        "sklearn/linear_model/__init__.py",
+        "sklearn/linear_model/coordinate_descent.py"
+      ],
+      "symbol_blocks_count": 0,
+      "tier_files": {
+        "tier1_target_functions": [
+          "sklearn/linear_model/ridge.py",
+          "sklearn/linear_model/coordinate_descent.py"
+        ],
+        "tier2_class_and_imports": [
+          "sklearn/linear_model/ridge.py",
+          "sklearn/linear_model/coordinate_descent.py"
+        ],
+        "tier3_dependencies_and_impl": [
+          "sklearn/linear_model/__init__.py",
+          "sklearn/linear_model/ridge.py"
+        ],
+        "tier4_related_tests": [],
+        "tier5_docs_and_secondary": []
+      },
+      "tier_tokens": {
+        "tier1_target_functions": 1555,
+        "tier2_class_and_imports": 402,
+        "tier3_dependencies_and_impl": 1284,
+        "tier4_related_tests": 0,
+        "tier5_docs_and_secondary": 0
+      },
+      "tokens_used": 2277
+    },
+    "final_stage": "FINAL_READY",
+    "issue_analysis": {
+      "bug_summary": "RidgeClassifierCV does not accept the store_cv_values parameter, even though its documented cv_values_ attribute depends on it.",
+      "constraints": [
+        "store_cv_values should default to False to preserve backward compatibility.",
+        "The flag should be passed through to the shared base class (likely _BaseRidgeCV) as RidgeCV does.",
+        "cv_values_ is only supported with cv=None, so the existing incompatibility error for other cv values should remain.",
+        "The RidgeClassifierCV docstring should document the store_cv_values parameter and give the correct cv_values_ shape for classification targets."
+      ],
+      "current_behavior": "Passing store_cv_values=True to RidgeClassifierCV raises TypeError: __init__() got an unexpected keyword argument 'store_cv_values'.",
+      "expected_behavior": "RidgeClassifierCV should accept store_cv_values and, when it is True and cv=None, expose cv_values_ after fit.",
+      "mentioned_files": [
+        "sklearn/linear_model/ridge.py",
+        "sklearn/linear_model/tests/test_ridge.py"
+      ],
+      "mentioned_symbols": [
+        "linear_model.RidgeClassifierCV",
+        "sklearn.linear_model.RidgeClassifierCV",
+        "np.random.randn",
+        "np.random.normal",
+        "lm.RidgeClassifierCV",
+        "np.arange",
+        "linear_model",
+        "RidgeClassifierCV",
+        "Parameter",
+        "store_cv_values",
+        "Description",
+        "Steps",
+        "Code",
+        "Reproduce",
+        "True",
+        "RidgeClassifierCV.__init__"
+      ],
+      "parse_ok": true,
+      "search_queries": [
+        "class RidgeClassifierCV __init__ _BaseRidgeCV store_cv_values",
+        "_BaseRidgeCV fit _RidgeGCV cv_values_ store_cv_values incompatible with cv",
+        "linear_model.RidgeClassifierCV sklearn.linear_model.RidgeClassifierCV np.random.randn np.random.normal lm.RidgeClassifierCV np.arange"
+      ],
+      "used_llm": true
+    },
+    "model_calls": 2,
+    "plan": {
+      "companion_files": [],
+      "dependency_explanations": [
+        "sklearn/linear_model/__init__.py --[ast_imports]--> sklearn/linear_model/ridge.py",
+        "sklearn/linear_model/__init__.py --[ast_imports]--> sklearn/linear_model/coordinate_descent.py"
+      ],
+      "dependency_map": [
+        {
+          "relation": "inherits; __init__ must forward store_cv_values, and fit relies on the base fit",
+          "source": "sklearn/linear_model/ridge.py:RidgeClassifierCV",
+          "target": "sklearn/linear_model/ridge.py:_BaseRidgeCV"
+        },
+        {
+          "relation": "passes store_cv_values when cv is None and copies cv_values_",
+          "source": "sklearn/linear_model/ridge.py:_BaseRidgeCV",
+          "target": "sklearn/linear_model/ridge.py:_RidgeGCV"
+        },
+        {
+          "relation": "sibling subclass that already exposes store_cv_values; no change needed",
+          "source": "sklearn/linear_model/ridge.py:RidgeCV",
+          "target": "sklearn/linear_model/ridge.py:_BaseRidgeCV"
+        },
+        {
+          "relation": "re-exports RidgeClassifierCV; no change needed",
+          "source": "sklearn/linear_model/__init__.py",
+          "target": "sklearn/linear_model/ridge.py"
+        },
+        {
+          "relation": "tests the new parameter and attribute",
+          "source": "sklearn/linear_model/tests/test_ridge.py",
+          "target": "sklearn/linear_model/ridge.py:RidgeClassifierCV"
+        }
+      ],
+      "expanded_symbol_blocks_count": 2,
+      "files_to_modify": [
+        "sklearn/linear_model/ridge.py"
+      ],
+      "implementation_targets": [
+        "sklearn/linear_model/ridge.py"
+      ],
+      "incompleteness_warnings": [],
+      "nonexistent_files_flagged": [],
+      "nonexistent_symbols_flagged": [
+        "RidgeClassifierCV (docstring)",
+        "test_ridgecv_store_cv_values (or a new test_ridge_classifier_cv_store_cv_values)"
+      ],
+      "parse_mode": "strict_json",
+      "parse_ok": true,
+      "per_file_changes": [
+        {
+          "change": "Add store_cv_values=False as the last keyword argument, after the existing parameters, so positional calls keep working. Forward it as store_cv_values=store_cv_values in the super().__init__ call. Keep the class_weight assignment unchanged. No change is needed in _BaseRidgeCV, which already stores the flag, passes it to _RidgeGCV, sets cv_values_, and raises ValueError when cv is not None.",
+          "file": "sklearn/linear_model/ridge.py",
+          "symbol": "RidgeClassifierCV.__init__"
+        },
+        {
+          "change": "Under Parameters, document store_cv_values (boolean, default False): store the cross-validation values for each alpha in cv_values_; only compatible with cv=None. Under Attributes, document cv_values_ with shape [n_samples, n_targets, n_alphas], only present when store_cv_values=True and cv=None. Here n_targets is 1 for binary classification and n_classes for multiclass, because y is label-binarized. State that the values are computed against the binarized targets: squared errors when scoring is None, otherwise the values _RidgeGCV stores for custom scoring.",
+          "file": "sklearn/linear_model/ridge.py",
+          "symbol": "RidgeClassifierCV (docstring)"
+        }
+      ],
+      "plan_status": "verified_complete",
+      "planning_completion_tokens": 2244,
+      "planning_prompt_tokens": 4462,
+      "proposed_changes": [
+        "sklearn/linear_model/ridge.py (RidgeClassifierCV.__init__): Add store_cv_values=False as the last keyword argument, after the existing parameters, so positional calls keep working. Forward it as store_cv_values=store_cv_values in the super().__init__ call. Keep the class_weight assignment unchanged. No change is needed in _BaseRidgeCV, which already stores the flag, passes it to _RidgeGCV, sets cv_values_, and raises ValueError when cv is not None.",
+        "sklearn/linear_model/ridge.py (RidgeClassifierCV (docstring)): Under Parameters, document store_cv_values (boolean, default False): store the cross-validation values for each alpha in cv_values_; only compatible with cv=None. Under Attributes, document cv_values_ with shape [n_samples, n_targets, n_alphas], only present when store_cv_values=True and cv=None. Here n_targets is 1 for binary classification and n_classes for multiclass, because y is label-binarized. State that the values are computed against the binarized targets: squared errors when scoring is None, otherwise the values _RidgeGCV stores for custom scoring."
+      ],
+      "risks": [
+        "Inserting the new parameter before class_weight would break positional callers, so append it at the end.",
+        "Binary problems give a 3D cv_values_ with a middle dimension of 1 rather than a 2D array. This follows from LabelBinarizer output and should be documented, not reshaped.",
+        "cv_values_ memory grows with n_samples * n_classes * n_alphas, but only when the user opts in.",
+        "The RidgeClassifierCV __init__ and the rest of its docstring were not in the retrieved source, so the existing signature must be checked before editing."
+      ],
+      "root_cause": "RidgeClassifierCV in sklearn/linear_model/ridge.py inherits from _BaseRidgeCV, which already accepts and handles store_cv_values. RidgeClassifierCV overrides __init__ with its own signature that omits store_cv_values and does not forward it to the base class. Passing the argument therefore raises TypeError, self.store_cv_values is always False, and cv_values_ can never be set. The __init__ body is not in the retrieved excerpt, so this should be confirmed against the file before editing.",
+      "source_dependency_hints": [
+        {
+          "relation": "ast_imports",
+          "source": "sklearn/linear_model/__init__.py",
+          "target": "sklearn/linear_model/ridge.py"
+        },
+        {
+          "relation": "ast_imports",
+          "source": "sklearn/linear_model/__init__.py",
+          "target": "sklearn/linear_model/coordinate_descent.py"
+        }
+      ],
+      "symbols_to_modify": [
+        "RidgeClassifierCV.__init__",
+        "RidgeClassifierCV (docstring)",
+        "test_ridgecv_store_cv_values (or a new test_ridge_classifier_cv_store_cv_values)"
+      ],
+      "targeted_tests": [
+        "pytest sklearn/linear_model/tests/test_ridge.py",
+        "New test: RidgeClassifierCV(store_cv_values=True) multiclass and binary cv_values_ shapes",
+        "New test: RidgeClassifierCV(store_cv_values=True, cv=3).fit raises ValueError",
+        "pytest sklearn/tests/test_common.py -k RidgeClassifierCV (get_params, clone and estimator contract)",
+        "sklearn/linear_model/tests/test_ridge.py"
+      ],
+      "unnecessary_files_removed": [
+        "sklearn/linear_model/tests/test_ridge.py"
+      ],
+      "verified_existing_files": [
+        "sklearn/linear_model/ridge.py"
+      ],
+      "verified_symbols": [
+        "RidgeClassifierCV.__init__"
+      ]
+    },
+    "repository_id": "scikit-learn/scikit-learn",
+    "retrieval_calls": 2,
+    "stage_history": [
+      "REPOSITORY_EXPLORATION",
+      "IMPLEMENTATION_PLANNING",
+      "IMPLEMENTATION",
+      "VALIDATION",
+      "FINAL_READY"
+    ],
+    "task_id": "scikit-learn__scikit-learn-10297",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0",
+    "total_completion_tokens": 3528,
+    "total_prompt_tokens": 11380,
+    "total_wall_s": 26.12
+  }
+}

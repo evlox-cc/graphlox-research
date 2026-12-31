@@ -1,0 +1,477 @@
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ds2['lev'] (not found in graph)]
+---
+[T3] xarray/core/dataset.py L1017-L1029 | xarray.core.dataset.Dataset._replace_with_new_dims
+def _replace_with_new_dims(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable],
+        coord_names: set | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        indexes: dict[Hashable, Index] | None = None,
+        inplace: bool = False,
+    ) -> T_Dataset:
+        """Replace variables with recalculated dimensions."""
+        dims = calculate_dimensions(variables)
+        return self._replace(
+            variables, coord_names, dims, attrs, indexes, inplace=inplace
+        )
+---
+[T3] xarray/core/dataset.py L3688-L3790 | xarray.core.dataset.Dataset.swap_dims
+def swap_dims(
+        self: T_Dataset, dims_dict: Mapping[Any, Hashable] = None, **dims_kwargs
+    ) -> T_Dataset:
+        """Returns a new object with swapped dimensions.
+
+        Parameters
+        ----------
+        dims_dict : dict-like
+            Dictionary whose keys are current dimension names and whose values
+            are new names.
+        **dims_kwargs : {existing_dim: new_dim, ...}, optional
+            The keyword arguments form of ``dims_dict``.
+            One of dims_dict or dims_kwargs must be provided.
+
+        Returns
+        -------
+        swapped : Dataset
+            Dataset with swapped dimensions.
+
+        Examples
+        --------
+        >>> ds = xr.Dataset(
+        ...     data_vars={"a": ("x", [5, 7]), "b": ("x", [0.1, 2.4])},
+        ...     coords={"x": ["a", "b"], "y": ("x", [0, 1])},
+        ... )
+        >>> ds
+        <xarray.Dataset>
+        Dimensions:  (x: 2)
+        Coordinates:
+          * x        (x) <U1 'a' 'b'
+            y        (x) int64 0 1
+        Data variables:
+            a        (x) int64 5 7
+            b        (x) float64 0.1 2.4
+
+        >>> ds.swap_dims({"x": "y"})
+        <xarray.Dataset>
+        Dimensions:  (y: 2)
+        Coordinates:
+            x        (y) <U1 'a' 'b'
+          * y        (y) int64 0 1
+        Data variables:
+            a        (y) int64 5 7
+            b        (y) float64 0.1 2.4
+
+        >>> ds.swap_dims({"x": "z"})
+        <xarray.Dataset>
+        Dimensions:  (z: 2)
+        Coordinates:
+            x        (z) <U1 'a' 'b'
+            y        (z) int64 0 1
+        Dimensions without coordinates: z
+        Data variables:
+            a        (z) int64 5 7
+            b        (z) float64 0.1 2.4
+
+        See Also
+        --------
+        Dataset.rename
+        DataArray.swap_dims
+        """
+        # TODO: deprecate this method in favor of a (less confusing)
+        # rename_dims() method that only renames dimensions.
+
+        dims_dict = either_dict_or_kwargs(dims_dict, dims_kwargs, "swap_dims")
+        for k, v in dims_dict.items():
+            if k not in self.dims:
+                raise ValueError(
+                    f"cannot swap from dimension {k!r} because it is "
+                    "not an existing dimension"
+                )
+            if v in self.variables and self.variables[v].dims != (k,):
+                raise ValueError(
+                    f"replacement dimension {v!r} is not a 1D "
+                    f"variable along the old dimension {k!r}"
+                )
+
+        result_dims = {dims_dict.get(dim, dim) for dim in self.dims}
+
+        coord_names = self._coord_names.copy()
+        coord_names.update({dim for dim in dims_dict.values() if dim in self.variables})
+
+        variables: dict[Hashable, Variable] = {}
+        indexes: dict[Hashable, Index] = {}
+        for k, v in self.variables.items():
+            dims = tuple(dims_dict.get(dim, dim) for dim in v.dims)
+            if k in result_dims:
+                var = v.to_index_variable()
+                var.dims = dims
+                if k in self._indexes:
+                    indexes[k] = self._indexes[k]
+                    variables[k] = var
+                else:
+                    index, index_vars = create_default_index_implicit(var)
+                    indexes.update({name: index for name in index_vars})
+                    variables.update(index_vars)
+                    coord_names.update(index_vars)
+            else:
+                var = v.to_base_variable()
+                var.dims = dims
+                variables[k] = var
+
+        return self._replace_with_new_dims(variables, coord_names, indexes=indexes)
+---
+[T3] xarray/core/dataset.py L3546-L3560 | xarray.core.dataset.Dataset._rename_all
+def _rename_all(
+        self, name_dict: Mapping[Any, Hashable], dims_dict: Mapping[Any, Hashable]
+    ) -> tuple[
+        dict[Hashable, Variable],
+        set[Hashable],
+        dict[Hashable, int],
+        dict[Hashable, Index],
+    ]:
+        variables, coord_names = self._rename_vars(name_dict, dims_dict)
+        dims = self._rename_dims(dims_dict)
+
+        indexes, index_vars = self._rename_indexes(name_dict, dims_dict)
+        variables = {k: index_vars.get(k, v) for k, v in variables.items()}
+
+        return variables, coord_names, dims, indexes
+---
+[T3] xarray/core/dataarray.py L868-L874 | xarray.core.dataarray.DataArray.reset_coords
+@overload
+    def reset_coords(
+        self: T_DataArray,
+        names: Hashable | Iterable[Hashable] | None = None,
+        drop: Literal[False] = False,
+    ) -> Dataset:
+        ...
+---
+[T3] xarray/core/dataarray.py L2222-L2249 | xarray.core.dataarray.DataArray.reset_index
+def reset_index(
+        self,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> DataArray:
+        """Reset the specified index(es) or multi-index level(s).
+
+        Parameters
+        ----------
+        dims_or_levels : Hashable or sequence of Hashable
+            Name(s) of the dimension(s) and/or multi-index level(s) that will
+            be reset.
+        drop : bool, default: False
+            If True, remove the specified indexes and/or multi-index levels
+            instead of extracting them as new coordinates (default: False).
+
+        Returns
+        -------
+        obj : DataArray
+            Another dataarray, with this dataarray's data but replaced
+            coordinates.
+
+        See Also
+        --------
+        DataArray.set_index
+        """
+        ds = self._to_temp_dataset().reset_index(dims_or_levels, drop=drop)
+        return self._from_temp_dataset(ds)
+---
+[T3] xarray/core/dataset.py L1698-L1736 | xarray.core.dataset.Dataset.reset_coords
+def reset_coords(
+        self: T_Dataset,
+        names: Hashable | Iterable[Hashable] | None = None,
+        drop: bool = False,
+    ) -> T_Dataset:
+        """Given names of coordinates, reset them to become variables
+
+        Parameters
+        ----------
+        names : hashable or iterable of hashable, optional
+            Name(s) of non-index coordinates in this dataset to reset into
+            variables. By default, all non-index coordinates are reset.
+        drop : bool, default: False
+            If True, remove coordinates instead of converting them into
+            variables.
+
+        Returns
+        -------
+        Dataset
+        """
+        if names is None:
+            names = self._coord_names - set(self._indexes)
+        else:
+            if isinstance(names, str) or not isinstance(names, Iterable):
+                names = [names]
+            else:
+                names = list(names)
+            self._assert_all_in_dataset(names)
+            bad_coords = set(names) & set(self._indexes)
+            if bad_coords:
+                raise ValueError(
+                    f"cannot remove index coordinates with reset_coords: {bad_coords}"
+                )
+        obj = self.copy()
+        obj._coord_names.difference_update(names)
+        if drop:
+            for name in names:
+                del obj._variables[name]
+        return obj
+---
+[T3] xarray/core/dataset.py L1336-L1339 | xarray.core.dataset.Dataset.__deepcopy__
+def __deepcopy__(self: T_Dataset, memo=None) -> T_Dataset:
+        # memo does nothing but is required for compatibility with
+        # copy.deepcopy
+        return self.copy(deep=True)
+---
+[T3] xarray/core/indexing.py L61-L61 | xarray.core.indexing.IndexSelResult.variables
+variables: dict[Any, Variable] = field(default_factory=dict)
+---
+[T3] xarray/core/dataarray.py L885-L915 | xarray.core.dataarray.DataArray.reset_coords
+def reset_coords(
+        self: T_DataArray,
+        names: Hashable | Iterable[Hashable] | None = None,
+        drop: bool = False,
+    ) -> T_DataArray | Dataset:
+        """Given names of coordinates, reset them to become variables.
+
+        Parameters
+        ----------
+        names : Hashable or iterable of Hashable, optional
+            Name(s) of non-index coordinates in this dataset to reset into
+            variables. By default, all non-index coordinates are reset.
+        drop : bool, default: False
+            If True, remove coordinates instead of converting them into
+            variables.
+
+        Returns
+        -------
+        Dataset, or DataArray if ``drop == True``
+        """
+        if names is None:
+            names = set(self.coords) - set(self._indexes)
+        dataset = self.coords.to_dataset().reset_coords(names, drop)
+        if drop:
+            return self._replace(coords=dataset._variables)
+        if self.name is None:
+            raise ValueError(
+                "cannot reset_coords with drop=False on an unnamed DataArrray"
+            )
+        dataset[self.name] = self.variable
+        return dataset
+---
+[T3] xarray/tests/test_backends.py L4286-L4286 | xarray.tests.test_backends.TestPseudoNetCDFFormat.save.import:import PseudoNetCDF as pnc
+import PseudoNetCDF as pnc
+---
+[T3] xarray/core/dataset.py L3603-L3648 | xarray.core.dataset.Dataset.rename_dims
+def rename_dims(
+        self: T_Dataset,
+        dims_dict: Mapping[Any, Hashable] | None = None,
+        **dims: Hashable,
+    ) -> T_Dataset:
+        """Returns a new object with renamed dimensions only.
+
+        Parameters
+        ----------
+        dims_dict : dict-like, optional
+            Dictionary whose keys are current dimension names and
+            whose values are the desired names. The desired names must
+            not be the name of an existing dimension or Variable in the Dataset.
+        **dims : optional
+            Keyword form of ``dims_dict``.
+            One of dims_dict or dims must be provided.
+
+        Returns
+        -------
+        renamed : Dataset
+            Dataset with renamed dimensions.
+
+        See Also
+        --------
+        Dataset.swap_dims
+        Dataset.rename
+        Dataset.rename_vars
+        DataArray.rename
+        """
+        dims_dict = either_dict_or_kwargs(dims_dict, dims, "rename_dims")
+        for k, v in dims_dict.items():
+            if k not in self.dims:
+                raise ValueError(
+                    f"cannot rename {k!r} because it is not a "
+                    "dimension in this dataset"
+                )
+            if v in self.dims or v in self:
+                raise ValueError(
+                    f"Cannot rename {k} to {v} because {v} already exists. "
+                    "Try using swap_dims instead."
+                )
+
+        variables, coord_names, sizes, indexes = self._rename_all(
+            name_dict={}, dims_dict=dims_dict
+        )
+        return self._replace(variables, coord_names, dims=sizes, indexes=indexes)
+---
+[T3] xarray/core/indexing.py L64-L64 | xarray.core.indexing.IndexSelResult.rename_dims
+rename_dims: dict[Any, Hashable] = field(default_factory=dict)
+---
+[T3] xarray/core/dataset.py L1031-L1048 | xarray.core.dataset.Dataset._replace_vars_and_dims
+def _replace_vars_and_dims(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable],
+        coord_names: set | None = None,
+        dims: dict[Hashable, int] | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        inplace: bool = False,
+    ) -> T_Dataset:
+        """Deprecated version of _replace_with_new_dims().
+
+        Unlike _replace_with_new_dims(), this method always recalculates
+        indexes from variables.
+        """
+        if dims is None:
+            dims = calculate_dimensions(variables)
+        return self._replace(
+            variables, coord_names, dims, attrs, indexes=None, inplace=inplace
+        )
+---
+[T3] xarray/core/dataarray.py L2044-L2101 | xarray.core.dataarray.DataArray.swap_dims
+def swap_dims(
+        self: T_DataArray,
+        dims_dict: Mapping[Any, Hashable] | None = None,
+        **dims_kwargs,
+    ) -> T_DataArray:
+        """Returns a new DataArray with swapped dimensions.
+
+        Parameters
+        ----------
+        dims_dict : dict-like
+            Dictionary whose keys are current dimension names and whose values
+            are new names.
+        **dims_kwargs : {existing_dim: new_dim, ...}, optional
+            The keyword arguments form of ``dims_dict``.
+            One of dims_dict or dims_kwargs must be provided.
+
+        Returns
+        -------
+        swapped : DataArray
+            DataArray with swapped dimensions.
+
+        Examples
+        --------
+        >>> arr = xr.DataArray(
+        ...     data=[0, 1],
+        ...     dims="x",
+        ...     coords={"x": ["a", "b"], "y": ("x", [0, 1])},
+        ... )
+        >>> arr
+        <xarray.DataArray (x: 2)>
+        array([0, 1])
+        Coordinates:
+          * x        (x) <U1 'a' 'b'
+            y        (x) int64 0 1
+
+        >>> arr.swap_dims({"x": "y"})
+        <xarray.DataArray (y: 2)>
+        array([0, 1])
+        Coordinates:
+            x        (y) <U1 'a' 'b'
+          * y        (y) int64 0 1
+
+        >>> arr.swap_dims({"x": "z"})
+        <xarray.DataArray (z: 2)>
+        array([0, 1])
+        Coordinates:
+            x        (z) <U1 'a' 'b'
+            y        (z) int64 0 1
+        Dimensions without coordinates: z
+
+        See Also
+        --------
+        DataArray.rename
+        Dataset.swap_dims
+        """
+        dims_dict = either_dict_or_kwargs(dims_dict, dims_kwargs, "swap_dims")
+        ds = self._to_temp_dataset().swap_dims(dims_dict)
+        return self._from_temp_dataset(ds)
+---
+[T3] xarray/core/dataset.py L4075-L4149 | xarray.core.dataset.Dataset.reset_index
+def reset_index(
+        self: T_Dataset,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> T_Dataset:
+        """Reset the specified index(es) or multi-index level(s).
+
+        Parameters
+        ----------
+        dims_or_levels : Hashable or Sequence of Hashable
+            Name(s) of the dimension(s) and/or multi-index level(s) that will
+            be reset.
+        drop : bool, default: False
+            If True, remove the specified indexes and/or multi-index levels
+            instead of extracting them as new coordinates (default: False).
+
+        Returns
+        -------
+        obj : Dataset
+            Another dataset, with this dataset's data but replaced coordinates.
+
+        See Also
+        --------
+        Dataset.set_index
+        """
+        if isinstance(dims_or_levels, str) or not isinstance(dims_or_levels, Sequence):
+            dims_or_levels = [dims_or_levels]
+
+        invalid_coords = set(dims_or_levels) - set(self._indexes)
+        if invalid_coords:
+            raise ValueError(
+                f"{tuple(invalid_coords)} are not coordinates with an index"
+            )
+
+        drop_indexes: list[Hashable] = []
+        drop_variables: list[Hashable] = []
+        replaced_indexes: list[PandasMultiIndex] = []
+        new_indexes: dict[Hashable, Index] = {}
+        new_variables: dict[Hashable, IndexVariable] = {}
+
+        for name in dims_or_levels:
+            index = self._indexes[name]
+            drop_indexes += list(self.xindexes.get_all_coords(name))
+
+            if isinstance(index, PandasMultiIndex) and name not in self.dims:
+                # special case for pd.MultiIndex (name is an index level):
+                # replace by a new index with dropped level(s) instead of just drop the index
+                if index not in replaced_indexes:
+                    level_names = index.index.names
+                    level_vars = {
+                        k: self._variables[k]
+                        for k in level_names
+                        if k not in dims_or_levels
+                    }
+                    if level_vars:
+                        idx = index.keep_levels(level_vars)
+                        idx_vars = idx.create_variables(level_vars)
+                        new_indexes.update({k: idx for k in idx_vars})
+                        new_variables.update(idx_vars)
+                replaced_indexes.append(index)
+
+            if drop:
+                drop_variables.append(name)
+
+        indexes = {k: v for k, v in self._indexes.items() if k not in drop_indexes}
+        indexes.update(new_indexes)
+
+        variables = {
+            k: v for k, v in self._variables.items() if k not in drop_variables
+        }
+        variables.update(new_variables)
+
+        coord_names = set(new_variables) | self._coord_names
+
+        return self._replace(variables, coord_names=coord_names, indexes=indexes)
+---
+# Preserved Dependencies
+EDGE sym_1aa8b1bdbd39767c --calls[EXTRACTED]--> sym_07087efeedc93dd6 @L3790
+EDGE sym_92223c5140916158 --calls[EXTRACTED]--> sym_1f776c80869e3d2b @L3645

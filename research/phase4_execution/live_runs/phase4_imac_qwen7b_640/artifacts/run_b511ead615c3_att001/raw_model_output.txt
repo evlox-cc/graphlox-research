@@ -1,0 +1,23 @@
+```diff
+diff --git a/django/core/exceptions.py b/django/core/exceptions.py
+--- a/django/core/exceptions.py
++++ b/django/core/exceptions.py
+@@ -10,6 +10,7 @@ class ValidationError(Exception):
+     def __init__(self, message, code=None, params=None):
+         self.message = message
+         self.code = code
++        self.params = params or {}
+         if params is None:
+             self.params = {}
+         else:
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -10,6 +10,7 @@ class Person(Form):
+     ...
+     def clean_email(self):
+         email = self.cleaned_data['email']
++        if not validate_email(email):
++            raise ValidationError('Invalid email address: %(value)s', params={'value': email})
+         return email
+```

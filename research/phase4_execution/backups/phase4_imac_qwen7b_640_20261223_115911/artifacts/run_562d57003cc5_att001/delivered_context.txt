@@ -1,0 +1,103 @@
+# Repository: django/django
+# Task ID: django__django-11885
+
+## Issue Description
+Combine fast delete queries
+Description
+	
+When emulating ON DELETE CASCADE via on_delete=models.CASCADE the deletion.Collector will try to perform fast queries which are DELETE FROM table WHERE table.pk IN .... There's a few conditions required for this fast path to be taken but when this happens the collection logic should combine such queries by table to reduce the number of roundtrips to the database.
+For example, given the following models
+class Person(models.Model):
+	friends = models.ManyToManyField('self')
+class User(models.Model):
+	pass
+class Entry(models.Model):
+	created_by = models.ForeignKey(User)
+	updated_by = models.ForeignKey(User)
+Issuing a person.delete() or user.delete() will result in 3 queries of the form
+DELETE FROM person_friends WHERE from_id = :id
+DELETE FROM person_friends WHERE to_id = :id
+DELETE FROM person WHERE id = :id
+DELETE FROM entry WHERE created_by_id = :id
+DELETE FROM entry WHERE updated_by = :id
+DELETRE FROM user WHERE id = :id
+But both queries (or N queries depending on the number of foreign relationships) can be combined into a single one by using OR
+DELETE FROM person_friends WHERE from_id = :id OR to_id = :id
+DELETE FROM person WHERE id = :id
+DELETE FROM entry WHERE created_by_id = :id OR updated_by = :id
+DELETE FROM user WHERE id = :id
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.can_fast_delete
+class Collector:
+    def can_fast_delete(self, objs, from_field=None): ...
+---
+[T2] tests/save_delete_hooks/models.py | tests.save_delete_hooks.models.Person.delete
+class Person(models.Model):
+    def delete(self): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector
+class Collector:
+    def __init__(self, using): ...
+    def add(self, objs, source=None, nullable=False, reverse_dependency=False): ...
+    def add_field_update(self, field, value, objs): ...
+    def _has_signal_listeners(self, model): ...
+    def can_fast_delete(self, objs, from_field=None): ...
+    def get_del_batches(self, objs, field): ...
+    def collect(self, objs, source=None, nullable=False, collect_related=True,
+                    source_attr=None, reverse_dependency=False, keep_parents=False): ...
+    def related_objects(self, related, objs): ...
+    def instances_with_model(self): ...
+    def sort(self): ...
+    def delete(self):
+            # sort instance collections: ...
+---
+[T2] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py | django.contrib.contenttypes.management.commands.remove_stale_contenttypes.NoFastDeleteCollector
+class NoFastDeleteCollector(Collector):
+    def can_fast_delete(self, *args, **kwargs): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.collect
+class Collector:
+    def collect(self, objs, source=None, nullable=False, collect_related=True,
+                source_attr=None, reverse_dependency=False, keep_parents=False): ...
+---
+[T2] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py | django.contrib.contenttypes.management.commands.remove_stale_contenttypes
+# module: django.contrib.contenttypes.management.commands.remove_stale_contenttypes
+class Command(BaseCommand):
+class NoFastDeleteCollector(Collector):
+---
+[T2] tests/save_delete_hooks/models.py | tests.save_delete_hooks.models.Person
+class Person(models.Model):
+    def __init__(self, *args, **kwargs): ...
+    def __str__(self): ...
+    def save(self, *args, **kwargs): ...
+    def delete(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.FastDeleteTests
+class FastDeleteTests(TestCase):
+    def test_fast_delete_fk(self): ...
+    def test_fast_delete_m2m(self): ...
+    def test_fast_delete_revm2m(self): ...
+    def test_fast_delete_qs(self): ...
+    def test_fast_delete_instance_set_pk_none(self): ...
+    def test_fast_delete_joined_qs(self): ...
+    def test_fast_delete_inheritance(self): ...
+    def test_fast_delete_large_batch(self): ...
+    def test_fast_delete_empty_no_update_can_self_select(self): ...
+---
+# Preserved Dependencies
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_21caacc5e926a670 @L126
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_87e392afd711b08e @L174
+EDGE sym_67faf30132850ff6 --inherits[EXTRACTED]--> sym_320f085a304450ba @L75
+EDGE sym_87e392afd711b08e --calls[EXTRACTED]--> sym_21caacc5e926a670 @L193
+EDGE sym_87e392afd711b08e --calls[EXTRACTED]--> sym_21caacc5e926a670 @L227
+EDGE sym_87e392afd711b08e --calls[EXTRACTED]--> sym_87e392afd711b08e @L210
+EDGE sym_87e392afd711b08e --calls[EXTRACTED]--> sym_87e392afd711b08e @L250
+EDGE sym_8de535394bec51e1 --imports[EXTRACTED]--> sym_320f085a304450ba @L5
+EDGE sym_8de535394bec51e1 --contains[EXTRACTED]--> sym_67faf30132850ff6 @L75
+EDGE sym_eec6344ed52e2158 --contains[EXTRACTED]--> sym_2410962a3cd42896 @L27
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

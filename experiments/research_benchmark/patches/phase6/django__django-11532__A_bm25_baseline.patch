@@ -1,0 +1,25 @@
+diff --git a/django/core/mail/message.py b/django/core/mail/message.py
+--- a/django/core/mail/message.py
++++ b/django/core/mail/message.py
+@@ -259,7 +259,7 @@ def make_msgid(domain=DNS_NAME):
+     """Generate a unique message-id."""
+     if domain is None:
+         domain = DNS_NAME
+-    return '<%s.%s@%s>' % (time.time(), random.randint(100000, 999999), domain)
++    return '<%s.%s@%s>' % (time.time(), random.randint(100000, 999999), punycode(domain))
+ 
+ def forbid_multi_line_headers(name, val, encoding):
+     """Forbid multi-line headers to prevent header injection."""
+diff --git a/django/core/mail/utils.py b/django/core/mail/utils.py
+new file mode 100644
+--- /dev/null
++++ b/django/core/mail/utils.py
+@@ -0,0 +1,10 @@
++import idna
++
++def punycode(domain):
++    """Convert a domain name to punycode."""
++    try:
++        return idna.encode(domain).decode('ascii')
++    except idna.IDNAError:
++        return domain

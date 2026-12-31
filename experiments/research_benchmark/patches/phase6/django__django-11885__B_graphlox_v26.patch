@@ -1,0 +1,20 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -312,6 +312,10 @@ class Collector(object):
+                 signals.pre_delete.send(
+                     sender=model, instance=obj, using=self.using
+                 )
++
++            # Combine fast delete queries by table
++            combined_queries = {}
++            for qs in self.fast_deletes:
++                table = qs.model._meta.db_table
++                if table not in combined_queries:
++                    combined_queries[table] = []
++                combined_queries[table].append(qs)
++
++            for table, qs_list in combined_queries.items():
++                combined_qs = qs_list[0].union(*qs_list[1:])
++                count = combined_qs._raw_delete(using=self.using)
++                deleted_counter[qs_list[0].model._meta.label] += count

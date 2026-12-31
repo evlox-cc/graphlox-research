@@ -1,0 +1,115 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.2,
+    "file_precision": 0.125,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 7,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "seaborn/_core/scales.py"
+    ],
+    "relevant_files_retrieved": [
+      "seaborn/utils.py"
+    ],
+    "retrieved_file_count": 8,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "mwaskom/seaborn",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 534.27,
+    "query_ms": 78.5,
+    "rendered_context": "FILE: examples/multiple_regression.py (python)\nLINES: 1-21\nSCORE: 111.7934\nSOURCE:\n   1 | \"\"\"\n   2 | Multiple linear regression\n   3 | ==========================\n   4 | \n   5 | _thumb: .45, .45\n   6 | \"\"\"\n   7 | import seaborn as sns\n   8 | sns.set_theme()\n   9 | \n  10 | # Load the penguins dataset\n  11 | penguins = sns.load_dataset(\"penguins\")\n  12 | \n  13 | # Plot sepal width as a function of sepal_length across days\n  14 | g = sns.lmplot(\n  15 |     data=penguins,\n  16 |     x=\"bill_length_mm\", y=\"bill_depth_mm\", hue=\"species\",\n  17 |     height=5\n  18 | )\n  19 | \n  20 | # Use more informative axis labels than are provided by default\n  21 | g.set_axis_labels(\"Snoot length (mm)\", \"Snoot depth (mm)\")\n---\nFILE: examples/joint_kde.py (python)\nLINES: 1-18\nSCORE: 105.4847\nSOURCE:\n   1 | \"\"\"\n   2 | Joint kernel density estimate\n   3 | =============================\n   4 | \n   5 | _thumb: .6, .4\n   6 | \"\"\"\n   7 | import seaborn as sns\n   8 | sns.set_theme(style=\"ticks\")\n   9 | \n  10 | # Load the penguins dataset\n  11 | penguins = sns.load_dataset(\"penguins\")\n  12 | \n  13 | # Show the joint distribution using kernel density estimation\n  14 | g = sns.jointplot(\n  15 |     data=penguins,\n  16 |     x=\"bill_length_mm\", y=\"bill_depth_mm\", hue=\"species\",\n  17 |     kind=\"kde\",\n  18 | )\n---\nFILE: examples/smooth_bivariate_kde.py (python)\nLINES: 1-16\nSCORE: 94.4616\nSOURCE:\n   1 | \"\"\"\n   2 | Smooth kernel density with marginal histograms\n   3 | ==============================================\n   4 | \n   5 | _thumb: .48, .41\n   6 | \"\"\"\n   7 | import seaborn as sns\n   8 | sns.set_theme(style=\"white\")\n   9 | \n  10 | df = sns.load_dataset(\"penguins\")\n  11 | \n  12 | g = sns.JointGrid(data=df, x=\"body_mass_g\", y=\"bill_depth_mm\", space=0)\n  13 | g.plot_joint(sns.kdeplot,\n  14 |              fill=True, clip=((2200, 6800), (10, 25)),\n  15 |              thresh=0, levels=100, cmap=\"rocket\")\n  16 | g.plot_marginals(sns.histplot, color=\"#03051A\", alpha=1, bins=25)\n---\nFILE: examples/grouped_barplot.py (python)\nLINES: 1-20\nSCORE: 86.2629\nSOURCE:\n   1 | \"\"\"\n   2 | Grouped barplots\n   3 | ================\n   4 | \n   5 | _thumb: .36, .5\n   6 | \"\"\"\n   7 | import seaborn as sns\n   8 | sns.set_theme(style=\"whitegrid\")\n   9 | \n  10 | penguins = sns.load_dataset(\"penguins\")\n  11 | \n  12 | # Draw a nested barplot by species and sex\n  13 | g = sns.catplot(\n  14 |     data=penguins, kind=\"bar\",\n  15 |     x=\"species\", y=\"body_mass_g\", hue=\"sex\",\n  16 |     errorbar=\"sd\", palette=\"dark\", alpha=.6, height=6\n  17 | )\n  18 | g.despine(left=True)\n  19 | g.set_axis_labels(\"\", \"Body mass (g)\")\n  20 | g.legend.set_title(\"\")\n---\nFILE: doc/sphinxext/tutorial_builder.py (python)\nLINES: 61-120\nSCORE: 85.9899\nSOURCE:\n  61 |         title = section[\"title\"]\n  62 |         section[\"header\"] = \"\\n\".join([title, \"-\" * len(title)]) if title else \"\"\n  63 | \n  64 |     env = Environment().from_string(TEMPLATE)\n  65 |     content = env.render(sections=sections)\n  66 | \n  67 |     with open(tutorial_rst, \"w\") as fid:\n  68 |         fid.write(content)\n  69 | \n  70 |     for section in sections:\n  71 |         for page in section[\"pages\"]:\n  72 |             if (\n  73 |                 not (svg_path := tutorial_dir / f\"{page}.svg\").exists()\n  74 |                 or svg_path.stat().st_mtime < Path(__file__).stat().st_mtime\n  75 |             ):\n  76 |                 write_thumbnail(svg_path, page)\n  77 | \n  78 | \n  79 | def write_thumbnail(svg_path, page):\n  80 | \n  81 |     with (\n  82 |         sns.axes_style(\"dark\"),\n  83 |         sns.plotting_context(\"notebook\"),\n  84 |         sns.color_palette(\"deep\")\n  85 |     ):\n  86 |         fig = globals()[page]()\n  87 |         for ax in fig.axes:\n  88 |             ax.set(xticklabels=[], yticklabels=[], xlabel=\"\", ylabel=\"\", title=\"\")\n  89 |         with warnings.catch_warnings():\n  90 |             warnings.simplefilter(\"ignore\")\n  91 |             fig.tight_layout()\n  92 |         fig.savefig(svg_path, format=\"svg\")\n  93 | \n  94 | \n  95 | def introduction():\n  96 | \n  97 |     tips = sns.load_dataset(\"tips\")\n  98 |     fmri = sns.load_dataset(\"fmri\").query(\"region == 'parietal'\")\n  99 |     penguins = sns.load_dataset(\"penguins\")\n 100 | \n 101 |     f = mpl.figure.Figure(figsize=(5, 5))\n 102 |     with sns.axes_style(\"whitegrid\"):\n 103 |         f.subplots(2, 2)\n 104 | \n 105 |     sns.scatterplot(\n 106 |         tips, x=\"total_bill\", y=\"tip\", hue=\"sex\", size=\"size\",\n 107 |         alpha=.75, palette=[\"C0\", \".5\"], legend=False, ax=f.axes[0],\n 108 |     )\n 109 |     sns.kdeplot(\n 110 |         tips.query(\"size != 5\"), x=\"total_bill\", hue=\"size\",\n 111 |         palette=\"blend:C0,.5\", fill=True, linewidth=.5,\n 112 |         legend=False, common_norm=False, ax=f.axes[1],\n 113 |     )\n 114 |     sns.lineplot(\n 115 |         fmri, x=\"timepoint\", y=\"signal\", hue=\"event\",\n 116 |         errorbar=(\"se\", 2), legend=False, palette=[\"C0\", \".5\"], ax=f.axes[2],\n 117 |     )\n 118 |     sns.boxplot(\n 119 |         penguins, x=\"bill_depth_mm\", y=\"species\", hue=\"sex\",\n 120 |         whiskerprops=dict(linewidth=1.5), medianprops=dict(linewidth=1.5),\n---\nFILE: seaborn/_core/plot.py (python)\nLINES: 721-780\nSCORE: 83.8160\nSOURCE:\n 721 |             The default depends on whether :meth:`Plot.on` is used.\n 722 | \n 723 |         Examples\n 724 |         --------\n 725 |         .. include:: ../docstrings/objects.Plot.layout.rst\n 726 | \n 727 |         \"\"\"\n 728 |         # TODO add an \"auto\" mode for figsize that roughly scales with the rcParams\n 729 |         # figsize (so that works), but expands to prevent subplots from being squished\n 730 |         # Also should we have height=, aspect=, exclusive with figsize? Or working\n 731 |         # with figsize when only one is defined?\n 732 | \n 733 |         new = self._clone()\n 734 | \n 735 |         if size is not default:\n 736 |             new._figure_spec[\"figsize\"] = size\n 737 |         if engine is not default:\n 738 |             new._layout_spec[\"engine\"] = engine\n 739 | \n 740 |         return new\n 741 | \n 742 |     # TODO def legend (ugh)\n 743 | \n 744 |     def theme(self, *args: dict[str, Any]) -> Plot:\n 745 |         \"\"\"\n 746 |         Control the default appearance of elements in the plot.\n 747 | \n 748 |         .. note::\n 749 | \n 750 |             The API for customizing plot appearance is not yet finalized.\n 751 |             Currently, the only valid argument is a dict of matplotlib rc parameters.\n 752 |             (This dict must be passed as a positional argument.)\n 753 | \n 754 |             It is likely that this method will be enhanced in future releases.\n 755 | \n 756 |         Matplotlib rc parameters are documented on the following page:\n 757 |         https://matplotlib.org/stable/tutorials/introductory/customizing.html\n 758 | \n 759 |         Examples\n 760 |         --------\n 761 |         .. include:: ../docstrings/objects.Plot.theme.rst\n 762 | \n 763 |         \"\"\"\n 764 |         new = self._clone()\n 765 | \n 766 |         # We can skip this whole block on Python 3.8+ with positional-only syntax\n 767 |         nargs = len(args)\n 768 |         if nargs != 1:\n 769 |             err = f\"theme() takes 1 positional argument, but {nargs} were given\"\n 770 |             raise TypeError(err)\n 771 | \n 772 |         rc = args[0]\n 773 |         new._theme.update(rc)\n 774 | \n 775 |         return new\n 776 | \n 777 |     def save(self, loc, **kwargs) -> Plot:\n 778 |         \"\"\"\n 779 |         Compile the plot and write it to a buffer or file on disk.\n---\nFILE: examples/scatterplot_categorical.py (python)\nLINES: 1-16\nSCORE: 82.4422\nSOURCE:\n   1 | \"\"\"\n   2 | Scatterplot with categorical variables\n   3 | ======================================\n   4 | \n   5 | _thumb: .45, .45\n   6 | \n   7 | \"\"\"\n   8 | import seaborn as sns\n   9 | sns.set_theme(style=\"whitegrid\", palette=\"muted\")\n  10 | \n  11 | # Load the penguins dataset\n  12 | df = sns.load_dataset(\"penguins\")\n  13 | \n  14 | # Draw a categorical scatterplot to show each observation\n  15 | ax = sns.swarmplot(data=df, x=\"body_mass_g\", y=\"sex\", hue=\"species\")\n  16 | ax.set(ylabel=\"\")\n---\nFILE: seaborn/utils.py (python)\nLINES: 811-870\nSCORE: 81.2924\nSOURCE:\n 811 | def adjust_legend_subtitles(legend):\n 812 |     \"\"\"\n 813 |     Make invisible-handle \"subtitles\" entries look more like titles.\n 814 | \n 815 |     Note: This function is not part of the public API and may be changed or removed.\n 816 | \n 817 |     \"\"\"\n 818 |     # Legend title not in rcParams until 3.0\n 819 |     font_size = plt.rcParams.get(\"legend.title_fontsize\", None)\n 820 |     hpackers = legend.findobj(mpl.offsetbox.VPacker)[0].get_children()\n 821 |     for hpack in hpackers:\n 822 |         draw_area, text_area = hpack.get_children()\n 823 |         handles = draw_area.get_children()\n 824 |         if not all(artist.get_visible() for artist in handles):\n 825 |             draw_area.set_width(0)\n 826 |             for text in text_area.get_children():\n 827 |                 if font_size is not None:\n 828 |                     text.set_size(font_size)\n 829 | \n 830 | \n 831 | def _deprecate_ci(errorbar, ci):\n 832 |     \"\"\"\n 833 |     Warn on usage of ci= and convert to appropriate errorbar= arg.\n 834 | \n 835 |     ci was deprecated when errorbar was added in 0.12. It should not be removed\n 836 |     completely for some time, but it can be moved out of function definitions\n 837 |     (and extracted from kwargs) after one cycle.\n 838 | \n 839 |     \"\"\"\n 840 |     if ci != \"deprecated\":\n 841 |         if ci is None:\n 842 |             errorbar = None\n 843 |         elif ci == \"sd\":\n 844 |             errorbar = \"sd\"\n 845 |         else:\n 846 |             errorbar = (\"ci\", ci)\n 847 |         msg = (\n 848 |             \"\\n\\nThe `ci` parameter is deprecated. \"\n 849 |             f\"Use `errorbar={repr(errorbar)}` for the same effect.\\n\"\n 850 |         )\n 851 |         warnings.warn(msg, FutureWarning, stacklevel=3)\n 852 | \n 853 |     return errorbar\n 854 | \n 855 | \n 856 | @contextmanager\n 857 | def _disable_autolayout():\n 858 |     \"\"\"Context manager for preventing rc-controlled auto-layout behavior.\"\"\"\n 859 |     # This is a workaround for an issue in matplotlib, for details see\n 860 |     # https://github.com/mwaskom/seaborn/issues/2914\n 861 |     # The only affect of this rcParam is to set the default value for\n 862 |     # layout= in plt.figure, so we could just do that instead.\n 863 |     # But then we would need to own the complexity of the transition\n 864 |     # from tight_layout=True -> layout=\"tight\". This seems easier,\n 865 |     # but can be removed when (if) that is simpler on the matplotlib side,\n 866 |     # or if the layout algorithms are improved to handle figure legends.\n 867 |     orig_val = mpl.rcParams[\"figure.autolayout\"]\n 868 |     try:\n 869 |         mpl.rcParams[\"figure.autolayout\"] = False\n 870 |         yield\n---\nFILE: seaborn/utils.py (python)\nLINES: 511-570\nSCORE: 79.4285\nSOURCE:\n 511 |     url = \"https://github.com/mwaskom/seaborn-data\"\n 512 |     with urlopen(url) as resp:\n 513 |         html = resp.read()\n 514 | \n 515 |     pat = r\"/mwaskom/seaborn-data/blob/master/(\\w*).csv\"\n 516 |     datasets = re.findall(pat, html.decode())\n 517 |     return datasets\n 518 | \n 519 | \n 520 | def get_data_home(data_home=None):\n 521 |     \"\"\"Return a path to the cache directory for example datasets.\n 522 | \n 523 |     This directory is used by :func:`load_dataset`.\n 524 | \n 525 |     If the ``data_home`` argument is not provided, it will use a directory\n 526 |     specified by the `SEABORN_DATA` environment variable (if it exists)\n 527 |     or otherwise default to an OS-appropriate user cache location.\n 528 | \n 529 |     \"\"\"\n 530 |     if data_home is None:\n 531 |         data_home = os.environ.get(\"SEABORN_DATA\", user_cache_dir(\"seaborn\"))\n 532 |     data_home = os.path.expanduser(data_home)\n 533 |     if not os.path.exists(data_home):\n 534 |         os.makedirs(data_home)\n 535 |     return data_home\n 536 | \n 537 | \n 538 | def load_dataset(name, cache=True, data_home=None, **kws):\n 539 |     \"\"\"Load an example dataset from the online repository (requires internet).\n 540 | \n 541 |     This function provides quick access to a small number of example datasets\n 542 |     that are useful for documenting seaborn or generating reproducible examples\n 543 |     for bug reports. It is not necessary for normal usage.\n 544 | \n 545 |     Note that some of the datasets have a small amount of preprocessing applied\n 546 |     to define a proper ordering for categorical variables.\n 547 | \n 548 |     Use :func:`get_dataset_names` to see a list of available datasets.\n 549 | \n 550 |     Parameters\n 551 |     ----------\n 552 |     name : str\n 553 |         Name of the dataset (``{name}.csv`` on\n 554 |         https://github.com/mwaskom/seaborn-data).\n 555 |     cache : boolean, optional\n 556 |         If True, try to load from the local cache first, and save to the cache\n 557 |         if a download is required.\n 558 |     data_home : string, optional\n 559 |         The directory in which to cache data; see :func:`get_data_home`.\n 560 |     kws : keys and values, optional\n 561 |         Additional keyword arguments are passed to passed through to\n 562 |         :func:`pandas.read_csv`.\n 563 | \n 564 |     Returns\n 565 |     -------\n 566 |     df : :class:`pandas.DataFrame`\n 567 |         Tabular data, possibly with some preprocessing applied.\n 568 | \n 569 |     \"\"\"\n 570 |     # A common beginner mistake is to assume that one's personal data needs",
+    "selected_files": [
+      "doc/sphinxext/tutorial_builder.py",
+      "examples/grouped_barplot.py",
+      "examples/joint_kde.py",
+      "examples/multiple_regression.py",
+      "examples/scatterplot_categorical.py",
+      "examples/smooth_bivariate_kde.py",
+      "seaborn/_core/plot.py",
+      "seaborn/utils.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 21,
+        "file_path": "examples/multiple_regression.py",
+        "qualified_name": "examples/multiple_regression.py:1-21",
+        "score": 111.7934,
+        "start_line": 1
+      },
+      {
+        "end_line": 18,
+        "file_path": "examples/joint_kde.py",
+        "qualified_name": "examples/joint_kde.py:1-18",
+        "score": 105.4847,
+        "start_line": 1
+      },
+      {
+        "end_line": 16,
+        "file_path": "examples/smooth_bivariate_kde.py",
+        "qualified_name": "examples/smooth_bivariate_kde.py:1-16",
+        "score": 94.4616,
+        "start_line": 1
+      },
+      {
+        "end_line": 20,
+        "file_path": "examples/grouped_barplot.py",
+        "qualified_name": "examples/grouped_barplot.py:1-20",
+        "score": 86.2629,
+        "start_line": 1
+      },
+      {
+        "end_line": 120,
+        "file_path": "doc/sphinxext/tutorial_builder.py",
+        "qualified_name": "doc/sphinxext/tutorial_builder.py:61-120",
+        "score": 85.9899,
+        "start_line": 61
+      },
+      {
+        "end_line": 780,
+        "file_path": "seaborn/_core/plot.py",
+        "qualified_name": "seaborn/_core/plot.py:721-780",
+        "score": 83.816,
+        "start_line": 721
+      },
+      {
+        "end_line": 16,
+        "file_path": "examples/scatterplot_categorical.py",
+        "qualified_name": "examples/scatterplot_categorical.py:1-16",
+        "score": 82.4422,
+        "start_line": 1
+      },
+      {
+        "end_line": 870,
+        "file_path": "seaborn/utils.py",
+        "qualified_name": "seaborn/utils.py:811-870",
+        "score": 81.2924,
+        "start_line": 811
+      },
+      {
+        "end_line": 570,
+        "file_path": "seaborn/utils.py",
+        "qualified_name": "seaborn/utils.py:511-570",
+        "score": 79.4285,
+        "start_line": 511
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3950
+  },
+  "run_id": "mwaskom__seaborn-3187__A_bm25_baseline__b4000",
+  "split": "development",
+  "task_id": "mwaskom__seaborn-3187",
+  "timestamp_utc": "2026-12-27T20:24:11.282820+00:00",
+  "token_budget": 4000
+}

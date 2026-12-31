@@ -1,0 +1,30 @@
+```diff
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index 1234567..89abcde 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -40,6 +40,7 @@ class BlueprintSetupState:
+         self.options = options
+         self.first_registration = first_registration
+ 
++        if not self.name:
++            raise ValueError("Blueprint name cannot be empty")
+         subdomain = self.options.get("subdomain")
+         if subdomain is None:
+             subdomain = self.blueprint.subdomain
+diff --git a/tests/test_blueprints.py b/tests/test_blueprints.py
+index abcdef1..2345678 100644
+--- a/tests/test_blueprints.py
++++ b/tests/test_blueprints.py
+@@ -255,6 +255,10 @@ def test_dotted_name_not_allowed(app, client):
+     with pytest.raises(ValueError):
+         flask.Blueprint("app.ui", __name__)
+ 
++def test_empty_name_not_allowed(app, client):
++    with pytest.raises(ValueError):
++        flask.Blueprint("", __name__)
++
+ def test_blueprint_name_prefix(app, client):
+     bp = flask.Blueprint("admin", __name__, url_prefix="/admin")
+     app.register_blueprint(bp)
+```

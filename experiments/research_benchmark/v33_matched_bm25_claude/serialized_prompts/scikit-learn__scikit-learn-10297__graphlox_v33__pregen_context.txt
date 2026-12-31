@@ -1,0 +1,296 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: sklearn/linear_model/ridge.py (lines 1088-1102)
+    def __init__(self, alphas=(0.1, 1.0, 10.0),
+                 fit_intercept=True, normalize=False, scoring=None,
+                 cv=None, gcv_mode=None,
+                 store_cv_values=False):
+        self.alphas = alphas
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.scoring = scoring
+        self.cv = cv
+        self.gcv_mode = gcv_mode
+        self.store_cv_values = store_cv_values
+
+    def fit(self, X, y, sample_weight=None):
+        """Fit Ridge regression model
+
+FILE: sklearn/linear_model/ridge.py (lines 1118-1140)
+        if self.cv is None:
+            estimator = _RidgeGCV(self.alphas,
+                                  fit_intercept=self.fit_intercept,
+                                  normalize=self.normalize,
+                                  scoring=self.scoring,
+                                  gcv_mode=self.gcv_mode,
+                                  store_cv_values=self.store_cv_values)
+            estimator.fit(X, y, sample_weight=sample_weight)
+            self.alpha_ = estimator.alpha_
+            if self.store_cv_values:
+                self.cv_values_ = estimator.cv_values_
+        else:
+            if self.store_cv_values:
+                raise ValueError("cv!=None and store_cv_values=True "
+                                 " are incompatible")
+            parameters = {'alpha': self.alphas}
+            gs = GridSearchCV(Ridge(fit_intercept=self.fit_intercept,
+                                    normalize=self.normalize),
+                              parameters, cv=self.cv, scoring=self.scoring)
+            gs.fit(X, y, sample_weight=sample_weight)
+            estimator = gs.best_estimator_
+            self.alpha_ = gs.best_estimator_.alpha
+
+FILE: sklearn/linear_model/ridge.py (lines 1247-1251)
+class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):
+    """Ridge classifier with built-in cross-validation.
+
+    By default, it performs Generalized Cross-Validation, which is a form of
+    efficient Leave-One-Out cross-validation. Currently, only the n_features >
+FILE: sklearn/linear_model/ridge.py (lines 1335-1344)
+    def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,
+                 normalize=False, scoring=None, cv=None, class_weight=None):
+        super(RidgeClassifierCV, self).__init__(
+            alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,
+            scoring=scoring, cv=cv)
+        self.class_weight = class_weight
+
+    def fit(self, X, y, sample_weight=None):
+        """Fit the ridge classifier.
+---
+FILE: sklearn/linear_model/coordinate_descent.py (lines 1043-1103)
+    def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                 normalize=False, precompute='auto', max_iter=1000, tol=1e-4,
+                 copy_X=True, cv=None, verbose=False, n_jobs=1,
+                 positive=False, random_state=None, selection='cyclic'):
+        self.eps = eps
+        self.n_alphas = n_alphas
+        self.alphas = alphas
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.precompute = precompute
+        self.max_iter = max_iter
+        self.tol = tol
+        self.copy_X = copy_X
+        self.cv = cv
+        self.verbose = verbose
+        self.n_jobs = n_jobs
+        self.positive = positive
+        self.random_state = random_state
+        self.selection = selection
+
+    def fit(self, X, y):
+        """Fit linear model with coordinate descent
+
+        Fit is on grid of alphas and best alpha estimated by cross-validation.
+
+        Parameters
+        ----------
+        X : {array-like}, shape (n_samples, n_features)
+            Training data. Pass directly as Fortran-contiguous data
+            to avoid unnecessary memory duplication. If y is mono-output,
+            X can be sparse.
+
+        y : array-like, shape (n_samples,) or (n_samples, n_targets)
+            Target values
+        """
+        y = check_array(y, copy=False, dtype=[np.float64, np.float32],
+                        ensure_2d=False)
+        if y.shape[0] == 0:
+            raise ValueError("y has 0 samples: %r" % y)
+
+        if hasattr(self, 'l1_ratio'):
+            model_str = 'ElasticNet'
+        else:
+            model_str = 'Lasso'
+
+        if isinstance(self, ElasticNetCV) or isinstance(self, LassoCV):
+            if model_str == 'ElasticNet':
+                model = ElasticNet()
+            else:
+                model = Lasso()
+            if y.ndim > 1 and y.shape[1] > 1:
+                raise ValueError("For multi-task outputs, use "
+                                 "MultiTask%sCV" % (model_str))
+            y = column_or_1d(y, warn=True)
+        else:
+            if sparse.isspmatrix(X):
+                raise TypeError("X should be dense but a sparse matrix was"
+                                "passed")
+            elif y.ndim == 1:
+                raise ValueError("For mono-task outputs, use "
+                                 "%sCV" % (model_str))
+FILE: sklearn/linear_model/coordinate_descent.py (lines 1236-1240)
+class LassoCV(LinearModelCV, RegressorMixin):
+    """Lasso linear model with iterative fitting along a regularization path
+
+    The best model is selected by cross-validation.
+
+FILE: sklearn/linear_model/coordinate_descent.py (lines 1372-1381)
+    def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                 normalize=False, precompute='auto', max_iter=1000, tol=1e-4,
+                 copy_X=True, cv=None, verbose=False, n_jobs=1,
+                 positive=False, random_state=None, selection='cyclic'):
+        super(LassoCV, self).__init__(
+            eps=eps, n_alphas=n_alphas, alphas=alphas,
+            fit_intercept=fit_intercept, normalize=normalize,
+            precompute=precompute, max_iter=max_iter, tol=tol, copy_X=copy_X,
+            cv=cv, verbose=verbose, n_jobs=n_jobs, positive=positive,
+            random_state=random_state, selection=selection)
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: sklearn/linear_model/ridge.py (imports)
+from abc import ABCMeta, abstractmethod
+import warnings
+import numpy as np
+from scipy import linalg
+from scipy import sparse
+from scipy.sparse import linalg as sp_linalg
+from .base import LinearClassifierMixin, LinearModel, _rescale_data
+from .sag import sag_solver
+from ..base import RegressorMixin
+from ..utils.extmath import safe_sparse_dot
+FILE: sklearn/linear_model/ridge.py (lines 1087-1089)
+class _BaseRidgeCV(LinearModel):
+    def __init__(self, alphas=(0.1, 1.0, 10.0),
+                 fit_intercept=True, normalize=False, scoring=None,
+---
+FILE: sklearn/linear_model/coordinate_descent.py (imports)
+import sys
+import warnings
+from abc import ABCMeta, abstractmethod
+import numpy as np
+from scipy import sparse
+from .base import LinearModel, _pre_fit
+from ..base import RegressorMixin
+from .base import _preprocess_data
+from ..utils import check_array, check_X_y
+from ..utils.validation import check_random_state
+FILE: sklearn/linear_model/coordinate_descent.py (lines 1039-1041)
+class LinearModelCV(six.with_metaclass(ABCMeta, LinearModel)):
+    """Base class for iterative model fitting along a regularization path"""
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: sklearn/linear_model/__init__.py (python) | LINES: L1-44 | PROVENANCE: disk_verified | FRESH: True | SHA256: fef0e022ffdc | SCORE: 0.549 (lex=0.51, graph=0.64)
+SYMBOLS: sklearn/linear_model/__init__.py | REASON: BM25F[__init__, classifier, cv, documentation, init] + RESOLVED imports_from (sklearn.linear_model.ridge.RidgeClassifierCV)
+SOURCE (lines 1-44):
+"""
+The :mod:`sklearn.linear_model` module implements generalized linear models. It
+includes Ridge regression, Bayesian Regression, Lasso and Elastic Net
+estimators computed with Least Angle Regression and coordinate descent. It also
+implements Stochastic Gradient Descent related algorithms.
+"""
+
+# See http://scikit-learn.sourceforge.net/modules/sgd.html and
+# http://scikit-learn.sourceforge.net/modules/linear_model.html for
+# complete documentation.
+
+from .base import LinearRegression
+
+from .bayes import BayesianRidge, ARDRegression
+from .least_angle import (Lars, LassoLars, lars_path, LarsCV, LassoLarsCV,
+                          LassoLarsIC)
+from .coordinate_descent import (Lasso, ElasticNet, LassoCV, ElasticNetCV,
+                                 lasso_path, enet_path, MultiTaskLasso,
+                                 MultiTaskElasticNet, MultiTaskElasticNetCV,
+                                 MultiTaskLassoCV)
+from .huber import HuberRegressor
+from .sgd_fast import Hinge, Log, ModifiedHuber, SquaredLoss, Huber
+from .stochastic_gradient import SGDClassifier, SGDRegressor
+from .ridge import (Ridge, RidgeCV, RidgeClassifier, RidgeClassifierCV,
+                    ridge_regression)
+from .logistic import (LogisticRegression, LogisticRegressionCV,
+                       logistic_regression_path)
+from .omp import (orthogonal_mp, orthogonal_mp_gram, OrthogonalMatchingPursuit,
+                  OrthogonalMatchingPursuitCV)
+from .passive_aggressive import PassiveAggressiveClassifier
+from .passive_aggressive import PassiveAggressiveRegressor
+from .perceptron import Perceptron
+
+from .randomized_l1 import (RandomizedLasso, RandomizedLogisticRegression,
+                            lasso_stability_path)
+
+from .ransac import RANSACRegressor
+from .theil_sen import TheilSenRegressor
+
+__all__ = ['ARDRegression',
+           'BayesianRidge',
+           'ElasticNet',
+           'ElasticNetCV',
+           'Hinge',
+---
+FILE: sklearn/linear_model/ridge.py (python) | LINES: L1084-1144, L1243-1255 | PROVENANCE: disk_verified | FRESH: True | SHA256: 8392ea684f01 | SCORE: 0.877 (lex=1.00, graph=0.56)
+SYMBOLS: sklearn.linear_model.ridge.RidgeClassifierCV | ENCLOSING: L843: class _RidgeGCV(LinearModel):; L1147: class RidgeCV(_BaseRidgeCV, RegressorMixin): | REASON: BM25F[alpha, alphas, array, attribute, attributes] + RESOLVED imports_from (sklearn/linear_model/tests/test_ridge.py)
+SOURCE (lines 1084-1144):
+        return self
+
+
+class _BaseRidgeCV(LinearModel):
+    def __init__(self, alphas=(0.1, 1.0, 10.0),
+                 fit_intercept=True, normalize=False, scoring=None,
+                 cv=None, gcv_mode=None,
+                 store_cv_values=False):
+        self.alphas = alphas
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.scoring = scoring
+        self.cv = cv
+        self.gcv_mode = gcv_mode
+        self.store_cv_values = store_cv_values
+
+    def fit(self, X, y, sample_weight=None):
+        """Fit Ridge regression model
+
+        Parameters
+        ----------
+        X : array-like, shape = [n_samples, n_features]
+            Training data
+
+        y : array-like, shape = [n_samples] or [n_samples, n_targets]
+            Target values. Will be cast to X's dtype if necessary
+
+        sample_weight : float or array-like of shape [n_samples]
+            Sample weight
+
+        Returns
+        -------
+        self : object
+        """
+        if self.cv is None:
+            estimator = _RidgeGCV(self.alphas,
+                                  fit_intercept=self.fit_intercept,
+                                  normalize=self.normalize,
+                                  scoring=self.scoring,
+                                  gcv_mode=self.gcv_mode,
+                                  store_cv_values=self.store_cv_values)
+            estimator.fit(X, y, sample_weight=sample_weight)
+            self.alpha_ = estimator.alpha_
+            if self.store_cv_values:
+                self.cv_values_ = estimator.cv_values_
+        else:
+            if self.store_cv_values:
+                raise ValueError("cv!=None and store_cv_values=True "
+                                 " are incompatible")
+            parameters = {'alpha': self.alphas}
+            gs = GridSearchCV(Ridge(fit_intercept=self.fit_intercept,
+                                    normalize=self.normalize),
+                              parameters, cv=self.cv, scoring=self.scoring)
+            gs.fit(X, y, sample_weight=sample_weight)
+            estimator = gs.best_estimator_
+            self.alpha_ = gs.best_estimator_.alpha
+
+        self.coef_ = estimator.coef_
+        self.intercept_ = estimator.intercept_
+
+        return self
+SOURCE (lines 1243-1255):
+    """
+    pass
+
+
+class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):
+    """Ridge classifier with built-in cross-validation.
+
+    By default, it performs Generalized Cross-Validation, which is a form of
+    efficient Leave-One-Out cross-validation. Currently, only the n_features >
+    n_samples case is handled efficiently.
+
+    Read more in the :ref:`User Guide <ridge_regression>`.

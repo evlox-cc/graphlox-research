@@ -1,0 +1,31 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index 04c956bd1e..1cba654f06 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -792,7 +792,7 @@ class ReverseManyToOneDescriptor:
+     def create(self, **kwargs):
+         self._check_fk_val()
+         kwargs[self.field.name] = self.instance
+-        db = router.db_for_write(self.model, instance=self.instance)
++        db = router.db_for_write(self.instance.__class__, instance=self.instance)
+         return super(RelatedManager, self.db_manager(db)).create(**kwargs)
+ 
+     create.alters_data = True
+@@ -800,7 +800,7 @@ class ReverseManyToOneDescriptor:
+     def get_or_create(self, **kwargs):
+         self._check_fk_val()
+         kwargs[self.field.name] = self.instance
+-        db = router.db_for_write(self.model, instance=self.instance)
++        db = router.db_for_write(self.instance.__class__, instance=self.instance)
+         return super(RelatedManager, self.db_manager(db)).get_or_create(**kwargs)
+ 
+     get_or_create.alters_data = True
+@@ -808,7 +808,7 @@ class ReverseManyToOneDescriptor:
+     def update_or_create(self, **kwargs):
+         self._check_fk_val()
+         kwargs[self.field.name] = self.instance
+-        db = router.db_for_write(self.model, instance=self.instance)
++        db = router.db_for_write(self.instance.__class__, instance=self.instance)
+         return super(RelatedManager, self.db_manager(db)).update_or_create(**kwargs)
+ 
+     update_or_create.alters_data = True

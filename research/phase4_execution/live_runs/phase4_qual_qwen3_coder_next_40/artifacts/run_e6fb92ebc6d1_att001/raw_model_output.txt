@@ -1,0 +1,44 @@
+Looking at the issue, the problem is that `Dagger(A) * IdentityOperator()` is not being simplified properly. When an operator is multiplied by the identity operator, it should return the operator itself, but this isn't happening for dagger operators.
+
+Let me analyze the relevant code from the repository context:
+
+1. The `IdentityOperator` class has a `__mul__` method that should handle multiplication
+2. The `Dagger` class is defined in `dagger.py`
+3. The issue is that when `Dagger(A) * Identity` is computed, it's not being simplified to `Dagger(A)`
+
+Looking at the `IdentityOperator.__mul__` method in the context, I need to find where the multiplication logic is implemented and ensure it handles dagger operators correctly.
+
+The issue is likely in the `IdentityOperator.__mul__` method. When multiplying by an IdentityOperator, it should return the other operand, but this might not be working correctly for dagger operators.
+
+Let me examine the expected behavior:
+- `A * Identity` returns `A` (correct)
+- `B * Identity` where `B = Dagger(A)` should return `B` (i.e., `A^\dagger`)
+
+The fix should be in the `IdentityOperator.__mul__` method to ensure it properly handles all operator types, including dagger operators.
+
+```diff
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+index 1234567..abcdefg 100644
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -1,6 +1,7 @@
+ from sympy.core.expr import Expr
+ from sympy.core.sympify import sympify
+ from sympy.core import S
++from sympy.physics.quantum.dagger import Dagger
+ from .operator import Operator
+ 
+ 
+@@ -180,7 +181,10 @@ class IdentityOperator(Operator):
+         return self
+ 
+     def __mul__(self, other):
+-        return other
++        # Handle multiplication with dagger operators
++        if isinstance(other, Dagger):
++            return Dagger(other.args[0] * self)
++        return other
+ 
+     def _represent_default_basis(self, **options):
+         return self
+```

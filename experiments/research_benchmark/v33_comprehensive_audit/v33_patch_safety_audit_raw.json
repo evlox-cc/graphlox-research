@@ -1,0 +1,446 @@
+[
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "django/contrib/contenttypes/fields.py",
+        "django/db/models/fields/related_descriptors.py"
+      ],
+      "git_diff_after_apply": "diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\nindex 542368de3b..43fd31c118 100644\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -2,6 +2,8 @@ import functools\n import itertools\n from collections import defaultdict\n \n+from asgiref.sync import sync_to_async\n+\n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist\n@@ -699,6 +701,21 @@ def create_generic_related_manager(superclass, rel):\n \n         clear.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def _clear(self, queryset, bulk):\n             self._remove_prefetched_objects()\n             db = router.db_for_write(self.model, instance=self.instance)\ndiff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex c5d87f647a..7a16121812 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -63,6 +63,8 @@ and two directions (forward and reverse) for a total of six combinations.\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n \n+from asgiref.sync import sync_to_async\n+\n from django.core.exceptions import FieldError\n from django.db import (\n     DEFAULT_DB_ALIAS,\n@@ -636,6 +638,21 @@ def create_reverse_many_to_one_manager(superclass, rel):\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -1191,6 +1208,13 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1204,6 +1228,20 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         get_or_create.alters_data = True\n \n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def update_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 4018,
+      "parsed_diff": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -636,6 +638,21 @@\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -1191,6 +1208,13 @@\n \n         create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1203,6 +1227,20 @@\n             return obj, created\n \n         get_or_create.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n \n         def update_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\ndiff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -1,6 +1,8 @@\n import functools\n import itertools\n from collections import defaultdict\n+\n+from asgiref.sync import sync_to_async\n \n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n@@ -699,6 +701,21 @@\n \n         clear.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def _clear(self, queryset, bulk):\n             self._remove_prefetched_objects()\n             db = router.db_for_write(self.model, instance=self.instance)\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "django/contrib/contenttypes/fields.py",
+        "django/db/models/fields/related_descriptors.py"
+      ],
+      "git_diff_after_apply": "diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\nindex 542368de3b..43fd31c118 100644\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -2,6 +2,8 @@ import functools\n import itertools\n from collections import defaultdict\n \n+from asgiref.sync import sync_to_async\n+\n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist\n@@ -699,6 +701,21 @@ def create_generic_related_manager(superclass, rel):\n \n         clear.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def _clear(self, queryset, bulk):\n             self._remove_prefetched_objects()\n             db = router.db_for_write(self.model, instance=self.instance)\ndiff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex c5d87f647a..7a16121812 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -63,6 +63,8 @@ and two directions (forward and reverse) for a total of six combinations.\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n \n+from asgiref.sync import sync_to_async\n+\n from django.core.exceptions import FieldError\n from django.db import (\n     DEFAULT_DB_ALIAS,\n@@ -636,6 +638,21 @@ def create_reverse_many_to_one_manager(superclass, rel):\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -1191,6 +1208,13 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1204,6 +1228,20 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         get_or_create.alters_data = True\n \n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def update_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 4018,
+      "parsed_diff": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -636,6 +638,21 @@\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -1191,6 +1208,13 @@\n \n         create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1203,6 +1227,20 @@\n             return obj, created\n \n         get_or_create.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n \n         def update_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\ndiff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -1,6 +1,8 @@\n import functools\n import itertools\n from collections import defaultdict\n+\n+from asgiref.sync import sync_to_async\n \n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n@@ -699,6 +701,21 @@\n \n         clear.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def _clear(self, queryset, bulk):\n             self._remove_prefetched_objects()\n             db = router.db_for_write(self.model, instance=self.instance)\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "development",
+    "task_id": "django__django-16256"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "lib/matplotlib/contour.py",
+        "lib/matplotlib/tri/_tricontour.py"
+      ],
+      "git_diff_after_apply": "diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py\nindex 144eadeae..7df6875e4 100644\n--- a/lib/matplotlib/contour.py\n+++ b/lib/matplotlib/contour.py\n@@ -1446,6 +1446,10 @@ class QuadContourSet(ContourSet):\n         else:\n             fn = 'contour'\n         nargs = len(args)\n+        if (self.levels is None and nargs in (1, 3)\n+                and np.asanyarray(args[nargs - 1]).dtype == bool):\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if nargs <= 2:\n             z = ma.asarray(args[0], dtype=np.float64)\n             x, y = self._initialize_x_y(z)\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\nindex c403ebae7..cc0294508 100644\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -54,6 +54,9 @@ class TriContourSet(ContourSet):\n         tri, args, kwargs = Triangulation.get_from_args_and_kwargs(*args,\n                                                                    **kwargs)\n         z = np.ma.asarray(args[0])\n+        if self.levels is None and len(args) == 1 and z.dtype == bool:\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if z.shape != tri.x.shape:\n             raise ValueError('z array must have same length as triangulation x'\n                              ' and y arrays')\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1535,
+      "parsed_diff": "diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py\n--- a/lib/matplotlib/contour.py\n+++ b/lib/matplotlib/contour.py\n@@ -1446,6 +1446,10 @@\n         else:\n             fn = 'contour'\n         nargs = len(args)\n+        if (self.levels is None and nargs in (1, 3)\n+                and np.asanyarray(args[nargs - 1]).dtype == bool):\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if nargs <= 2:\n             z = ma.asarray(args[0], dtype=np.float64)\n             x, y = self._initialize_x_y(z)\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -54,6 +54,9 @@\n         tri, args, kwargs = Triangulation.get_from_args_and_kwargs(*args,\n                                                                    **kwargs)\n         z = np.ma.asarray(args[0])\n+        if self.levels is None and len(args) == 1 and z.dtype == bool:\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if z.shape != tri.x.shape:\n             raise ValueError('z array must have same length as triangulation x'\n                              ' and y arrays')\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "lib/matplotlib/contour.py",
+        "lib/matplotlib/tri/_tricontour.py"
+      ],
+      "git_diff_after_apply": "diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py\nindex 144eadeae..7df6875e4 100644\n--- a/lib/matplotlib/contour.py\n+++ b/lib/matplotlib/contour.py\n@@ -1446,6 +1446,10 @@ class QuadContourSet(ContourSet):\n         else:\n             fn = 'contour'\n         nargs = len(args)\n+        if (self.levels is None and nargs in (1, 3)\n+                and np.asanyarray(args[nargs - 1]).dtype == bool):\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if nargs <= 2:\n             z = ma.asarray(args[0], dtype=np.float64)\n             x, y = self._initialize_x_y(z)\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\nindex c403ebae7..cc0294508 100644\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -54,6 +54,9 @@ class TriContourSet(ContourSet):\n         tri, args, kwargs = Triangulation.get_from_args_and_kwargs(*args,\n                                                                    **kwargs)\n         z = np.ma.asarray(args[0])\n+        if self.levels is None and len(args) == 1 and z.dtype == bool:\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if z.shape != tri.x.shape:\n             raise ValueError('z array must have same length as triangulation x'\n                              ' and y arrays')\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1535,
+      "parsed_diff": "diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py\n--- a/lib/matplotlib/contour.py\n+++ b/lib/matplotlib/contour.py\n@@ -1446,6 +1446,10 @@\n         else:\n             fn = 'contour'\n         nargs = len(args)\n+        if (self.levels is None and nargs in (1, 3)\n+                and np.asanyarray(args[nargs - 1]).dtype == bool):\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if nargs <= 2:\n             z = ma.asarray(args[0], dtype=np.float64)\n             x, y = self._initialize_x_y(z)\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -54,6 +54,9 @@\n         tri, args, kwargs = Triangulation.get_from_args_and_kwargs(*args,\n                                                                    **kwargs)\n         z = np.ma.asarray(args[0])\n+        if self.levels is None and len(args) == 1 and z.dtype == bool:\n+            # Boolean z without explicit levels: draw the True/False boundary.\n+            self.levels = [0, .5, 1] if self.filled else [.5]\n         if z.shape != tri.x.shape:\n             raise ValueError('z array must have same length as triangulation x'\n                              ' and y arrays')\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "development",
+    "task_id": "matplotlib__matplotlib-24870"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "xarray/core/dataarray.py",
+        "xarray/core/dataset.py"
+      ],
+      "git_diff_after_apply": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\nindex 2fef3edb..d89bdff6 100644\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@ class DataArray(AbstractArray, DataWithCoords):\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,22 @@ class DataArray(AbstractArray, DataWithCoords):\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise TypeError(\"Cannot pass both 'dim' and 'coord'.\")\n+            import warnings\n+\n+            warnings.warn(\n+                \"The 'dim' argument of DataArray.integrate is deprecated; \"\n+                \"use 'coord' instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex a73e299e..76a120d1 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5972,7 +5972,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):\n \n         Parameters\n         ----------\n-        coord: str, or sequence of str\n+        coord : hashable, or sequence of hashable\n             Coordinate(s) used for the integration.\n         datetime_unit : {\"Y\", \"M\", \"W\", \"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\", \\\n                          \"ps\", \"fs\", \"as\"}, optional\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 2396,
+      "parsed_diff": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,22 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise TypeError(\"Cannot pass both 'dim' and 'coord'.\")\n+            import warnings\n+\n+            warnings.warn(\n+                \"The 'dim' argument of DataArray.integrate is deprecated; \"\n+                \"use 'coord' instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5972,7 +5972,7 @@\n \n         Parameters\n         ----------\n-        coord: str, or sequence of str\n+        coord : hashable, or sequence of hashable\n             Coordinate(s) used for the integration.\n         datetime_unit : {\"Y\", \"M\", \"W\", \"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\", \\\n                          \"ps\", \"fs\", \"as\"}, optional\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "xarray/core/dataarray.py",
+        "xarray/core/dataset.py"
+      ],
+      "git_diff_after_apply": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\nindex 2fef3edb..d89bdff6 100644\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@ class DataArray(AbstractArray, DataWithCoords):\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,22 @@ class DataArray(AbstractArray, DataWithCoords):\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise TypeError(\"Cannot pass both 'dim' and 'coord'.\")\n+            import warnings\n+\n+            warnings.warn(\n+                \"The 'dim' argument of DataArray.integrate is deprecated; \"\n+                \"use 'coord' instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex a73e299e..76a120d1 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5972,7 +5972,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):\n \n         Parameters\n         ----------\n-        coord: str, or sequence of str\n+        coord : hashable, or sequence of hashable\n             Coordinate(s) used for the integration.\n         datetime_unit : {\"Y\", \"M\", \"W\", \"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\", \\\n                          \"ps\", \"fs\", \"as\"}, optional\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 2396,
+      "parsed_diff": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,22 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise TypeError(\"Cannot pass both 'dim' and 'coord'.\")\n+            import warnings\n+\n+            warnings.warn(\n+                \"The 'dim' argument of DataArray.integrate is deprecated; \"\n+                \"use 'coord' instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5972,7 +5972,7 @@\n \n         Parameters\n         ----------\n-        coord: str, or sequence of str\n+        coord : hashable, or sequence of hashable\n             Coordinate(s) used for the integration.\n         datetime_unit : {\"Y\", \"M\", \"W\", \"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\", \\\n                          \"ps\", \"fs\", \"as\"}, optional\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "development",
+    "task_id": "pydata__xarray-3993"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "src/_pytest/python.py",
+        "src/_pytest/unittest.py"
+      ],
+      "git_diff_after_apply": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 40116ab9c..c19d2ed4f 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\ndiff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\nindex 719eb4e88..3f88d7a9e 100644\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@ def _make_xunit_fixture(\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 2861,
+      "parsed_diff": "diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\ndiff --git a/src/_pytest/python.py b/src/_pytest/python.py\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "src/_pytest/python.py",
+        "src/_pytest/unittest.py"
+      ],
+      "git_diff_after_apply": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 40116ab9c..c19d2ed4f 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\ndiff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\nindex 719eb4e88..3f88d7a9e 100644\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@ def _make_xunit_fixture(\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 2861,
+      "parsed_diff": "diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\ndiff --git a/src/_pytest/python.py b/src/_pytest/python.py\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "development",
+    "task_id": "pytest-dev__pytest-8399"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [
+        "sklearn/linear_model/tests/test_ridge.py"
+      ],
+      "changed_files": [
+        "sklearn/linear_model/ridge.py"
+      ],
+      "git_diff_after_apply": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\nindex 911c74ae3..0681352ab 100644\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1331,12 +1331,21 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n     For multi-class classification, n_class classifiers are trained in\n     a one-versus-all approach. Concretely, this is implemented by taking\n     advantage of the multi-variate response support in Ridge.\n+\n+    The constructor also accepts ``store_cv_values`` (boolean, default=False).\n+    If True, the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas], where\n+    n_targets is 1 for binary classification and n_classes for multiclass.\n+    This is only compatible with ``cv=None``. The values are computed on the\n+    {-1, 1} binarized targets: they are squared errors if ``scoring`` is None,\n+    and predictions otherwise.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 3729,
+      "parsed_diff": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1331,12 +1331,21 @@\n     For multi-class classification, n_class classifiers are trained in\n     a one-versus-all approach. Concretely, this is implemented by taking\n     advantage of the multi-variate response support in Ridge.\n+\n+    The constructor also accepts ``store_cv_values`` (boolean, default=False).\n+    If True, the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas], where\n+    n_targets is 1 for binary classification and n_classes for multiclass.\n+    This is only compatible with ``cv=None``. The values are computed on the\n+    {-1, 1} binarized targets: they are squared errors if ``scoring`` is None,\n+    and predictions otherwise.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "prompt_context_test_collision",
+      "transformations_logged": [
+        "separated_unrequested_test_files:sklearn/linear_model/tests/test_ridge.py;retained_production_files:sklearn/linear_model/ridge.py"
+      ],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": false,
+      "application_result": "rejected_policy",
+      "blocked_test_files": [
+        "sklearn/linear_model/tests/test_ridge.py"
+      ],
+      "changed_files": [],
+      "git_diff_after_apply": "",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 3729,
+      "parsed_diff": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1331,12 +1331,21 @@\n     For multi-class classification, n_class classifiers are trained in\n     a one-versus-all approach. Concretely, this is implemented by taking\n     advantage of the multi-variate response support in Ridge.\n+\n+    The constructor also accepts ``store_cv_values`` (boolean, default=False).\n+    If True, the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas], where\n+    n_targets is 1 for binary classification and n_classes for multiclass.\n+    This is only compatible with ``cv=None``. The values are computed on the\n+    {-1, 1} binarized targets: they are squared errors if ``scoring`` is None,\n+    and predictions otherwise.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\ndiff --git a/sklearn/linear_model/tests/test_ridge.py b/sklearn/linear_model/tests/test_ridge.py\n--- a/sklearn/linear_model/tests/test_ridge.py\n+++ b/sklearn/linear_model/tests/test_ridge.py\n@@ -9,6 +9,7 @@\n from sklearn.utils.testing import assert_equal\n from sklearn.utils.testing import assert_array_equal\n from sklearn.utils.testing import assert_greater\n+from sklearn.utils.testing import assert_raises\n from sklearn.utils.testing import assert_raises\n from sklearn.utils.testing import assert_raise_message\n from sklearn.utils.testing import ignore_warnings\n@@ -598,6 +599,32 @@\n     assert_equal(r.cv_values_.shape, (n_samples, n_responses, n_alphas))\n \n \n+def test_ridgeclassifiercv_store_cv_values():\n+    rng = np.random.RandomState(42)\n+\n+    n_samples = 8\n+    n_features = 5\n+    x = rng.randn(n_samples, n_features)\n+    alphas = [1e-1, 1e0, 1e1]\n+    n_alphas = len(alphas)\n+\n+    r = RidgeClassifierCV(alphas=alphas, store_cv_values=True)\n+\n+    # binary classification\n+    y = np.array([0, 1, 0, 1, 0, 1, 0, 1])\n+    r.fit(x, y)\n+    assert_equal(r.cv_values_.shape, (n_samples, 1, n_alphas))\n+\n+    # multiclass classification\n+    y = np.array([0, 1, 2, 0, 1, 2, 0, 1])\n+    r.fit(x, y)\n+    assert_equal(r.cv_values_.shape, (n_samples, 3, n_alphas))\n+\n+    # store_cv_values is incompatible with an explicit cv\n+    r = RidgeClassifierCV(alphas=alphas, cv=3, store_cv_values=True)\n+    assert_raises(ValueError, r.fit, x, y)\n+\n+\n def test_ridgecv_sample_weight():\n     rng = np.random.RandomState(0)\n     alphas = (0.1, 1.0, 10.0)\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": "Rejected prompt_context_test_collision under production_only_reject: unrequested test file modification ['sklearn/linear_model/tests/test_ridge.py'] would risk colliding with evaluation fixtures. Modify production files only.",
+      "rollback_status": "not_needed",
+      "syntax_ok": false,
+      "test_change_classification": "prompt_context_test_collision",
+      "transformations_logged": [],
+      "validation_errors": [
+        "Rejected prompt_context_test_collision under production_only_reject: unrequested test file modification ['sklearn/linear_model/tests/test_ridge.py'] would risk colliding with evaluation fixtures. Modify production files only."
+      ]
+    },
+    "split": "development",
+    "task_id": "scikit-learn__scikit-learn-10297"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "astropy/io/fits/card.py",
+        "astropy/io/fits/header.py"
+      ],
+      "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..498810e14 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -551,9 +551,16 @@ class Card(_Verify):\n         if it is not the length of a card image (80 columns).  If the card\n         image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n+\n+        Parameters\n+        ----------\n+        image : str or bytes\n+            The card image.\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = image.decode('latin1')\n         card._image = _pad(image)\n         card._verified = False\n         return card\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..191e1f0c4 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@ class Header:\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n+        data : str or bytes\n+           String or bytes containing the entire header.\n \n-        sep : str, optional\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -350,6 +350,14 @@ class Header:\n \n         cards = []\n \n+        # Work with str internally.  latin1 maps each byte to exactly one\n+        # character, so card offsets are preserved and any non-ASCII bytes are\n+        # left to the card validation.\n+        if isinstance(data, bytes):\n+            data = data.decode('latin1')\n+        if isinstance(sep, bytes):\n+            sep = sep.decode('latin1')\n+\n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\n         # require that they be Card.length long.  However, if the separator\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 4309,
+      "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n-\n-        sep : str, optional\n+        data : str or bytes\n+           String or bytes containing the entire header.\n+\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -349,6 +349,14 @@\n         \"\"\"\n \n         cards = []\n+\n+        # Work with str internally.  latin1 maps each byte to exactly one\n+        # character, so card offsets are preserved and any non-ASCII bytes are\n+        # left to the card validation.\n+        if isinstance(data, bytes):\n+            data = data.decode('latin1')\n+        if isinstance(sep, bytes):\n+            sep = sep.decode('latin1')\n \n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -551,9 +551,16 @@\n         if it is not the length of a card image (80 columns).  If the card\n         image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n+\n+        Parameters\n+        ----------\n+        image : str or bytes\n+            The card image.\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = image.decode('latin1')\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "astropy/io/fits/card.py",
+        "astropy/io/fits/header.py"
+      ],
+      "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..498810e14 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -551,9 +551,16 @@ class Card(_Verify):\n         if it is not the length of a card image (80 columns).  If the card\n         image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n+\n+        Parameters\n+        ----------\n+        image : str or bytes\n+            The card image.\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = image.decode('latin1')\n         card._image = _pad(image)\n         card._verified = False\n         return card\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..191e1f0c4 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@ class Header:\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n+        data : str or bytes\n+           String or bytes containing the entire header.\n \n-        sep : str, optional\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -350,6 +350,14 @@ class Header:\n \n         cards = []\n \n+        # Work with str internally.  latin1 maps each byte to exactly one\n+        # character, so card offsets are preserved and any non-ASCII bytes are\n+        # left to the card validation.\n+        if isinstance(data, bytes):\n+            data = data.decode('latin1')\n+        if isinstance(sep, bytes):\n+            sep = sep.decode('latin1')\n+\n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\n         # require that they be Card.length long.  However, if the separator\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 4309,
+      "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n-\n-        sep : str, optional\n+        data : str or bytes\n+           String or bytes containing the entire header.\n+\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -349,6 +349,14 @@\n         \"\"\"\n \n         cards = []\n+\n+        # Work with str internally.  latin1 maps each byte to exactly one\n+        # character, so card offsets are preserved and any non-ASCII bytes are\n+        # left to the card validation.\n+        if isinstance(data, bytes):\n+            data = data.decode('latin1')\n+        if isinstance(sep, bytes):\n+            sep = sep.decode('latin1')\n \n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -551,9 +551,16 @@\n         if it is not the length of a card image (80 columns).  If the card\n         image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n+\n+        Parameters\n+        ----------\n+        image : str or bytes\n+            The card image.\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = image.decode('latin1')\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "validation",
+    "task_id": "astropy__astropy-8707"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "django/forms/fields.py"
+      ],
+      "git_diff_after_apply": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 9de2c60b35..17c7956b53 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@ class JSONField(CharField):\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1204,
+      "parsed_diff": "diff --git a/django/forms/fields.py b/django/forms/fields.py\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "django/forms/fields.py"
+      ],
+      "git_diff_after_apply": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 9de2c60b35..17c7956b53 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@ class JSONField(CharField):\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1204,
+      "parsed_diff": "diff --git a/django/forms/fields.py b/django/forms/fields.py\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "validation",
+    "task_id": "django__django-13512"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "lib/matplotlib/cm.py"
+      ],
+      "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..587814ac0 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -146,6 +146,10 @@ class ColormapRegistry(Mapping):\n                                \"that was already in the registry.\")\n \n         self._cmaps[name] = cmap.copy()\n+        # Ensure that the stored copy can be looked up again by its own name,\n+        # e.g. after ``pyplot.set_cmap`` puts that name into rcParams.\n+        if self._cmaps[name].name != name:\n+            self._cmaps[name].name = name\n \n     def unregister(self, name):\n         \"\"\"\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 2132,
+      "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -146,6 +146,10 @@\n                                \"that was already in the registry.\")\n \n         self._cmaps[name] = cmap.copy()\n+        # Ensure that the stored copy can be looked up again by its own name,\n+        # e.g. after ``pyplot.set_cmap`` puts that name into rcParams.\n+        if self._cmaps[name].name != name:\n+            self._cmaps[name].name = name\n \n     def unregister(self, name):\n         \"\"\"\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "lib/matplotlib/cm.py"
+      ],
+      "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..587814ac0 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -146,6 +146,10 @@ class ColormapRegistry(Mapping):\n                                \"that was already in the registry.\")\n \n         self._cmaps[name] = cmap.copy()\n+        # Ensure that the stored copy can be looked up again by its own name,\n+        # e.g. after ``pyplot.set_cmap`` puts that name into rcParams.\n+        if self._cmaps[name].name != name:\n+            self._cmaps[name].name = name\n \n     def unregister(self, name):\n         \"\"\"\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 2132,
+      "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -146,6 +146,10 @@\n                                \"that was already in the registry.\")\n \n         self._cmaps[name] = cmap.copy()\n+        # Ensure that the stored copy can be looked up again by its own name,\n+        # e.g. after ``pyplot.set_cmap`` puts that name into rcParams.\n+        if self._cmaps[name].name != name:\n+            self._cmaps[name].name = name\n \n     def unregister(self, name):\n         \"\"\"\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "validation",
+    "task_id": "matplotlib__matplotlib-25479"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [
+        "test_requests.py"
+      ],
+      "changed_files": [
+        "requests/auth.py"
+      ],
+      "git_diff_after_apply": "diff --git a/requests/auth.py b/requests/auth.py\nindex a3de123d..48416e5f 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@ class HTTPDigestAuth(AuthBase):\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1283,
+      "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "prompt_context_test_collision",
+      "transformations_logged": [
+        "separated_unrequested_test_files:test_requests.py;retained_production_files:requests/auth.py"
+      ],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": false,
+      "application_result": "rejected_policy",
+      "blocked_test_files": [
+        "test_requests.py"
+      ],
+      "changed_files": [],
+      "git_diff_after_apply": "",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1283,
+      "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \ndiff --git a/test_requests.py b/test_requests.py\n--- a/test_requests.py\n+++ b/test_requests.py\n@@ -292,6 +292,19 @@\n         s = requests.Session()\n         s.get(url, auth=auth)\n         assert s.cookies['fake'] == 'fake_value'\n+\n+    def test_digest_auth_qop_is_quoted(self):\n+\n+        auth = HTTPDigestAuth('user', 'pass')\n+        auth.chal = {'realm': 'realm', 'nonce': 'nonce', 'qop': 'auth'}\n+        header = auth.build_digest_header('GET', 'http://example.com/path')\n+        assert 'qop=\"auth\"' in header\n+        assert 'nc=00000001' in header\n+        assert 'nc=\"' not in header\n+\n+        auth.chal = {'realm': 'realm', 'nonce': 'nonce'}\n+        header = auth.build_digest_header('GET', 'http://example.com/path')\n+        assert 'qop=' not in header\n \n     def test_DIGEST_STREAM(self):\n \n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": "Rejected prompt_context_test_collision under production_only_reject: unrequested test file modification ['test_requests.py'] would risk colliding with evaluation fixtures. Modify production files only.",
+      "rollback_status": "not_needed",
+      "syntax_ok": false,
+      "test_change_classification": "prompt_context_test_collision",
+      "transformations_logged": [],
+      "validation_errors": [
+        "Rejected prompt_context_test_collision under production_only_reject: unrequested test file modification ['test_requests.py'] would risk colliding with evaluation fixtures. Modify production files only."
+      ]
+    },
+    "split": "validation",
+    "task_id": "psf__requests-1766"
+  },
+  {
+    "logged_validated_separation_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "xarray/core/dataset.py",
+        "xarray/core/variable.py"
+      ],
+      "git_diff_after_apply": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex b00dad96..cee6b67b 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -854,7 +854,8 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):\n         ----------\n         deep : bool, optional\n             Whether each component variable is loaded into memory and copied onto\n-            the new object. Default is False.\n+            the new object. Default is False. Index coordinates are immutable,\n+            so their data is shared and their dtype preserved in either case.\n         data : dict-like, optional\n             Data to use in the new object. Each item in `data` must have same\n             shape as corresponding data variable in original. When `data` is\ndiff --git a/xarray/core/variable.py b/xarray/core/variable.py\nindex 379be8f5..523b4745 100644\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1942,14 +1942,11 @@ class IndexVariable(Variable):\n             data copied from original.\n         \"\"\"\n         if data is None:\n-            if deep:\n-                # self._data should be a `PandasIndexAdapter` instance at this\n-                # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n-            else:\n-                data = self._data\n+            # self._data is a `PandasIndexAdapter` wrapping an immutable\n+            # pandas.Index, so it can be shared even for deep copies. Rebuilding\n+            # it from the index alone would lose the dtype (e.g. '<U3' would\n+            # become object).\n+            data = self._data\n         else:\n             data = as_compatible_data(data)\n             if self.shape != data.shape:\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1965,
+      "parsed_diff": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1942,14 +1942,11 @@\n             data copied from original.\n         \"\"\"\n         if data is None:\n-            if deep:\n-                # self._data should be a `PandasIndexAdapter` instance at this\n-                # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n-            else:\n-                data = self._data\n+            # self._data is a `PandasIndexAdapter` wrapping an immutable\n+            # pandas.Index, so it can be shared even for deep copies. Rebuilding\n+            # it from the index alone would lose the dtype (e.g. '<U3' would\n+            # become object).\n+            data = self._data\n         else:\n             data = as_compatible_data(data)\n             if self.shape != data.shape:\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -854,7 +854,8 @@\n         ----------\n         deep : bool, optional\n             Whether each component variable is loaded into memory and copied onto\n-            the new object. Default is False.\n+            the new object. Default is False. Index coordinates are immutable,\n+            so their data is shared and their dtype preserved in either case.\n         data : dict-like, optional\n             Data to use in the new object. Each item in `data` must have same\n             shape as corresponding data variable in original. When `data` is\n",
+      "policy_mode": "logged_validated_separation",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "production_only_reject_audit": {
+      "allowed_by_policy": true,
+      "application_result": "applied_clean",
+      "blocked_test_files": [],
+      "changed_files": [
+        "xarray/core/dataset.py",
+        "xarray/core/variable.py"
+      ],
+      "git_diff_after_apply": "diff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex b00dad96..cee6b67b 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -854,7 +854,8 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):\n         ----------\n         deep : bool, optional\n             Whether each component variable is loaded into memory and copied onto\n-            the new object. Default is False.\n+            the new object. Default is False. Index coordinates are immutable,\n+            so their data is shared and their dtype preserved in either case.\n         data : dict-like, optional\n             Data to use in the new object. Each item in `data` must have same\n             shape as corresponding data variable in original. When `data` is\ndiff --git a/xarray/core/variable.py b/xarray/core/variable.py\nindex 379be8f5..523b4745 100644\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1942,14 +1942,11 @@ class IndexVariable(Variable):\n             data copied from original.\n         \"\"\"\n         if data is None:\n-            if deep:\n-                # self._data should be a `PandasIndexAdapter` instance at this\n-                # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n-            else:\n-                data = self._data\n+            # self._data is a `PandasIndexAdapter` wrapping an immutable\n+            # pandas.Index, so it can be shared even for deep copies. Rebuilding\n+            # it from the index alone would lose the dtype (e.g. '<U3' would\n+            # become object).\n+            data = self._data\n         else:\n             data = as_compatible_data(data)\n             if self.shape != data.shape:\n",
+      "independent_revalidation_ok": true,
+      "original_model_output_len": 1965,
+      "parsed_diff": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1942,14 +1942,11 @@\n             data copied from original.\n         \"\"\"\n         if data is None:\n-            if deep:\n-                # self._data should be a `PandasIndexAdapter` instance at this\n-                # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n-            else:\n-                data = self._data\n+            # self._data is a `PandasIndexAdapter` wrapping an immutable\n+            # pandas.Index, so it can be shared even for deep copies. Rebuilding\n+            # it from the index alone would lose the dtype (e.g. '<U3' would\n+            # become object).\n+            data = self._data\n         else:\n             data = as_compatible_data(data)\n             if self.shape != data.shape:\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -854,7 +854,8 @@\n         ----------\n         deep : bool, optional\n             Whether each component variable is loaded into memory and copied onto\n-            the new object. Default is False.\n+            the new object. Default is False. Index coordinates are immutable,\n+            so their data is shared and their dtype preserved in either case.\n         data : dict-like, optional\n             Data to use in the new object. Each item in `data` must have same\n             shape as corresponding data variable in original. When `data` is\n",
+      "policy_mode": "production_only_reject",
+      "rejection_reason": null,
+      "rollback_status": "isolated_worktree_clean",
+      "syntax_ok": true,
+      "test_change_classification": "none",
+      "transformations_logged": [],
+      "validation_errors": []
+    },
+    "split": "validation",
+    "task_id": "pydata__xarray-3095"
+  }
+]

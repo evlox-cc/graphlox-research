@@ -1,0 +1,16 @@
+```diff
+diff --git a/seaborn/axisgrid.py b/seaborn/axisgrid.py
+--- a/seaborn/axisgrid.py
++++ b/seaborn/axisgrid.py
+@@ -123,6 +123,10 @@ class JointGrid(_BaseGrid):
+         self.set_axis_labels(xlabel=xlabel, ylabel=ylabel, **kwargs)
+ 
+     def _finalize_figure(self, p: Plot) -> None:
++        if isinstance(p._data.x, Nominal):
++            self.ax.set_xlim(self.ax.get_xlim()[0] - 0.5, self.ax.get_xlim()[1] + 0.5)
++            self.ax.invert_yaxis()
++        if p._theme.get('grid', False):
++            self.ax.grid(True)
+         self.despine()
+         self.set_axis_labels()
+```

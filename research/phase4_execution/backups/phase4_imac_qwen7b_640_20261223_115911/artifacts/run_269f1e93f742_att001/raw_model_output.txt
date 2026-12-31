@@ -1,0 +1,37 @@
+```diff
+diff --git a/django/contrib/auth/base_user.py b/django/contrib/auth/base_user.py
+--- a/django/contrib/auth/base_user.py
++++ b/django/contrib/auth/base_user.py
+@@ -134,7 +134,7 @@ def get_session_auth_hash(self):
+         """
+         Return an HMAC of the password field.
+         """
+-        key_salt = "django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash"
++        key_salt = "django.contrib.auth.base_user.AbstractBaseUser.get_session_auth_hash"
+         return salted_hmac(
+             key_salt,
+             self.password,
+diff --git a/django/utils/crypto.py b/django/utils/crypto.py
+--- a/django/utils/crypto.py
++++ b/django/utils/crypto.py
+@@ -18,7 +18,7 @@ def salted_hmac(key_salt, value, secret=None, *, algorithm="sha1"):
+     """
+     Return the HMAC of 'value', using a key generated from key_salt and a
+     secret (which defaults to settings.SECRET_KEY). Default algorithm is SHA1,
+-    but any algorithm name supported by hashlib can be passed.
++    but any algorithm name supported by hashlib can be passed.
+ 
+     A different key_salt should be passed in for every application of HMAC.
+     """
+diff --git a/tests/sessions_tests/tests.py b/tests/sessions_tests/tests.py
+--- a/tests/sessions_tests/tests.py
++++ b/tests/sessions_tests/tests.py
+@@ -230,7 +230,7 @@ def set_session_key(session):
+             session.session_key = session._get_new_session_key()
+ 
+     def test_session_key_is_read_only(self):
+-        session = self.backend()
++        session = self.backend()
+         with self.assertRaises(AttributeError):
+             session.session_key = "new_key"
+```

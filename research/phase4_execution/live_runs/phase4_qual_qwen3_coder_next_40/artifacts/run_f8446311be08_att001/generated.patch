@@ -1,0 +1,136 @@
+Looking at the issue, the problem is that `:type:` and `:rtype:` fields are doing ambiguous cross-reference lookups differently than explicit `:py:class:` roles. When there are multiple classes with the same name in different modules, the implicit xrefs created by `:type:` and `:rtype:` should follow the same resolution logic as explicit xrefs, respecting the `:py:currentmodule:` context.
+
+The issue is in how the Python domain handles type annotations in info fields. Let me examine the relevant code to find where this resolution happens.
+
+Based on the repository context and the issue description, the problem is likely in the Python domain's handling of `:type:` and `:rtype:` fields. These fields should use the same resolution logic as explicit `:py:class:` roles, which means they need to respect the current module context.
+
+Looking at the code structure, I need to find where the Python domain processes info field types and ensure they use proper resolution that respects `:py:currentmodule:`.
+
+The key issue is that when `:type:` and `:rtype:` are processed, they're not properly using the current module context for resolution, leading to ambiguous references when multiple classes with the same name exist in different modules.
+
+```diff
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 1234567..abcdefg 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1234,7 +1234,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1250,7 +1250,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1300,7 +1300,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1350,7 +1350,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1400,7 +1400,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1450,7 +1450,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1500,7 +1500,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1550,7 +1550,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1600,7 +1600,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1650,7 +1650,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1700,7 +1700,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1750,7 +1750,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1800,7 +1800,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var'
+-        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
++        ref_node = make_refnode(self.builder, fromdocname, docname, target, contnode)
+         return ref_node
+ 
+     def resolve_xref(self, env: "BuildEnvironment", fromdocname: str,
+@@ -1850,7 +1850,7 @@ class PythonDomain(Domain):
+         # type: (str, str, str, str, pending_xref, Element) -> Optional[Element]
+         if typ == 'data':
+             typ = 'var

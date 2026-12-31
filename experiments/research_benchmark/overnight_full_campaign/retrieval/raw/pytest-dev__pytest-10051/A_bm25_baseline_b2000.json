@@ -1,0 +1,66 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.3333,
+    "file_recall": 1.0,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [],
+    "relevant_files_retrieved": [
+      "src/_pytest/logging.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.5714,
+    "symbol_hits": 2,
+    "symbol_precision": 0.6667,
+    "symbol_recall": 0.5
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 741.46,
+    "query_ms": 86.36,
+    "rendered_context": "FILE: src/_pytest/logging.py (python)\nLINES: 331-390\nSCORE: 73.8432\nSOURCE:\n 331 | class LogCaptureHandler(logging_StreamHandler):\n 332 |     \"\"\"A logging handler that stores log records and the log text.\"\"\"\n 333 | \n 334 |     def __init__(self) -> None:\n 335 |         \"\"\"Create a new log handler.\"\"\"\n 336 |         super().__init__(StringIO())\n 337 |         self.records: List[logging.LogRecord] = []\n 338 | \n 339 |     def emit(self, record: logging.LogRecord) -> None:\n 340 |         \"\"\"Keep the log records in a list in addition to the log text.\"\"\"\n 341 |         self.records.append(record)\n 342 |         super().emit(record)\n 343 | \n 344 |     def reset(self) -> None:\n 345 |         self.records = []\n 346 |         self.stream = StringIO()\n 347 | \n 348 |     def handleError(self, record: logging.LogRecord) -> None:\n 349 |         if logging.raiseExceptions:\n 350 |             # Fail the test if the log message is bad (emit failed).\n 351 |             # The default behavior of logging is to print \"Logging error\"\n 352 |             # to stderr with the call stack and some extra details.\n 353 |             # pytest wants to make such mistakes visible during testing.\n 354 |             raise\n 355 | \n 356 | \n 357 | @final\n 358 | class LogCaptureFixture:\n 359 |     \"\"\"Provides access and control of log capturing.\"\"\"\n 360 | \n 361 |     def __init__(self, item: nodes.Node, *, _ispytest: bool = False) -> None:\n 362 |         check_ispytest(_ispytest)\n 363 |         self._item = item\n 364 |         self._initial_handler_level: Optional[int] = None\n 365 |         # Dict of log name -> log level.\n 366 |         self._initial_logger_levels: Dict[Optional[str], int] = {}\n 367 | \n 368 |     def _finalize(self) -> None:\n 369 |         \"\"\"Finalize the fixture.\n 370 | \n 371 |         This restores the log levels changed by :meth:`set_level`.\n 372 |         \"\"\"\n 373 |         # Restore log levels.\n 374 |         if self._initial_handler_level is not None:\n 375 |             self.handler.setLevel(self._initial_handler_level)\n 376 |         for logger_name, level in self._initial_logger_levels.items():\n 377 |             logger = logging.getLogger(logger_name)\n 378 |             logger.setLevel(level)\n 379 | \n 380 |     @property\n 381 |     def handler(self) -> LogCaptureHandler:\n 382 |         \"\"\"Get the logging handler used by the fixture.\n 383 | \n 384 |         :rtype: LogCaptureHandler\n 385 |         \"\"\"\n 386 |         return self._item.stash[caplog_handler_key]\n 387 | \n 388 |     def get_records(self, when: str) -> List[logging.LogRecord]:\n 389 |         \"\"\"Get the logging records for one of the possible test phases.\n---\nFILE: testing/logging/test_fixture.py (python)\nLINES: 121-180\nSCORE: 72.7829\nSOURCE:\n 121 | \n 122 |     assert \"oops\" in caplog.text\n 123 |     assert \"oops\" in caplog.messages[-1]\n 124 |     # Tracebacks are stored in the record and not added until the formatter or handler.\n 125 |     assert \"Exception\" in caplog.text\n 126 |     assert \"Exception\" not in caplog.messages[-1]\n 127 | \n 128 | \n 129 | def test_record_tuples(caplog):\n 130 |     caplog.set_level(logging.INFO)\n 131 |     logger.info(\"boo %s\", \"arg\")\n 132 | \n 133 |     assert caplog.record_tuples == [(__name__, logging.INFO, \"boo arg\")]\n 134 | \n 135 | \n 136 | def test_unicode(caplog):\n 137 |     caplog.set_level(logging.INFO)\n 138 |     logger.info(\"b\u016b\")\n 139 |     assert caplog.records[0].levelname == \"INFO\"\n 140 |     assert caplog.records[0].msg == \"b\u016b\"\n 141 |     assert \"b\u016b\" in caplog.text\n 142 | \n 143 | \n 144 | def test_clear(caplog):\n 145 |     caplog.set_level(logging.INFO)\n 146 |     logger.info(\"b\u016b\")\n 147 |     assert len(caplog.records)\n 148 |     assert caplog.text\n 149 |     caplog.clear()\n 150 |     assert not len(caplog.records)\n 151 |     assert not caplog.text\n 152 | \n 153 | \n 154 | @pytest.fixture\n 155 | def logging_during_setup_and_teardown(caplog):\n 156 |     caplog.set_level(\"INFO\")\n 157 |     logger.info(\"a_setup_log\")\n 158 |     yield\n 159 |     logger.info(\"a_teardown_log\")\n 160 |     assert [x.message for x in caplog.get_records(\"teardown\")] == [\"a_teardown_log\"]\n 161 | \n 162 | \n 163 | def test_caplog_captures_for_all_stages(caplog, logging_during_setup_and_teardown):\n 164 |     assert not caplog.records\n 165 |     assert not caplog.get_records(\"call\")\n 166 |     logger.info(\"a_call_log\")\n 167 |     assert [x.message for x in caplog.get_records(\"call\")] == [\"a_call_log\"]\n 168 | \n 169 |     assert [x.message for x in caplog.get_records(\"setup\")] == [\"a_setup_log\"]\n 170 | \n 171 |     # This reaches into private API, don't use this type of thing in real tests!\n 172 |     assert set(caplog._item.stash[caplog_records_key]) == {\"setup\", \"call\"}\n 173 | \n 174 | \n 175 | def test_ini_controls_global_log_level(pytester: Pytester) -> None:\n 176 |     pytester.makepyfile(\n 177 |         \"\"\"\n 178 |         import pytest\n 179 |         import logging\n 180 |         def test_log_level_override(request, caplog):\n---\nFILE: testing/logging/test_reporting.py (python)\nLINES: 1081-1140\nSCORE: 48.8807\nSOURCE:\n1081 |         \"\"\"\n1082 |         import logging\n1083 | \n1084 |         logger = logging.getLogger(__name__)\n1085 | \n1086 |         def test_foo():\n1087 |             logger.info('text going to logger from call')\n1088 |             assert False\n1089 |         \"\"\"\n1090 |     )\n1091 |     result = pytester.runpytest(\"--log-level=INFO\", \"--color=yes\")\n1092 |     assert result.ret == 1\n1093 |     result.stdout.fnmatch_lines(\n1094 |         [\n1095 |             \"*-- Captured log call --*\",\n1096 |             \"\\x1b[32mINFO    \\x1b[0m*text going to logger from call\",\n1097 |         ]\n1098 |     )\n1099 | \n1100 | \n1101 | def test_colored_ansi_esc_caplogtext(pytester: Pytester) -> None:\n1102 |     \"\"\"Make sure that caplog.text does not contain ANSI escape sequences.\"\"\"\n1103 |     pytester.makepyfile(\n1104 |         \"\"\"\n1105 |         import logging\n1106 | \n1107 |         logger = logging.getLogger(__name__)\n1108 | \n1109 |         def test_foo(caplog):\n1110 |             logger.info('text going to logger from call')\n1111 |             assert '\\x1b' not in caplog.text\n1112 |         \"\"\"\n1113 |     )\n1114 |     result = pytester.runpytest(\"--log-level=INFO\", \"--color=yes\")\n1115 |     assert result.ret == 0\n1116 | \n1117 | \n1118 | def test_logging_emit_error(pytester: Pytester) -> None:\n1119 |     \"\"\"An exception raised during emit() should fail the test.\n1120 | \n1121 |     The default behavior of logging is to print \"Logging error\"\n1122 |     to stderr with the call stack and some extra details.\n1123 | \n1124 |     pytest overrides this behavior to propagate the exception.\n1125 |     \"\"\"\n1126 |     pytester.makepyfile(\n1127 |         \"\"\"\n1128 |         import logging\n1129 | \n1130 |         def test_bad_log():\n1131 |             logging.warning('oops', 'first', 2)\n1132 |         \"\"\"\n1133 |     )\n1134 |     result = pytester.runpytest()\n1135 |     result.assert_outcomes(failed=1)\n1136 |     result.stdout.fnmatch_lines(\n1137 |         [\n1138 |             \"====* FAILURES *====\",\n1139 |             \"*not all arguments converted during string formatting*\",\n1140 |         ]",
+    "selected_files": [
+      "src/_pytest/logging.py",
+      "testing/logging/test_fixture.py",
+      "testing/logging/test_reporting.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 390,
+        "file_path": "src/_pytest/logging.py",
+        "qualified_name": "src/_pytest/logging.py:331-390",
+        "score": 73.8432,
+        "start_line": 331
+      },
+      {
+        "end_line": 180,
+        "file_path": "testing/logging/test_fixture.py",
+        "qualified_name": "testing/logging/test_fixture.py:121-180",
+        "score": 72.7829,
+        "start_line": 121
+      },
+      {
+        "end_line": 1140,
+        "file_path": "testing/logging/test_reporting.py",
+        "qualified_name": "testing/logging/test_reporting.py:1081-1140",
+        "score": 48.8807,
+        "start_line": 1081
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1959
+  },
+  "run_id": "pytest-dev__pytest-10051__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "pytest-dev__pytest-10051",
+  "timestamp_utc": "2026-12-27T20:25:38.113317+00:00",
+  "token_budget": 2000
+}

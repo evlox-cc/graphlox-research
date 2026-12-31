@@ -1,0 +1,27 @@
+diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py
+--- a/lib/matplotlib/contour.py
++++ b/lib/matplotlib/contour.py
+@@ -1446,6 +1446,10 @@
+         else:
+             fn = 'contour'
+         nargs = len(args)
++        if (self.levels is None and nargs in (1, 3)
++                and np.asanyarray(args[nargs - 1]).dtype == bool):
++            # Boolean z without explicit levels: draw the True/False boundary.
++            self.levels = [0, .5, 1] if self.filled else [.5]
+         if nargs <= 2:
+             z = ma.asarray(args[0], dtype=np.float64)
+             x, y = self._initialize_x_y(z)
+diff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py
+--- a/lib/matplotlib/tri/_tricontour.py
++++ b/lib/matplotlib/tri/_tricontour.py
+@@ -54,6 +54,9 @@
+         tri, args, kwargs = Triangulation.get_from_args_and_kwargs(*args,
+                                                                    **kwargs)
+         z = np.ma.asarray(args[0])
++        if self.levels is None and len(args) == 1 and z.dtype == bool:
++            # Boolean z without explicit levels: draw the True/False boundary.
++            self.levels = [0, .5, 1] if self.filled else [.5]
+         if z.shape != tri.x.shape:
+             raise ValueError('z array must have same length as triangulation x'
+                              ' and y arrays')

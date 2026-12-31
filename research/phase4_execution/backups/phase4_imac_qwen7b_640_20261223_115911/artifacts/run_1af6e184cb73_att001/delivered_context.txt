@@ -1,0 +1,283 @@
+# GraphLox Selected Context | repo=repo_e570dff8d0421ba9
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding
+# module: examples.decomposition.plot_sparse_coding
+def ricker_function(resolution, center, width): ...
+def ricker_matrix(width, resolution, n_components): ...
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:from distutils.version import LooseVersion
+from distutils.version import LooseVersion
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:import numpy as np
+import numpy as np
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:from sklearn.decomposition import SparseCoder
+from sklearn.decomposition import SparseCoder
+---
+[T3] examples/decomposition/plot_sparse_coding.py L27-L33 | examples.decomposition.plot_sparse_coding.ricker_function
+def ricker_function(resolution, center, width):
+    """Discrete sub-sampled Ricker (Mexican hat) wavelet"""
+    x = np.linspace(0, resolution - 1, resolution)
+    x = ((2 / ((np.sqrt(3 * width) * np.pi ** 1 / 4)))
+         * (1 - ((x - center) ** 2 / width ** 2))
+         * np.exp((-(x - center) ** 2) / (2 * width ** 2)))
+    return x
+---
+[T3] examples/decomposition/plot_sparse_coding.py L36-L43 | examples.decomposition.plot_sparse_coding.ricker_matrix
+def ricker_matrix(width, resolution, n_components):
+    """Dictionary of Ricker (Mexican hat) wavelets"""
+    centers = np.linspace(0, resolution - 1, n_components)
+    D = np.empty((n_components, resolution))
+    for i, center in enumerate(centers):
+        D[i] = ricker_function(resolution, center, width)
+    D /= np.sqrt(np.sum(D ** 2, axis=1))[:, np.newaxis]
+    return D
+---
+[T3] sklearn/decomposition/dict_learning.py L24-L29 | sklearn.decomposition.dict_learning._check_positive_coding
+def _check_positive_coding(method, positive):
+    if positive and method in ["omp", "lars"]:
+        raise ValueError(
+                "Positive constraint not supported for '{}' "
+                "coding method.".format(method)
+            )
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning._sparse_encode
+def _sparse_encode(X, dictionary, gram, cov=None, algorithm='lasso_lars',
+                   regularization=None, copy_cov=True,
+                   init=None, max_iter=1000, check_input=True, verbose=0,
+                   positive=False): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCodingMixin
+class SparseCodingMixin(TransformerMixin):
+    """Sparse coding mixin"""
+---
+[T3] sklearn/decomposition/dict_learning.py L864-L875 | sklearn.decomposition.dict_learning.SparseCodingMixin._set_sparse_coding_params
+def _set_sparse_coding_params(self, n_components,
+                                  transform_algorithm='omp',
+                                  transform_n_nonzero_coefs=None,
+                                  transform_alpha=None, split_sign=False,
+                                  n_jobs=None, positive_code=False):
+        self.n_components = n_components
+        self.transform_algorithm = transform_algorithm
+        self.transform_n_nonzero_coefs = transform_n_nonzero_coefs
+        self.transform_alpha = transform_alpha
+        self.split_sign = split_sign
+        self.n_jobs = n_jobs
+        self.positive_code = positive_code
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCoder
+class SparseCoder(BaseEstimator, SparseCodingMixin):
+    """Sparse coding"""
+    _required_parameters = ['dictionary']
+    def __init__(self, dictionary, transform_algorithm='omp',
+                     transform_n_nonzero_coefs=None, transform_alpha=None,
+                     split_sign=False, n_jobs=None, positive_code=False): ...
+---
+[T3] sklearn/decomposition/dict_learning.py L992-L1000 | sklearn.decomposition.dict_learning.SparseCoder.__init__
+def __init__(self, dictionary, transform_algorithm='omp',
+                 transform_n_nonzero_coefs=None, transform_alpha=None,
+                 split_sign=False, n_jobs=None, positive_code=False):
+        self._set_sparse_coding_params(dictionary.shape[0],
+                                       transform_algorithm,
+                                       transform_n_nonzero_coefs,
+                                       transform_alpha, split_sign, n_jobs,
+                                       positive_code)
+        self.components_ = dictionary
+---
+[T3] sklearn/decomposition/dict_learning.py L1002-L1019 | sklearn.decomposition.dict_learning.SparseCoder.fit
+def fit(self, X, y=None):
+        """Do nothing and return the estimator unchanged
+
+        This method is just there to implement the usual API and hence
+        work in pipelines.
+
+        Parameters
+        ----------
+        X : Ignored
+
+        y : Ignored
+
+        Returns
+        -------
+        self : object
+            Returns the object itself
+        """
+        return self
+---
+[T2] sklearn/decomposition/tests/test_fastica.py | sklearn.decomposition.tests.test_fastica.test_fastica_nowhiten
+def test_fastica_nowhiten(): ...
+---
+[T2] sklearn/ensemble/tests/test_bagging.py | sklearn.ensemble.tests.test_bagging.test_oob_score_classification
+def test_oob_score_classification():
+    # Check that oob prediction is a good estimation of the generalization
+    # error.: ...
+---
+[T2] sklearn/ensemble/tests/test_bagging.py | sklearn.ensemble.tests.test_bagging.test_oob_score_regression
+def test_oob_score_regression():
+    # Check that oob prediction is a good estimation of the generalization
+    # error.: ...
+---
+[T2] sklearn/ensemble/tests/test_forest.py | sklearn.ensemble.tests.test_forest.check_warm_start_equal_n_estimators
+def check_warm_start_equal_n_estimators(name):
+    # Test if warm start with equal n_estimators does nothing and returns the
+    # same forest and raises a warning.: ...
+---
+[T1] sklearn/linear_model/tests/test_least_angle.py L1-L738 | module sklearn.linear_model.tests.test_least_angle
+---
+[T3] sklearn/linear_model/tests/test_least_angle.py L105-L114 | sklearn.linear_model.tests.test_least_angle.test_all_precomputed
+def test_all_precomputed():
+    # Test that lars_path with precomputed Gram and Xy gives the right answer
+    G = np.dot(X.T, X)
+    Xy = np.dot(X.T, y)
+    for method in 'lar', 'lasso':
+        output = linear_model.lars_path(X, y, method=method)
+        output_pre = linear_model.lars_path(X, y, Gram=G, Xy=Xy,
+                                            method=method)
+        for expected, got in zip(output, output_pre):
+            assert_array_almost_equal(expected, got)
+---
+[T2] sklearn/linear_model/tests/test_least_angle.py | sklearn.linear_model.tests.test_least_angle.test_lasso_lars_vs_lasso_cd_ill_conditioned2
+def test_lasso_lars_vs_lasso_cd_ill_conditioned2():
+    # Create an ill-conditioned situation in which the LARS has to go
+    # far in the path to converge, and check that LARS and coordinate
+    # descent give the same answers
+    # Note it used to be the case that Lars had to use the drop for good
+    # strategy for this but this is no longer the case with the
+    # equality_tolerance checks: ...
+---
+[T3] sklearn/linear_model/tests/test_least_angle.py L372-L374 | sklearn.linear_model.tests.test_least_angle.test_lasso_lars_vs_lasso_cd_ill_conditioned2.objective_function
+def objective_function(coef):
+        return (1. / (2. * len(X)) * linalg.norm(y - np.dot(X, coef)) ** 2
+                + alpha * linalg.norm(coef, 1))
+---
+[T3] sklearn/linear_model/tests/test_least_angle.py L541-L557 | sklearn.linear_model.tests.test_least_angle.test_estimatorclasses_positive_constraint
+def test_estimatorclasses_positive_constraint():
+    # testing the transmissibility for the positive option of all estimator
+    # classes in this same function here
+    default_parameter = {'fit_intercept': False}
+
+    estimator_parameter_map = {'LassoLars': {'alpha': 0.1},
+                               'LassoLarsCV': {},
+                               'LassoLarsIC': {}}
+    for estname in estimator_parameter_map:
+        params = default_parameter.copy()
+        params.update(estimator_parameter_map[estname])
+        estimator = getattr(linear_model, estname)(positive=False, **params)
+        estimator.fit(X, y)
+        assert estimator.coef_.min() < 0
+        estimator = getattr(linear_model, estname)(positive=True, **params)
+        estimator.fit(X, y)
+        assert min(estimator.coef_) >= 0
+---
+[T2] sklearn/model_selection/tests/test_validation.py | sklearn.model_selection.tests.test_validation.test_fit_and_score_failing
+def test_fit_and_score_failing():
+    # Create a failing classifier to deliberately fail: ...
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.BaseLabelPropagation
+class BaseLabelPropagation(BaseEstimator, ClassifierMixin, metaclass=ABCMeta):
+    """Base class for label propagation module."""
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7,
+                     alpha=1, max_iter=30, tol=1e-3, n_jobs=None): ...
+---
+[T3] sklearn/semi_supervised/label_propagation.py L108-L122 | sklearn.semi_supervised.label_propagation.BaseLabelPropagation.__init__
+def __init__(self, kernel='rbf', gamma=20, n_neighbors=7,
+                 alpha=1, max_iter=30, tol=1e-3, n_jobs=None):
+
+        self.max_iter = max_iter
+        self.tol = tol
+
+        # kernel parameters
+        self.kernel = kernel
+        self.gamma = gamma
+        self.n_neighbors = n_neighbors
+
+        # clamping factor
+        self.alpha = alpha
+
+        self.n_jobs = n_jobs
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.LabelPropagation
+class LabelPropagation(BaseLabelPropagation):
+    """Label Propagation classifier"""
+    _variant = 'propagation'
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7,
+                     max_iter=1000, tol=1e-3, n_jobs=None): ...
+---
+[T3] sklearn/semi_supervised/label_propagation.py L377-L381 | sklearn.semi_supervised.label_propagation.LabelPropagation.__init__
+def __init__(self, kernel='rbf', gamma=20, n_neighbors=7,
+                 max_iter=1000, tol=1e-3, n_jobs=None):
+        super().__init__(kernel=kernel, gamma=gamma,
+                         n_neighbors=n_neighbors, max_iter=max_iter,
+                         tol=tol, n_jobs=n_jobs, alpha=None)
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.LabelSpreading
+class LabelSpreading(BaseLabelPropagation):
+    """LabelSpreading model for semi-supervised learning"""
+    _variant = 'spreading'
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                     max_iter=30, tol=1e-3, n_jobs=None):
+    
+            # this one has different base parameters: ...
+---
+[T3] sklearn/semi_supervised/label_propagation.py L490-L496 | sklearn.semi_supervised.label_propagation.LabelSpreading.__init__
+def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                 max_iter=30, tol=1e-3, n_jobs=None):
+
+        # this one has different base parameters
+        super().__init__(kernel=kernel, gamma=gamma,
+                         n_neighbors=n_neighbors, alpha=alpha,
+                         max_iter=max_iter, tol=tol, n_jobs=n_jobs)
+---
+[T2] sklearn/tests/test_random_projection.py | sklearn.tests.test_random_projection.test_warning_n_components_greater_than_n_features
+def test_warning_n_components_greater_than_n_features(): ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_estimator
+def test_check_estimator():
+    # tests that the estimator actually fails on "bad" estimators.
+    # not a complete test of all checks, which are very extensive.
+
+    # check that we have a set_params and can clone: ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init
+def test_check_no_attributes_set_in_init(): ...
+---
+[T3] sklearn/utils/tests/test_estimator_checks.py L490-L492 | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet
+class NonConformantEstimatorNoParamSet:
+        def __init__(self, you_should_set_this_=None):
+            pass
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet.__init__
+class NonConformantEstimatorNoParamSet:
+    def __init__(self, you_should_set_this_=None): ...
+---
+# Preserved Dependencies
+EDGE sym_212e788e2409b8e5 --calls[EXTRACTED]--> sym_b2b7af4302cb3c67 @L52
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_0fb44bcd041f97c0 @L19
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_2ea6abf8acacdcfc @L22
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_a487e9f86382b58c @L21
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_b2b7af4302cb3c67 @L36
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_ddf58119f996ba28 @L27
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_f442ef50f366ff5e @L24
+EDGE sym_25f83778013cd86f --calls[EXTRACTED]--> sym_60b07251be2e006f @L118
+EDGE sym_3dfb3b29834e05b4 --contains[EXTRACTED]--> sym_95c7b35576307d23 @L490
+EDGE sym_3dfb3b29834e05b4 --inherits[EXTRACTED]--> sym_4564ecf4e3055baf @L403
+EDGE sym_4564ecf4e3055baf --contains[EXTRACTED]--> sym_2167b32448d05f5f @L108
+EDGE sym_47a764fc8c1e2b34 --calls[INFERRED]--> sym_f97431be76364f3d @L995
+EDGE sym_5b39a7fa32c6103e --contains[EXTRACTED]--> sym_2040156c14351810 @L541
+EDGE sym_5b39a7fa32c6103e --contains[EXTRACTED]--> sym_3e83503fe3fe7fba @L105
+EDGE sym_5b39a7fa32c6103e --contains[EXTRACTED]--> sym_e97cf243917b5b07 @L359
+EDGE sym_668952ebb0dea886 --contains[EXTRACTED]--> sym_f97431be76364f3d @L864
+EDGE sym_6fa1b340e500ece2 --contains[EXTRACTED]--> sym_2071430cdf247208 @L1002
+EDGE sym_6fa1b340e500ece2 --contains[EXTRACTED]--> sym_47a764fc8c1e2b34 @L992
+EDGE sym_6fa1b340e500ece2 --inherits[EXTRACTED]--> sym_668952ebb0dea886 @L916
+EDGE sym_8b570ab01b7006b9 --contains[EXTRACTED]--> sym_ed48fa8bbe4d59ea @L377
+EDGE sym_8b570ab01b7006b9 --inherits[EXTRACTED]--> sym_4564ecf4e3055baf @L301
+EDGE sym_95c7b35576307d23 --calls[INFERRED]--> sym_2167b32448d05f5f @L494
+EDGE sym_a4e49fc8f22d14a8 --contains[EXTRACTED]--> sym_6ea3c43dd498be60 @L491
+EDGE sym_b2b7af4302cb3c67 --calls[EXTRACTED]--> sym_ddf58119f996ba28 @L41
+EDGE sym_b8b56b85667994f5 --contains[EXTRACTED]--> sym_a4e49fc8f22d14a8 @L490
+EDGE sym_e97cf243917b5b07 --contains[EXTRACTED]--> sym_221535c765c377b5 @L372
+EDGE sym_ed48fa8bbe4d59ea --calls[INFERRED]--> sym_2167b32448d05f5f @L379

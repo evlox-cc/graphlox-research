@@ -1,0 +1,349 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-16597
+
+## Issue Description
+a.is_even does not imply a.is_finite
+I'm not sure what the right answer is here:
+```julia
+In [1]: m = Symbol('m', even=True)                                                                                                             
+
+In [2]: m.is_finite                                                                                                                            
+
+In [3]: print(m.is_finite)                                                                                                                     
+None
+```
+I would expect that a number should be finite before it can be even.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_db8426176dfe602c
+---
+[T2] sympy/assumptions/ask.py | sympy.assumptions.ask.AssumptionKeys
+class AssumptionKeys(object):
+    @predicate_memo
+        def hermitian(self): ...
+    @predicate_memo
+        def antihermitian(self): ...
+    @predicate_memo
+        def real(self): ...
+    @predicate_memo
+        def extended_real(self): ...
+    @predicate_memo
+        def imaginary(self): ...
+    @predicate_memo
+        def complex(self): ...
+    @predicate_memo
+        def algebraic(self): ...
+    @predicate_memo
+        def transcendental(self): ...
+    @predicate_memo
+        def integer(self): ...
+    @predicate_memo
+        def rational(self): ...
+    @predicate_memo
+        def irrational(self): ...
+    @predicate_memo
+        def finite(self): ...
+    @predicate_memo
+        @deprecated(useinstead="finite", issue=9425, deprecated_since_version="1.0")
+        def bounded(self): ...
+    @predicate_memo
+        def infinite(self): ...
+    @predicate_memo
+        @deprecated(useinstead="infinite", issue=9426, deprecated_since_version="1.0")
+        def infinity(self): ...
+    @predicate_memo
+        @deprecated(useinstead="zero", issue=9675, deprecated_since_version="1.0")
+        def infinitesimal(self): ...
+    @predicate_memo
+        def positive(self): ...
+    @predicate_memo
+        def negative(self): ...
+    @predicate_memo
+        def zero(self): ...
+    @predicate_memo
+        def nonzero(self): ...
+    @predicate_memo
+        def nonpositive(self): ...
+    @predicate_memo
+        def nonnegative(self): ...
+    @predicate_memo
+        def even(self): ...
+    @predicate_memo
+        def odd(self): ...
+    @predicate_memo
+        def prime(self): ...
+    @predicate_memo
+        def composite(self): ...
+    @predicate_memo
+        def commutative(self): ...
+    @predicate_memo
+        def is_true(self): ...
+    @predicate_memo
+        def symmetric(self): ...
+    @predicate_memo
+        def invertible(self): ...
+    @predicate_memo
+        def orthogonal(self): ...
+    @predicate_memo
+        def unitary(self): ...
+    @predicate_memo
+        def positive_definite(self): ...
+    @predicate_memo
+        def upper_triangular(self): ...
+    @predicate_memo
+        def lower_triangular(self): ...
+    @predicate_memo
+        def diagonal(self): ...
+    @predicate_memo
+        def fullrank(self): ...
+    @predicate_memo
+        def square(self): ...
+    @predicate_memo
+        def integer_elements(self): ...
+    @predicate_memo
+        def real_elements(self): ...
+    @predicate_memo
+        def complex_elements(self): ...
+    @predicate_memo
+        def singular(self): ...
+    @predicate_memo
+        def normal(self): ...
+    @predicate_memo
+        def triangular(self): ...
+    @predicate_memo
+        def unit_triangular(self): ...
+---
+[T3] sympy/assumptions/ask.py L328-L357 | sympy.assumptions.ask.AssumptionKeys.finite
+@predicate_memo
+    def finite(self):
+        """
+        Finite predicate.
+
+        ``Q.finite(x)`` is true if ``x`` is neither an infinity
+        nor a ``NaN``. In other words, ``ask(Q.finite(x))`` is true for all ``x``
+        having a bounded absolute value.
+
+        Examples
+        ========
+
+        >>> from sympy import Q, ask, Symbol, S, oo, I
+        >>> x = Symbol('x')
+        >>> ask(Q.finite(S.NaN))
+        False
+        >>> ask(Q.finite(oo))
+        False
+        >>> ask(Q.finite(1))
+        True
+        >>> ask(Q.finite(2 + 3*I))
+        True
+
+        References
+        ==========
+
+        .. [1] https://en.wikipedia.org/wiki/Finite
+
+        """
+        return Predicate('finite')
+---
+[T3] sympy/assumptions/ask.py L603-L625 | sympy.assumptions.ask.AssumptionKeys.even
+@predicate_memo
+    def even(self):
+        """
+        Even number predicate.
+
+        ``ask(Q.even(x))`` is true iff ``x`` belongs to the set of even
+        integers.
+
+        Examples
+        ========
+
+        >>> from sympy import Q, ask, pi
+        >>> ask(Q.even(0))
+        True
+        >>> ask(Q.even(2))
+        True
+        >>> ask(Q.even(3))
+        False
+        >>> ask(Q.even(pi))
+        False
+
+        """
+        return Predicate('even')
+---
+[T2] sympy/assumptions/assume.py | sympy.assumptions.assume.Predicate
+class Predicate(Boolean):
+    def __new__(cls, name, handlers=None): ...
+    def _hashable_content(self): ...
+    def __getnewargs__(self): ...
+    def __call__(self, expr): ...
+    def add_handler(self, handler): ...
+    def remove_handler(self, handler): ...
+    @cacheit
+        def sort_key(self, order=None): ...
+    def eval(self, expr, assumptions=True): ...
+---
+[T1] sympy/assumptions/tests/test_query.py L1-L2254 | module sympy.assumptions.tests.test_query
+---
+[T2] sympy/assumptions/tests/test_query.py | sympy.assumptions.tests.test_query.test_evenness_in_ternary_integer_product_with_odd
+@XFAIL
+def test_evenness_in_ternary_integer_product_with_odd():
+    # Tests that oddness inference is independent of term ordering.
+    # Term ordering at the point of testing depends on SymPy's symbol order, so
+    # we try to force a different order by modifying symbol names.: ...
+---
+[T2] sympy/calculus/__init__.py | sympy.calculus.import:from .util import periodicity, not_empty_in, AccumBounds, is_convex
+from .util import periodicity, not_empty_in, AccumBounds, is_convex
+---
+[T1] sympy/calculus/finite_diff.py L1-L475 | module sympy.calculus.finite_diff
+---
+[T2] sympy/calculus/finite_diff.py | sympy.calculus.finite_diff.differentiate_finite
+def differentiate_finite(expr, *symbols,
+                         # points=1, x0=None, wrt=None, evaluate=True, #Py2:
+                         **kwargs): ...
+---
+[T2] sympy/calculus/singularities.py | sympy.calculus.singularities.is_increasing
+def is_increasing(expression, interval=S.Reals, symbol=None): ...
+---
+[T2] sympy/calculus/singularities.py | sympy.calculus.singularities.is_strictly_increasing
+def is_strictly_increasing(expression, interval=S.Reals, symbol=None): ...
+---
+[T2] sympy/calculus/singularities.py | sympy.calculus.singularities.is_decreasing
+def is_decreasing(expression, interval=S.Reals, symbol=None): ...
+---
+[T2] sympy/calculus/singularities.py | sympy.calculus.singularities.is_strictly_decreasing
+def is_strictly_decreasing(expression, interval=S.Reals, symbol=None): ...
+---
+[T2] sympy/calculus/singularities.py | sympy.calculus.singularities.is_monotonic
+def is_monotonic(expression, interval=S.Reals, symbol=None): ...
+---
+[T2] sympy/calculus/tests/test_finite_diff.py | sympy.calculus.tests.test_finite_diff.import:from itertools import product
+from itertools import product
+---
+[T2] sympy/calculus/tests/test_finite_diff.py | sympy.calculus.tests.test_finite_diff.test_apply_finite_diff
+def test_apply_finite_diff(): ...
+---
+[T2] sympy/calculus/tests/test_finite_diff.py | sympy.calculus.tests.test_finite_diff.test_finite_diff_weights
+def test_finite_diff_weights(): ...
+---
+[T2] sympy/calculus/tests/test_finite_diff.py | sympy.calculus.tests.test_finite_diff.test_as_finite_diff
+def test_as_finite_diff(): ...
+---
+[T2] sympy/calculus/tests/test_finite_diff.py | sympy.calculus.tests.test_finite_diff.test_differentiate_finite
+def test_differentiate_finite(): ...
+---
+[T2] sympy/calculus/util.py | sympy.calculus.util.not_empty_in
+def not_empty_in(finset_intersection, *syms): ...
+---
+[T1] sympy/combinatorics/permutations.py L469-L2828 | class sympy.combinatorics.permutations.Permutation: class Permutation(Basic):
+---
+[T2] sympy/combinatorics/permutations.py | sympy.combinatorics.permutations.Permutation.is_even
+class Permutation(Basic):
+    @property
+    def is_even(self): ...
+---
+[T1] sympy/core/tests/test_arit.py L1-L2003 | module sympy.core.tests.test_arit
+---
+[T2] sympy/core/tests/test_arit.py | sympy.core.tests.test_arit.test_evenness_in_ternary_integer_product_with_odd
+@XFAIL
+def test_evenness_in_ternary_integer_product_with_odd():
+    # Tests that oddness inference is independent of term ordering.
+    # Term ordering at the point of testing depends on SymPy's symbol order, so
+    # we try to force a different order by modifying symbol names.: ...
+---
+[T2] sympy/core/tests/test_arit.py | sympy.core.tests.test_arit.test_Add_is_even_odd
+def test_Add_is_even_odd(): ...
+---
+[T2] sympy/core/tests/test_arit.py | sympy.core.tests.test_arit.test_Pow_is_even_odd
+def test_Pow_is_even_odd(): ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.EvenQ
+def EvenQ(u):
+    # gives True if expr is an even integer, and False otherwise.: ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.SquareFreeFactorTest
+def SquareFreeFactorTest(u, x):
+    # If u (x) can be square free factored, SquareFreeFactorTest[u,x] returns u (x) in
+    # factored form; else it returns False.: ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.BinomialDegree
+def BinomialDegree(u, x):
+    # if u is a binomial. BinomialDegree[u,x] returns the degree of x in u.: ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.FactorAbsurdNumber
+def FactorAbsurdNumber(m):
+    # (* m must be an absurd number.  FactorAbsurdNumber[m] returns the prime factorization of m *)
+    # (* as list of base-degree pairs where the bases are prime numbers and the degrees are rational. *): ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.IntegerQuotientQ
+def IntegerQuotientQ(u, v):
+    # (* If u/v is an integer, IntegerQuotientQ[u,v] returns True; else it returns False. *): ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.OddQuotientQ
+def OddQuotientQ(u, v):
+    # (* If u/v is odd, OddQuotientQ[u,v] returns True; else it returns False. *): ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.EvenQuotientQ
+def EvenQuotientQ(u, v):
+    # (* If u/v is even, EvenQuotientQ[u,v] returns True; else it returns False. *): ...
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.IntBinomialQ
+def IntBinomialQ(*args):
+    #(* IntBinomialQ(a,b,c,n,m,p,x) returns True iff (c*x)^m*(a+b*x^n)^p is integrable wrt x in terms of non-hypergeometric functions. *): ...
+---
+[T1] sympy/printing/repr.py L16-L255 | class sympy.printing.repr.ReprPrinter: class ReprPrinter(Printer):
+---
+[T2] sympy/printing/repr.py | sympy.printing.repr.ReprPrinter._print_MonogenicFiniteExtension
+class ReprPrinter(Printer):
+    def _print_MonogenicFiniteExtension(self, ext):
+        # The expanded tree shown by srepr(ext.modulus)
+        # is not practical.: ...
+---
+[T1] sympy/sets/tests/test_sets.py L1-L1099 | module sympy.sets.tests.test_sets
+---
+[T2] sympy/sets/tests/test_sets.py | sympy.sets.tests.test_sets.test_finite_set_intersection
+def test_finite_set_intersection():
+    # The following should not produce recursion errors
+    # Note: some of these are not completely correct. See
+    # https://github.com/sympy/sympy/issues/16342.: ...
+---
+[T2] sympy/solvers/diophantine.py | sympy.solvers.diophantine.diop_general_pythagorean
+def diop_general_pythagorean(eq, param=symbols("m", integer=True)): ...
+---
+[T2] sympy/solvers/diophantine.py | sympy.solvers.diophantine._diop_general_sum_of_squares
+def _diop_general_sum_of_squares(var, k, limit=1):
+    # solves Eq(sum(i**2 for i in var), k): ...
+---
+[T2] sympy/solvers/diophantine.py | sympy.solvers.diophantine._diop_general_sum_of_even_powers
+def _diop_general_sum_of_even_powers(var, p, n, limit=1):
+    # solves Eq(sum(i**2 for i in var), n): ...
+---
+[T2] sympy/solvers/diophantine.py | sympy.solvers.diophantine._can_do_sum_of_squares
+def _can_do_sum_of_squares(n, k): ...
+---
+[T2] sympy/solvers/tests/test_diophantine.py | sympy.solvers.tests.test_diophantine.test_diop_sum_of_even_powers
+def test_diop_sum_of_even_powers(): ...
+---
+# Preserved Dependencies
+EDGE sym_0b72b1e38a617f48 --calls[EXTRACTED]--> sym_0b72b1e38a617f48 @L288
+EDGE sym_19da9670ed1d3442 --calls[EXTRACTED]--> sym_80ef23296f8711bd @L3719
+EDGE sym_35652be89a9d6899 --contains[EXTRACTED]--> sym_7253d1f158580b47 @L1250
+EDGE sym_35d379983242a2b8 --contains[EXTRACTED]--> sym_054fff08a8c1eec3 @L523
+EDGE sym_35d379983242a2b8 --contains[EXTRACTED]--> sym_075ca10c4b814193 @L1058
+EDGE sym_35d379983242a2b8 --contains[EXTRACTED]--> sym_d944d91117a2e940 @L453
+EDGE sym_51f70c701f280443 --calls[EXTRACTED]--> sym_9ead714511e2c99d @L115
+EDGE sym_51f70c701f280443 --calls[EXTRACTED]--> sym_9ead714511e2c99d @L121
+EDGE sym_51f70c701f280443 --calls[EXTRACTED]--> sym_9ead714511e2c99d @L126
+EDGE sym_51f70c701f280443 --tests[INFERRED]--> sym_9ead714511e2c99d @L115
+EDGE sym_51f70c701f280443 --tests[INFERRED]--> sym_9ead714511e2c99d @L121
+EDGE sym_51f70c701f280443 --tests[INFERRED]--> sym_9ead714511e2c99d @L126
+EDGE sym_71daf02944a0e813 --contains[EXTRACTED]--> sym_64f9f19aa2640d45 @L247
+EDGE sym_b2b2f3f7524498d2 --contains[EXTRACTED]--> sym_9ead714511e2c99d @L417
+EDGE sym_cb13619152534998 --contains[EXTRACTED]--> sym_e3db5d0485a1c95c @L603
+EDGE sym_cb13619152534998 --contains[EXTRACTED]--> sym_fb77318a394bd119 @L328
+EDGE sym_e3db5d0485a1c95c --calls[EXTRACTED]--> sym_b3f72faedcd14ef3 @L625
+EDGE sym_f349c4e45ad47390 --contains[EXTRACTED]--> sym_b8a2a8e3cebf4c90 @L1840
+EDGE sym_f63731a46f558f87 --contains[EXTRACTED]--> sym_9a55e4d4b35ca353 @L1069
+EDGE sym_fb77318a394bd119 --calls[EXTRACTED]--> sym_b3f72faedcd14ef3 @L357
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

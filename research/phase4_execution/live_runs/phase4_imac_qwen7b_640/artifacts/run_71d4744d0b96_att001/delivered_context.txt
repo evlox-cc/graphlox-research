@@ -1,0 +1,160 @@
+# Repository: pydata/xarray
+# Task ID: pydata__xarray-3095
+
+## Issue Description
+REGRESSION: copy(deep=True) casts unicode indices to object
+Dataset.copy(deep=True) and DataArray.copy (deep=True/False) accidentally cast IndexVariable's with dtype='<U*' to object. Same applies to copy.copy() and copy.deepcopy().
+
+This is a regression in xarray >= 0.12.2. xarray 0.12.1 and earlier are unaffected.
+
+```
+
+In [1]: ds = xarray.Dataset(
+   ...:     coords={'x': ['foo'], 'y': ('x', ['bar'])},
+   ...:     data_vars={'z': ('x', ['baz'])})                                                              
+
+In [2]: ds                                                                                                                                                                                                                     
+Out[2]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [3]: ds.copy()                                                                                                                                                                                                              
+Out[3]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [4]: ds.copy(deep=True)                                                                                                                                                                                                     
+Out[4]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [5]: ds.z                                                                                                                                                                                                                   
+Out[5]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+
+In [6]: ds.z.copy()                                                                                                                                                                                                            
+Out[6]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+
+In [7]: ds.z.copy(deep=True)                                                                                                                                                                                                   
+Out[7]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_14caab21de350784
+---
+[UNRESOLVED_SYMBOL_MENTION: copy.copy]
+---
+[UNRESOLVED_SYMBOL_MENTION: ds.copy]
+---
+[T2] xarray/core/alignment.py | xarray.core.alignment.reindex_variables.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/common.py | xarray.core.common.DataWithCoords.resample.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/common.py | xarray.core.common.full_like.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/computation.py | xarray.core.computation.apply_dataarray_vfunc.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/concat.py | xarray.core.concat._calc_concat_dim_coord.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/coordinates.py | xarray.core.coordinates.remap_label_indexers.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T1] xarray/core/dataarray.py L144-L2846 | class xarray.core.dataarray.DataArray: class DataArray(AbstractArray, DataWithCoords):
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.copy
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    def copy(self, deep: bool = False, data: Mapping = None) -> 'Dataset': ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._construct_dataarray.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.data_vars
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    @property
+    def data_vars(self) -> DataVariables: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._validate_indexers.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._get_indexers_coords_and_indexes.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.to_array.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby._dummy_copy.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby.GroupBy.__init__.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/merge.py | xarray.core.merge.coerce_pandas_values.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayRolling.construct.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayRolling._bottleneck_reduce.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/variable.py | xarray.core.variable.IndexVariable
+class IndexVariable(Variable):
+    """Wrapper for accommodating a pandas.Index in an xarray.Variable."""
+    def __init__(self, dims, data, attrs=None, encoding=None, fastpath=False): ...
+---
+[T3] xarray/tests/__init__.py L178-L181 | xarray.tests.assert_equal
+def assert_equal(a, b):
+    xarray.testing.assert_equal(a, b)
+    xarray.testing._assert_internal_invariants(a)
+    xarray.testing._assert_internal_invariants(b)
+---
+[T3] xarray/tests/__init__.py L184-L187 | xarray.tests.assert_identical
+def assert_identical(a, b):
+    xarray.testing.assert_identical(a, b)
+    xarray.testing._assert_internal_invariants(a)
+    xarray.testing._assert_internal_invariants(b)
+---
+[T2] xarray/tests/test_dataarray.py | xarray.tests.test_dataarray.TestDataArray
+class TestDataArray:
+    ...
+---
+[T2] xarray/tests/test_dataset.py | xarray.tests.test_dataset.TestDataset
+class TestDataset:
+    ...
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

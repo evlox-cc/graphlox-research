@@ -1,0 +1,119 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3069
+
+## Issue Description
+Nominal scale should be drawn the same way as categorical scales
+Three distinctive things happen on the categorical axis in seaborn's categorical plots:
+
+1. The scale is drawn to +/- 0.5 from the first and last tick, rather than using the normal margin logic
+2. A grid is not shown, even when it otherwise would be with the active style
+3. If on the y axis, the axis is inverted
+
+It probably makes sense to have `so.Nominal` scales (including inferred ones) do this too. Some comments on implementation:
+
+1. This is actually trickier than you'd think; I may have posted an issue over in matplotlib about this at one point, or just discussed on their gitter. I believe the suggested approach is to add an invisible artist with sticky edges and set the margin to 0. Feels like a hack! I might have looked into setting the sticky edges _on the spine artist_ at one point?
+
+2. Probably straightforward to do in `Plotter._finalize_figure`. Always a good idea? How do we defer to the theme if the user wants to force a grid? Should the grid be something that is set in the scale object itself
+
+3. Probably straightforward to implement but I am not exactly sure where would be best.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: so.Nominal (not found in graph)]
+---
+[T3] tests/_core/test_plot.py L638-L646 | tests._core.test_plot.TestScaling.test_undefined_variable_raises
+@pytest.mark.xfail(
+        reason="Need decision on what to do with scale defined for unused variable"
+    )
+    def test_undefined_variable_raises(self):
+
+        p = Plot(x=[1, 2, 3], color=["a", "b", "c"]).scale(y=Continuous())
+        err = r"No data found for variable\(s\) with explicit scale: {'y'}"
+        with pytest.raises(RuntimeError, match=err):
+            p.plot()
+---
+[T3] seaborn/_core/plot.py L909-L946 | seaborn._core.plot.Plotter._repr_png_
+def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+
+        # TODO better to do this through a Jupyter hook? e.g.
+        # ipy = IPython.core.formatters.get_ipython()
+        # fmt = ipy.display_formatter.formatters["text/html"]
+        # fmt.for_type(Plot, ...)
+        # Would like to have a svg option too, not sure how to make that flexible
+
+        # TODO use matplotlib backend directly instead of going through savefig?
+
+        # TODO perhaps have self.show() flip a switch to disable this, so that
+        # user does not end up with two versions of the figure in the output
+
+        # TODO use bbox_inches="tight" like the inline backend?
+        # pro: better results,  con: (sometimes) confusing results
+        # Better solution would be to default (with option to change)
+        # to using constrained/tight layout.
+
+        # TODO need to decide what the right default behavior here is:
+        # - Use dpi=72 to match default InlineBackend figure size?
+        # - Accept a generic "scaling" somewhere and scale DPI from that,
+        #   either with 1x -> 72 or 1x -> 96 and the default scaling be .75?
+        # - Listen to rcParams? InlineBackend behavior makes that so complicated :(
+        # - Do we ever want to *not* use retina mode at this point?
+
+        from PIL import Image
+
+        dpi = 96
+        buffer = io.BytesIO()
+
+        with theme_context(self._theme):
+            self._figure.savefig(buffer, dpi=dpi * 2, format="png", bbox_inches="tight")
+        data = buffer.getvalue()
+
+        scaling = .85 / 2
+        w, h = Image.open(buffer).size
+        metadata = {"width": w * scaling, "height": h * scaling}
+        return data, metadata
+---
+[T3] seaborn/_core/plot.py L1628-L1649 | seaborn._core.plot.Plotter._finalize_figure
+def _finalize_figure(self, p: Plot) -> None:
+
+        for sub in self._subplots:
+            ax = sub["ax"]
+            for axis in "xy":
+                axis_key = sub[axis]
+
+                # Axis limits
+                if axis_key in p._limits:
+                    convert_units = getattr(ax, f"{axis}axis").convert_units
+                    a, b = p._limits[axis_key]
+                    lo = a if a is None else convert_units(a)
+                    hi = b if b is None else convert_units(b)
+                    if isinstance(a, str):
+                        lo = cast(float, lo) - 0.5
+                    if isinstance(b, str):
+                        hi = cast(float, hi) + 0.5
+                    ax.set(**{f"{axis}lim": (lo, hi)})
+
+        engine_default = None if p._target is not None else "tight"
+        layout_engine = p._layout_spec.get("engine", engine_default)
+        set_layout_engine(self._figure, layout_engine)
+---
+[T3] tests/_core/test_plot.py L1069-L1084 | tests._core.test_plot.TestPlotting.test_on_subfigure
+@pytest.mark.skipif(
+        Version(mpl.__version__) < Version("3.4"),
+        reason="mpl<3.4 does not have SubFigure",
+    )
+    @pytest.mark.parametrize("facet", [True, False])
+    def test_on_subfigure(self, facet):
+
+        sf1, sf2 = mpl.figure.Figure().subfigures(2)
+        sf1.subplots()
+        m = MockMark()
+        p = Plot().on(sf2).add(m)
+        if facet:
+            p = p.facet(["a", "b"])
+        p = p.plot()
+        assert m.passed_axes == sf2.figure.axes[1:]
+        assert p._figure is sf2.figure
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

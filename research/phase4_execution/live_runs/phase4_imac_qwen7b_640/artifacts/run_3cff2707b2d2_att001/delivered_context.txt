@@ -1,0 +1,122 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-4551
+
+## Issue Description
+Use Python type hints for UML generation
+It seems that pyreverse does not read python type hints (as defined by [PEP 484](https://www.python.org/dev/peps/pep-0484/)), and this does not help when you use `None` as a default value :
+
+### Code example
+```
+class C(object):
+    def __init__(self, a: str = None):
+        self.a = a
+```
+
+### Current behavior
+
+Output of pyreverse :
+
+![classes_test](https://user-images.githubusercontent.com/22218701/27432305-f10fe03e-574f-11e7-81fa-e2b59e493360.png)
+
+### Expected behavior
+
+I would like to see something like : `a : String` in the output.
+
+### pylint --version output
+pylint-script.py 1.6.5,
+astroid 1.4.9
+Python 3.6.0 |Anaconda custom (64-bit)| (default, Dec 23 2016, 11:57:41) [MSC v.1900 64 bit (AMD64)]
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_773cb2d1371190e6
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: pylint-script.py (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: e2b59e493360.png]
+---
+[T1] pylint/config/man_help_formatter.py L1-L116 | module pylint.config.man_help_formatter
+---
+[T2] pylint/config/option_manager_mixin.py | pylint.config.option_manager_mixin.OptionsManagerMixIn.help
+class OptionsManagerMixIn:
+    def help(self, level=0): ...
+---
+[T2] pylint/pyreverse/diagrams.py | pylint.pyreverse.diagrams.Relationship
+class Relationship(Figure):
+    """a relation ship from an object in the diagram to another"""
+    def __init__(self, from_object, to_object, relation_type, name=None): ...
+---
+[T3] pylint/pyreverse/diagrams.py L29-L34 | pylint.pyreverse.diagrams.Relationship.__init__
+def __init__(self, from_object, to_object, relation_type, name=None):
+        Figure.__init__(self)
+        self.from_object = from_object
+        self.to_object = to_object
+        self.type = relation_type
+        self.name = name
+---
+[T2] pylint/pyreverse/inspector.py | pylint.pyreverse.inspector.IdGeneratorMixIn
+class IdGeneratorMixIn:
+    """Mixin adding the ability to generate integer uid."""
+    def __init__(self, start_value=0): ...
+---
+[T3] pylint/pyreverse/inspector.py L66-L67 | pylint.pyreverse.inspector.IdGeneratorMixIn.__init__
+def __init__(self, start_value=0):
+        self.id_count = start_value
+---
+[T3] script/fix_documentation.py L43-L57 | script.fix_documentation.CustomHelpFormatter
+class CustomHelpFormatter(argparse.HelpFormatter):
+    def __init__(
+        self,
+        prog: str,
+        indent_increment: int = 2,
+        max_help_position: int = 24,
+        width: Optional[int] = None,
+    ) -> None:
+        max_help_position = 40
+        super().__init__(
+            prog,
+            indent_increment=indent_increment,
+            max_help_position=max_help_position,
+            width=width,
+        )
+---
+[T3] tests/functional/n/no/no_self_argument_py37.py L6-L15 | tests.functional.n.no.no_self_argument_py37.Toto
+class Toto(object):
+
+    def __class_getitem__(cls, params):
+        # This is actually a special method which is always a class method.
+        # See https://www.python.org/dev/peps/pep-0560/#class-getitem
+        pass
+
+    def __class_other__(cls, params):  # [no-self-argument]
+        # This is not a special case and as such is an instance method.
+        pass
+---
+[T2] tests/functional/u/unpacking_non_sequence.py | tests.functional.u.unpacking_non_sequence.Test.__init__
+class Test(TestBase):
+    def __init__(self):
+        # no error should be emitted here as `test` is overridden in this class: ...
+---
+[T2] tests/test_self.py | tests.test_self.MultiReporter
+class MultiReporter(BaseReporter):
+    def __init__(self, reporters):
+            # pylint: disable=super-init-not-called
+            # We don't call it because there is an attribute "linter" that is set inside the base class
+            # and we have another setter here using yet undefined attribute.
+            # I don't think fixing the init order in a test class used once is worth it.: ...
+---
+[T3] tests/test_self.py L97-L103 | tests.test_self.MultiReporter.__init__
+def __init__(self, reporters):
+        # pylint: disable=super-init-not-called
+        # We don't call it because there is an attribute "linter" that is set inside the base class
+        # and we have another setter here using yet undefined attribute.
+        # I don't think fixing the init order in a test class used once is worth it.
+        self._reporters = reporters
+        self.path_strip_prefix = os.getcwd() + os.sep
+---
+# Preserved Dependencies
+EDGE sym_55674d00d07dc1d1 --contains[EXTRACTED]--> sym_0c4de3ec50e32eb6 @L66
+EDGE sym_58f347689443cc6d --contains[EXTRACTED]--> sym_2ef73f389f5d7bed @L97
+EDGE sym_9e55204b61be6d9d --contains[EXTRACTED]--> sym_c4c86658777866f6 @L29
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

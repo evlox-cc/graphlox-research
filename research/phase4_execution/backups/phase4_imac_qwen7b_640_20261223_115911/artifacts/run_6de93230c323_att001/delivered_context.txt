@@ -1,0 +1,321 @@
+# Repository: django/django
+# Task ID: django__django-11734
+
+## Issue Description
+OuterRef in exclude() or ~Q() uses wrong model.
+Description
+	
+The following test (added to tests/queries/test_qs_combinators) fails when trying to exclude results using OuterRef()
+def test_exists_exclude(self):
+	# filter()
+	qs = Number.objects.annotate(
+		foo=Exists(
+			Item.objects.filter(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # works
+	# exclude()
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.exclude(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+	# filter(~Q())
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+It results in the following error
+ValueError: This queryset contains a reference to an outer query and may only be used in a subquery
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_55538057dd0c44cd
+---
+[T2] django/conf/urls/i18n.py | django.conf.urls.i18n.i18n_patterns
+def i18n_patterns(*urls, prefix_default_language=True): ...
+---
+[T1] django/db/models/expressions.py L1-L1359 | module django.db.models.expressions
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.F
+@deconstructible
+class F(Combinable):
+    def __init__(self, name): ...
+    def __repr__(self): ...
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None,
+                               summarize=False, for_save=False, simple_col=False): ...
+    def asc(self, **kwargs): ...
+    def desc(self, **kwargs): ...
+    def __eq__(self, other): ...
+    def __hash__(self): ...
+---
+[T3] django/db/models/expressions.py L565-L570 | django.db.models.expressions.OuterRef
+class OuterRef(F):
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None,
+                           summarize=False, for_save=False, simple_col=False):
+        if isinstance(self.name, self.__class__):
+            return self.name
+        return ResolvedOuterRef(self.name)
+---
+[T1] django/db/models/expressions.py L882-L943 | class django.db.models.expressions.When: class When(Expression):
+---
+[T1] django/db/models/expressions.py L1074-L1101 | class django.db.models.expressions.Exists: class Exists(Subquery):
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.in_bulk
+class QuerySet:
+    def in_bulk(self, id_list=None, *, field_name='pk'): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._filter_or_exclude
+class QuerySet:
+    def _filter_or_exclude(self, negate, *args, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._combinator_query
+class QuerySet:
+    def _combinator_query(self, combinator, *other_qs, all=False):
+        # Clone the query to inherit the select list and everything: ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.annotate
+class QuerySet:
+    def annotate(self, *args, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.only
+class QuerySet:
+    def only(self, *fields): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.using
+class QuerySet:
+    def using(self, alias): ...
+---
+[T1] tests/defer/tests.py L20-L166 | class tests.defer.tests.DeferTests: class DeferTests(AssertionMixin, TestCase):
+---
+[T2] tests/defer/tests.py | tests.defer.tests.DeferTests.test_only_baseclass_when_subclass_has_no_added_fields
+class DeferTests(AssertionMixin, TestCase):
+    def test_only_baseclass_when_subclass_has_no_added_fields(self):
+        # You can retrieve a single column on a base class with no fields: ...
+---
+[T2] tests/defer/tests.py | tests.defer.tests.BigChildDeferTests
+class BigChildDeferTests(AssertionMixin, TestCase):
+    @classmethod
+        def setUpTestData(cls): ...
+    def test_defer_baseclass_when_subclass_has_added_field(self):
+            # You can defer a field on a baseclass: ...
+    def test_defer_subclass(self):
+            # You can defer a field on a subclass: ...
+    def test_defer_subclass_both(self):
+            # Deferring fields from both superclass and subclass works.: ...
+    def test_only_baseclass_when_subclass_has_added_field(self):
+            # You can retrieve a single field on a baseclass: ...
+    def test_only_subclass(self):
+            # You can retrieve a single field on a subclass: ...
+---
+[T3] tests/defer/tests.py L175-L181 | tests.defer.tests.BigChildDeferTests.test_defer_baseclass_when_subclass_has_added_field
+def test_defer_baseclass_when_subclass_has_added_field(self):
+        # You can defer a field on a baseclass
+        obj = BigChild.objects.defer("value").get(name="b1")
+        self.assert_delayed(obj, 1)
+        self.assertEqual(obj.name, "b1")
+        self.assertEqual(obj.value, "foo")
+        self.assertEqual(obj.other, "bar")
+---
+[T3] tests/defer/tests.py L196-L203 | tests.defer.tests.BigChildDeferTests.test_only_baseclass_when_subclass_has_added_field
+def test_only_baseclass_when_subclass_has_added_field(self):
+        # You can retrieve a single field on a baseclass
+        obj = BigChild.objects.only("name").get(name="b1")
+        # when inherited model, its PK is also fetched, hence '4' deferred fields.
+        self.assert_delayed(obj, 4)
+        self.assertEqual(obj.name, "b1")
+        self.assertEqual(obj.value, "foo")
+        self.assertEqual(obj.other, "bar")
+---
+[T2] tests/dispatch/tests.py | tests.dispatch.tests.DispatcherTests.assertTestIsClean
+class DispatcherTests(SimpleTestCase):
+    def assertTestIsClean(self, signal): ...
+---
+[T2] tests/dispatch/tests.py | tests.dispatch.tests.DispatcherTests.test_send_robust_fail
+class DispatcherTests(SimpleTestCase):
+    def test_send_robust_fail(self): ...
+---
+[T3] tests/dispatch/tests.py L173-L174 | tests.dispatch.tests.DispatcherTests.test_send_robust_fail.fails
+def fails(val, **kwargs):
+            raise ValueError('this')
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_annotate_values_filter
+class BasicExpressionsTests(TestCase):
+    def test_annotate_values_filter(self): ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_filtering_on_annotate_that_uses_q
+class BasicExpressionsTests(TestCase):
+    @skipUnlessDBFeature('supports_boolean_expr_in_select_clause')
+    def test_filtering_on_annotate_that_uses_q(self): ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_object_update_unsaved_objects
+class BasicExpressionsTests(TestCase):
+    def test_object_update_unsaved_objects(self):
+        # F expressions cannot be used to update attributes on objects which do
+        # not yet exist in the database: ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_uuid_pk_subquery
+class BasicExpressionsTests(TestCase):
+    def test_uuid_pk_subquery(self): ...
+---
+[T1] tests/foreign_object/tests.py L20-L421 | class tests.foreign_object.tests.MultiColumnFKTests: class MultiColumnFKTests(TestCase):
+---
+[T2] tests/foreign_object/tests.py | tests.foreign_object.tests.MultiColumnFKTests.test_get_fails_on_multicolumn_mismatch
+class MultiColumnFKTests(TestCase):
+    def test_get_fails_on_multicolumn_mismatch(self):
+        # Membership objects returns DoesNotExist error when the there is no
+        # Person with the same id and country_id: ...
+---
+[T3] tests/i18n/patterns/urls/wrong.py L1-L8 | tests.i18n.patterns.urls.wrong
+from django.conf.urls.i18n import i18n_patterns
+from django.urls import include, re_path
+from django.utils.translation import gettext_lazy as _
+
+urlpatterns = i18n_patterns(
+    re_path(_(r'^account/'), include('i18n.patterns.urls.wrong_namespace', namespace='account')),
+)
+
+---
+[T1] tests/lookup/tests.py L17-L958 | class tests.lookup.tests.LookupTests: class LookupTests(TestCase):
+---
+[T1] tests/queries/models.py L1-L733 | module tests.queries.models
+---
+[T2] tests/queries/models.py | tests.queries.models.Number.__str__
+class Number(models.Model):
+    def __str__(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators
+# module: tests.queries.test_qs_combinators
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+---
+[T3] tests/queries/test_qs_combinators.py L1-L1 | tests.queries.test_qs_combinators.import:from django.db import connection
+from django.db import connection
+---
+[T3] tests/queries/test_qs_combinators.py L2-L2 | tests.queries.test_qs_combinators.import:from django.db.models import Exists, F, IntegerField, OuterRef, Value
+from django.db.models import Exists, F, IntegerField, OuterRef, Value
+---
+[T3] tests/queries/test_qs_combinators.py L3-L3 | tests.queries.test_qs_combinators.import:from django.db.utils import DatabaseError, NotSupportedError
+from django.db.utils import DatabaseError, NotSupportedError
+---
+[T3] tests/queries/test_qs_combinators.py L4-L4 | tests.queries.test_qs_combinators.import:from django.test import TestCase, skipIfDBFeature, skipUnlessDBFeature
+from django.test import TestCase, skipIfDBFeature, skipUnlessDBFeature
+---
+[T3] tests/queries/test_qs_combinators.py L6-L6 | tests.queries.test_qs_combinators.import:from .models import Number, ReservedName
+from .models import Number, ReservedName
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.setUpTestData
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.assertNumbersEqual
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def assertNumbersEqual(self, queryset, expected_numbers, ordered=True): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_intersection_with_empty_qs
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    @skipUnlessDBFeature('supports_select_intersection')
+    def test_intersection_with_empty_qs(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_difference_with_empty_qs
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    @skipUnlessDBFeature('supports_select_difference')
+    def test_difference_with_empty_qs(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_difference_with_values
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    @skipUnlessDBFeature('supports_select_difference')
+    def test_difference_with_values(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_limits
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def test_limits(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_two_annotated_values_list
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def test_union_with_two_annotated_values_list(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_extra_and_values_list
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def test_union_with_extra_and_values_list(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_values_list_on_annotated_and_unannotated
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def test_union_with_values_list_on_annotated_and_unannotated(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_values_list_and_order
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def test_union_with_values_list_and_order(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_count_difference
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    @skipUnlessDBFeature('supports_select_difference')
+    def test_count_difference(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_unsupported_intersection_raises_db_error
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    @skipIfDBFeature('supports_select_intersection')
+    def test_unsupported_intersection_raises_db_error(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_combining_multiple_models
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def test_combining_multiple_models(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_qs_with_subcompound_qs
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    @skipUnlessDBFeature('supports_select_difference', 'supports_select_intersection')
+    def test_qs_with_subcompound_qs(self): ...
+---
+[T1] tests/queries/tests.py L1-L3945 | module tests.queries.tests
+---
+[T2] tests/queries/tests.py | tests.queries.tests.ConditionalTests.test_in_list_limit
+class ConditionalTests(TestCase):
+    def test_in_list_limit(self):
+        # The "in" lookup works with lists of 1000 items or more.
+        # The numbers amount is picked to force three different IN batches
+        # for Oracle, yet to be less than 2100 parameter limit for MSSQL.: ...
+---
+# Preserved Dependencies
+EDGE sym_109b7c0c344133d2 --contains[EXTRACTED]--> sym_75f90f723dc85695 @L173
+EDGE sym_109b7c0c344133d2 --calls[EXTRACTED]--> sym_bcabe1721f2778ab @L183
+EDGE sym_109b7c0c344133d2 --tests[INFERRED]--> sym_bcabe1721f2778ab @L183
+EDGE sym_24763b9f2b3752a1 --inherits[EXTRACTED]--> sym_c98c9ab8221ed0b9 @L565
+EDGE sym_2a299052352ab9b0 --calls[EXTRACTED]--> sym_c98c9ab8221ed0b9 @L310
+EDGE sym_2a299052352ab9b0 --calls[EXTRACTED]--> sym_c98c9ab8221ed0b9 @L321
+EDGE sym_2a299052352ab9b0 --tests[INFERRED]--> sym_c98c9ab8221ed0b9 @L310
+EDGE sym_2a299052352ab9b0 --tests[INFERRED]--> sym_c98c9ab8221ed0b9 @L321
+EDGE sym_2bb381b32975640c --contains[EXTRACTED]--> sym_21d1442574b24eae @L196
+EDGE sym_2bb381b32975640c --contains[EXTRACTED]--> sym_c90d78bfc2f89402 @L175
+EDGE sym_3f859592debb4016 --contains[EXTRACTED]--> sym_92c01775247c49ca @L50
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_85af029e86fa4104 @L1
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_a6d8eafa0925bcb7 @L2
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_adefa544efc9b4f7 @L4
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_bb92658b9d00abea @L3
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_eabfce617725e228 @L6
+EDGE sym_79433c84941db5dc --contains[EXTRACTED]--> sym_24763b9f2b3752a1 @L565
+EDGE sym_79433c84941db5dc --contains[EXTRACTED]--> sym_5cb73943c4811691 @L882
+EDGE sym_79433c84941db5dc --contains[EXTRACTED]--> sym_c98c9ab8221ed0b9 @L515
+EDGE sym_79433c84941db5dc --contains[EXTRACTED]--> sym_f24bea59dd6d4630 @L1074
+EDGE sym_f137c59311499033 --contains[EXTRACTED]--> sym_45d774c065a74284 @L159
+EDGE sym_fd9ef61dcdae2519 --calls[EXTRACTED]--> sym_40d1bdc0f29ea243 @L5
+EDGE sym_fd9ef61dcdae2519 --imports[EXTRACTED]--> sym_40d1bdc0f29ea243 @L1
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

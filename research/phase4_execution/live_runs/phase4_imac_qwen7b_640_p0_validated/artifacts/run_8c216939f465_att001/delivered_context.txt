@@ -1,0 +1,358 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8551
+
+## Issue Description
+:type: and :rtype: gives false ambiguous class lookup warnings
+**Describe the bug**
+The implicit xrefs created by the info fields ``:type:`` and ``:rtype:`` seems to do lookup differently than explicit xref roles. For unqualified names it seems like they search for the name in every (sub)module instead of in the current module and then parent modules.
+
+**To Reproduce**
+```rst
+.. py:class:: mod.A
+.. py:class:: mod.submod.A
+
+.. py:function:: f()
+
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param mod.A a:
+	:param mod.submod.A b:
+	:rtype: mod.A
+	:rtype: mod.submod.A
+
+.. py:currentmodule:: mod
+
+.. py:function:: f()
+
+	- :py:class:`A`
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param A a:
+	:param mod.A b:
+	:param mod.submod.A c:
+	:rtype: A
+	:rtype: mod.A
+	:rtype: mod.submod.A
+
+.. py:currentmodule:: mod.submod
+
+.. py:function:: f()
+
+	- :py:class:`A`
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param A a: BUG: links to mod.A instead of mod.submod.A
+	:param mod.A b:
+	:param mod.submod.A c:
+	:rtype: A
+	:rtype: mod.A
+	:rtype: mod.submod.A
+```
+gives the warnings
+```
+index.rst:28: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:28: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:43: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:43: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+```
+which refer to the 4 unqualified type names ``A``.
+The ``:param:`` annotated with ``BUG`` as well as the corresponding ``rtype`` gets resolved to ``mod.A``.
+
+**Expected behavior**
+No warnings, and the two mentioned types should resolve to ``mod.submod.A``.
+
+**Environment info**
+- Sphinx version: tested both with v3.3 and with master
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_174a0071bcedc008
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :param: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :rtype: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :type: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mod.A (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mod.submod.A (not found in graph)]
+---
+[T1] sphinx/domains/c.py L1-L3836 | module sphinx.domains.c
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTIdentifier.describe_signature
+class ASTIdentifier(ASTBaseBase):
+    def describe_signature(self, signode: TextElement, mode: str, env: "BuildEnvironment",
+                           prefix: str, symbol: "Symbol") -> None:
+        # note: slightly different signature of describe_signature due to the prefix: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTTypeWithInit.describe_signature
+class ASTTypeWithInit(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.DefinitionParser._parse_declarator_name_suffix
+class DefinitionParser(BaseParser):
+    # those without signedness and size modifiers
+    # see https://en.cppreference.com/w/cpp/language/types:
+    def _parse_declarator_name_suffix(
+            self, named: Union[bool, str], paramMode: str, typed: bool
+    ) -> ASTDeclarator:
+        # now we should parse the name, and then suffixes: ...
+---
+[T1] sphinx/domains/cpp.py L1-L7586 | module sphinx.domains.cpp
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateParams.describe_signature_as_introducer.makeLine
+def makeLine(parentNode: desc_signature) -> addnodes.desc_signature_line: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateIntroduction.describe_signature_as_introducer
+class ASTTemplateIntroduction(ASTBase):
+    def describe_signature_as_introducer(
+            self, parentNode: desc_signature, mode: str,
+            env: "BuildEnvironment", symbol: "Symbol", lineSpec: bool) -> None:
+        # Note: 'lineSpec' has no effect on template introductions.: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.type_to_xref
+def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain._make_module_refnode
+class PythonDomain(Domain):
+    def _make_module_refnode(self, builder: Builder, fromdocname: str, name: str,
+                             contnode: Node) -> Element:
+        # get additional info for modules: ...
+---
+[T2] sphinx/domains/rst.py | sphinx.domains.rst.ReSTDomain.resolve_xref
+class ReSTDomain(Domain):
+    def resolve_xref(self, env: BuildEnvironment, fromdocname: str, builder: Builder,
+                     typ: str, target: str, node: pending_xref, contnode: Element
+                     ) -> Element: ...
+---
+[T2] sphinx/domains/rst.py | sphinx.domains.rst.ReSTDomain.resolve_any_xref
+class ReSTDomain(Domain):
+    def resolve_any_xref(self, env: BuildEnvironment, fromdocname: str, builder: Builder,
+                         target: str, node: pending_xref, contnode: Element
+                         ) -> List[Tuple[str, Element]]: ...
+---
+[T1] sphinx/domains/std.py L1-L1138 | module sphinx.domains.std
+---
+[T2] sphinx/domains/std.py | sphinx.domains.std.StandardDomain._resolve_keyword_xref
+class StandardDomain(Domain):
+    def _resolve_keyword_xref(self, env: "BuildEnvironment", fromdocname: str,
+                              builder: "Builder", typ: str, target: str,
+                              node: pending_xref, contnode: Element) -> Element:
+        # keywords are oddballs: they are referenced by named labels: ...
+---
+[T2] sphinx/domains/std.py | sphinx.domains.std.StandardDomain._resolve_doc_xref
+class StandardDomain(Domain):
+    def _resolve_doc_xref(self, env: "BuildEnvironment", fromdocname: str,
+                          builder: "Builder", typ: str, target: str,
+                          node: pending_xref, contnode: Element) -> Element:
+        # directly reference to document by source name; can be absolute or relative: ...
+---
+[T2] sphinx/ext/viewcode.py | sphinx.ext.viewcode.missing_reference
+def missing_reference(app: Sphinx, env: BuildEnvironment, node: Element, contnode: Node
+                      ) -> Node:
+    # resolve our "viewcode" reference nodes -- they need special treatment: ...
+---
+[T2] sphinx/writers/texinfo.py | sphinx.writers.texinfo.TexinfoTranslator.visit_reference
+class TexinfoTranslator(SphinxTranslator):
+    def visit_reference(self, node: Element) -> None:
+        # an xref's target is displayed in Info so we ignore a few
+        # cases for the sake of appearance: ...
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L1-L2 | tests.roots.test-ext-autodoc.target.autoclass_content.A
+class A:
+    """A class having no __init__, no __new__"""
+---
+[T2] tests/roots/test-ext-autodoc/target/autoclass_content.py | tests.roots.test-ext-autodoc.target.autoclass_content
+# module: tests.roots.test-ext-autodoc.target.autoclass_content
+class A:
+class B:
+class C:
+class D:
+class E:
+class F:
+class G(C):
+class H(E):
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L5-L8 | tests.roots.test-ext-autodoc.target.autoclass_content.B
+class B:
+    """A class having __init__(no docstring), no __new__"""
+    def __init__(self):
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L11-L14 | tests.roots.test-ext-autodoc.target.autoclass_content.C
+class C:
+    """A class having __init__, no __new__"""
+    def __init__(self):
+        """__init__ docstring"""
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L23-L26 | tests.roots.test-ext-autodoc.target.autoclass_content.E
+class E:
+    """A class having no __init__, __new__"""
+    def __new__(cls):
+        """__new__ docstring"""
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L29-L35 | tests.roots.test-ext-autodoc.target.autoclass_content.F
+class F:
+    """A class having both __init__ and __new__"""
+    def __init__(self):
+        """__init__ docstring"""
+
+    def __new__(cls):
+        """__new__ docstring"""
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L38-L41 | tests.roots.test-ext-autodoc.target.autoclass_content.G
+class G(C):
+    """A class inherits __init__ without docstring."""
+    def __init__(self):
+        pass
+---
+[T2] tests/roots/test-ext-autodoc/target/docstring_signature.py | tests.roots.test-ext-autodoc.target.docstring_signature
+# module: tests.roots.test-ext-autodoc.target.docstring_signature
+class A:
+class B:
+class C:
+class D:
+class E:
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L1-L2 | tests.roots.test-ext-autodoc.target.docstring_signature.A
+class A:
+    """A(foo, bar)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L5-L8 | tests.roots.test-ext-autodoc.target.docstring_signature.B
+class B:
+    """B(foo, bar)"""
+    def __init__(self):
+        """B(foo, bar, baz)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L11-L14 | tests.roots.test-ext-autodoc.target.docstring_signature.C
+class C:
+    """C(foo, bar)"""
+    def __new__(cls):
+        """C(foo, bar, baz)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L17-L19 | tests.roots.test-ext-autodoc.target.docstring_signature.D
+class D:
+    def __init__(self):
+        """D(foo, bar, baz)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L22-L25 | tests.roots.test-ext-autodoc.target.docstring_signature.E
+class E:
+    def __init__(self):
+        """E(foo: int, bar: int, baz: int) -> None \\
+        E(foo: str, bar: str, baz: str) -> None"""
+---
+[T2] tests/roots/test-ext-autodoc/target/generic_class.py | tests.roots.test-ext-autodoc.target.generic_class
+# module: tests.roots.test-ext-autodoc.target.generic_class
+class A(Generic[T]):
+---
+[T3] tests/roots/test-ext-autodoc/target/generic_class.py L1-L1 | tests.roots.test-ext-autodoc.target.generic_class.import:from typing import Generic, TypeVar
+from typing import Generic, TypeVar
+---
+[T3] tests/roots/test-ext-autodoc/target/generic_class.py L8-L11 | tests.roots.test-ext-autodoc.target.generic_class.A
+class A(Generic[T]):
+    """docstring for A"""
+    def __init__(self, a, b=None):
+        pass
+---
+[T2] tests/roots/test-ext-autodoc/target/generic_class.py | tests.roots.test-ext-autodoc.target.generic_class.A.__init__
+class A(Generic[T]):
+    def __init__(self, a, b=None): ...
+---
+[T2] tests/roots/test-inheritance/dummy/test.py | tests.roots.test-inheritance.dummy.test
+# module: tests.roots.test-inheritance.dummy.test
+class A(object):
+class B(A):
+class C(A):
+class D(B, C):
+class E(B):
+class F(C):
+---
+[T3] tests/roots/test-inheritance/dummy/test.py L14-L15 | tests.roots.test-inheritance.dummy.test.A
+class A(object):
+    pass
+---
+[T3] tests/roots/test-inheritance/dummy/test.py L18-L19 | tests.roots.test-inheritance.dummy.test.B
+class B(A):
+    pass
+---
+[T3] tests/roots/test-inheritance/dummy/test.py L22-L23 | tests.roots.test-inheritance.dummy.test.C
+class C(A):
+    pass
+---
+[T3] tests/roots/test-inheritance/dummy/test.py L26-L27 | tests.roots.test-inheritance.dummy.test.D
+class D(B, C):
+    pass
+---
+[T3] tests/roots/test-inheritance/dummy/test.py L30-L31 | tests.roots.test-inheritance.dummy.test.E
+class E(B):
+    pass
+---
+[T3] tests/roots/test-inheritance/dummy/test.py L34-L35 | tests.roots.test-inheritance.dummy.test.F
+class F(C):
+    pass
+---
+[T2] tests/roots/test-inheritance/dummy/test_nested.py | tests.roots.test-inheritance.dummy.test_nested
+# module: tests.roots.test-inheritance.dummy.test_nested
+class A(object):
+class C(A.B):
+---
+[T3] tests/roots/test-inheritance/dummy/test_nested.py L6-L8 | tests.roots.test-inheritance.dummy.test_nested.A
+class A(object):
+    class B(object):
+        pass
+---
+[T2] tests/roots/test-inheritance/dummy/test_nested.py | tests.roots.test-inheritance.dummy.test_nested.A.B
+class B(object):
+    ...
+---
+[T3] tests/roots/test-inheritance/dummy/test_nested.py L11-L12 | tests.roots.test-inheritance.dummy.test_nested.C
+class C(A.B):
+    pass
+---
+[T1] tests/test_config.py L1-L314 | module tests.test_config
+---
+[T2] tests/test_config.py | tests.test_config.A
+class A:
+    ...
+---
+[T1] tests/test_domain_rst.py L1-L140 | module tests.test_domain_rst
+---
+# Preserved Dependencies
+EDGE sym_1f7e40b5ad954b65 --contains[EXTRACTED]--> sym_fd5fc6253ba8d6a5 @L10
+EDGE sym_248c4396f602ee7a --inherits[EXTRACTED]--> sym_56b26dc9c3210677 @L30
+EDGE sym_261c590de93b2084 --contains[EXTRACTED]--> sym_1f7e40b5ad954b65 @L8
+EDGE sym_261c590de93b2084 --contains[EXTRACTED]--> sym_c60b1dc4e4e01b71 @L1
+EDGE sym_530e4068b01cd440 --inherits[EXTRACTED]--> sym_725c65f6650c9c1c @L34
+EDGE sym_56b26dc9c3210677 --inherits[EXTRACTED]--> sym_fd816487858bde10 @L18
+EDGE sym_725c65f6650c9c1c --inherits[EXTRACTED]--> sym_fd816487858bde10 @L22
+EDGE sym_800b7dbb86e6bafc --contains[EXTRACTED]--> sym_248c4396f602ee7a @L30
+EDGE sym_800b7dbb86e6bafc --contains[EXTRACTED]--> sym_530e4068b01cd440 @L34
+EDGE sym_800b7dbb86e6bafc --contains[EXTRACTED]--> sym_56b26dc9c3210677 @L18
+EDGE sym_800b7dbb86e6bafc --contains[EXTRACTED]--> sym_725c65f6650c9c1c @L22
+EDGE sym_800b7dbb86e6bafc --contains[EXTRACTED]--> sym_a16e6bf91e2fd993 @L26
+EDGE sym_800b7dbb86e6bafc --contains[EXTRACTED]--> sym_fd816487858bde10 @L14
+EDGE sym_90837cf29dc6a5fa --contains[EXTRACTED]--> sym_1b2e2b1f213b0b4f @L11
+EDGE sym_90837cf29dc6a5fa --contains[EXTRACTED]--> sym_77b398a4b9c23317 @L5
+EDGE sym_90837cf29dc6a5fa --contains[EXTRACTED]--> sym_897b661ba76dab5d @L22
+EDGE sym_90837cf29dc6a5fa --contains[EXTRACTED]--> sym_b18a2a4438ea2c86 @L1
+EDGE sym_90837cf29dc6a5fa --contains[EXTRACTED]--> sym_f0f7379a91607510 @L17
+EDGE sym_940667b43055b7d6 --inherits[EXTRACTED]--> sym_e9fd8f997eda1180 @L38
+EDGE sym_a16e6bf91e2fd993 --inherits[EXTRACTED]--> sym_56b26dc9c3210677 @L26
+EDGE sym_a16e6bf91e2fd993 --inherits[EXTRACTED]--> sym_725c65f6650c9c1c @L26
+EDGE sym_bf4ba1aadab7ae75 --contains[EXTRACTED]--> sym_da6736aaa51d863d @L7
+EDGE sym_cd2b7c7faeff3c10 --contains[EXTRACTED]--> sym_1b48c2731faba8cc @L23
+EDGE sym_cd2b7c7faeff3c10 --contains[EXTRACTED]--> sym_2cab15f9c24144b2 @L1
+EDGE sym_cd2b7c7faeff3c10 --contains[EXTRACTED]--> sym_383cb9ecedcafb34 @L29
+EDGE sym_cd2b7c7faeff3c10 --contains[EXTRACTED]--> sym_3884128a5ca44d06 @L5
+EDGE sym_cd2b7c7faeff3c10 --contains[EXTRACTED]--> sym_940667b43055b7d6 @L38
+EDGE sym_cd2b7c7faeff3c10 --contains[EXTRACTED]--> sym_e9fd8f997eda1180 @L11
+EDGE sym_db7ba51147eb162c --contains[EXTRACTED]--> sym_f8a20080411134cf @L220
+EDGE sym_e3c4685c39100c46 --contains[EXTRACTED]--> sym_2286ef52dbfbeb92 @L11
+EDGE sym_e3c4685c39100c46 --contains[EXTRACTED]--> sym_bf4ba1aadab7ae75 @L6
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

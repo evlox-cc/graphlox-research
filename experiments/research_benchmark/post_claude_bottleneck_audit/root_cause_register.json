@@ -1,0 +1,80 @@
+[
+  {
+    "id": "RC-01",
+    "task_ids": "psf__requests-1766;astropy__astropy-8707;pydata__xarray-3993",
+    "failure_category": "Evaluation harness false-negative (whole-suite exit_code == 0)",
+    "observed_behavior": "All required fail_to_pass tests flipped FAILED->PASSED with 0 new regressions, yet official evaluator marked resolved_official_f2p=False because pre-existing base container tests exited 1.",
+    "exact_source_location": "experiments/research_benchmark/overnight_full_campaign/model_evaluation/openrouter_campaign_runner.py:188",
+    "root_cause": "run_official_swebench_docker_eval() ignored fail_to_pass_tests and checked global proc.returncode == 0 across the entire test suite.",
+    "supporting_evidence": "harness_replay_evidence.json: requests-1766 (6/6 F2P PASS, 0 regs, 2 pre-existing fails); astropy-8707 (1/1 F2P PASS, 0 regs, 2 pre-existing fails); xarray-3993 (2/2 F2P PASS, 0 regs, 5 pre-existing fails).",
+    "confidence": "Confirmed",
+    "proposed_correction": "Versioned per-test SWEBenchTestEvaluator requiring 100% of fail_to_pass tests to PASS AND 0 new regressions relative to base container outcomes.",
+    "regression_test": "tests/unit/product/test_v32_bottleneck_corrections.py::test_rc01_evaluator_*",
+    "expected_impact": "Eliminates harness false-negatives without weakening F2P or regression strictness."
+  },
+  {
+    "id": "RC-02",
+    "task_ids": "scikit-learn__scikit-learn-10297",
+    "failure_category": "Patch safety / test_patch collision",
+    "observed_behavior": "Claude implemented RidgeClassifierCV store_cv_values cleanly in ridge.py (28/28 base tests passed), but also appended a unit test to test_ridge.py:598 which collided with SWE-bench held-out test_patch.",
+    "exact_source_location": "src/graphlox/product/v31_context_investigation/multifile_planner.py:213; v31_orchestrator.py:120-128",
+    "root_cause": "MultiFilePlanner allowed test files in affected_files and patch compilation lacked a TestFileWritePolicy guard.",
+    "supporting_evidence": "Offline Docker replay stripping test_ridge.py hunk from Claude's saved patch yielded exit_code=0 (29 passed, 1 xfailed, including test_ridge_classifier_cv_store_cv_values).",
+    "confidence": "Confirmed",
+    "proposed_correction": "Add configurable TestFileWritePolicy (PRODUCTION_ONLY_REJECT / PRODUCTION_ONLY_STRIP / ALLOW_TESTS) and keep test paths strictly in targeted_tests.",
+    "regression_test": "tests/unit/product/test_v32_bottleneck_corrections.py::test_rc02_patch_safety_policy_blocks_and_strips_test_file_edits",
+    "expected_impact": "Eliminates test_patch collisions across all SWE-bench evaluations."
+  },
+  {
+    "id": "RC-03",
+    "task_ids": "matplotlib__matplotlib-25479",
+    "failure_category": "Retrieval ranking & non-prod / stub attenuation miss",
+    "observed_behavior": "0/2 gold files retrieved (cm.py rank #8, colors.py rank #12); galleries/users_explain/colors/colormaps.py (#2), galleries/examples/color/colormap_reference.py (#3, lex_norm=1.0), and tools/boilerplate.py (#4) stole 3 of 4 context slots.",
+    "exact_source_location": "src/graphlox/product/v29_debug/engine.py:46-49 (_NON_PROD_SUPPORT_SEGMENTS); engine.py:204 (lex_norm >= 0.35 seed bar)",
+    "root_cause": "/galleries/, /tools/, and .pyi stubs were unattenuated, and normalizing lex_norm against a gallery doc script crushed cm.py lex_norm to 0.2465 (<0.35 graph seed threshold).",
+    "supporting_evidence": "Phase 2 pipeline trace + retrieval_ablation_v32_offline.json: V32RetrievalRefiner lifted cm.py #8->#4 and colors.py #12->#6 while preserving 100% Dev recall.",
+    "confidence": "Confirmed",
+    "proposed_correction": "Isolated V32RetrievalRefiner attenuating /galleries/, /tools/, .pyi stubs and re-normalizing lex_norm against top production hit.",
+    "regression_test": "tests/unit/product/test_v32_bottleneck_corrections.py::test_rc03_rc04_rc05_helpers",
+    "expected_impact": "Eliminates gallery/tool slot theft and lifts cm.py (#4) & colors.py (#6) into top-6 candidates."
+  },
+  {
+    "id": "RC-04",
+    "task_ids": "django__django-13512",
+    "failure_category": "Retrieval candidate cutoff & package re-export graph gap",
+    "observed_behavior": "Gold file django/contrib/admin/utils.py::display_for_field matched at raw BM25F file rank #48 (score 11.48) but was dropped before _rank() (NOT_IN_RANKED); 0 direct graph edges linked it to models/fields/json.py.",
+    "exact_source_location": "src/graphlox/product/v29_debug/engine.py:85 (lexical_top_k=80); repo_graph.sqlite import resolution",
+    "root_cause": "Node-level top_k=80 allowed multi-symbol files to crowd out distinct-file hits; URL/username prose diluted title terms ('Admin', 'display'); package re-export (models.JSONField) produced 0 direct edges to admin/utils.py.",
+    "supporting_evidence": "Phase 2 trace + SQLite query (0 edges between admin/utils.py and json.py out of 434 edges) + V32RetrievalRefiner lifted admin/utils.py from NOT_IN_RANKED -> rank #26.",
+    "confidence": "Confirmed",
+    "proposed_correction": "URL/metadata stripping + title boost + per-file-capped wide top-200 lexical pool (and future package re-export edge resolution).",
+    "regression_test": "tests/unit/product/test_v32_bottleneck_corrections.py::test_rc03_rc04_rc05_helpers",
+    "expected_impact": "Recovers distinct-file hits past node #80; full top-4 recall on admin/utils.py still requires package re-export graph resolution or larger context budget."
+  },
+  {
+    "id": "RC-05",
+    "task_ids": "django__django-16256;matplotlib__matplotlib-24870;pydata__xarray-3993;pydata__xarray-3095",
+    "failure_category": "Multi-file planner JSON truncation & fallback completeness false-positive",
+    "observed_behavior": "plan_parse_ok=False on 4/10 Claude runs; on django-16256 fallback plan named django/db/models/query.py and forced 2 unnecessary retries demanding edits to query.py even though Claude already patched both gold files.",
+    "exact_source_location": "src/graphlox/product/v31_context_investigation/multifile_planner.py:211; v31_orchestrator.py:217-225",
+    "root_cause": "Adaptive thinking + verbose JSON exceeded 440+2048 tokens, and completeness check ran even when plan_parse_ok=False.",
+    "supporting_evidence": "Claude development/validation JSON logs showing plan_parse_ok=False on 4/10 tasks and repeated query.py completeness errors on django-16256.",
+    "confidence": "Confirmed",
+    "proposed_correction": "Enforce multi-file completeness ONLY when plan_parse_ok=True and >=2 verified production files; filter tests out of affected_files.",
+    "regression_test": "tests/unit/product/test_v32_bottleneck_corrections.py::test_rc03_rc04_rc05_helpers",
+    "expected_impact": "Eliminates wasted completeness retries on fallback plans (~$0.04-$0.06/task savings)."
+  },
+  {
+    "id": "RC-06",
+    "task_ids": "matplotlib__matplotlib-25479",
+    "failure_category": "Model reasoning incomplete companion edit (under missing context)",
+    "observed_behavior": "Without cm.py or colors.py in retrieved context, Claude fixed ColormapRegistry.register in cm.py from memory but omitted Colormap.__copy__ in colors.py, leaving 4 test failures in test_colors.py.",
+    "exact_source_location": "lib/matplotlib/colors.py (not delivered in context)",
+    "root_cause": "Missing retrieved source for both gold files forced memory-based editing; Claude recovered 1 of 2 files.",
+    "supporting_evidence": "matplotlib__matplotlib-25479__claude_sonnet_56.json (FRec=0.00, PatchCov=0.50, 4 failed / 262 passed).",
+    "confidence": "Strongly supported",
+    "proposed_correction": "Deliver both cm.py and colors.py into context via RC-03 + adequate token budget (4K) before blaming model reasoning.",
+    "regression_test": "Verified via offline V32RetrievalRefiner rank lift (cm.py #4, colors.py #6).",
+    "expected_impact": "Provides full source grounding for both files in future evaluations."
+  }
+]

@@ -1,0 +1,22 @@
+diff --git a/sympy/physics/quantum/dagger.py b/sympy/physics/quantum/dagger.py
+--- a/sympy/physics/quantum/dagger.py
++++ b/sympy/physics/quantum/dagger.py
+@@ -10,6 +10,7 @@ from sympy.core import Expr
+ class Dagger(adjoint):
+     def __new__(cls, arg):
+         if isinstance(arg, IdentityOperator):
++            return arg
+         return super().__new__(cls, arg)
+ 
+     def _eval_dagger(self):
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -10,6 +10,7 @@ from sympy.physics.quantum.dagger import Dagger
+ class Operator(Expr):
+     def __new__(cls, *args, **options):
+         if isinstance(args[0], IdentityOperator):
++            return args[0]
+         return super().__new__(cls, *args, **options)
+ 
+     def _eval_dagger(self):

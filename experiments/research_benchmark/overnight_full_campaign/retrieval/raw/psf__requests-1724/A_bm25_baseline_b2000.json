@@ -1,0 +1,65 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "requests/sessions.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 119.17,
+    "query_ms": 66.84,
+    "rendered_context": "FILE: test_requests.py (python)\nLINES: 421-480\nSCORE: 102.9517\nSOURCE:\n 421 |         r = requests.post(httpbin('post'),\n 422 |                           data={'stuff': 'elixr'.encode('utf-8')},\n 423 |                           files={'file': ('test_requests.py', open(__file__, 'rb'))})\n 424 |         assert r.status_code == 200\n 425 | \n 426 |     def test_unicode_multipart_post_fieldnames(self):\n 427 |         filename = os.path.splitext(__file__)[0] + '.py'\n 428 |         r = requests.Request(method='POST',\n 429 |                              url=httpbin('post'),\n 430 |                              data={'stuff'.encode('utf-8'): 'elixr'},\n 431 |                              files={'file': ('test_requests.py',\n 432 |                                              open(filename, 'rb'))})\n 433 |         prep = r.prepare()\n 434 |         assert b'name=\"stuff\"' in prep.body\n 435 |         assert b'name=\"b\\'stuff\\'\"' not in prep.body\n 436 | \n 437 |     def test_custom_content_type(self):\n 438 |         r = requests.post(httpbin('post'),\n 439 |                           data={'stuff': json.dumps({'a': 123})},\n 440 |                           files={'file1': ('test_requests.py', open(__file__, 'rb')),\n 441 |                                  'file2': ('test_requests', open(__file__, 'rb'),\n 442 |                                            'text/py-content-type')})\n 443 |         assert r.status_code == 200\n 444 |         assert b\"text/py-content-type\" in r.request.body\n 445 | \n 446 |     def test_hook_receives_request_arguments(self):\n 447 |         def hook(resp, **kwargs):\n 448 |             assert resp is not None\n 449 |             assert kwargs != {}\n 450 | \n 451 |         requests.Request('GET', HTTPBIN, hooks={'response': hook})\n 452 | \n 453 |     def test_prepared_request_hook(self):\n 454 |         def hook(resp, **kwargs):\n 455 |             resp.hook_working = True\n 456 |             return resp\n 457 | \n 458 |         req = requests.Request('GET', HTTPBIN, hooks={'response': hook})\n 459 |         prep = req.prepare()\n 460 | \n 461 |         s = requests.Session()\n 462 |         s.proxies = getproxies()\n 463 |         resp = s.send(prep)\n 464 | \n 465 |         assert hasattr(resp, 'hook_working')\n 466 | \n 467 |     def test_prepared_from_session(self):\n 468 |         class DummyAuth(requests.auth.AuthBase):\n 469 |             def __call__(self, r):\n 470 |                 r.headers['Dummy-Auth-Test'] = 'dummy-auth-test-ok'\n 471 |                 return r\n 472 | \n 473 |         req = requests.Request('GET', httpbin('headers'))\n 474 |         assert not req.auth\n 475 | \n 476 |         s = requests.Session()\n 477 |         s.auth = DummyAuth()\n 478 | \n 479 |         prep = s.prepare_request(req)\n 480 |         resp = s.send(prep)\n---\nFILE: test_requests.py (python)\nLINES: 361-420\nSCORE: 82.3588\nSOURCE:\n 361 |         with open('requirements.txt') as f:\n 362 |             pytest.raises(ValueError, \"requests.post(url, data='[{\\\"some\\\": \\\"data\\\"}]', files={'some': f})\")\n 363 |             pytest.raises(ValueError, \"requests.post(url, data=u'[{\\\"some\\\": \\\"data\\\"}]', files={'some': f})\")\n 364 | \n 365 |     def test_request_ok_set(self):\n 366 |         r = requests.get(httpbin('status', '404'))\n 367 |         assert not r.ok\n 368 | \n 369 |     def test_status_raising(self):\n 370 |         r = requests.get(httpbin('status', '404'))\n 371 |         with pytest.raises(requests.exceptions.HTTPError):\n 372 |             r.raise_for_status()\n 373 | \n 374 |         r = requests.get(httpbin('status', '500'))\n 375 |         assert not r.ok\n 376 | \n 377 |     def test_decompress_gzip(self):\n 378 |         r = requests.get(httpbin('gzip'))\n 379 |         r.content.decode('ascii')\n 380 | \n 381 |     def test_unicode_get(self):\n 382 |         url = httpbin('/get')\n 383 |         requests.get(url, params={'foo': 'f\u00f8\u00f8'})\n 384 |         requests.get(url, params={'f\u00f8\u00f8': 'f\u00f8\u00f8'})\n 385 |         requests.get(url, params={'f\u00f8\u00f8': 'f\u00f8\u00f8'})\n 386 |         requests.get(url, params={'foo': 'foo'})\n 387 |         requests.get(httpbin('\u00f8'), params={'foo': 'foo'})\n 388 | \n 389 |     def test_unicode_header_name(self):\n 390 |         requests.put(httpbin('put'), headers={str('Content-Type'): 'application/octet-stream'}, data='\\xff') # compat.str is unicode.\n 391 | \n 392 |     def test_urlencoded_get_query_multivalued_param(self):\n 393 | \n 394 |         r = requests.get(httpbin('get'), params=dict(test=['foo', 'baz']))\n 395 |         assert r.status_code == 200\n 396 |         assert r.url == httpbin('get?test=foo&test=baz')\n 397 | \n 398 |     def test_different_encodings_dont_break_post(self):\n 399 |         r = requests.post(httpbin('post'),\n 400 |                           data={'stuff': json.dumps({'a': 123})},\n 401 |                           params={'blah': 'asdf1234'},\n 402 |                           files={'file': ('test_requests.py', open(__file__, 'rb'))})\n 403 |         assert r.status_code == 200\n 404 | \n 405 |     def test_unicode_multipart_post(self):\n 406 |         r = requests.post(httpbin('post'),\n 407 |                           data={'stuff': u'\u00ebl\u00efxr'},\n 408 |                           files={'file': ('test_requests.py', open(__file__, 'rb'))})\n 409 |         assert r.status_code == 200\n 410 | \n 411 |         r = requests.post(httpbin('post'),\n 412 |                           data={'stuff': u'\u00ebl\u00efxr'.encode('utf-8')},\n 413 |                           files={'file': ('test_requests.py', open(__file__, 'rb'))})\n 414 |         assert r.status_code == 200\n 415 | \n 416 |         r = requests.post(httpbin('post'),\n 417 |                           data={'stuff': 'elixr'},\n 418 |                           files={'file': ('test_requests.py', open(__file__, 'rb'))})\n 419 |         assert r.status_code == 200\n---\nFILE: requests/adapters.py (python)\nLINES: 331-374\nSCORE: 58.7045\nSOURCE:\n 331 | \n 332 |                 for header, value in request.headers.items():\n 333 |                     low_conn.putheader(header, value)\n 334 | \n 335 |                 low_conn.endheaders()\n 336 | \n 337 |                 for i in request.body:\n 338 |                     low_conn.send(hex(len(i))[2:].encode('utf-8'))\n 339 |                     low_conn.send(b'\\r\\n')\n 340 |                     low_conn.send(i)\n 341 |                     low_conn.send(b'\\r\\n')\n 342 |                 low_conn.send(b'0\\r\\n\\r\\n')\n 343 | \n 344 |                 r = low_conn.getresponse()\n 345 |                 resp = HTTPResponse.from_httplib(r,\n 346 |                     pool=conn,\n 347 |                     connection=low_conn,\n 348 |                     preload_content=False,\n 349 |                     decode_content=False\n 350 |                 )\n 351 | \n 352 |         except socket.error as sockerr:\n 353 |             raise ConnectionError(sockerr)\n 354 | \n 355 |         except MaxRetryError as e:\n 356 |             raise ConnectionError(e)\n 357 | \n 358 |         except _ProxyError as e:\n 359 |             raise ProxyError(e)\n 360 | \n 361 |         except (_SSLError, _HTTPError) as e:\n 362 |             if isinstance(e, _SSLError):\n 363 |                 raise SSLError(e)\n 364 |             elif isinstance(e, TimeoutError):\n 365 |                 raise Timeout(e)\n 366 |             else:\n 367 |                 raise\n 368 | \n 369 |         r = self.build_response(request, resp)\n 370 | \n 371 |         if not stream:\n 372 |             r.content\n 373 | \n 374 |         return r",
+    "selected_files": [
+      "requests/adapters.py",
+      "test_requests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 480,
+        "file_path": "test_requests.py",
+        "qualified_name": "test_requests.py:421-480",
+        "score": 102.9517,
+        "start_line": 421
+      },
+      {
+        "end_line": 420,
+        "file_path": "test_requests.py",
+        "qualified_name": "test_requests.py:361-420",
+        "score": 82.3588,
+        "start_line": 361
+      },
+      {
+        "end_line": 374,
+        "file_path": "requests/adapters.py",
+        "qualified_name": "requests/adapters.py:331-374",
+        "score": 58.7045,
+        "start_line": 331
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1918
+  },
+  "run_id": "psf__requests-1724__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "psf__requests-1724",
+  "timestamp_utc": "2026-12-27T20:24:16.022013+00:00",
+  "token_budget": 2000
+}

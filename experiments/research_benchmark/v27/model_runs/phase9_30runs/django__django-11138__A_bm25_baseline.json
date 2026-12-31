@@ -1,0 +1,54 @@
+{
+  "classification": "patch_application_failure",
+  "condition": "A_bm25_baseline",
+  "context_tokens": 1846,
+  "eval_count": 196,
+  "eval_duration_ms": 32194.32,
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py\n--- a/django/db/backends/mysql/operations.py\n+++ b/django/db/backends/mysql/operations.py\n@@ -49,7 +49,7 @@ class DatabaseOperations(BaseDatabaseOperations):\n         if use_tz and not connection.features.supports_timezones:\n             # Convert to UTC before comparing\n             return \"CONVERT_TZ(%s, 'UTC', %s)\" % (quote_name(value), quote_name(connection.settings_dict['TIME_ZONE']))\n-        return quote_name(value)\n+        return \"CONVERT_TZ(%s, %s, %s)\" % (quote_name(value), quote_name(connection.settings_dict['TIME_ZONE']), quote_name(connection.settings_dict['TIME_ZONE']))\n \n     def date_trunc_sql(self, lookup_type, field_name):\n         if lookup_type == 'year':\n",
+  "model": "qwen2.5-coder:7b",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "patch_application": {
+    "applied": false,
+    "apply_exit_code": null,
+    "apply_stderr": "",
+    "check_exit_code": 1,
+    "check_stderr": "error: patch failed: django/db/backends/mysql/operations.py:49\nerror: django/db/backends/mysql/operations.py: patch does not apply",
+    "modified_files": []
+  },
+  "patch_extracted": true,
+  "patch_valid": true,
+  "prompt_eval_count": 3171,
+  "prompt_eval_duration_ms": 47604.48,
+  "raw_response": "```diff\ndiff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py\n--- a/django/db/backends/mysql/operations.py\n+++ b/django/db/backends/mysql/operations.py\n@@ -49,7 +49,7 @@ class DatabaseOperations(BaseDatabaseOperations):\n         if use_tz and not connection.features.supports_timezones:\n             # Convert to UTC before comparing\n             return \"CONVERT_TZ(%s, 'UTC', %s)\" % (quote_name(value), quote_name(connection.settings_dict['TIME_ZONE']))\n-        return quote_name(value)\n+        return \"CONVERT_TZ(%s, %s, %s)\" % (quote_name(value), quote_name(connection.settings_dict['TIME_ZONE']), quote_name(connection.settings_dict['TIME_ZONE']))\n \n     def date_trunc_sql(self, lookup_type, field_name):\n         if lookup_type == 'year':\n```",
+  "retrieval_summary": {
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "index_ms": 4893.02,
+    "query_ms": 283.79,
+    "selected_files": [
+      "django/conf/global_settings.py",
+      "tests/file_storage/tests.py"
+    ],
+    "symbol_recall": 0.0,
+    "token_budget": 2000,
+    "tokens_used": 1846
+  },
+  "run_id": "django__django-11138__A_bm25_baseline__1798378198",
+  "task_id": "django__django-11138",
+  "test_result": {
+    "executed": false,
+    "passed": false
+  },
+  "timestamp_utc": "2026-12-27T13:31:20.303634+00:00",
+  "total_duration_ms": 79910.8,
+  "validation_errors": [],
+  "wall_elapsed_s": 79.92
+}

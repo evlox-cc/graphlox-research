@@ -1,0 +1,110 @@
+# Repository: pallets/flask
+# Task ID: pallets__flask-5014
+
+## Issue Description
+Require a non-empty name for Blueprints
+Things do not work correctly if a Blueprint is given an empty name (e.g. #4944).
+It would be helpful if a `ValueError` was raised when trying to do that.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] src/flask/wrappers.py | src.flask.wrappers.Request
+class Request(RequestBase):
+    json_module: t.Any = json
+    url_rule: t.Optional["Rule"] = None
+    view_args: t.Optional[t.Dict[str, t.Any]] = None
+    routing_exception: t.Optional[Exception] = None
+    @property
+        def max_content_length(self) -> t.Optional[int]:  # type: ignore: ...
+    @property
+        def endpoint(self) -> t.Optional[str]: ...
+    @property
+        def blueprint(self) -> t.Optional[str]: ...
+    @property
+        def blueprints(self) -> t.List[str]: ...
+    def _load_form_data(self) -> None: ...
+    def on_json_loading_failed(self, e: t.Optional[ValueError]) -> t.Any: ...
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.Blueprint
+class Blueprint(Scaffold):
+    def __init__(
+            self,
+            name: str,
+            import_name: str,
+            static_folder: t.Optional[t.Union[str, os.PathLike]] = None,
+            static_url_path: t.Optional[str] = None,
+            template_folder: t.Optional[t.Union[str, os.PathLike]] = None,
+            url_prefix: t.Optional[str] = None,
+            subdomain: t.Optional[str] = None,
+            url_defaults: t.Optional[dict] = None,
+            root_path: t.Optional[str] = None,
+            cli_group: t.Optional[str] = _sentinel,  # type: ignore
+        ): ...
+    def _check_setup_finished(self, f_name: str) -> None: ...
+    @setupmethod
+        def record(self, func: t.Callable) -> None: ...
+    @setupmethod
+        def record_once(self, func: t.Callable) -> None: ...
+    def make_setup_state(
+            self, app: "Flask", options: dict, first_registration: bool = False
+        ) -> BlueprintSetupState: ...
+    @setupmethod
+        def register_blueprint(self, blueprint: "Blueprint", **options: t.Any) -> None: ...
+    def register(self, app: "Flask", options: dict) -> None: ...
+    @setupmethod
+        def add_url_rule(
+            self,
+            rule: str,
+            endpoint: t.Optional[str] = None,
+            view_func: t.Optional[ft.RouteCallable] = None,
+            provide_automatic_options: t.Optional[bool] = None,
+            **options: t.Any,
+        ) -> None: ...
+    @setupmethod
+        def app_template_filter(
+            self, name: t.Optional[str] = None
+        ) -> t.Callable[[T_template_filter], T_template_filter]: ...
+    @setupmethod
+        def add_app_template_filter(
+            self, f: ft.TemplateFilterCallable, name: t.Optional[str] = None
+        ) -> None: ...
+    @setupmethod
+        def app_template_test(
+            self, name: t.Optional[str] = None
+        ) -> t.Callable[[T_template_test], T_template_test]: ...
+    @setupmethod
+        def add_app_template_test(
+            self, f: ft.TemplateTestCallable, name: t.Optional[str] = None
+        ) -> None: ...
+    @setupmethod
+        def app_template_global(
+            self, name: t.Optional[str] = None
+        ) -> t.Callable[[T_template_global], T_template_global]: ...
+    @setupmethod
+        def add_app_template_global(
+            self, f: ft.TemplateGlobalCallable, name: t.Optional[str] = None
+        ) -> None: ...
+    @setupmethod
+        def before_app_request(self, f: T_before_request) -> T_before_request: ...
+    @setupmethod
+        def after_app_request(self, f: T_after_request) -> T_after_request: ...
+    @setupmethod
+        def teardown_app_request(self, f: T_teardown) -> T_teardown: ...
+    @setupmethod
+        def app_context_processor(
+            self, f: T_template_context_processor
+        ) -> T_template_context_processor: ...
+    @setupmethod
+        def app_errorhandler(
+            self, code: t.Union[t.Type[Exception], int]
+        ) -> t.Callable[[T_error_handler], T_error_handler]: ...
+    @setupmethod
+        def app_url_value_preprocessor(
+            self, f: T_url_value_preprocessor
+        ) -> T_url_value_preprocessor: ...
+    @setupmethod
+        def app_url_defaults(self, f: T_url_defaults) -> T_url_defaults: ...
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

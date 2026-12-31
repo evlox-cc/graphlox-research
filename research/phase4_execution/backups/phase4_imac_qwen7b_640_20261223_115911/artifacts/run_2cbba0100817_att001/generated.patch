@@ -1,0 +1,14 @@
+diff --git a/django/db/backends/sqlite/schema.py b/django/db/backends/sqlite/schema.py
+--- a/django/db/backends/sqlite/schema.py
++++ b/django/db/backends/sqlite/schema.py
+@@ -100,6 +100,10 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+         if field.choices:
+             # SQLite does not support altering choices, so we need to recreate the field
+             self._delete_field_sql(model, old_field)
++            # Recreate the field with the new choices
++            self._add_field_sql(model, new_field)
++            # Drop the old field
++            self._delete_field_sql(model, old_field)
+         else:
+             # SQLite supports altering fields, so we can use the default alter field method
+             super(DatabaseSchemaEditor, self)._alter_field_sql(model, old_field, new_field, new_type)

@@ -1,0 +1,59 @@
+{
+  "budget": 2000,
+  "classification": "compile_or_validation_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": "Edit #1 (lib/matplotlib/backends/backend_cairo.py): SEARCH block not found verbatim in file (first line: '    def draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=')",
+        "file_path": "lib/matplotlib/backends/backend_cairo.py",
+        "indent_shift": 0,
+        "match_line": null,
+        "status": "failed"
+      },
+      {
+        "edit_index": 2,
+        "error": null,
+        "file_path": "lib/matplotlib/backend_bases.py",
+        "indent_shift": 0,
+        "match_line": 910,
+        "status": "matched_exact"
+      }
+    ],
+    "edits_extracted": 2,
+    "errors": [
+      "Edit #1 (lib/matplotlib/backends/backend_cairo.py): SEARCH block not found verbatim in file (first line: '    def draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=')"
+    ],
+    "files_modified": [],
+    "ok": false,
+    "partial_failure_rolled_back": true
+  },
+  "file_recall": 0.3333,
+  "generation": {
+    "completion_tokens": 570,
+    "ok": true,
+    "prompt_tokens": 2505,
+    "raw_response": "Diagnosis: The issue requires adding getter and setter methods for antialiasing on Text objects in the Cairo backend. The `GraphicsContextCairo` class in `backend_cairo.py` should be modified to include these methods, and the `draw_text` method should use the antialiasing state from the GraphicsContext.\n\nFILE: lib/matplotlib/backends/backend_cairo.py\n<<<SEARCH\n    def draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=None):\n        # docstring inherited\n        if ismath:\n            self._draw_mathtext(gc, x, y, s, prop, angle)\n        else:\n            ctx = gc.ctx\n            ctx.new_path()\n            ctx.move_to(x, y)\n            ctx.save()\n            ctx.select_font_face(*_cairo_font_args_from_font_prop(prop))\n            ctx.set_font_size(self.points_to_pixels(prop.get_size_in_points()))\n            opts = cairo.FontOptions()\n            opts.set_antialias(\n                cairo.ANTIALIAS_DEFAULT if mpl.rcParams[\"text.antialiased\"]\n                else cairo.ANTIALIAS_NONE)\n            ctx.set_font_options(opts)\n            if angle:\n                ctx.rotate(np.deg2rad(-angle))\n            ctx.show_text(s)\n            ctx.restore()\n===\n    def draw_text(self, gc, x, y, s, prop, angle, ismath=False, mtext=None):\n        # docstring inherited\n        if ismath:\n            self._draw_mathtext(gc, x, y, s, prop, angle)\n        else:\n            ctx = gc.ctx\n            ctx.new_path()\n            ctx.move_to(x, y)\n            ctx.save()\n            ctx.select_font_face(*_cairo_font_args_from_font_prop(prop))\n            ctx.set_font_size(self.points_to_pixels(prop.get_size_in_points()))\n            opts = cairo.FontOptions()\n            opts.set_antialias(gc.get_antialiased())\n            ctx.set_font_options(opts)\n            if angle:\n                ctx.rotate(np.deg2rad(-angle))\n            ctx.show_text(s)\n            ctx.restore()\n>>>END\n\nFILE: lib/matplotlib/backend_bases.py\n<<<SEARCH\n    def set_antialiased(self, b):\n        \"\"\"Set whether object should be drawn with antialiased rendering.\"\"\"\n        # Use ints to make life easier on extension code trying to read the gc.\n        self._antialiased = int(bool(b))\n===\n    def set_antialiased(self, b):\n        \"\"\"Set whether object should be drawn with antialiased rendering.\"\"\"\n        # Use ints to make life easier on extension code trying to read the gc.\n        self._antialiased = int(bool(b))\n        self.ctx.set_antialias(\n            cairo.ANTIALIAS_DEFAULT if b else cairo.ANTIALIAS_NONE)\n>>>END",
+    "wall_s": 136.53
+  },
+  "patch": null,
+  "patch_applied": false,
+  "patch_valid": false,
+  "query_ms": 536.14,
+  "repetition_or_truncation": null,
+  "repository_id": "matplotlib/matplotlib",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "lib/matplotlib/backend_bases.py",
+    "lib/matplotlib/backends/backend_cairo.py"
+  ],
+  "split": "final_heldout",
+  "task_id": "matplotlib__matplotlib-25775",
+  "test_result": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:25:28.519667+00:00",
+  "tokens_used": 1821,
+  "version": "2.9.0-debug-rc1"
+}

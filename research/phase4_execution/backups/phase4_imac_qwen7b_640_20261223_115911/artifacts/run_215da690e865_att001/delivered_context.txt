@@ -1,0 +1,294 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8548
+
+## Issue Description
+autodoc inherited-members won't work for inherited attributes (data members).
+autodoc searches for a cached docstring using (namespace, attrname) as search-key, but doesn't check for baseclass-namespace.
+
+---
+- Bitbucket: https://bitbucket.org/birkenfeld/sphinx/issue/741
+- Originally reported by: Anonymous
+- Originally created at: 2011-08-02T17:05:58.754
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0645a2c84dbc131a
+---
+[T1] sphinx/ext/autodoc/__init__.py L1-L2500 | module sphinx.ext.autodoc
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.import:import re
+import re
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.import:import sphinx
+import sphinx
+---
+[T3] sphinx/ext/autodoc/__init__.py L119-L124 | sphinx.ext.autodoc.inherited_members_option
+def inherited_members_option(arg: Any) -> Union[object, Set[str]]:
+    """Used to convert the :members: option to auto directives."""
+    if arg is None:
+        return 'object'
+    else:
+        return arg
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.Options
+class Options(dict):
+    def __getattr__(self, name: str) -> Any: ...
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.Documenter.filter_members
+class Documenter:
+    def filter_members(self, members: ObjectMembers, want_all: bool
+                       ) -> List[Tuple[str, Any, bool]]: ...
+---
+[T3] sphinx/ext/autodoc/__init__.py L669-L680 | sphinx.ext.autodoc.Documenter.filter_members.is_filtered_inherited_member
+def is_filtered_inherited_member(name: str) -> bool:
+            if inspect.isclass(self.object):
+                for cls in self.object.__mro__:
+                    if cls.__name__ == self.options.inherited_members and cls != self.object:
+                        # given member is a member of specified *super class*
+                        return True
+                    elif name in cls.__dict__:
+                        return False
+                    elif name in self.get_attr(cls, '__annotations__', {}):
+                        return False
+
+            return False
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.Documenter.document_members
+class Documenter:
+    def document_members(self, all_members: bool = False) -> None: ...
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.DataDocumenter
+class DataDocumenter(GenericAliasMixin, NewTypeMixin, TypeVarMixin,
+                     UninitializedGlobalVariableMixin, ModuleLevelDocumenter):
+    @classmethod
+        def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any
+                                ) -> bool: ...
+    def update_annotations(self, parent: Any) -> None: ...
+    def import_object(self, raiseerror: bool = False) -> bool: ...
+    def add_directive_header(self, sig: str) -> None: ...
+    def document_members(self, all_members: bool = False) -> None: ...
+    def get_real_modname(self) -> str: ...
+    def add_content(self, more_content: Optional[StringList], no_docstring: bool = False
+                        ) -> None: ...
+---
+[T3] sphinx/ext/autodoc/__init__.py L1851-L1854 | sphinx.ext.autodoc.DataDocumenter.can_document_member
+@classmethod
+    def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any
+                            ) -> bool:
+        return isinstance(parent, ModuleDocumenter) and isattr
+---
+[T3] sphinx/ext/autodoc/__init__.py L1900-L1901 | sphinx.ext.autodoc.DataDocumenter.document_members
+def document_members(self, all_members: bool = False) -> None:
+        pass
+---
+[T3] sphinx/ext/autodoc/__init__.py L1903-L1905 | sphinx.ext.autodoc.DataDocumenter.get_real_modname
+def get_real_modname(self) -> str:
+        return self.get_attr(self.parent or self.object, '__module__', None) \
+            or self.modname
+---
+[T3] sphinx/ext/autodoc/__init__.py L1907-L1913 | sphinx.ext.autodoc.DataDocumenter.add_content
+def add_content(self, more_content: Optional[StringList], no_docstring: bool = False
+                    ) -> None:
+        if not more_content:
+            more_content = StringList()
+
+        self.update_content(more_content)
+        super().add_content(more_content, no_docstring=no_docstring)
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.NonDataDescriptorMixin
+class NonDataDescriptorMixin(DataDocumenterMixinBase):
+    def should_suppress_value_header(self) -> bool: ...
+    def get_doc(self, encoding: str = None, ignore: int = None) -> List[List[str]]: ...
+---
+[T2] sphinx/ext/autodoc/deprecated.py | sphinx.ext.autodoc.deprecated.DataDeclarationDocumenter
+class DataDeclarationDocumenter(DataDocumenter):
+    def __init__(self, *args: Any, **kwargs: Any) -> None: ...
+---
+[T2] sphinx/testing/util.py | sphinx.testing.util.Struct
+class Struct:
+    def __init__(self, **kwargs: Any) -> None: ...
+---
+[T2] tests/roots/test-ext-autodoc/target/cached_property.py | tests.roots.test-ext-autodoc.target.cached_property.import:from functools import cached_property
+from functools import cached_property
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L1-L8 | tests.roots.test-ext-autodoc.target.cached_property
+from functools import cached_property
+
+
+class Foo:
+    @cached_property
+    def prop(self) -> int:
+        return 1
+
+---
+[T2] tests/roots/test-ext-autodoc/target/cached_property.py | tests.roots.test-ext-autodoc.target.cached_property.Foo
+class Foo:
+    @cached_property
+        def prop(self) -> int: ...
+---
+[T2] tests/roots/test-ext-autodoc/target/cached_property.py | tests.roots.test-ext-autodoc.target.cached_property.Foo.prop
+class Foo:
+    @cached_property
+    def prop(self) -> int: ...
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L1-L1 | tests.roots.test-ext-autodoc.target.methods.import:from functools import partialmethod
+from functools import partialmethod
+---
+[T2] tests/roots/test-ext-autodoc/target/methods.py | tests.roots.test-ext-autodoc.target.methods
+# module: tests.roots.test-ext-autodoc.target.methods
+class Base():
+class Inherited(Base):
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L4-L25 | tests.roots.test-ext-autodoc.target.methods.Base
+class Base():
+    def meth(self):
+        pass
+
+    @staticmethod
+    def staticmeth():
+        pass
+
+    @classmethod
+    def classmeth(cls):
+        pass
+
+    @property
+    def prop(self):
+        pass
+
+    partialmeth = partialmethod(meth)
+
+    async def coroutinemeth(self):
+        pass
+
+    partial_coroutinemeth = partialmethod(coroutinemeth)
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L28-L29 | tests.roots.test-ext-autodoc.target.methods.Inherited
+class Inherited(Base):
+    pass
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.import:from unittest.mock import Mock
+from unittest.mock import Mock
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.import:from warnings import catch_warnings
+from warnings import catch_warnings
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.import:from sphinx.ext.autodoc import ALL, ModuleLevelDocumenter, Options
+from sphinx.ext.autodoc import ALL, ModuleLevelDocumenter, Options
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.import:from sphinx.testing.util import SphinxTestApp, Struct
+from sphinx.testing.util import SphinxTestApp, Struct
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.import:from sphinx.util.docutils import LoggingReporter
+from sphinx.util.docutils import LoggingReporter
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.process_signature
+def process_signature(app, what, name, obj, options, args, retann): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.skip_member
+def skip_member(app, what, name, obj, skip, options): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_parse_name
+def test_parse_name(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_format_signature
+def test_format_signature(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_process_signature_typehints
+def test_autodoc_process_signature_typehints(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_get_doc
+def test_get_doc(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_attrgetter_using
+def test_attrgetter_using(app): ...
+---
+[T3] tests/test_ext_autodoc.py L411-L411 | tests.test_ext_autodoc.test_attrgetter_using.import:from target import Class
+from target import Class
+---
+[T3] tests/test_ext_autodoc.py L412-L412 | tests.test_ext_autodoc.test_attrgetter_using.import:from target.inheritance import Derived
+from target.inheritance import Derived
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_attrgetter_using.assert_getter_works
+def assert_getter_works(objtype, name, obj, attrs=[], **kw): ...
+---
+[T3] tests/test_ext_autodoc.py L419-L423 | tests.test_ext_autodoc.test_attrgetter_using.assert_getter_works.special_getattr
+def special_getattr(obj, name, *defargs):
+            if name in attrs:
+                getattr_spy.append((obj, name))
+                return None
+            return getattr(obj, name, *defargs)
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_inherited_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_inherited_members_Base
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_Base(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_inherited_members_None
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_None(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_imported_members(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_cached_property
+@pytest.mark.skipif(sys.version_info < (3, 8),
+                    reason='cached_property is available since python3.8.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_cached_property(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autoattribute_instance_attributes
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autoattribute_instance_attributes(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_imported_partialfunction_should_not_shown_without_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_imported_partialfunction_should_not_shown_without_imported_members(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_pyclass_for_ClassLevelDocumenter
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_pyclass_for_ClassLevelDocumenter(app): ...
+---
+# Preserved Dependencies
+EDGE sym_02cd0ef52c26000c --contains[EXTRACTED]--> sym_d1222f02c16642b7 @L419
+EDGE sym_203e8cffca6f24b5 --contains[EXTRACTED]--> sym_2c939ee5937f0cee @L1903
+EDGE sym_203e8cffca6f24b5 --contains[EXTRACTED]--> sym_c656db31b60d89fe @L1900
+EDGE sym_203e8cffca6f24b5 --contains[EXTRACTED]--> sym_da18dc5155857abd @L1851
+EDGE sym_203e8cffca6f24b5 --contains[EXTRACTED]--> sym_ea796746ffed9305 @L1907
+EDGE sym_22842c5759da289e --inherits[EXTRACTED]--> sym_203e8cffca6f24b5 @L32
+EDGE sym_228ba55e89276c72 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L1416
+EDGE sym_27a3ce071a628c6f --calls[EXTRACTED]--> sym_1857073eae403ea8 @L1151
+EDGE sym_30deab0e43c01de9 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L647
+EDGE sym_36cbc6e2ff47d2ea --calls[EXTRACTED]--> sym_1857073eae403ea8 @L657
+EDGE sym_3a2ef28712f10191 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L2142
+EDGE sym_4bec61e3667cd9a2 --contains[EXTRACTED]--> sym_02cd0ef52c26000c @L416
+EDGE sym_4bec61e3667cd9a2 --contains[EXTRACTED]--> sym_2252d265bc8540e9 @L412
+EDGE sym_4bec61e3667cd9a2 --contains[EXTRACTED]--> sym_761c794ac2bca364 @L411
+EDGE sym_6322e19b6d111e52 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L896
+EDGE sym_7a97eba1db6ac54b --contains[EXTRACTED]--> sym_6d53939c4f3db3b4 @L1
+EDGE sym_7a97eba1db6ac54b --contains[EXTRACTED]--> sym_e4d4544287b984a3 @L4
+EDGE sym_7a97eba1db6ac54b --contains[EXTRACTED]--> sym_eae2d04c13e09631 @L28
+EDGE sym_998d7f5ed2d78559 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L635
+EDGE sym_9ce97037c6f79abc --contains[EXTRACTED]--> sym_13454e0c56f5a83f @L23
+EDGE sym_9ce97037c6f79abc --contains[EXTRACTED]--> sym_203e8cffca6f24b5 @L1839
+EDGE sym_9ce97037c6f79abc --imports[EXTRACTED]--> sym_22842c5759da289e @L2456
+EDGE sym_9ce97037c6f79abc --contains[EXTRACTED]--> sym_324142425fd9fcf1 @L2082
+EDGE sym_9ce97037c6f79abc --contains[EXTRACTED]--> sym_3a819a7df0a41fdb @L14
+EDGE sym_9ce97037c6f79abc --contains[EXTRACTED]--> sym_802f6d7d17a6b7a2 @L119
+EDGE sym_9ce97037c6f79abc --contains[EXTRACTED]--> sym_a9a8a738f076c98c @L252
+EDGE sym_bc115a4488eeed0f --contains[EXTRACTED]--> sym_af08d48af2b21220 @L669
+EDGE sym_d6b1382716732dbb --calls[EXTRACTED]--> sym_bc115a4488eeed0f @L819
+EDGE sym_e9353cb150bb8cab --contains[EXTRACTED]--> sym_2de89ce64c529aaf @L1
+EDGE sym_e9353cb150bb8cab --contains[EXTRACTED]--> sym_ee58591aadc2988e @L4
+EDGE sym_ea3c0c5037f7dc18 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L620
+EDGE sym_eae2d04c13e09631 --inherits[EXTRACTED]--> sym_e4d4544287b984a3 @L28
+EDGE sym_ee58591aadc2988e --contains[EXTRACTED]--> sym_b3826d495092920e @L5
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

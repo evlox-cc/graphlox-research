@@ -1,0 +1,11 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1030,6 +1030,7 @@ def annotate(self, *args, **kwargs):
+                 raise ValueError("The annotation '%s' conflicts with a field on "
+                                  "the model." % alias)
+             if isinstance(annotation, FilteredRelation):
++                annotation.queryset = annotation.queryset.filter(~Q())
+                 clone.query.add_filtered_relation(annotation, alias)
+             else:
+                 clone.query.add_annotation(annotation, alias, is_summary=False)

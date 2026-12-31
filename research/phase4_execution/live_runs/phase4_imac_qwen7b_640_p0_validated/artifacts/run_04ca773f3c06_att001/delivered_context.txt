@@ -1,0 +1,357 @@
+# GraphLox Selected Context | repo=repo_0a87bb9843d173b1
+---
+[UNRESOLVED_SYMBOL_MENTION: BatchData]
+---
+[UNRESOLVED_SYMBOL_MENTION: TestRunForm]
+---
+[T2] django/contrib/admin/options.py | django.contrib.admin.options.ModelAdmin
+class ModelAdmin(BaseModelAdmin):
+    """Encapsulate all admin options and functionality for a given model."""
+    list_display = ('__str__',)
+    list_display_links = ()
+    list_filter = ()
+    list_select_related = False
+    list_per_page = 100
+    list_max_show_all = 200
+    list_editable = ()
+    search_fields = ()
+    date_hierarchy = None
+    save_as = False
+    save_as_continue = True
+    save_on_top = False
+    # ... (+13 more)
+    def __init__(self, model, admin_site): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.Field
+class Field:
+    default_validators = []
+    default_error_messages = {'required': _('This field is required.')}
+    def __init__(self, *, required=True, widget=None, label=None, initial=None,
+                     help_text='', error_messages=None, show_hidden_initial=False,
+                     validators=(), localize=False, disabled=False, label_suffix=None):
+            # required -- Boolean that specifies whether the field is required.
+            #             True by default.
+            # widget -- A Widget class, or instance of a Widget class, that should
+            #           be used for this Field when displaying it. Each Field has a
+            #           default Widget that it'll use if you don't specify this. In
+            #           most cases, the default widget is TextInput.
+            # label -- A verbose name for this field, for use in displaying this
+            #          field in a form. By default, Django will use a "pretty"
+            #          version of the form field name, if the Field is part of a
+            #          Form.
+            # initial -- A value to use in this Field's initial display. This value
+            #            is *not* used as a fallback if data isn't given.
+            # help_text -- An optional string to use as "help text" for this Field.
+            # error_messages -- An optional dictionary to override the default
+            #                   messages that the field will raise.
+            # show_hidden_initial -- Boolean that specifies if it is needed to render a
+            #                        hidden widget with initial value after widget.
+            # validators -- List of additional validators to use
+            # localize -- Boolean that specifies if the field should be localized.
+            # disabled -- Boolean that specifies whether the field is disabled, that
+            #             is its widget is shown in the form but not editable.
+            # label_suffix -- Suffix to be added to the label. Overrides
+            #                 form's label_suffix.: ...
+---
+[T3] django/forms/fields.py L56-L116 | django.forms.fields.Field.__init__
+def __init__(self, *, required=True, widget=None, label=None, initial=None,
+                 help_text='', error_messages=None, show_hidden_initial=False,
+                 validators=(), localize=False, disabled=False, label_suffix=None):
+        # required -- Boolean that specifies whether the field is required.
+        #             True by default.
+        # widget -- A Widget class, or instance of a Widget class, that should
+        #           be used for this Field when displaying it. Each Field has a
+        #           default Widget that it'll use if you don't specify this. In
+        #           most cases, the default widget is TextInput.
+        # label -- A verbose name for this field, for use in displaying this
+        #          field in a form. By default, Django will use a "pretty"
+        #          version of the form field name, if the Field is part of a
+        #          Form.
+        # initial -- A value to use in this Field's initial display. This value
+        #            is *not* used as a fallback if data isn't given.
+        # help_text -- An optional string to use as "help text" for this Field.
+        # error_messages -- An optional dictionary to override the default
+        #                   messages that the field will raise.
+        # show_hidden_initial -- Boolean that specifies if it is needed to render a
+        #                        hidden widget with initial value after widget.
+        # validators -- List of additional validators to use
+        # localize -- Boolean that specifies if the field should be localized.
+        # disabled -- Boolean that specifies whether the field is disabled, that
+        #             is its widget is shown in the form but not editable.
+        # label_suffix -- Suffix to be added to the label. Overrides
+        #                 form's label_suffix.
+        self.required, self.label, self.initial = required, label, initial
+        self.show_hidden_initial = show_hidden_initial
+        self.help_text = help_text
+        self.disabled = disabled
+        self.label_suffix = label_suffix
+        widget = widget or self.widget
+        if isinstance(widget, type):
+            widget = widget()
+        else:
+            widget = copy.deepcopy(widget)
+
+        # Trigger the localization machinery if needed.
+        self.localize = localize
+        if self.localize:
+            widget.is_localized = True
+
+        # Let the widget know whether it should display as required.
+        widget.is_required = self.required
+
+        # Hook into self.widget_attrs() for any Field-specific HTML attributes.
+        extra_attrs = self.widget_attrs(widget)
+        if extra_attrs:
+            widget.attrs.update(extra_attrs)
+
+        self.widget = widget
+
+        messages = {}
+        for c in reversed(self.__class__.__mro__):
+            messages.update(getattr(c, 'default_error_messages', {}))
+        messages.update(error_messages or {})
+        self.error_messages = messages
+
+        self.validators = [*self.default_validators, *validators]
+
+        super().__init__()
+---
+[T3] django/forms/fields.py L165-L171 | django.forms.fields.Field.widget_attrs
+def widget_attrs(self, widget):
+        """
+        Given a Widget instance (*not* a Widget class), return a dictionary of
+        any HTML attributes that should be added to the Widget, based on this
+        Field.
+        """
+        return {}
+---
+[T2] django/forms/models.py | django.forms.models.BaseModelForm
+class BaseModelForm(BaseForm):
+    def __init__(self, data=None, files=None, auto_id='id_%s', prefix=None,
+                     initial=None, error_class=ErrorList, label_suffix=None,
+                     empty_permitted=False, instance=None, use_required_attribute=None,
+                     renderer=None): ...
+---
+[T3] django/forms/models.py L470-L471 | django.forms.models.ModelForm
+class ModelForm(BaseModelForm, metaclass=ModelFormMetaclass):
+    pass
+---
+[T2] django/forms/models.py | django.forms.models.ModelChoiceIterator
+class ModelChoiceIterator:
+    def __init__(self, field): ...
+---
+[T1] django/forms/models.py L1174-L1284 | class django.forms.models.ModelChoiceField: class ModelChoiceField(ChoiceField):
+---
+[T2] django/forms/widgets.py | django.forms.widgets.ChoiceWidget
+class ChoiceWidget(Widget):
+    allow_multiple_selected = False
+    input_type = None
+    template_name = None
+    option_template_name = None
+    add_id_index = True
+    checked_attribute = {'checked': True}
+    option_inherits_attrs = True
+    def __init__(self, attrs=None, choices=()): ...
+---
+[T3] django/forms/widgets.py L642-L649 | django.forms.widgets.ChoiceWidget.id_for_label
+def id_for_label(self, id_, index='0'):
+        """
+        Use an incremented id for each option where the main widget
+        references the zero index.
+        """
+        if id_ and self.add_id_index:
+            id_ = '%s_%s' % (id_, index)
+        return id_
+---
+[T3] django/forms/widgets.py L651-L658 | django.forms.widgets.ChoiceWidget.value_from_datadict
+def value_from_datadict(self, data, files, name):
+        getter = data.get
+        if self.allow_multiple_selected:
+            try:
+                getter = data.getlist
+            except AttributeError:
+                pass
+        return getter(name)
+---
+[T2] django/forms/widgets.py | django.forms.widgets.SelectMultiple
+class SelectMultiple(Select):
+    allow_multiple_selected = True
+---
+[T3] django/forms/widgets.py L757-L760 | django.forms.widgets.RadioSelect
+class RadioSelect(ChoiceWidget):
+    input_type = 'radio'
+    template_name = 'django/forms/widgets/radio.html'
+    option_template_name = 'django/forms/widgets/radio_option.html'
+---
+[T3] django/forms/widgets.py L763-L786 | django.forms.widgets.CheckboxSelectMultiple
+class CheckboxSelectMultiple(ChoiceWidget):
+    allow_multiple_selected = True
+    input_type = 'checkbox'
+    template_name = 'django/forms/widgets/checkbox_select.html'
+    option_template_name = 'django/forms/widgets/checkbox_option.html'
+
+    def use_required_attribute(self, initial):
+        # Don't use the 'required' attribute because browser validation would
+        # require all checkboxes to be checked instead of at least one.
+        return False
+
+    def value_omitted_from_data(self, data, files, name):
+        # HTML checkboxes don't appear in POST data if not checked, so it's
+        # never known if the value is actually omitted.
+        return False
+
+    def id_for_label(self, id_, index=None):
+        """"
+        Don't include for="field_0" in <label> because clicking such a label
+        would toggle the first checkbox.
+        """
+        if index is None:
+            return ''
+        return super().id_for_label(id_, index)
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L309-L312 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+---
+[T3] tests/forms_tests/tests/test_forms.py L322-L325 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+---
+[T2] tests/forms_tests/widget_tests/base.py | tests.forms_tests.widget_tests.base.WidgetTest.check_html
+class WidgetTest(SimpleTestCase):
+    def check_html(self, widget, name, value, html='', attrs=None, strict=False, **kwargs): ...
+---
+[T2] tests/forms_tests/widget_tests/test_checkboxselectmultiple.py | tests.forms_tests.widget_tests.test_checkboxselectmultiple.CheckboxSelectMultipleTest
+class CheckboxSelectMultipleTest(WidgetTest):
+    ...
+---
+[T2] tests/forms_tests/widget_tests/test_clearablefileinput.py | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest
+class ClearableFileInputTest(WidgetTest):
+    widget = ClearableFileInput()
+---
+[T3] tests/forms_tests/widget_tests/test_clearablefileinput.py L122-L128 | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest.test_html_does_not_mask_exceptions.FailingURLFieldFile
+class FailingURLFieldFile:
+            @property
+            def url(self):
+                raise ValueError('Canary')
+
+            def __str__(self):
+                return 'value'
+---
+[T3] tests/forms_tests/widget_tests/test_clearablefileinput.py L134-L140 | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest.test_url_as_property.URLFieldFile
+class URLFieldFile:
+            @property
+            def url(self):
+                return 'https://www.python.org/'
+
+            def __str__(self):
+                return 'value'
+---
+[T3] tests/forms_tests/widget_tests/test_clearablefileinput.py L146-L148 | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest.test_return_false_if_url_does_not_exists.NoURLFieldFile
+class NoURLFieldFile:
+            def __str__(self):
+                return 'value'
+---
+[T3] tests/forms_tests/widget_tests/test_clearablefileinput.py L153-L157 | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest.test_use_required_attribute
+def test_use_required_attribute(self):
+        # False when initial data exists. The file input is left blank by the
+        # user to keep the existing, initial value.
+        self.assertIs(self.widget.use_required_attribute(None), True)
+        self.assertIs(self.widget.use_required_attribute('resume.txt'), False)
+---
+[T2] tests/forms_tests/widget_tests/test_fileinput.py | tests.forms_tests.widget_tests.test_fileinput.FileInputTest
+class FileInputTest(WidgetTest):
+    widget = FileInput()
+---
+[T2] tests/forms_tests/widget_tests/test_radioselect.py | tests.forms_tests.widget_tests.test_radioselect.RadioSelectTest
+class RadioSelectTest(WidgetTest):
+    ...
+---
+[T2] tests/forms_tests/widget_tests/test_select.py | tests.forms_tests.widget_tests.test_select.SelectTest
+class SelectTest(WidgetTest):
+    ...
+---
+[T2] tests/model_forms/test_modelchoicefield.py | tests.model_forms.test_modelchoicefield.ModelChoiceFieldTests
+class ModelChoiceFieldTests(TestCase):
+    ...
+---
+[T3] tests/model_forms/test_modelchoicefield.py L263-L269 | tests.model_forms.test_modelchoicefield.ModelChoiceFieldTests.test_choice_iterator_passes_model_to_widget.CustomCheckboxSelectMultiple
+class CustomCheckboxSelectMultiple(CheckboxSelectMultiple):
+            def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+                option = super().create_option(name, value, label, selected, index, subindex, attrs)
+                # Modify the HTML based on the object being rendered.
+                c = value.instance
+                option['attrs']['data-slug'] = c.slug
+                return option
+---
+[T2] tests/modeladmin/tests.py | tests.modeladmin.tests.ModelAdminTests
+class ModelAdminTests(TestCase):
+    ...
+---
+[T3] tests/modeladmin/tests.py L566-L572 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.ConcertAdmin
+class ConcertAdmin(ModelAdmin):
+            radio_fields = {
+                'main_band': HORIZONTAL,
+                'opening_band': VERTICAL,
+                'day': VERTICAL,
+                'transport': HORIZONTAL,
+            }
+---
+[T3] tests/modeladmin/tests.py L601-L604 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.AdminConcertForm
+class AdminConcertForm(forms.ModelForm):
+            class Meta:
+                model = Concert
+                exclude = ('transport',)
+---
+[T3] tests/modeladmin/tests.py L606-L607 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.ConcertAdmin
+class ConcertAdmin(ModelAdmin):
+            form = AdminConcertForm
+---
+[T3] tests/modeladmin/tests.py L612-L617 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.AdminConcertForm
+class AdminConcertForm(forms.ModelForm):
+            extra = forms.CharField()
+
+            class Meta:
+                model = Concert
+                fields = ['extra', 'transport']
+---
+[T3] tests/modeladmin/tests.py L619-L620 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.ConcertAdmin
+class ConcertAdmin(ModelAdmin):
+            form = AdminConcertForm
+---
+[T3] tests/modeladmin/tests.py L631-L632 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.BandAdmin
+class BandAdmin(ModelAdmin):
+            inlines = [ConcertInline]
+---
+# Preserved Dependencies
+EDGE sym_050eda5efcb97739 --contains[EXTRACTED]--> sym_dd5b600d774f1d52 @L153
+EDGE sym_05e0a0f4004c313e --contains[EXTRACTED]--> sym_4274831ab6f54668 @L651
+EDGE sym_05e0a0f4004c313e --contains[EXTRACTED]--> sym_45912b4dce13cf0b @L642
+EDGE sym_40e5308f29dd0c4c --inherits[EXTRACTED]--> sym_c5d56c8d25163378 @L470
+EDGE sym_6273e15db628218c --inherits[EXTRACTED]--> sym_4c2c97a7e612c1d2 @L619
+EDGE sym_6f7e690acaf27bde --inherits[EXTRACTED]--> sym_05e0a0f4004c313e @L763
+EDGE sym_82e1cc71defe5647 --inherits[EXTRACTED]--> sym_4c2c97a7e612c1d2 @L631
+EDGE sym_8ba756bde1566653 --inherits[EXTRACTED]--> sym_05e0a0f4004c313e @L757
+EDGE sym_b25ed329cb011bb7 --inherits[EXTRACTED]--> sym_4c2c97a7e612c1d2 @L606
+EDGE sym_c2f4caf4a9cba568 --inherits[EXTRACTED]--> sym_6f7e690acaf27bde @L263
+EDGE sym_d46e55d4c5d15948 --contains[EXTRACTED]--> sym_e6d82a14b5664d96 @L56
+EDGE sym_d46e55d4c5d15948 --contains[EXTRACTED]--> sym_fb5623aebe39af36 @L165
+EDGE sym_e306aff04287eec3 --inherits[EXTRACTED]--> sym_4c2c97a7e612c1d2 @L566
+EDGE sym_e6d82a14b5664d96 --calls[EXTRACTED]--> sym_fb5623aebe39af36 @L102

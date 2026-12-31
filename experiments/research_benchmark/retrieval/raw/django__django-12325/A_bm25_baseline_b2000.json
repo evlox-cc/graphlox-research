@@ -1,0 +1,62 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.8,
+    "file_precision": 0.6667,
+    "file_recall": 1.0,
+    "gold_file_count": 2,
+    "gold_symbol_count": 2,
+    "irrelevant_files_included": [
+      "tests/delete/models.py"
+    ],
+    "relevant_files_missed": [],
+    "relevant_files_retrieved": [
+      "django/db/models/base.py",
+      "django/db/models/options.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4899.32,
+    "query_ms": 170.84,
+    "rendered_context": "FILE: django/db/models/options.py (python)\nLINES: 241-300\nSCORE: 81.0925\nSOURCE:\n 241 |         if self.pk is None:\n 242 |             if self.parents:\n 243 |                 # Promote the first parent link in lieu of adding yet another\n 244 |                 # field.\n 245 |                 field = next(iter(self.parents.values()))\n 246 |                 # Look for a local field with the same name as the\n 247 |                 # first parent link. If a local field has already been\n 248 |                 # created, use it instead of promoting the parent\n 249 |                 already_created = [fld for fld in self.local_fields if fld.name == field.name]\n 250 |                 if already_created:\n 251 |                     field = already_created[0]\n 252 |                 field.primary_key = True\n 253 |                 self.setup_pk(field)\n 254 |                 if not field.remote_field.parent_link:\n 255 |                     raise ImproperlyConfigured(\n 256 |                         'Add parent_link=True to %s.' % field,\n 257 |                     )\n 258 |             else:\n 259 |                 auto = AutoField(verbose_name='ID', primary_key=True, auto_created=True)\n 260 |                 model.add_to_class('id', auto)\n 261 | \n 262 |     def add_manager(self, manager):\n 263 |         self.local_managers.append(manager)\n 264 |         self._expire_cache()\n 265 | \n 266 |     def add_field(self, field, private=False):\n 267 |         # Insert the given field in the order in which it was created, using\n 268 |         # the \"creation_counter\" attribute of the field.\n 269 |         # Move many-to-many related fields from self.fields into\n 270 |         # self.many_to_many.\n 271 |         if private:\n 272 |             self.private_fields.append(field)\n 273 |         elif field.is_relation and field.many_to_many:\n 274 |             bisect.insort(self.local_many_to_many, field)\n 275 |         else:\n 276 |             bisect.insort(self.local_fields, field)\n 277 |             self.setup_pk(field)\n 278 | \n 279 |         # If the field being added is a relation to another known field,\n 280 |         # expire the cache on this field and the forward cache on the field\n 281 |         # being referenced, because there will be new relationships in the\n 282 |         # cache. Otherwise, expire the cache of references *to* this field.\n 283 |         # The mechanism for getting at the related model is slightly odd -\n 284 |         # ideally, we'd just ask for field.related_model. However, related_model\n 285 |         # is a cached property, and all the models haven't been loaded yet, so\n 286 |         # we need to make sure we don't cache a string reference.\n 287 |         if field.is_relation and hasattr(field.remote_field, 'model') and field.remote_field.model:\n 288 |             try:\n 289 |                 field.remote_field.model._meta._expire_cache(forward=False)\n 290 |             except AttributeError:\n 291 |                 pass\n 292 |             self._expire_cache()\n 293 |         else:\n 294 |             self._expire_cache(reverse=False)\n 295 | \n 296 |     def setup_pk(self, field):\n 297 |         if not self.pk and field.primary_key:\n 298 |             self.pk = field\n 299 |             field.serialize = False\n---\nFILE: django/db/models/base.py (python)\nLINES: 241-300\nSCORE: 78.1701\nSOURCE:\n 241 |                 elif not is_proxy:\n 242 |                     attr_name = '%s_ptr' % base._meta.model_name\n 243 |                     field = OneToOneField(\n 244 |                         base,\n 245 |                         on_delete=CASCADE,\n 246 |                         name=attr_name,\n 247 |                         auto_created=True,\n 248 |                         parent_link=True,\n 249 |                     )\n 250 | \n 251 |                     if attr_name in field_names:\n 252 |                         raise FieldError(\n 253 |                             \"Auto-generated field '%s' in class %r for \"\n 254 |                             \"parent_link to base class %r clashes with \"\n 255 |                             \"declared field of the same name.\" % (\n 256 |                                 attr_name,\n 257 |                                 name,\n 258 |                                 base.__name__,\n 259 |                             )\n 260 |                         )\n 261 | \n 262 |                     # Only add the ptr field if it's not already present;\n 263 |                     # e.g. migrations will already have it specified\n 264 |                     if not hasattr(new_class, attr_name):\n 265 |                         new_class.add_to_class(attr_name, field)\n 266 |                 else:\n 267 |                     field = None\n 268 |                 new_class._meta.parents[base] = field\n 269 |             else:\n 270 |                 base_parents = base._meta.parents.copy()\n 271 | \n 272 |                 # Add fields from abstract base class if it wasn't overridden.\n 273 |                 for field in parent_fields:\n 274 |                     if (field.name not in field_names and\n 275 |                             field.name not in new_class.__dict__ and\n 276 |                             field.name not in inherited_attributes):\n 277 |                         new_field = copy.deepcopy(field)\n 278 |                         new_class.add_to_class(field.name, new_field)\n 279 |                         # Replace parent links defined on this base by the new\n 280 |                         # field. It will be appropriately resolved if required.\n 281 |                         if field.one_to_one:\n 282 |                             for parent, parent_link in base_parents.items():\n 283 |                                 if field == parent_link:\n 284 |                                     base_parents[parent] = new_field\n 285 | \n 286 |                 # Pass any non-abstract parent classes onto child.\n 287 |                 new_class._meta.parents.update(base_parents)\n 288 | \n 289 |             # Inherit private fields (like GenericForeignKey) from the parent\n 290 |             # class\n 291 |             for field in base._meta.private_fields:\n 292 |                 if field.name in field_names:\n 293 |                     if not base._meta.abstract:\n 294 |                         raise FieldError(\n 295 |                             'Local field %r in class %r clashes with field of '\n 296 |                             'the same name from base class %r.' % (\n 297 |                                 field.name,\n 298 |                                 name,\n 299 |                                 base.__name__,\n 300 |                             )\n---\nFILE: tests/delete/models.py (python)\nLINES: 151-202\nSCORE: 69.7101\nSOURCE:\n 151 |     origin = models.ForeignKey(Origin, models.CASCADE)\n 152 |     unique_field = models.IntegerField(unique=True)\n 153 |     large_field = models.TextField()\n 154 | \n 155 | \n 156 | class SecondReferrer(models.Model):\n 157 |     referrer = models.ForeignKey(Referrer, models.CASCADE)\n 158 |     other_referrer = models.ForeignKey(\n 159 |         Referrer, models.CASCADE, to_field='unique_field', related_name='+'\n 160 |     )\n 161 | \n 162 | \n 163 | class DeleteTop(models.Model):\n 164 |     b1 = GenericRelation('GenericB1')\n 165 |     b2 = GenericRelation('GenericB2')\n 166 | \n 167 | \n 168 | class B1(models.Model):\n 169 |     delete_top = models.ForeignKey(DeleteTop, models.CASCADE)\n 170 | \n 171 | \n 172 | class B2(models.Model):\n 173 |     delete_top = models.ForeignKey(DeleteTop, models.CASCADE)\n 174 | \n 175 | \n 176 | class DeleteBottom(models.Model):\n 177 |     b1 = models.ForeignKey(B1, models.RESTRICT)\n 178 |     b2 = models.ForeignKey(B2, models.CASCADE)\n 179 | \n 180 | \n 181 | class GenericB1(models.Model):\n 182 |     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)\n 183 |     object_id = models.PositiveIntegerField()\n 184 |     generic_delete_top = GenericForeignKey('content_type', 'object_id')\n 185 | \n 186 | \n 187 | class GenericB2(models.Model):\n 188 |     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)\n 189 |     object_id = models.PositiveIntegerField()\n 190 |     generic_delete_top = GenericForeignKey('content_type', 'object_id')\n 191 |     generic_delete_bottom = GenericRelation('GenericDeleteBottom')\n 192 | \n 193 | \n 194 | class GenericDeleteBottom(models.Model):\n 195 |     generic_b1 = models.ForeignKey(GenericB1, models.RESTRICT)\n 196 |     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)\n 197 |     object_id = models.PositiveIntegerField()\n 198 |     generic_b2 = GenericForeignKey()\n 199 | \n 200 | \n 201 | class GenericDeleteBottomParent(models.Model):\n 202 |     generic_delete_bottom = models.ForeignKey(GenericDeleteBottom, on_delete=models.CASCADE)",
+    "selected_files": [
+      "django/db/models/base.py",
+      "django/db/models/options.py",
+      "tests/delete/models.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 300,
+        "file_path": "django/db/models/options.py",
+        "qualified_name": "django/db/models/options.py:241-300",
+        "score": 81.0925,
+        "start_line": 241
+      },
+      {
+        "end_line": 300,
+        "file_path": "django/db/models/base.py",
+        "qualified_name": "django/db/models/base.py:241-300",
+        "score": 78.1701,
+        "start_line": 241
+      },
+      {
+        "end_line": 202,
+        "file_path": "tests/delete/models.py",
+        "qualified_name": "tests/delete/models.py:151-202",
+        "score": 69.7101,
+        "start_line": 151
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1969
+  },
+  "run_id": "django__django-12325__A_bm25_baseline__b2000",
+  "task_id": "django__django-12325",
+  "timestamp_utc": "2026-12-27T10:34:26.682046+00:00",
+  "token_budget": 2000
+}

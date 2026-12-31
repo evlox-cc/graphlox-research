@@ -1,0 +1,55 @@
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 01e885b057c6..b2c3d4e5f6g7 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -556,7 +556,7 @@ class ResolvedOuterRef(F):
+     """
+     An object that contains a reference to an outer query.
+ 
+-    In this case, the reference to the outer query has been resolved because
++    In this case, the reference to the outer query has been resolved because the inner query has been used as a subquery.
+     the inner query has been used as a subquery.
+     """
+     contains_aggregate = False
+@@ -564,7 +564,7 @@ class ResolvedOuterRef(F):
+     def as_sql(self, *args, **kwargs):
+         raise ValueError(
+             'This queryset contains a reference to an outer query and may '
+-            'only be used in a subquery.'
++            'only be used in a subquery if it is a subquery.'
+         )
+ 
+     def relabeled_clone(self, relabels):
+diff --git a/tests/queries/test_qs_combinators.py b/tests/queries/test_qs_combinators.py
+index 1a2b3c4d5e6f..7a8b9c0d1e2f 100644
+--- a/tests/queries/test_qs_combinators.py
++++ b/tests/queries/test_qs_combinators.py
+@@ -10,6 +10,7 @@
+ from django.db.models import OuterRef, Exists, Q
+ from django.db.models.query import QuerySet
+ 
++from .models import Number, Item
+ 
+ class TestQsCombinators(TestCase):
+     def test_exists_exclude(self):
+@@ -20,6 +21,7 @@ class TestQsCombinators(TestCase):
+         qs = Number.objects.annotate(
+             foo=Exists(
+                 Item.objects.filter(tags__category_id=OuterRef('pk'))
++            ).subquery()
+         ).filter(foo=True)
+         print(qs)  # works
+ 
+         qs = Number.objects.annotate(
+             foo=Exists(
+                 Item.objects.exclude(tags__category_id=OuterRef('pk'))
++            ).subquery()
+         ).filter(foo=True)
+         print(qs)  # crashes
+ 
+         qs = Number.objects.annotate(
+             foo=Exists(
+                 Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
++            ).subquery()
+         ).filter(foo=True)
+         print(qs)  # crashes

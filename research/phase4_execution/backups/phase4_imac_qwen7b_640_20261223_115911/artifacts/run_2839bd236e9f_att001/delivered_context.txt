@@ -1,0 +1,140 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-6386
+
+## Issue Description
+Argument expected for short verbose option
+### Bug description
+
+The short option of the `verbose` option expects an argument.
+Also, the help message for the `verbose` option suggests a value `VERBOSE` should be provided.
+
+The long option works ok & doesn't expect an argument:
+`pylint mytest.py --verbose`
+
+
+### Command used
+
+```shell
+pylint mytest.py -v
+```
+
+
+### Pylint output
+
+```shell
+usage: pylint [options]
+pylint: error: argument --verbose/-v: expected one argument
+```
+
+### Expected behavior
+
+Similar behaviour to the long option.
+
+### Pylint version
+
+```shell
+pylint 2.14.0-dev0
+astroid 2.11.2
+Python 3.10.0b2 (v3.10.0b2:317314165a, May 31 2021, 10:02:22) [Clang 12.0.5 (clang-1205.0.22.9)]
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_832c60b0456d9f7c
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mytest.py (not found in graph)]
+---
+[T1] pylint/pyreverse/main.py L1-L248 | module pylint.pyreverse.main
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L230-L232 | tests.functional.i.invalid.invalid_sequence_index.function28.Meta
+class Meta(type):
+        def __getitem__(cls, arg):
+            return 24
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L234-L236 | tests.functional.i.invalid.invalid_sequence_index.function28.Works
+@six.add_metaclass(Meta)
+    class Works(object):
+        pass
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L238-L240 | tests.functional.i.invalid.invalid_sequence_index.function28.Error
+@six.add_metaclass(Meta)
+    class Error(list):
+        pass
+---
+[T1] tests/functional/s/simplifiable/simplifiable_if_statement.py L1-L147 | module tests.functional.s.simplifiable.simplifiable_if_statement
+---
+[T1] tests/message/unittest_message_definition_store.py L1-L288 | module tests.message.unittest_message_definition_store
+---
+[T3] tests/message/unittest_message_definition_store.py L124-L129 | tests.message.unittest_message_definition_store.test_register_error.Checker
+class Checker(BaseChecker):
+        def __init__(self) -> None:
+            super().__init__(PyLinter())
+
+        name = "checker"
+        msgs = messages
+---
+[T3] tests/message/unittest_message_definition_store.py L139-L144 | tests.message.unittest_message_definition_store.test_register_error_new_id_duplicate_of_new.CheckerOne
+class CheckerOne(BaseChecker):
+        def __init__(self) -> None:
+            super().__init__(PyLinter())
+
+        name = "checker_one"
+        msgs = {"W1234": ("message one", "msg-symbol-one", "msg description.")}
+---
+[T2] tests/message/unittest_message_definition_store.py | tests.message.unittest_message_definition_store.TestMessageDefinitionStore.test_message_help_minmax
+class TestMessageDefinitionStore:
+    def test_message_help_minmax(self, store: MessageDefinitionStore) -> None:
+        # build the message manually to be python version independent: ...
+---
+[T1] tests/test_numversion.py L1-L28 | module tests.test_numversion
+---
+[T2] tests/test_self.py | tests.test_self.TestRunTC
+class TestRunTC:
+    ...
+---
+[T2] tests/test_self.py | tests.test_self.TestCallbackOptions
+class TestCallbackOptions:
+    """Test for all callback options we support."""
+---
+[T3] tests/test_self.py L1271-L1293 | tests.test_self.TestCallbackOptions.test_output_of_callback_options
+@staticmethod
+    @pytest.mark.parametrize(
+        "command,expected",
+        [
+            (["--list-msgs"], "Emittable messages with current interpreter:"),
+            (["--list-msgs-enabled"], "Enabled messages:"),
+            (["--list-groups"], "nonascii-checker"),
+            (["--list-conf-levels"], "Confidence(name='HIGH', description="),
+            (["--list-extensions"], "pylint.extensions.empty_comment"),
+            (["--full-documentation"], "Pylint global options and switches"),
+            (["--long-help"], "Environment variables:"),
+        ],
+    )
+    def test_output_of_callback_options(command: list[str], expected: str) -> None:
+        """Test whether certain strings are in the output of a callback command."""
+
+        process = subprocess.run(
+            [sys.executable, "-m", "pylint"] + command,
+            capture_output=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert expected in process.stdout
+---
+[T3] tests/test_self.py L1421-L1430 | tests.test_self.TestCallbackOptions.test_verbose
+@staticmethod
+    def test_verbose() -> None:
+        """Test the --verbose flag."""
+        with pytest.raises(SystemExit):
+            run = Run(["--verbose"])
+            assert run.verbose
+
+        with pytest.raises(SystemExit):
+            run = Run(["--verbose=True"])
+            assert run.verbose
+---
+# Preserved Dependencies
+EDGE sym_385f9150f967c10d --contains[EXTRACTED]--> sym_139b8739cfdcde32 @L1421
+EDGE sym_385f9150f967c10d --contains[EXTRACTED]--> sym_cf5c683b12e84053 @L1271
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

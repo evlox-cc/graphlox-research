@@ -1,0 +1,276 @@
+# Repository: matplotlib/matplotlib
+# Task ID: matplotlib__matplotlib-24870
+
+## Issue Description
+[ENH]: Auto-detect bool arrays passed to contour()?
+### Problem
+
+I find myself fairly regularly calling
+```python
+plt.contour(boolean_2d_array, levels=[.5], ...)
+```
+to draw the boundary line between True and False regions on a boolean 2d array.  Without `levels=[.5]`, one gets the default 8 levels which go at 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05 resulting in all the contour lines being drawn on top of one another; but clearly(?), for boolean inputs, the only choice that makes sense is to have a single level at 0.5 (or rather, anywhere between 0 and 1).
+```python
+from pylab import *
+ii, jj = np.ogrid[:100, :100]; im = (ii+jj) % 20 < 10; subplot(121).contour(im); subplot(122).contour(im, levels=[.5])
+```
+![test](https://user-images.githubusercontent.com/1322974/199115826-8746ebbc-e469-48fa-a7f0-d302750018b5.png)
+
+
+### Proposed solution
+
+Autodetect boolean inputs to contour, and default levels to [0.5] in that case.
+
+I guess the closest similar kind of autodetection in the library is for imshow, which auto-switches between 0-1 float RGBA arrays and 0-255 uint8 RGBA arrays (when given a 3D array as input).
+
+Thoughts?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_dc6e4c59349808af
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: levels=[.5] (not found in graph)]
+---
+[T2] examples/text_labels_and_annotations/mathtext_asarray.py | examples.text_labels_and_annotations.mathtext_asarray
+# module: examples.text_labels_and_annotations.mathtext_asarray
+def text_to_rgba(s, *, dpi, **kwargs):
+    # To convert a text string to an image, we can:
+    # - draw it on an empty and transparent figure;
+    # - save the figure to a temporary buffer using ``bbox_inches="tight",
+    #   pad_inches=0`` which will pick the correct area to save;
+    # - load the buffer using ``plt.imread``.
+    #
+    # (If desired, one can also directly save the image to the filesystem.): ...
+---
+[T3] examples/text_labels_and_annotations/mathtext_asarray.py L7-L7 | examples.text_labels_and_annotations.mathtext_asarray.import:from io import BytesIO
+from io import BytesIO
+---
+[T3] examples/text_labels_and_annotations/mathtext_asarray.py L9-L9 | examples.text_labels_and_annotations.mathtext_asarray.import:from matplotlib.figure import Figure
+from matplotlib.figure import Figure
+---
+[T3] examples/text_labels_and_annotations/mathtext_asarray.py L10-L10 | examples.text_labels_and_annotations.mathtext_asarray.import:import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+---
+[T3] examples/text_labels_and_annotations/mathtext_asarray.py L11-L11 | examples.text_labels_and_annotations.mathtext_asarray.import:from matplotlib.transforms import IdentityTransform
+from matplotlib.transforms import IdentityTransform
+---
+[T3] examples/text_labels_and_annotations/mathtext_asarray.py L14-L29 | examples.text_labels_and_annotations.mathtext_asarray.text_to_rgba
+def text_to_rgba(s, *, dpi, **kwargs):
+    # To convert a text string to an image, we can:
+    # - draw it on an empty and transparent figure;
+    # - save the figure to a temporary buffer using ``bbox_inches="tight",
+    #   pad_inches=0`` which will pick the correct area to save;
+    # - load the buffer using ``plt.imread``.
+    #
+    # (If desired, one can also directly save the image to the filesystem.)
+    fig = Figure(facecolor="none")
+    fig.text(0, 0, s, **kwargs)
+    with BytesIO() as buf:
+        fig.savefig(buf, dpi=dpi, format="png", bbox_inches="tight",
+                    pad_inches=0)
+        buf.seek(0)
+        rgba = plt.imread(buf)
+    return rgba
+---
+[T1] lib/matplotlib/_afm.py L1-L533 | module lib.matplotlib._afm
+---
+[T2] lib/matplotlib/_afm.py | lib.matplotlib._afm.import:from collections import namedtuple
+from collections import namedtuple
+---
+[T3] lib/matplotlib/_afm.py L48-L54 | lib.matplotlib._afm._to_int
+def _to_int(x):
+    # Some AFM files have floats where we are expecting ints -- there is
+    # probably a better way to handle this (support floats, round rather than
+    # truncate).  But I don't know what the best approach is now and this
+    # change to _to_int should at least prevent Matplotlib from crashing on
+    # these.  JDH (2009-11-06)
+    return int(float(x))
+---
+[T2] lib/matplotlib/_afm.py | lib.matplotlib._afm._to_float
+def _to_float(x):
+    # Some AFM files use "," instead of "." as decimal separator -- this
+    # shouldn't be ambiguous (unless someone is wicked enough to use "," as
+    # thousands separator...).: ...
+---
+[T2] lib/matplotlib/_afm.py | lib.matplotlib._afm._to_str
+def _to_str(x): ...
+---
+[T2] lib/matplotlib/_afm.py | lib.matplotlib._afm._to_list_of_floats
+def _to_list_of_floats(s): ...
+---
+[T2] lib/matplotlib/_afm.py | lib.matplotlib._afm._to_bool
+def _to_bool(s): ...
+---
+[T2] lib/matplotlib/backends/backend_svg.py | lib.matplotlib.backends.backend_svg.import:from matplotlib.transforms import Affine2D, Affine2DBase
+from matplotlib.transforms import Affine2D, Affine2DBase
+---
+[T2] lib/matplotlib/backends/backend_svg.py | lib.matplotlib.backends.backend_svg.escape_attrib
+@_api.deprecated("3.6", alternative="a vendored copy of _escape_attrib")
+def escape_attrib(s): ...
+---
+[T2] lib/matplotlib/backends/backend_svg.py | lib.matplotlib.backends.backend_svg.short_float_fmt
+@_api.deprecated("3.6", alternative="a vendored copy of _short_float_fmt")
+def short_float_fmt(x): ...
+---
+[T2] lib/matplotlib/backends/backend_svg.py | lib.matplotlib.backends.backend_svg._short_float_fmt
+def _short_float_fmt(x): ...
+---
+[T2] lib/matplotlib/backends/backend_svg.py | lib.matplotlib.backends.backend_svg.generate_transform
+@_api.deprecated("3.6")
+def generate_transform(transform_list=None): ...
+---
+[T2] lib/matplotlib/backends/backend_svg.py | lib.matplotlib.backends.backend_svg.generate_css
+@_api.deprecated("3.6")
+def generate_css(attrib=None): ...
+---
+[T1] lib/matplotlib/backends/backend_svg.py L318-L1317 | class lib.matplotlib.backends.backend_svg.RendererSVG: class RendererSVG(RendererBase):
+---
+[T2] lib/matplotlib/image.py | lib.matplotlib.image.import:from matplotlib import _image
+from matplotlib import _image
+---
+[T2] lib/matplotlib/image.py | lib.matplotlib.image.import:from matplotlib._image import *
+from matplotlib._image import *
+---
+[T3] lib/matplotlib/image.py L1531-L1531 | lib.matplotlib.image.imread.import:from urllib import parse
+from urllib import parse
+---
+[T2] lib/matplotlib/image.py | lib.matplotlib.image.pil_to_array
+def pil_to_array(pilImage): ...
+---
+[T2] lib/matplotlib/image.py | lib.matplotlib.image._pil_png_to_float_array
+def _pil_png_to_float_array(pil_png): ...
+---
+[T2] lib/matplotlib/image.py | lib.matplotlib.image.thumbnail
+def thumbnail(infile, thumbfile, scale=0.1, interpolation='bilinear',
+              preview=False): ...
+---
+[T1] lib/matplotlib/tests/test_axes.py L1-L8460 | module lib.matplotlib.tests.test_axes
+---
+[T2] lib/matplotlib/tests/test_axes.py | lib.matplotlib.tests.test_axes.test_pcolormesh_rgba
+@pytest.mark.parametrize("dims,alpha", [(3, 1), (4, 0.5)])
+@check_figures_equal(extensions=["png"])
+def test_pcolormesh_rgba(fig_test, fig_ref, dims, alpha): ...
+---
+[T2] lib/matplotlib/tests/test_axes.py | lib.matplotlib.tests.test_axes.test_axis_bool_arguments
+@check_figures_equal(extensions=["png"])
+def test_axis_bool_arguments(fig_test, fig_ref):
+    # Test if False and "off" give the same: ...
+---
+[T1] lib/matplotlib/tests/test_colors.py L1-L1588 | module lib.matplotlib.tests.test_colors
+---
+[T2] lib/matplotlib/tests/test_colors.py | lib.matplotlib.tests.test_colors.test_boundarynorm_and_colorbarbase
+@image_comparison(baseline_images=['boundarynorm_and_colorbar'],
+                  extensions=['png'], tol=1.0)
+def test_boundarynorm_and_colorbarbase():
+    # Remove this line when this test image is regenerated.: ...
+---
+[T2] lib/matplotlib/tests/test_colors.py | lib.matplotlib.tests.test_colors.test_to_rgba_array_single_str
+def test_to_rgba_array_single_str():
+    # single color name is valid: ...
+---
+[T2] lib/matplotlib/tests/test_colors.py | lib.matplotlib.tests.test_colors.test_ndarray_subclass_norm
+def test_ndarray_subclass_norm():
+    # Emulate an ndarray subclass that handles units
+    # which objects when adding or subtracting with other
+    # arrays. See #6622 and #8696: ...
+---
+[T2] lib/matplotlib/tests/test_colors.py | lib.matplotlib.tests.test_colors.test_2d_to_rgba
+def test_2d_to_rgba(): ...
+---
+[T2] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py | lib.mpl_toolkits.axisartist.tests.test_floating_axes
+# module: lib.mpl_toolkits.axisartist.tests.test_floating_axes
+def test_subplot(): ...
+@image_comparison(['curvelinear3.png'], style='default', tol=5)
+def test_curvelinear3(): ...
+@image_comparison(['curvelinear4.png'], style='default', tol=0.9)
+def test_curvelinear4():
+    # Remove this line when this test image is regenerated.: ...
+def test_axis_direction():
+    # Check that axis direction is propagated on a floating axis: ...
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L1-L1 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:import numpy as np
+import numpy as np
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L3-L3 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L4-L4 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:import matplotlib.projections as mprojections
+import matplotlib.projections as mprojections
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L5-L5 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:import matplotlib.transforms as mtransforms
+import matplotlib.transforms as mtransforms
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L6-L6 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:from matplotlib.testing.decorators import image_comparison
+from matplotlib.testing.decorators import image_comparison
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L7-L7 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:from mpl_toolkits.axisartist.axislines import Subplot
+from mpl_toolkits.axisartist.axislines import Subplot
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L8-L9 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:from mpl_toolkits.axisartist.floating_axes import (
+    FloatingAxes, GridHelperCurveLinear)
+from mpl_toolkits.axisartist.floating_axes import (
+    FloatingAxes, GridHelperCurveLinear)
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L10-L10 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:from mpl_toolkits.axisartist.grid_finder import FixedLocator
+from mpl_toolkits.axisartist.grid_finder import FixedLocator
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L11-L11 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.import:from mpl_toolkits.axisartist import angle_helper
+from mpl_toolkits.axisartist import angle_helper
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L14-L17 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.test_subplot
+def test_subplot():
+    fig = plt.figure(figsize=(5, 5))
+    ax = Subplot(fig, 111)
+    fig.add_subplot(ax)
+---
+[T2] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py | lib.mpl_toolkits.axisartist.tests.test_floating_axes.test_curvelinear4
+@image_comparison(['curvelinear4.png'], style='default', tol=0.9)
+def test_curvelinear4():
+    # Remove this line when this test image is regenerated.: ...
+---
+[T3] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py L107-L114 | lib.mpl_toolkits.axisartist.tests.test_floating_axes.test_axis_direction
+def test_axis_direction():
+    # Check that axis direction is propagated on a floating axis
+    fig = plt.figure()
+    ax = Subplot(fig, 111)
+    fig.add_subplot(ax)
+    ax.axis['y'] = ax.new_floating_axis(nth_coord=1, value=0,
+                                        axis_direction='left')
+    assert ax.axis['y']._axis_direction == 'left'
+---
+# Preserved Dependencies
+EDGE sym_0407950b5e7b5723 --contains[EXTRACTED]--> sym_26eaf1d3867fadce @L7496
+EDGE sym_0407950b5e7b5723 --contains[EXTRACTED]--> sym_620ff789098c5933 @L1301
+EDGE sym_1bf8a49ec650a6fe --contains[EXTRACTED]--> sym_3cc725a0589167e7 @L68
+EDGE sym_1bf8a49ec650a6fe --contains[EXTRACTED]--> sym_3f26b5cbb440991f @L77
+EDGE sym_1bf8a49ec650a6fe --contains[EXTRACTED]--> sym_45769e3f58cbd885 @L38
+EDGE sym_1bf8a49ec650a6fe --contains[EXTRACTED]--> sym_5abfd48fd3668756 @L57
+EDGE sym_1bf8a49ec650a6fe --contains[EXTRACTED]--> sym_698273b2583d5a48 @L48
+EDGE sym_1bf8a49ec650a6fe --contains[EXTRACTED]--> sym_fc300bc7bab355f7 @L81
+EDGE sym_3f26b5cbb440991f --calls[EXTRACTED]--> sym_5abfd48fd3668756 @L78
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_093c60e5e9f6cd8c @L68
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_2ff7c6b3b7e226ff @L14
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_5120af5428b91e38 @L7
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_62bc9cb17daf6335 @L3
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_74ed21330bfe123e @L6
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_841cd0ca4006886d @L4
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_89ae6eaf755e0d49 @L8
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_ae3e8ffab2b3cd01 @L5
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_e95bf6feb90baeda @L11
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_ea3e571a2f758e56 @L107
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_eb18a1d8d4577993 @L10
+EDGE sym_537cb4b909d588a5 --contains[EXTRACTED]--> sym_fe47241d15017a7c @L1
+EDGE sym_c04308735d734f45 --contains[EXTRACTED]--> sym_0518c7d7ef85f25b @L1328
+EDGE sym_c04308735d734f45 --contains[EXTRACTED]--> sym_2ffa26f0db132b64 @L1438
+EDGE sym_c04308735d734f45 --contains[EXTRACTED]--> sym_85f44aa6b65a3394 @L840
+EDGE sym_c04308735d734f45 --contains[EXTRACTED]--> sym_9ac8585806857f8e @L1277
+EDGE sym_dc82ab7544cfe2ea --contains[EXTRACTED]--> sym_0e138347959c737b @L7
+EDGE sym_dc82ab7544cfe2ea --contains[EXTRACTED]--> sym_8812c3d9d0a4467e @L11
+EDGE sym_dc82ab7544cfe2ea --contains[EXTRACTED]--> sym_bdbc55c276784b5b @L10
+EDGE sym_dc82ab7544cfe2ea --contains[EXTRACTED]--> sym_f7bb4bb07f5fe434 @L9
+EDGE sym_dc82ab7544cfe2ea --calls[EXTRACTED]--> sym_ffb9be5c94fe64f3 @L33
+EDGE sym_dc82ab7544cfe2ea --calls[EXTRACTED]--> sym_ffb9be5c94fe64f3 @L34
+EDGE sym_dc82ab7544cfe2ea --contains[EXTRACTED]--> sym_ffb9be5c94fe64f3 @L14
+EDGE sym_df4979af6a417d6f --calls[EXTRACTED]--> sym_d179b2224bf28de4 @L116
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

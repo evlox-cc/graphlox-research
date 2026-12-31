@@ -1,0 +1,353 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-7590
+
+## Issue Description
+C++ User Defined Literals not supported
+The code as below
+
+```cpp
+namespace units::si {
+
+inline constexpr auto planck_constant = 6.62607015e-34q_J * 1q_s;
+
+}
+```
+
+causes the following error:
+
+```
+WARNING: Invalid definition: Expected end of definition. [error at 58]
+[build]   constexpr auto units::si::planck_constant = 6.62607015e-34q_J * 1q_s
+[build]   ----------------------------------------------------------^
+```
+
+According to <https://github.com/sphinx-doc/sphinx/blob/3.x/sphinx/domains/cpp.py#L4770> Sphinx seems to not have features for UDLs. Could you please add those?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_69092bed0182c3dd
+---
+[T3] sphinx/domains/cpp.py L558-L559 | sphinx.domains.cpp.ASTBase
+class ASTBase(ASTBaseBase):
+    pass
+---
+[T3] sphinx/domains/cpp.py L776-L782 | sphinx.domains.cpp.ASTExpression
+class ASTExpression(ASTBase):
+    def get_id(self, version: int) -> str:
+        raise NotImplementedError(repr(self))
+
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        raise NotImplementedError(repr(self))
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTPointerLiteral
+class ASTPointerLiteral(ASTLiteral):
+    ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTBooleanLiteral
+class ASTBooleanLiteral(ASTLiteral):
+    def __init__(self, value: bool) -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTNumberLiteral
+class ASTNumberLiteral(ASTLiteral):
+    def __init__(self, data: str) -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTStringLiteral
+class ASTStringLiteral(ASTLiteral):
+    def __init__(self, data: str) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L848-L850 | sphinx.domains.cpp.ASTStringLiteral.get_id
+def get_id(self, version: int) -> str:
+        # note: the length is not really correct with escaping
+        return "LA%d_KcE" % (len(self.data) - 2)
+---
+[T3] sphinx/domains/cpp.py L976-L989 | sphinx.domains.cpp.ASTIdExpression
+class ASTIdExpression(ASTExpression):
+    def __init__(self, name: ASTNestedName):
+        # note: this class is basically to cast a nested name as an expression
+        self.name = name
+
+    def _stringify(self, transform: StringifyTransform) -> str:
+        return transform(self.name)
+
+    def get_id(self, version: int) -> str:
+        return self.name.get_id(version)
+
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        self.name.describe_signature(signode, mode, env, symbol)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTPostfixMemberOfPointer
+class ASTPostfixMemberOfPointer(ASTPostfixOp):
+    def __init__(self, name: ASTNestedName): ...
+---
+[T3] sphinx/domains/cpp.py L1515-L1527 | sphinx.domains.cpp.ASTFallbackExpr
+class ASTFallbackExpr(ASTExpression):
+    def __init__(self, expr: str):
+        self.expr = expr
+
+    def _stringify(self, transform: StringifyTransform) -> str:
+        return self.expr
+
+    def get_id(self, version: int) -> str:
+        return str(self.expr)
+
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        signode += nodes.Text(self.expr)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTFunctionParameter
+class ASTFunctionParameter(ASTBase):
+    def __init__(self, arg: Union["ASTTypeWithInit",
+                                      "ASTTemplateParamConstrainedTypeWithInit"],
+                     ellipsis: bool = False) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L1790-L1799 | sphinx.domains.cpp.ASTFunctionParameter.get_id
+def get_id(self, version: int, objectType: str = None, symbol: "Symbol" = None) -> str:
+        # this is not part of the normal name mangling in C++
+        if symbol:
+            # the anchor will be our parent
+            return symbol.parent.declaration.get_id(version, prefixed=None)
+        # else, do the usual
+        if self.ellipsis:
+            return 'z'
+        else:
+            return self.arg.get_id(version)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTType.get_id
+class ASTType(ASTBase):
+    def get_id(self, version: int, objectType: str = None,
+               symbol: "Symbol" = None) -> str: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateParamConstrainedTypeWithInit
+class ASTTemplateParamConstrainedTypeWithInit(ASTBase):
+    def __init__(self, type: ASTType, init: ASTType) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L2827-L2834 | sphinx.domains.cpp.ASTTemplateParamConstrainedTypeWithInit.get_id
+def get_id(self, version: int, objectType: str = None, symbol: "Symbol" = None) -> str:
+        # this is not part of the normal name mangling in C++
+        assert version >= 2
+        if symbol:
+            # the anchor will be our parent
+            return symbol.parent.declaration.get_id(version, prefixed=False)
+        else:
+            return self.type.get_id(version)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateKeyParamPackIdDefault
+class ASTTemplateKeyParamPackIdDefault(ASTTemplateParam):
+    def __init__(self, key: str, identifier: ASTIdentifier,
+                     parameterPack: bool, default: ASTType) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3135-L3143 | sphinx.domains.cpp.ASTTemplateKeyParamPackIdDefault.get_id
+def get_id(self, version: int) -> str:
+        assert version >= 2
+        # this is not part of the normal name mangling in C++
+        res = []
+        if self.parameterPack:
+            res.append('Dp')
+        else:
+            res.append('0')  # we need to put something
+        return ''.join(res)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateParamType
+class ASTTemplateParamType(ASTTemplateParam):
+    def __init__(self, data: ASTTemplateKeyParamPackIdDefault) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3193-L3200 | sphinx.domains.cpp.ASTTemplateParamType.get_id
+def get_id(self, version: int, objectType: str = None, symbol: "Symbol" = None) -> str:
+        # this is not part of the normal name mangling in C++
+        assert version >= 2
+        if symbol:
+            # the anchor will be our parent
+            return symbol.parent.declaration.get_id(version, prefixed=False)
+        else:
+            return self.data.get_id(version)
+---
+[T3] sphinx/domains/cpp.py L3634-L3639 | sphinx.domains.cpp.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTNestedNameElement,
+                                        Union[ASTTemplateParams,
+                                              ASTTemplateIntroduction],
+                                        str]]) -> None:
+        self.data = data
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.Symbol
+class Symbol:
+    debug_indent = 0
+    debug_indent_string = '  '
+    debug_lookup = False
+    debug_show_tree = False
+    def __init__(self, parent: "Symbol", identOrOp: Union[ASTIdentifier, ASTOperator],
+                     templateParams: Union[ASTTemplateParams, ASTTemplateIntroduction],
+                     templateArgs: Any, declaration: ASTDeclaration, docname: str) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3648-L3651 | sphinx.domains.cpp.Symbol.debug_print
+@staticmethod
+    def debug_print(*args: Any) -> None:
+        print(Symbol.debug_indent_string * Symbol.debug_indent, end="")
+        print(*args)
+---
+[T3] sphinx/domains/cpp.py L3855-L3875 | sphinx.domains.cpp.Symbol._find_named_symbols.isSpecialization
+def isSpecialization() -> bool:
+            # the names of the template parameters must be given exactly as args
+            # and params that are packs must in the args be the name expanded
+            if len(templateParams.params) != len(templateArgs.args):
+                return True
+            # having no template params and no arguments is also a specialization
+            if len(templateParams.params) == 0:
+                return True
+            for i in range(len(templateParams.params)):
+                param = templateParams.params[i]
+                arg = templateArgs.args[i]
+                # TODO: doing this by string manipulation is probably not the most efficient
+                paramName = str(param.name)
+                argTxt = str(arg)
+                isArgPackExpansion = argTxt.endswith('...')
+                if param.isPack != isArgPackExpansion:
+                    return True
+                argName = argTxt[:-3] if isArgPackExpansion else argTxt
+                if paramName != argName:
+                    return True
+            return False
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.Symbol._find_named_symbols.matches
+def matches(s: "Symbol") -> bool: ...
+---
+[T3] sphinx/domains/cpp.py L4168-L4179 | sphinx.domains.cpp.Symbol._add_symbols.makeCandSymbol
+def makeCandSymbol() -> "Symbol":
+            if Symbol.debug_lookup:
+                Symbol.debug_print("begin: creating candidate symbol")
+            symbol = Symbol(parent=lookupResult.parentSymbol,
+                            identOrOp=lookupResult.identOrOp,
+                            templateParams=lookupResult.templateParams,
+                            templateArgs=lookupResult.templateArgs,
+                            declaration=declaration,
+                            docname=docname)
+            if Symbol.debug_lookup:
+                Symbol.debug_print("end:   creating candidate symbol")
+            return symbol
+---
+[T3] sphinx/domains/cpp.py L4571-L4596 | sphinx.domains.cpp.Symbol.to_string
+def to_string(self, indent: int) -> str:
+        res = [Symbol.debug_indent_string * indent]
+        if not self.parent:
+            res.append('::')
+        else:
+            if self.templateParams:
+                res.append(str(self.templateParams))
+                res.append('\n')
+                res.append(Symbol.debug_indent_string * indent)
+            if self.identOrOp:
+                res.append(str(self.identOrOp))
+            else:
+                res.append(str(self.declaration))
+            if self.templateArgs:
+                res.append(str(self.templateArgs))
+            if self.declaration:
+                res.append(": ")
+                if self.isRedeclaration:
+                    res.append('!!duplicate!! ')
+                res.append(str(self.declaration))
+        if self.docname:
+            res.append('\t(')
+            res.append(self.docname)
+            res.append(')')
+        res.append('\n')
+        return ''.join(res)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.DefinitionParser
+class DefinitionParser(BaseParser):
+    # those without signedness and size modifiers
+    # see https://en.cppreference.com/w/cpp/language/types:
+    _prefix_keys = ('class', 'struct', 'enum', 'union', 'typename')
+---
+[T3] sphinx/domains/cpp.py L4615-L4617 | sphinx.domains.cpp.DefinitionParser.language
+@property
+    def language(self) -> str:
+        return 'C++'
+---
+[T3] sphinx/domains/cpp.py L4619-L4621 | sphinx.domains.cpp.DefinitionParser.id_attributes
+@property
+    def id_attributes(self):
+        return self.config.cpp_id_attributes
+---
+[T3] sphinx/domains/cpp.py L4623-L4625 | sphinx.domains.cpp.DefinitionParser.paren_attributes
+@property
+    def paren_attributes(self):
+        return self.config.cpp_paren_attributes
+---
+[T3] sphinx/domains/cpp.py L5878-L5879 | sphinx.domains.cpp.DefinitionParser._parse_initializer.parser
+def parser() -> ASTExpression:
+            return self._parse_assignment_expression(inTemplate=inTemplate)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp._make_phony_error_name
+def _make_phony_error_name() -> ASTNestedName: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.CPPObject._add_enumerator_to_parent
+class CPPObject(ObjectDescription):
+    def _add_enumerator_to_parent(self, ast: ASTDeclaration) -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.CPPDomain
+class CPPDomain(Domain):
+    """C++ language domain."""
+    name = 'cpp'
+    label = 'C++'
+---
+[T3] sphinx/domains/cpp.py L7013-L7030 | sphinx.domains.cpp.CPPDomain.clear_doc
+def clear_doc(self, docname: str) -> None:
+        if Symbol.debug_show_tree:
+            print("clear_doc:", docname)
+            print("\tbefore:")
+            print(self.data['root_symbol'].dump(1))
+            print("\tbefore end")
+
+        rootSymbol = self.data['root_symbol']
+        rootSymbol.clear_doc(docname)
+
+        if Symbol.debug_show_tree:
+            print("\tafter:")
+            print(self.data['root_symbol'].dump(1))
+            print("\tafter end")
+            print("clear_doc end:", docname)
+        for name, nDocname in list(self.data['names'].items()):
+            if nDocname == docname:
+                del self.data['names'][name]
+---
+[T3] sphinx/domains/cpp.py L7032-L7037 | sphinx.domains.cpp.CPPDomain.process_doc
+def process_doc(self, env: BuildEnvironment, docname: str,
+                    document: nodes.document) -> None:
+        if Symbol.debug_show_tree:
+            print("process_doc:", docname)
+            print(self.data['root_symbol'].dump(0))
+            print("process_doc end:", docname)
+---
+[T2] sphinx/util/cfamily.py | sphinx.util.cfamily.ASTBaseBase
+class ASTBaseBase:
+    __hash__ = None
+---
+# Preserved Dependencies
+EDGE sym_1c2841edaac9a2ad --contains[EXTRACTED]--> sym_c2058ef45f3e2ed3 @L3193
+EDGE sym_20fc69f10948ecc5 --contains[EXTRACTED]--> sym_8c22e8493585bb4a @L7032
+EDGE sym_20fc69f10948ecc5 --contains[EXTRACTED]--> sym_a37d752f6182dcb4 @L7013
+EDGE sym_653cbe19ddf4cfef --inherits[EXTRACTED]--> sym_f727a5f737f5855c @L1515
+EDGE sym_73ab547426886361 --inherits[EXTRACTED]--> sym_fdee47727b395eee @L558
+EDGE sym_7ec1186e9353c9db --calls[INFERRED]--> sym_815f4a21f4639e50 @L2834
+EDGE sym_8ac3316df3589de5 --contains[EXTRACTED]--> sym_07189f4db5056994 @L3135
+EDGE sym_938cbb74772ebbf0 --contains[EXTRACTED]--> sym_557a6f68d7d62f12 @L1790
+EDGE sym_938cbb74772ebbf0 --inherits[EXTRACTED]--> sym_73ab547426886361 @L1783
+EDGE sym_a645d16863851008 --contains[EXTRACTED]--> sym_7ec1186e9353c9db @L2827
+EDGE sym_a645d16863851008 --inherits[EXTRACTED]--> sym_73ab547426886361 @L2813
+EDGE sym_a817b7f54eb3bf5b --calls[EXTRACTED]--> sym_d4995bc899933f1b @L6446
+EDGE sym_af36ff6c5d29dc0a --inherits[EXTRACTED]--> sym_f727a5f737f5855c @L976
+EDGE sym_b26d3c9fc48c429b --contains[EXTRACTED]--> sym_3feb96d9d0249333 @L4615
+EDGE sym_b26d3c9fc48c429b --contains[EXTRACTED]--> sym_442a424ae21bb82b @L4623
+EDGE sym_b26d3c9fc48c429b --contains[EXTRACTED]--> sym_4637f2d242b2b50b @L4619
+EDGE sym_bbbc55c5c9a58475 --calls[INFERRED]--> sym_1807934dc7c73eba @L4170
+EDGE sym_bbbc55c5c9a58475 --calls[EXTRACTED]--> sym_d4995bc899933f1b @L4171
+EDGE sym_c2058ef45f3e2ed3 --calls[INFERRED]--> sym_07189f4db5056994 @L3200
+EDGE sym_d4995bc899933f1b --contains[EXTRACTED]--> sym_1807934dc7c73eba @L3648
+EDGE sym_d4995bc899933f1b --contains[EXTRACTED]--> sym_4564ba8206d9ea25 @L4571
+EDGE sym_ddc4a1f3454b6264 --contains[EXTRACTED]--> sym_bcf59bb1e6305882 @L848
+EDGE sym_f727a5f737f5855c --inherits[EXTRACTED]--> sym_73ab547426886361 @L776
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

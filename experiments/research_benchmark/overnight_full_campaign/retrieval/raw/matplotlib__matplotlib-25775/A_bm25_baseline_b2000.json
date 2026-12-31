@@ -1,0 +1,68 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 9,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "lib/matplotlib/backends/backend_agg.py",
+      "lib/matplotlib/backends/backend_cairo.py",
+      "lib/matplotlib/text.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.1667,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 0.1111
+  },
+  "repository_id": "matplotlib/matplotlib",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 2385.02,
+    "query_ms": 144.35,
+    "rendered_context": "FILE: lib/matplotlib/collections.py (python)\nLINES: 661-720\nSCORE: 65.0558\nSOURCE:\n 661 |         \"\"\"\n 662 |         Internal helper function to broadcast + scale ls/lw\n 663 | \n 664 |         In the collection drawing code, the linewidth and linestyle are cycled\n 665 |         through as circular buffers (via ``v[i % len(v)]``).  Thus, if we are\n 666 |         going to scale the dash pattern at set time (not draw time) we need to\n 667 |         do the broadcasting now and expand both lists to be the same length.\n 668 | \n 669 |         Parameters\n 670 |         ----------\n 671 |         linewidths : list\n 672 |             line widths of collection\n 673 |         dashes : list\n 674 |             dash specification (offset, (dash pattern tuple))\n 675 | \n 676 |         Returns\n 677 |         -------\n 678 |         linewidths, dashes : list\n 679 |             Will be the same length, dashes are scaled by paired linewidth\n 680 |         \"\"\"\n 681 |         if mpl.rcParams['_internal.classic_mode']:\n 682 |             return linewidths, dashes\n 683 |         # make sure they are the same length so we can zip them\n 684 |         if len(dashes) != len(linewidths):\n 685 |             l_dashes = len(dashes)\n 686 |             l_lw = len(linewidths)\n 687 |             gcd = math.gcd(l_dashes, l_lw)\n 688 |             dashes = list(dashes) * (l_lw // gcd)\n 689 |             linewidths = list(linewidths) * (l_dashes // gcd)\n 690 | \n 691 |         # scale the dash patterns\n 692 |         dashes = [mlines._scale_dashes(o, d, lw)\n 693 |                   for (o, d), lw in zip(dashes, linewidths)]\n 694 | \n 695 |         return linewidths, dashes\n 696 | \n 697 |     def set_antialiased(self, aa):\n 698 |         \"\"\"\n 699 |         Set the antialiasing state for rendering.\n 700 | \n 701 |         Parameters\n 702 |         ----------\n 703 |         aa : bool or list of bools\n 704 |         \"\"\"\n 705 |         if aa is None:\n 706 |             aa = self._get_default_antialiased()\n 707 |         self._antialiaseds = np.atleast_1d(np.asarray(aa, bool))\n 708 |         self.stale = True\n 709 | \n 710 |     def _get_default_antialiased(self):\n 711 |         # This may be overridden in a subclass.\n 712 |         return mpl.rcParams['patch.antialiased']\n 713 | \n 714 |     def set_color(self, c):\n 715 |         \"\"\"\n 716 |         Set both the edgecolor and the facecolor.\n 717 | \n 718 |         Parameters\n 719 |         ----------\n 720 |         c : color or list of RGBA tuples\n---\nFILE: galleries/users_explain/animations/blitting.py (python)\nLINES: 1-60\nSCORE: 63.2830\nSOURCE:\n   1 | \"\"\"\n   2 | .. redirect-from:: /tutorials/advanced/blitting\n   3 | \n   4 | .. _blitting:\n   5 | \n   6 | ==================================\n   7 | Faster rendering by using blitting\n   8 | ==================================\n   9 | \n  10 | *Blitting* is a `standard technique\n  11 | <https://en.wikipedia.org/wiki/Bit_blit>`__ in raster graphics that,\n  12 | in the context of Matplotlib, can be used to (drastically) improve\n  13 | performance of interactive figures. For example, the\n  14 | :mod:`.animation` and :mod:`.widgets` modules use blitting\n  15 | internally. Here, we demonstrate how to implement your own blitting, outside\n  16 | of these classes.\n  17 | \n  18 | Blitting speeds up repetitive drawing by rendering all non-changing\n  19 | graphic elements into a background image once. Then, for every draw, only the\n  20 | changing elements need to be drawn onto this background. For example,\n  21 | if the limits of an Axes have not changed, we can render the empty Axes\n  22 | including all ticks and labels once, and only draw the changing data later.\n  23 | \n  24 | The strategy is\n  25 | \n  26 | - Prepare the constant background:\n  27 | \n  28 |   - Draw the figure, but exclude all artists that you want to animate by\n  29 |     marking them as *animated* (see `.Artist.set_animated`).\n  30 |   - Save a copy of the RBGA buffer.\n  31 | \n  32 | - Render the individual images:\n  33 | \n  34 |   - Restore the copy of the RGBA buffer.\n  35 |   - Redraw the animated artists using `.Axes.draw_artist` /\n  36 |     `.Figure.draw_artist`.\n  37 |   - Show the resulting image on the screen.\n  38 | \n  39 | One consequence of this procedure is that your animated artists are always\n  40 | drawn on top of the static artists.\n  41 | \n  42 | Not all backends support blitting.  You can check if a given canvas does via\n  43 | the `.FigureCanvasBase.supports_blit` property.\n  44 | \n  45 | .. warning::\n  46 | \n  47 |    This code does not work with the OSX backend (but does work with other\n  48 |    GUI backends on Mac).\n  49 | \n  50 | Minimal example\n  51 | ---------------\n  52 | \n  53 | We can use the `.FigureCanvasAgg` methods\n  54 | `~.FigureCanvasAgg.copy_from_bbox` and\n  55 | `~.FigureCanvasAgg.restore_region` in conjunction with setting\n  56 | ``animated=True`` on our artist to implement a minimal example that\n  57 | uses blitting to accelerate rendering\n  58 | \n  59 | \"\"\"\n---\nFILE: galleries/users_explain/artists/patheffects_guide.py (python)\nLINES: 91-123\nSCORE: 47.1529\nSOURCE:\n  91 | # those for a `matplotlib.backend_bases.GraphicsContextBase` instance, which\n  92 | # have been designed for making it easy to create new backends - and not for\n  93 | # its user interface.\n  94 | #\n  95 | #\n  96 | # Greater control of the path effect artist\n  97 | # -----------------------------------------\n  98 | #\n  99 | # As already mentioned, some of the path effects operate at a lower level\n 100 | # than most users will be used to, meaning that setting keywords such as\n 101 | # *facecolor* and *edgecolor* raise an AttributeError. Luckily there is a\n 102 | # generic `PathPatchEffect` path effect which creates a `.patches.PathPatch`\n 103 | # class with the original path.  The keywords to this effect are identical to\n 104 | # those of `.patches.PathPatch`:\n 105 | \n 106 | fig = plt.figure(figsize=(8.5, 1))\n 107 | t = fig.text(0.02, 0.5, 'Hatch shadow', fontsize=75, weight=1000, va='center')\n 108 | t.set_path_effects([\n 109 |     path_effects.PathPatchEffect(\n 110 |         offset=(4, -4), hatch='xxxx', facecolor='gray'),\n 111 |     path_effects.PathPatchEffect(\n 112 |         edgecolor='white', linewidth=1.1, facecolor='black')])\n 113 | plt.show()\n 114 | \n 115 | # %%\n 116 | # ..\n 117 | #     Headings for future consideration:\n 118 | #\n 119 | #     Implementing a custom path effect\n 120 | #     ---------------------------------\n 121 | #\n 122 | #     What is going on under the hood\n 123 | #     --------------------------------",
+    "selected_files": [
+      "galleries/users_explain/animations/blitting.py",
+      "galleries/users_explain/artists/patheffects_guide.py",
+      "lib/matplotlib/collections.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 720,
+        "file_path": "lib/matplotlib/collections.py",
+        "qualified_name": "lib/matplotlib/collections.py:661-720",
+        "score": 65.0558,
+        "start_line": 661
+      },
+      {
+        "end_line": 60,
+        "file_path": "galleries/users_explain/animations/blitting.py",
+        "qualified_name": "galleries/users_explain/animations/blitting.py:1-60",
+        "score": 63.283,
+        "start_line": 1
+      },
+      {
+        "end_line": 123,
+        "file_path": "galleries/users_explain/artists/patheffects_guide.py",
+        "qualified_name": "galleries/users_explain/artists/patheffects_guide.py:91-123",
+        "score": 47.1529,
+        "start_line": 91
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1834
+  },
+  "run_id": "matplotlib__matplotlib-25775__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "matplotlib__matplotlib-25775",
+  "timestamp_utc": "2026-12-27T20:24:01.873986+00:00",
+  "token_budget": 2000
+}

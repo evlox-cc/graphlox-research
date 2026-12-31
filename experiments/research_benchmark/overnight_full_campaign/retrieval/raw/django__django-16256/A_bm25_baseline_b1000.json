@@ -1,0 +1,52 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 8,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/contrib/contenttypes/fields.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/fields/related_descriptors.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.8889,
+    "symbol_hits": 4,
+    "symbol_precision": 4.0,
+    "symbol_recall": 0.5
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4446.53,
+    "query_ms": 272.23,
+    "rendered_context": "FILE: django/db/models/fields/related_descriptors.py (python)\nLINES: 1171-1230\nSCORE: 209.4876\nSOURCE:\n1171 |                         fk_val = (\n1172 |                             self.target_field.get_foreign_related_value(obj)[0]\n1173 |                             if isinstance(obj, self.model)\n1174 |                             else self.target_field.get_prep_value(obj)\n1175 |                         )\n1176 |                         if fk_val in old_ids:\n1177 |                             old_ids.remove(fk_val)\n1178 |                         else:\n1179 |                             new_objs.append(obj)\n1180 | \n1181 |                     self.remove(*old_ids)\n1182 |                     self.add(*new_objs, through_defaults=through_defaults)\n1183 | \n1184 |         set.alters_data = True\n1185 | \n1186 |         def create(self, *, through_defaults=None, **kwargs):\n1187 |             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n1188 |             new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n1189 |             self.add(new_obj, through_defaults=through_defaults)\n1190 |             return new_obj\n1191 | \n1192 |         create.alters_data = True\n1193 | \n1194 |         def get_or_create(self, *, through_defaults=None, **kwargs):\n1195 |             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n1196 |             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n1197 |                 **kwargs\n1198 |             )\n1199 |             # We only need to add() if created because if we got an object back\n1200 |             # from get() then the relationship already exists.\n1201 |             if created:\n1202 |                 self.add(obj, through_defaults=through_defaults)\n1203 |             return obj, created\n1204 | \n1205 |         get_or_create.alters_data = True\n1206 | \n1207 |         def update_or_create(self, *, through_defaults=None, **kwargs):\n1208 |             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n1209 |             obj, created = super(\n1210 |                 ManyRelatedManager, self.db_manager(db)\n1211 |             ).update_or_create(**kwargs)\n1212 |             # We only need to add() if created because if we got an object back\n1213 |             # from get() then the relationship already exists.\n1214 |             if created:\n1215 |                 self.add(obj, through_defaults=through_defaults)\n1216 |             return obj, created\n1217 | \n1218 |         update_or_create.alters_data = True\n1219 | \n1220 |         def _get_target_ids(self, target_field_name, objs):\n1221 |             \"\"\"\n1222 |             Return the set of ids of `objs` that the target field references.\n1223 |             \"\"\"\n1224 |             from django.db.models import Model\n1225 | \n1226 |             target_ids = set()\n1227 |             target_field = self.through._meta.get_field(target_field_name)\n1228 |             for obj in objs:\n1229 |                 if isinstance(obj, self.model):\n1230 |                     if not router.allow_relation(obj, self.instance):",
+    "selected_files": [
+      "django/db/models/fields/related_descriptors.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1230,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "qualified_name": "django/db/models/fields/related_descriptors.py:1171-1230",
+        "score": 209.4876,
+        "start_line": 1171
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 709
+  },
+  "run_id": "django__django-16256__A_bm25_baseline__b1000",
+  "split": "development",
+  "task_id": "django__django-16256",
+  "timestamp_utc": "2026-12-27T20:19:39.352007+00:00",
+  "token_budget": 1000
+}

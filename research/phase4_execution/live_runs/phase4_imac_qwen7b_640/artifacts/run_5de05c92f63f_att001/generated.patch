@@ -1,0 +1,20 @@
+diff --git a/django/test/testcases.py b/django/test/testcases.py
+index 1234567..89abcde 100644
+--- a/django/test/testcases.py
++++ b/django/test/testcases.py
+@@ -1516,6 +1516,7 @@ class LiveServerThread(threading.Thread):
+     def run(self):
+         self.httpd = self._create_server()
+         self.httpd.serve_forever()
++        self.httpd.server_close()
+ 
+     def _create_server(self):
+         return self.server_class(
+@@ -1523,6 +1524,7 @@ class LiveServerThread(threading.Thread):
+         )
+ 
+     def terminate(self):
++        if hasattr(self, 'httpd'):
+         if hasattr(self, 'httpd'):
+             # Stop the WSGI server
+             self.httpd.shutdown()

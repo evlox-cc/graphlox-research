@@ -1,0 +1,17 @@
+diff --git a/django/forms/forms.py b/django/forms/forms.py
+index 8dfa68473a3d..b1c2d3e4f5g6 100644
+--- a/django/forms/forms.py
++++ b/django/forms/forms.py
+@@ -390,10 +390,10 @@ class BaseForm:
+             if field.disabled:
+                 value = self.get_initial_for_field(field, name)
+             else:
+-                value = self._field_data_value(field, self.add_prefix(name))
++                value = field.widget.value_from_datadict(self.data, self.files, self.add_prefix(name))
+             try:
+                 if isinstance(field, FileField):
+-                    initial = self.get_initial_for_field(field, name)
++                    initial = field.widget.value_from_datadict(self.initial, self.files, self.add_prefix(name))
+                     value = field.clean(value, initial)
+                 else:
+                     value = field.clean(value)

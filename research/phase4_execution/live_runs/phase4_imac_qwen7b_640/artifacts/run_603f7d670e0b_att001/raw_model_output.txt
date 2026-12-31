@@ -1,0 +1,45 @@
+```diff
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -85,7 +85,7 @@
+ @register.filter(is_safe=True)
+ def json_script(value, element_id):
+     """
+-    Output value JSON-encoded, wrapped in a <script type="application/json">
++    Output value JSON-encoded, wrapped in a <script type="application/json"> tag if element_id is provided.
+     tag.
+     """
+-    return _json_script(value, element_id)
++    return _json_script(value, element_id) if element_id else value
+diff --git a/django/utils/html.py b/django/utils/html.py
+--- a/django/utils/html.py
++++ b/django/utils/html.py
+@@ -10,7 +10,7 @@
+ def json_script(value, element_id):
+     """
+     Output value JSON-encoded, wrapped in a <script type="application/json">
+-    tag.
++    tag if element_id is provided.
+     """
+-    return _json_script(value, element_id)
++    return _json_script(value, element_id) if element_id else value
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -326,7 +326,7 @@
+ class OptionalPersonForm(Form):
+             first_name = CharField()
+             last_name = CharField()
+-            nick_name = CharField(required=False)
++            nick_name = CharField(required=False, initial=None)
+ 
+ class OptionalPersonForm(Form):
+             first_name = CharField()
+@@ -339,7 +339,7 @@
+ class OptionalPersonForm(Form):
+             first_name = CharField()
+             last_name = CharField()
+-            birth_date = DateField(required=False)
++            birth_date = DateField(required=False, initial=None)
+```

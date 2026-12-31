@@ -1,0 +1,43 @@
+diff --git a/sympy/matrices/expressions/matexpr.py b/sympy/matrices/expressions/matexpr.py
+--- a/sympy/matrices/expressions/matexpr.py
++++ b/sympy/matrices/expressions/matexpr.py
+@@ -649,7 +649,7 @@ class MatrixSymbol(MatrixExpr):
+         return obj
+
+     def _hashable_content(self):
+-        return(self.name, self.shape)
++        return(self.name, self.shape, self)
+
+     @property
+     def shape(self):
+diff --git a/sympy/printing/pretty/stringpict.py b/sympy/printing/pretty/stringpict.py
+--- a/sympy/printing/pretty/stringpict.py
++++ b/sympy/printing/pretty/stringpict.py
+@@ -111,7 +111,7 @@ class stringPict:
+         #convert everything to stringPicts; keep LINE
+         objects = []
+         for arg in args:
+-            if arg is not stringPict.LINE and isinstance(arg, string_types):
++            if arg is not stringPict.LINE and isinstance(arg, (string_types, MatrixSymbol)):
+                 arg = stringPict(arg)
+             objects.append(arg)
+
+diff --git a/sympy/assumptions/handlers/matrices.py b/sympy/assumptions/handlers/matrices.py
+--- a/sympy/assumptions/handlers/matrices.py
++++ b/sympy/assumptions/handlers/matrices.py
+@@ -397,7 +397,7 @@ class AskDiagonalHandler(AskHandler):
+         return True
+     if Q.diagonal(expr) in conjuncts(assumptions):
+         return True
+-    return False
++    return expr.is_MatrixSymbol
+
+diff --git a/sympy/assumptions/handlers/matrices.py b/sympy/assumptions/handlers/matrices.py
+--- a/sympy/assumptions/handlers/matrices.py
++++ b/sympy/assumptions/handlers/matrices.py
+@@ -151,7 +151,7 @@ class AskOrthogonalHandler(AskHandler):
+         return False
+     if Q.orthogonal(expr) in conjuncts(assumptions):
+         return True
+-    return False
++    return expr.is_MatrixSymbol

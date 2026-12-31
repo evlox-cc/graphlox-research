@@ -1,0 +1,90 @@
+# Repository: django/django
+# Task ID: django__django-12741
+
+## Issue Description
+Simplify signature of `DatabaseOperations.execute_sql_flush()`
+Description
+	
+The current signature is:
+def execute_sql_flush(self, using, sql_list):
+The using argument can be dropped and inferred by the calling instance: self.connection.alias.
+def execute_sql_flush(self, sql_list):
+Some internal ises of this method are already doing:
+connection.ops.execute_sql_flush(connection.alias, sql_flush)
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fbbd704b18c3fe66
+---
+[T1] django/db/backends/base/operations.py L14-L693 | class django.db.backends.base.operations.BaseDatabaseOperations: class BaseDatabaseOperations:
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.sql_flush
+class BaseDatabaseOperations:
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T3] django/db/backends/base/operations.py L403-L408 | django.db.backends.base.operations.BaseDatabaseOperations.execute_sql_flush
+def execute_sql_flush(self, using, sql_list):
+        """Execute a list of SQL statements to flush the database."""
+        with transaction.atomic(using=using, savepoint=self.connection.features.can_rollback_ddl):
+            with self.connection.cursor() as cursor:
+                for sql in sql_list:
+                    cursor.execute(sql)
+---
+[T2] django/db/backends/dummy/base.py | django.db.backends.dummy.base.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    ...
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations.date_interval_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def date_interval_sql(self, timedelta): ...
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations.sql_flush
+class DatabaseOperations(BaseDatabaseOperations):
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations.sequence_reset_by_name_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def sequence_reset_by_name_sql(self, style, sequences): ...
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations.binary_placeholder_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def binary_placeholder_sql(self, value): ...
+---
+[T2] django/db/backends/oracle/operations.py | django.db.backends.oracle.operations.DatabaseOperations.sql_flush
+class DatabaseOperations(BaseDatabaseOperations):
+    # Oracle uses NUMBER(5), NUMBER(11), and NUMBER(19) for integer fields.
+    # SmallIntegerField uses NUMBER(11) instead of NUMBER(5), which is used by
+    # SmallAutoField, to preserve backward compatibility.:
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.sql_flush
+class DatabaseOperations(BaseDatabaseOperations):
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.tablespace_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def tablespace_sql(self, tablespace, inline=False): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.sequence_reset_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def sequence_reset_sql(self, style, model_list): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.return_insert_columns
+class DatabaseOperations(BaseDatabaseOperations):
+    def return_insert_columns(self, fields): ...
+---
+[T2] django/db/backends/sqlite3/operations.py | django.db.backends.sqlite3.operations.DatabaseOperations.sql_flush
+class DatabaseOperations(BaseDatabaseOperations):
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T1] django/db/transaction.py L285-L292 | function django.db.transaction.atomic: def atomic(using=None, savepoint=True):
+    # Bare decorator: @atomic -- although the first argument is called
+    # `using`, it's actually the function being decorated.: ...
+---
+# Preserved Dependencies
+EDGE sym_6bd34a1b7188a6bc --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L29
+EDGE sym_6e040fdf9e408e62 --calls[EXTRACTED]--> sym_f81bab9571ef27d9 @L405
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_6e040fdf9e408e62 @L403
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_f7143339cede60a2 @L385
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

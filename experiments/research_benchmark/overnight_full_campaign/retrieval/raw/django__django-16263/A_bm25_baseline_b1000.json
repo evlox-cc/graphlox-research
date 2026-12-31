@@ -1,0 +1,53 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 4,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 11,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/models/expressions.py",
+      "django/db/models/query_utils.py",
+      "django/db/models/sql/query.py",
+      "django/db/models/sql/where.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4507.08,
+    "query_ms": 198.14,
+    "rendered_context": "FILE: tests/aggregation_regress/tests.py (python)\nLINES: 211-270\nSCORE: 68.3228\nSOURCE:\n 211 |         qs1 = books.filter(id__in=qs)\n 212 |         qs2 = books.filter(id__in=list(qs))\n 213 |         self.assertEqual(list(qs1), list(qs2))\n 214 | \n 215 |     def test_aggregates_in_where_clause_pre_eval(self):\n 216 |         \"\"\"\n 217 |         Regression test for #12822: DatabaseError: aggregates not allowed in\n 218 |         WHERE clause\n 219 | \n 220 |         Same as the above test, but evaluates the queryset for the subquery\n 221 |         before it's used as a subquery.\n 222 | \n 223 |         Before the corresponding fix for this bug, this test failed in both\n 224 |         1.1 and 1.2-beta (trunk).\n 225 |         \"\"\"\n 226 |         qs = Book.objects.values(\"contact\").annotate(Max(\"id\"))\n 227 |         qs = qs.order_by(\"contact\").values_list(\"id__max\", flat=True)\n 228 |         # force the queryset (qs) for the subquery to be evaluated in its\n 229 |         # current state\n 230 |         list(qs)\n 231 |         books = Book.objects.order_by(\"id\")\n 232 |         qs1 = books.filter(id__in=qs)\n 233 |         qs2 = books.filter(id__in=list(qs))\n 234 |         self.assertEqual(list(qs1), list(qs2))\n 235 | \n 236 |     @skipUnlessDBFeature(\"supports_subqueries_in_group_by\")\n 237 |     def test_annotate_with_extra(self):\n 238 |         \"\"\"\n 239 |         Regression test for #11916: Extra params + aggregation creates\n 240 |         incorrect SQL.\n 241 |         \"\"\"\n 242 |         # Oracle doesn't support subqueries in group by clause\n 243 |         shortest_book_sql = \"\"\"\n 244 |         SELECT name\n 245 |         FROM aggregation_regress_book b\n 246 |         WHERE b.publisher_id = aggregation_regress_publisher.id\n 247 |         ORDER BY b.pages\n 248 |         LIMIT 1\n 249 |         \"\"\"\n 250 |         # tests that this query does not raise a DatabaseError due to the full\n 251 |         # subselect being (erroneously) added to the GROUP BY parameters\n 252 |         qs = Publisher.objects.extra(\n 253 |             select={\n 254 |                 \"name_of_shortest_book\": shortest_book_sql,\n 255 |             }\n 256 |         ).annotate(total_books=Count(\"book\"))\n 257 |         # force execution of the query\n 258 |         list(qs)\n 259 | \n 260 |     def test_aggregate(self):\n 261 |         # Ordering requests are ignored\n 262 |         self.assertEqual(\n 263 |             Author.objects.order_by(\"name\").aggregate(Avg(\"age\")),\n 264 |             {\"age__avg\": Approximate(37.444, places=1)},\n 265 |         )\n 266 | \n 267 |         # Implicit ordering is also ignored\n 268 |         self.assertEqual(\n 269 |             Book.objects.aggregate(Sum(\"pages\")),\n 270 |             {\"pages__sum\": 3703},",
+    "selected_files": [
+      "tests/aggregation_regress/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 270,
+        "file_path": "tests/aggregation_regress/tests.py",
+        "qualified_name": "tests/aggregation_regress/tests.py:211-270",
+        "score": 68.3228,
+        "start_line": 211
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 720
+  },
+  "run_id": "django__django-16263__A_bm25_baseline__b1000",
+  "split": "development",
+  "task_id": "django__django-16263",
+  "timestamp_utc": "2026-12-27T20:20:17.372112+00:00",
+  "token_budget": 1000
+}

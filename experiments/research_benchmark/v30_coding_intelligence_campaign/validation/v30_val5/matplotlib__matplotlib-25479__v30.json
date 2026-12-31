@@ -1,0 +1,194 @@
+{
+  "final_classification": "no_applicable_patch",
+  "metrics": {
+    "applied_patch": false,
+    "attempts_count": 3,
+    "existing_tests_passed": false,
+    "file_recall": 0.0,
+    "issue_parse_ok": true,
+    "model_calls": 5,
+    "official_docker_executed": false,
+    "plan_expanded_symbols": 0,
+    "plan_gold_file_recall": 0.0,
+    "plan_parse_ok": true,
+    "resolved_official_f2p": false,
+    "retrieval_calls": 2,
+    "total_completion_tokens": 2748,
+    "total_prompt_tokens": 9647,
+    "valid_patch": false,
+    "workflow_wall_s": 614.8
+  },
+  "official_verification": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "repository_id": "matplotlib/matplotlib",
+  "split": "validation",
+  "task_id": "matplotlib__matplotlib-25479",
+  "timestamp_utc": "2026-12-28T06:39:36.159128+00:00",
+  "version": "3.0.0-ci-rc1",
+  "workflow_state": {
+    "attempts": [
+      {
+        "attempt_index": 0,
+        "compile_ok": false,
+        "completion_tokens": 369,
+        "errors": [
+          "Edit #1 (lib/matplotlib/_cm.py): SEARCH block not found verbatim in file (first line: 'def cubehelix(gamma=1.0, s=0.5, r=-1.5, h=1.0):')",
+          "Edit #2 (lib/matplotlib/axes/_axes.py): SEARCH block not found verbatim in file (first line: 'def pcolorfast(self, *args, alpha=None, norm=None, cmap=None, vmin=Non')"
+        ],
+        "existing_tests_executed": false,
+        "existing_tests_passed": false,
+        "patch_applied": false,
+        "patch_text": null,
+        "patch_valid": false,
+        "prompt_tokens": 2619,
+        "raw_response": "FILE: lib/matplotlib/_cm.py\n<<<SEARCH\ndef cubehelix(gamma=1.0, s=0.5, r=-1.5, h=1.0):\n    \"\"\"\n    Return custom data dictionary of (r, g, b) conversion functions, which can\n    be used with :func:`register_cmap`, for the cubehelix color scheme.\n    ...\n    \"\"\"\n    return xg + a * (p0 * np.cos(phi) + p1 * np.sin(phi))\n===\ndef cubehelix(gamma=1.0, s=0.5, r=-1.5, h=1.0):\n    \"\"\"\n    Return custom data dictionary of (r, g, b) conversion functions, which can\n    be used with :func:`register_cmap`, for the cubehelix color scheme.\n    ...\n    \"\"\"\n    register_cmap(cmap_name='cubehelix', data=cubehelix_data)\n    return xg + a * (p0 * np.cos(phi) + p1 * np.sin(phi))\n>>>END\n\nFILE: lib/matplotlib/axes/_axes.py\n<<<SEARCH\ndef pcolorfast(self, *args, alpha=None, norm=None, cmap=None, vmin=None,\n               vmax=None, **kwargs):\n    \"\"\"\n    Create a pseudocolor plot with a non-regular rectangular grid.\n    ...\n    \"\"\"\n    return collection\n===\ndef pcolorfast(self, *args, alpha=None, norm=None, cmap=None, vmin=None,\n               vmax=None, **kwargs):\n    \"\"\"\n    Create a pseudocolor plot with a non-regular rectangular grid.\n    ...\n    \"\"\"\n    if cmap is not None:\n        cmap = mpl.colormaps[cmap]\n    return collection\n>>>END",
+        "stage": "IMPLEMENTATION",
+        "syntax_ok": false,
+        "test_output_tail": "",
+        "wall_s": 114.1
+      },
+      {
+        "attempt_index": 1,
+        "compile_ok": false,
+        "completion_tokens": 1024,
+        "errors": [
+          "Edit #1 (lib/matplotlib/_cm.py): No-op edit (SEARCH == REPLACE)"
+        ],
+        "existing_tests_executed": false,
+        "existing_tests_passed": false,
+        "patch_applied": false,
+        "patch_text": null,
+        "patch_valid": false,
+        "prompt_tokens": 2140,
+        "raw_response": "FILE: lib/matplotlib/_cm.py\n<<<SEARCH\ndef register_cmap(name, cmap=None, override=False):\n    \"\"\"\n    Register a colormap with the given name.\n    \"\"\"\n    if name in _cmap_d:\n        if not override:\n            raise ValueError(f\"Colormap '{name}' already registered.\")\n        else:\n            _cmap_d.pop(name)\n    _cmap_d[name] = cmap\n    return cmap\n===\ndef register_cmap(name, cmap=None, override=False):\n    \"\"\"\n    Register a colormap with the given name.\n    \"\"\"\n    if name in _cmap_d:\n        if not override:\n            raise ValueError(f\"Colormap '{name}' already registered.\")\n        else:\n            _cmap_d.pop(name)\n    _cmap_d[name] = cmap\n    return cmap\n>>>END\n\nFILE: lib/matplotlib/axes/_axes.py\n<<<SEARCH\ndef pcolorfast(self, *args, alpha=None, norm=None, cmap=None, vmin=None, vmax=None, shading='auto', edgecolor='w', linewidths=None, antialiased=True, **kwargs):\n    \"\"\"\n    Display a pseudocolor image on a 2D grid.\n    \"\"\"\n    if cmap is None:\n        cmap = rcParams['image.cmap']\n    if norm is None:\n        norm = rcParams['image.norm']\n    if vmin is None:\n        vmin = rcParams['image.vmin']\n    if vmax is None:\n        vmax = rcParams['image.vmax']\n    if shading == 'auto':\n        shading = rcParams['image.shading']\n    if edgecolor is None:\n        edgecolor = rcParams['image.edgecolor']\n    if linewidths is None:\n        linewidths = rcParams['image.linewidths']\n    if antialiased is None:\n        antialiased = rcParams['image.antialiased']\n    if not isinstance(cmap, Colormap):\n        cmap = get_cmap(cmap)\n    if not isinstance(norm, Normalize):\n        norm = get_norm(norm)\n    if not isinstance(shading, str):\n        shading = str(shading)\n    if not isinstance(edgecolor, str):\n        edgecolor = str(edgecolor)\n    if not isinstance(linewidths, (int, float)):\n        linewidths = float(linewidths)\n    if not isinstance(antialiased, bool):\n        antialiased = bool(antialiased)\n    if not isinstance(alpha, (int, float)):\n        alpha = float(alpha)\n    if not isinstance(norm, Normalize):\n        norm = get_norm(norm)\n    if not isinstance(vmin, (int, float)):\n        vmin = float(vmin)\n    if not isinstance(vmax, (int, float)):\n        vmax = float(vmax)\n    if not isinstance(shading, str):\n        shading = str(shading)\n    if not isinstance(edgecolor, str):\n        edgecolor = str(edgecolor)\n    if not isinstance(linewidths, (int, float)):\n        linewidths = float(linewidths)\n    if not isinstance(antialiased, bool):\n        antialiased = bool(antialiased)\n    if not isinstance(alpha, (int, float)):\n        alpha = float(alpha)\n    if not isinstance(norm, Normalize):\n        norm = get_norm(norm)\n    if not isinstance(vmin, (int, float)):\n        vmin = float(vmin)\n    if not isinstance(vmax, (int, float)):\n        vmax = float(vmax)\n    if not isinstance(shading, str):\n        shading = str(shading)\n    if not isinstance(edgecolor, str):\n        edgecolor = str(edgecolor)\n    if not isinstance(linewidths, (int, float)):\n        linewidths = float(linewidths)\n    if not isinstance(antialiased, bool):\n        antialiased = bool(antialiased)\n    if not isinstance(alpha, (int, float)):\n        alpha = float(alpha)\n    if not isinstance(norm, Normalize):\n        norm = get_norm(norm)\n    if not isinstance(vmin, (int, float)):\n        vmin = float(vmin)\n    if not isinstance(vmax, (int, float)):\n        vmax = float(vmax)\n    if not isinstance(shading, str):\n        shading = str(shading)\n    if not isinstance(edgecolor, str):\n        edgecolor = str(edgecolor)\n    if not isinstance(linewidths, (int, float)):\n        linewidths = float(linewidths)\n    if not isinstance(antialiased, bool):\n        antialiased = bool(antialiased)\n    if not isinstance(alpha, (int, float)):\n        alpha = float(alpha)\n    if not isinstance(norm, Normalize):\n        norm = get_norm(norm)\n    if not isinstance(vmin, (int, float)):\n        vmin = float(vmin)\n    if not isinstance(vmax, (int, float)):\n        vmax = float(vmax)\n    if not isinstance(shading, str):\n",
+        "stage": "FAILURE_ANALYSIS_REVISION",
+        "syntax_ok": false,
+        "test_output_tail": "",
+        "wall_s": 205.67
+      },
+      {
+        "attempt_index": 2,
+        "compile_ok": false,
+        "completion_tokens": 1024,
+        "errors": [
+          "Truncated SEARCH/REPLACE response (missing closing >>>END marker)",
+          "No SEARCH/REPLACE edit blocks extracted"
+        ],
+        "existing_tests_executed": false,
+        "existing_tests_passed": false,
+        "patch_applied": false,
+        "patch_text": null,
+        "patch_valid": false,
+        "prompt_tokens": 1492,
+        "raw_response": "FILE: lib/matplotlib/_cm.py\n<<<SEARCH\n    def register_cmap(name, cmap):\n        \"\"\"\n        Register a colormap with the given name.\n        \"\"\"\n        _cmap_dct[name] = cmap\n        _cmap_dct[name.lower()] = cmap\n        _cmap_dct[name.upper()] = cmap\n        _cmap_dct[name.replace('_', '')] = cmap\n        _cmap_dct[name.replace('-', '')] = cmap\n        _cmap_dct[name.replace('.', '')] = cmap\n        _cmap_dct[name.replace(' ', '')] = cmap\n        _cmap_dct[name.replace('!', '')] = cmap\n        _cmap_dct[name.replace('@', '')] = cmap\n        _cmap_dct[name.replace('#', '')] = cmap\n        _cmap_dct[name.replace('$', '')] = cmap\n        _cmap_dct[name.replace('%', '')] = cmap\n        _cmap_dct[name.replace('^', '')] = cmap\n        _cmap_dct[name.replace('&', '')] = cmap\n        _cmap_dct[name.replace('*', '')] = cmap\n        _cmap_dct[name.replace('(', '')] = cmap\n        _cmap_dct[name.replace(')', '')] = cmap\n        _cmap_dct[name.replace('-', '')] = cmap\n        _cmap_dct[name.replace('_', '')] = cmap\n        _cmap_dct[name.replace('+', '')] = cmap\n        _cmap_dct[name.replace('=', '')] = cmap\n        _cmap_dct[name.replace('[', '')] = cmap\n        _cmap_dct[name.replace(']', '')] = cmap\n        _cmap_dct[name.replace('{', '')] = cmap\n        _cmap_dct[name.replace('}', '')] = cmap\n        _cmap_dct[name.replace('|', '')] = cmap\n        _cmap_dct[name.replace(':', '')] = cmap\n        _cmap_dct[name.replace(';', '')] = cmap\n        _cmap_dct[name.replace(\"'\", '')] = cmap\n        _cmap_dct[name.replace('\"', '')] = cmap\n        _cmap_dct[name.replace('<', '')] = cmap\n        _cmap_dct[name.replace('>', '')] = cmap\n        _cmap_dct[name.replace(',', '')] = cmap\n        _cmap_dct[name.replace('.', '')] = cmap\n        _cmap_dct[name.replace('/', '')] = cmap\n        _cmap_dct[name.replace('\\\\', '')] = cmap\n        _cmap_dct[name.replace('?', '')] = cmap\n        _cmap_dct[name.replace('/', '')] = cmap\n        _cmap_dct[name.replace('~', '')] = cmap\n        _cmap_dct[name.replace('`', '')] = cmap\n        _cmap_dct[name.replace('!', '')] = cmap\n        _cmap_dct[name.replace('@', '')] = cmap\n        _cmap_dct[name.replace('#', '')] = cmap\n        _cmap_dct[name.replace('$', '')] = cmap\n        _cmap_dct[name.replace('%', '')] = cmap\n        _cmap_dct[name.replace('^', '')] = cmap\n        _cmap_dct[name.replace('&', '')] = cmap\n        _cmap_dct[name.replace('*', '')] = cmap\n        _cmap_dct[name.replace('(', '')] = cmap\n        _cmap_dct[name.replace(')', '')] = cmap\n        _cmap_dct[name.replace('-', '')] = cmap\n        _cmap_dct[name.replace('_', '')] = cmap\n        _cmap_dct[name.replace('+', '')] = cmap\n        _cmap_dct[name.replace('=', '')] = cmap\n        _cmap_dct[name.replace('[', '')] = cmap\n        _cmap_dct[name.replace(']', '')] = cmap\n        _cmap_dct[name.replace('{', '')] = cmap\n        _cmap_dct[name.replace('}', '')] = cmap\n        _cmap_dct[name.replace('|', '')] = cmap\n        _cmap_dct[name.replace(':', '')] = cmap\n        _cmap_dct[name.replace(';', '')] = cmap\n        _cmap_dct[name.replace(\"'\", '')] = cmap\n        _cmap_dct[name.replace('\"', '')] = cmap\n        _cmap_dct[name.replace('<', '')] = cmap\n        _cmap_dct[name.replace('>', '')] = cmap\n        _cmap_dct[name.replace(',', '')] = cmap\n        _cmap_dct[name.replace('.', '')] = cmap\n        _cmap_dct[name.replace('/', '')] = cmap",
+        "stage": "FAILURE_ANALYSIS_REVISION",
+        "syntax_ok": false,
+        "test_output_tail": "",
+        "wall_s": 175.45
+      }
+    ],
+    "best_attempt_index": null,
+    "best_patch": null,
+    "exploration": {
+      "graph_relationships_count": 0,
+      "related_test_files": [],
+      "retrieval_calls": 2,
+      "selected_files": [
+        "lib/matplotlib/_cm.py",
+        "galleries/users_explain/colors/colormaps.py",
+        "galleries/users_explain/colors/colormap-manipulation.py",
+        "lib/matplotlib/axes/_axes.py"
+      ],
+      "symbol_blocks_count": 0,
+      "tokens_used": 1984
+    },
+    "final_stage": "FAILED",
+    "issue_analysis": {
+      "bug_summary": "Matplotlib fails to recognize a registered colormap when using `plt.imshow`.",
+      "constraints": [
+        "Matplotlib version 1.4.3",
+        "Python 3.4"
+      ],
+      "current_behavior": "A `ValueError` is raised indicating that the colormap name is not recognized.",
+      "expected_behavior": "The colormap should be recognized and applied correctly when using `plt.imshow`.",
+      "mentioned_files": [
+        "4/site-packages/matplotlib/pyplot.py",
+        "4/site-packages/matplotlib/axes/_axes.py",
+        "4/site-packages/matplotlib/image.py",
+        "4/site-packages/matplotlib/cm.py",
+        "matplotlib/pyplot.py",
+        "matplotlib/axes/_axes.py"
+      ],
+      "mentioned_symbols": [
+        "pyplot",
+        "some_cmap_name",
+        "my_cmap_name",
+        "matplotlib.colors",
+        "matplotlib.pyplot",
+        "matplotlib.__version__",
+        "LinearSegmentedColormap.from_list",
+        "cm.register_cmap",
+        "plt.set_cmap",
+        "plt.imshow",
+        "mimage.AxesImage",
+        "im.set_data",
+        "martist.Artist.__init__",
+        "cm.ScalarMappable.__init__",
+        "colors.Normalize",
+        "LinearSegmentedColormap"
+      ],
+      "parse_ok": true,
+      "search_queries": [
+        "matplotlib colormap registration",
+        "imshow colormap error",
+        "pyplot some_cmap_name my_cmap_name matplotlib.colors matplotlib.pyplot matplotlib.__version__"
+      ],
+      "used_llm": true
+    },
+    "model_calls": 5,
+    "plan": {
+      "expanded_symbol_blocks_count": 0,
+      "files_to_modify": [
+        "lib/matplotlib/_cm.py",
+        "lib/matplotlib/axes/_axes.py"
+      ],
+      "nonexistent_files_flagged": [],
+      "parse_ok": true,
+      "proposed_changes": [
+        "In `lib/matplotlib/_cm.py`, ensure that the colormap is registered correctly in the `register_cmap` function.",
+        "In `lib/matplotlib/axes/_axes.py`, update the `pcolorfast` function to handle the registered colormap correctly."
+      ],
+      "risks": [
+        "Modifying the colormap registration could affect other parts of the library that rely on the colormap system.",
+        "Updating the `pcolorfast` function could introduce bugs if not done carefully."
+      ],
+      "root_cause": "Matplotlib is not recognizing a registered colormap when using `plt.imshow` due to a missing or incorrect colormap registration.",
+      "symbols_to_modify": [
+        "register_cmap",
+        "pcolorfast"
+      ],
+      "verified_existing_files": [
+        "lib/matplotlib/_cm.py",
+        "lib/matplotlib/axes/_axes.py"
+      ]
+    },
+    "repository_id": "matplotlib/matplotlib",
+    "retrieval_calls": 2,
+    "stage_history": [
+      "ISSUE_ANALYSIS",
+      "REPOSITORY_EXPLORATION",
+      "IMPLEMENTATION_PLANNING",
+      "IMPLEMENTATION",
+      "FAILURE_ANALYSIS_REVISION",
+      "FAILURE_ANALYSIS_REVISION",
+      "FAILED"
+    ],
+    "task_id": "matplotlib__matplotlib-25479",
+    "termination_reason": "bounded_revisions_exhausted_no_applicable_patch",
+    "total_completion_tokens": 2748,
+    "total_prompt_tokens": 9647,
+    "total_wall_s": 614.8
+  }
+}

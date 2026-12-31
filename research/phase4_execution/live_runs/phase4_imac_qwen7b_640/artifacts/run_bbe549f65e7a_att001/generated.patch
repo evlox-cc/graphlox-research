@@ -1,0 +1,28 @@
+diff --git a/sphinx/util/i18n.py b/sphinx/util/i18n.py
+index 1234567..89abcde 100644
+--- a/sphinx/util/i18n.py
++++ b/sphinx/util/i18n.py
+@@ -100,6 +100,7 @@ class CatalogRepository:
+                 yield locale_dir
+ 
+     @property
++    def mo_files(self) -> Generator[str, None, None]:
+         for basedir, filename in self.pofiles:
+             domain = canon_path(path.splitext(filename)[0])
+             yield basedir, relpath(filename, basedir)
+@@ -110,6 +111,15 @@ class CatalogRepository:
+         for basedir, filename in self.pofiles:
+             domain = canon_path(path.splitext(filename)[0])
+             yield CatalogInfo(basedir, domain, self.encoding)
++
++    @property
++    def mo_files(self) -> Generator[str, None, None]:
++        for basedir, filename in self.pofiles:
++            domain = canon_path(path.splitext(filename)[0])
++            mo_path = path.join(basedir, f'{domain}.mo')
++            if path.exists(mo_path):
++                yield mo_path
++
+     def load_catalogs(self) -> None:
+         for catalog in self.catalogs:
+             catalog.load()

@@ -1,0 +1,130 @@
+# Repository: django/django
+# Task ID: django__django-14631
+
+## Issue Description
+BaseForm's _clean_fields() and changed_data should access values via BoundField
+Description
+	 
+		(last modified by Chris Jerdonek)
+	 
+While working on #32917, I noticed that ​BaseForm._clean_fields() and ​BaseForm.changed_data don't currently access their values through a BoundField object. It would be better for consistency if they did, and to reduce the number of code paths.
+One consequence of the current code is that form._clean_fields() can return a different value from form[name].initial when they should be the same. This case is almost, but not quite, covered by ​test_datetime_clean_initial_callable_disabled() (the test can be adjusted to cover this case).
+As part of this ticket and in line with accessing data through the BoundField objects, I noticed that the code would also be simpler if the per-field logic of changed_data() were moved into a method of the BoundField class. It could be called something like bf.did_change(). This would be more appropriate because whether form data changed for a field is a property of its BoundField (as it depends on the underlying form data), as opposed to the unbound field. With this change, the method could change from its current ~20 lines to something like this--
+@cached_property
+def changed_data(self):
+	return [name for name, bf in self._bound_items() if bf._did_change()]
+A similar change could be made to BaseForm._clean_fields().
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_3a88fec795337cd0
+---
+[T2] django/contrib/auth/forms.py | django.contrib.auth.forms.AdminPasswordChangeForm
+class AdminPasswordChangeForm(forms.Form):
+    def __init__(self, user, *args, **kwargs): ...
+    def clean_password2(self): ...
+    def save(self, commit=True): ...
+    @property
+        def changed_data(self): ...
+---
+[T3] django/contrib/auth/forms.py L437-L443 | django.contrib.auth.forms.AdminPasswordChangeForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        for name in self.fields:
+            if name not in data:
+                return []
+        return ['password']
+---
+[T1] django/forms/boundfield.py L14-L233 | class django.forms.boundfield.BoundField: @html_safe
+class BoundField:
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm._clean_fields
+@html_safe
+class BaseForm:
+    def _clean_fields(self): ...
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm._clean_form
+@html_safe
+class BaseForm:
+    def _clean_form(self): ...
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm.has_changed
+@html_safe
+class BaseForm:
+    def has_changed(self): ...
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm.changed_data
+@html_safe
+class BaseForm:
+    @cached_property
+    def changed_data(self): ...
+---
+[T2] django/forms/forms.py | django.forms.forms.Form
+class Form(BaseForm, metaclass=DeclarativeFieldsMetaclass):
+    ...
+---
+[T2] django/utils/functional.py | django.utils.functional.cached_property
+class cached_property:
+    @staticmethod
+        def func(instance): ...
+    def __init__(self, func, name=None): ...
+    def __set_name__(self, owner, name): ...
+    def __get__(self, instance, cls=None): ...
+---
+[T2] tests/admin_utils/admin.py | tests.admin_utils.admin.ArticleAdminForm
+class ArticleAdminForm(forms.ModelForm):
+    class Meta:
+    @property
+        def changed_data(self): ...
+---
+[T3] tests/admin_utils/admin.py L14-L21 | tests.admin_utils.admin.ArticleAdminForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        if data:
+            # Add arbitrary name to changed_data to test
+            # change message construction.
+            return data + ['not_a_form_field']
+        return data
+---
+[T2] tests/admin_views/admin.py | tests.admin_views.admin.StateAdminForm
+class StateAdminForm(forms.ModelForm):
+    class Meta:
+    @property
+        def changed_data(self): ...
+---
+[T3] tests/admin_views/admin.py L925-L932 | tests.admin_views.admin.StateAdminForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        if data:
+            # Add arbitrary name to changed_data to test
+            # change message construction.
+            return data + ['not_a_form_field']
+        return data
+---
+[T3] tests/forms_tests/tests/test_forms.py L2118-L2119 | tests.forms_tests.tests.test_forms.FormsTestCase.test_datetime_clean_initial_callable_disabled.DateTimeForm
+class DateTimeForm(forms.Form):
+            dt = DateTimeField(initial=lambda: now, disabled=True)
+---
+[T3] tests/model_forms/tests.py L2906-L2910 | tests.model_forms.tests.FormFieldCallbackTests.test_baseform_with_widgets_in_meta.BaseForm
+class BaseForm(forms.ModelForm):
+            class Meta:
+                model = Person
+                widgets = {'name': widget}
+                fields = "__all__"
+---
+[T3] tests/utils_tests/test_functional.py L179-L180 | tests.utils_tests.test_functional.FunctionalTests.test_cached_property_set_name_not_called.Foo
+class Foo:
+            pass
+---
+# Preserved Dependencies
+EDGE sym_96c3b99d7b467b9a --inherits[EXTRACTED]--> sym_ee09baba43f55e01 @L2118
+EDGE sym_b2b148c287ec54ba --contains[EXTRACTED]--> sym_28772d1313e18eca @L925
+EDGE sym_c42b68a360dd1e0a --contains[EXTRACTED]--> sym_11cf729f93099637 @L14
+EDGE sym_c4367a3c517db186 --contains[EXTRACTED]--> sym_451cd02116f6a63f @L437
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

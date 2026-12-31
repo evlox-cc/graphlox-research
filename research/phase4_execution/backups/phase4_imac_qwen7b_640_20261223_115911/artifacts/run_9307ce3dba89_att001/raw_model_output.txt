@@ -1,0 +1,23 @@
+```diff
+diff --git a/src/_pytest/logging.py b/src/_pytest/logging.py
+index 28e8c8582ea9..b1f2c3d4e5f6 100644
+--- a/src/_pytest/logging.py
++++ b/src/_pytest/logging.py
+@@ -344,7 +344,7 @@ class LogCaptureHandler(logging.StreamHandler):
+         """Keep the log records in a list in addition to the log text."""
+         self.records.append(record)
+         super().emit(record)
+-
++        self._item.stash[caplog_records_key][when].append(record)
+ 
+     def reset(self) -> None:
+         self.records = []
+@@ -354,6 +354,7 @@ class LogCaptureHandler(logging.StreamHandler):
+         """Reset the list of log records and the captured log text."""
+         self.handler.reset()
+         self._item.stash[caplog_records_key] = {
++            "setup": [],
+             "call": [],
+             "teardown": []
+         }
+```

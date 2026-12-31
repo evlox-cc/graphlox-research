@@ -1,0 +1,26 @@
+diff --git a/django/core/mail/message.py b/django/core/mail/message.py
+--- a/django/core/mail/message.py
++++ b/django/core/mail/message.py
+@@ -257,7 +257,7 @@ def message(self):
+         msg['Message-ID'] = make_msgid(domain=DNS_NAME)
+         return msg
+ 
+-    def __setitem__(self, name, val):
++    def __setitem__(self, name, val, encoding=None):
+         # message/rfc822 attachments must be ASCII
+-        name, val = forbid_multi_line_headers(name, val, 'ascii')
++        name, val = forbid_multi_line_headers(name, val, encoding or 'ascii')
+         MIMEMessage.__setitem__(self, name, val)
+ 
+     def __delitem__(self, name):
+diff --git a/django/core/mail/tests.py b/django/core/mail/tests.py
+--- a/django/core/mail/tests.py
++++ b/django/core/mail/tests.py
+@@ -370,6 +370,7 @@ class EmailMessageTests(TestCase):
+         email = EmailMessage('subject', '', 'from@example.com', ['to@example.com'])
+         email.encoding = 'iso-8859-1'
+         message = email.message()
++        self.assertIn('xn--p8s937b', message['Message-ID'])
+         self.assertEqual(message['From'], 'from@example.com')
+         self.assertEqual(message['To'], 'to@example.com')
+         self.assertEqual(message['Subject'], 'subject')

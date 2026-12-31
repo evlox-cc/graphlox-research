@@ -1,0 +1,294 @@
+# GraphLox Selected Context
+---
+[T2] django/contrib/postgres/forms/jsonb.py | django.contrib.postgres.forms.jsonb.JSONField.__init__
+class JSONField(BuiltinJSONField):
+    def __init__(self, *args, **kwargs): ...
+---
+[T2] django/core/signing.py | django.core.signing.loads
+def loads(s, key=None, salt='django.core.signing', serializer=JSONSerializer, max_age=None): ...
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers.PickleSerializer
+class PickleSerializer:
+    def dumps(self, obj): ...
+    def loads(self, data): ...
+---
+[T2] django/contrib/postgres/fields/jsonb.py | django.contrib.postgres.fields.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    ...
+---
+[T2] django/core/signing.py | django.core.signing.dumps
+def dumps(obj, key=None, salt='django.core.signing', serializer=JSONSerializer, compress=False): ...
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    def __init__(self, message, code=None, params=None): ...
+    @property
+        def message_dict(self):
+            # Trigger an AttributeError if this ValidationError
+            # doesn't have an error_dict.: ...
+    @property
+        def messages(self): ...
+    def update_error_dict(self, error_dict): ...
+    def __iter__(self): ...
+    def __str__(self): ...
+    def __repr__(self): ...
+    def __eq__(self, other): ...
+    def __hash__(self): ...
+---
+[T2] django/utils/deprecation.py | django.utils.deprecation.RemovedInDjango40Warning
+class RemovedInDjango40Warning(DeprecationWarning):
+    ...
+---
+[T2] django/contrib/postgres/forms/jsonb.py | django.contrib.postgres.forms.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    def __init__(self, *args, **kwargs): ...
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers
+# module: django.contrib.sessions.serializers
+class PickleSerializer:
+---
+[T2] django/forms/fields.py | django.forms.fields
+# module: django.forms.fields
+class Field:
+class CharField(Field):
+class IntegerField(Field):
+class FloatField(IntegerField):
+class DecimalField(IntegerField):
+class BaseTemporalField(Field):
+class DateField(BaseTemporalField):
+class TimeField(BaseTemporalField):
+class DateTimeFormatsIterator:
+class DateTimeField(BaseTemporalField):
+class DurationField(Field):
+class RegexField(CharField):
+class EmailField(CharField):
+class FileField(Field):
+class ImageField(FileField):
+class URLField(CharField):
+class BooleanField(Field):
+class NullBooleanField(BooleanField):
+class CallableChoiceIterator:
+class ChoiceField(Field):
+class TypedChoiceField(ChoiceField):
+class MultipleChoiceField(ChoiceField):
+class TypedMultipleChoiceField(MultipleChoiceField):
+class ComboField(Field):
+class MultiValueField(Field):
+class FilePathField(ChoiceField):
+class SplitDateTimeField(MultiValueField):
+class GenericIPAddressField(CharField):
+class SlugField(CharField):
+class UUIDField(CharField):
+class InvalidJSONInput(str):
+class JSONString(str):
+class JSONField(CharField):
+---
+[T2] tests/signing/tests.py | tests.signing.tests.TestSigner.test_dumps_loads
+class TestSigner(SimpleTestCase):
+    def test_dumps_loads(self): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField
+class JSONField(CharField):
+    def __init__(self, encoder=None, decoder=None, **kwargs): ...
+    def to_python(self, value): ...
+    def bound_data(self, data, initial): ...
+    def prepare_value(self, value): ...
+    def has_changed(self, initial, data): ...
+---
+[T2] django/core/signing.py | django.core.signing.JSONSerializer
+class JSONSerializer:
+    def dumps(self, obj): ...
+    def loads(self, data): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField.to_python
+class JSONField(CharField):
+    def to_python(self, value): ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.KeyTransform
+class KeyTransform(Transform):
+    def __init__(self, key_name, *args, **kwargs): ...
+    def preprocess_lhs(self, compiler, connection, lhs_only=False): ...
+    def as_mysql(self, compiler, connection): ...
+    def as_oracle(self, compiler, connection): ...
+    def as_postgresql(self, compiler, connection): ...
+    def as_sqlite(self, compiler, connection): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.CharField
+class CharField(Field):
+    def __init__(self, *, max_length=None, min_length=None, strip=True, empty_value='', **kwargs): ...
+    def to_python(self, value): ...
+    def widget_attrs(self, widget): ...
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers.PickleSerializer.loads
+class PickleSerializer:
+    def loads(self, data): ...
+---
+[T2] django/core/signing.py | django.core.signing
+# module: django.core.signing
+class BadSignature(Exception):
+class SignatureExpired(BadSignature):
+def b64_encode(s): ...
+def b64_decode(s): ...
+def base64_hmac(salt, value, key, algorithm='sha1'): ...
+def get_cookie_signer(salt='django.core.signing.get_cookie_signer'): ...
+class JSONSerializer:
+def dumps(obj, key=None, salt='django.core.signing', serializer=JSONSerializer, compress=False): ...
+def loads(s, key=None, salt='django.core.signing', serializer=JSONSerializer, max_age=None): ...
+class Signer:
+    # RemovedInDjango40Warning.:
+class TimestampSigner(Signer):
+---
+[T2] tests/middleware/tests.py | tests.middleware.tests.ConditionalGetMiddlewareTest.test_if_modified_since_and_last_modified_in_the_future
+@override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+    def test_if_modified_since_and_last_modified_in_the_future(self): ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.JSONField
+class JSONField(CheckFieldDefaultMixin, Field):
+    def __init__(
+            self, verbose_name=None, name=None, encoder=None, decoder=None,
+            **kwargs,
+        ): ...
+    def check(self, **kwargs): ...
+    def _check_supported(self, databases): ...
+    def deconstruct(self): ...
+    def from_db_value(self, value, expression, connection): ...
+    def get_internal_type(self): ...
+    def get_prep_value(self, value): ...
+    def get_transform(self, name): ...
+    def validate(self, value, model_instance): ...
+    def value_to_string(self, obj): ...
+    def formfield(self, **kwargs): ...
+---
+[T2] django/core/signing.py | django.core.signing.JSONSerializer.loads
+class JSONSerializer:
+    def loads(self, data): ...
+---
+[T2] tests/sessions_tests/tests.py | tests.sessions_tests.tests
+# module: tests.sessions_tests.tests
+class SessionTestsMixin:
+    # This does not inherit from TestCase to avoid any tests being run with this
+    # class, which wouldn't work, and to allow different TestCase subclasses to
+    # be used.:
+class DatabaseSessionTests(SessionTestsMixin, TestCase):
+@override_settings(USE_TZ=True)
+class DatabaseSessionWithTimeZoneTests(DatabaseSessionTests):
+class CustomDatabaseSessionTests(DatabaseSessionTests):
+class CacheDBSessionTests(SessionTestsMixin, TestCase):
+@override_settings(USE_TZ=True)
+class CacheDBSessionWithTimeZoneTests(CacheDBSessionTests):
+class FileSessionTests(SessionTestsMixin, SimpleTestCase):
+class FileSessionPathLibTests(FileSessionTests):
+class CacheSessionTests(SessionTestsMixin, SimpleTestCase):
+class SessionMiddlewareTests(TestCase):
+class CookieSessionTests(SessionTestsMixin, SimpleTestCase):
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers.PickleSerializer.dumps
+class PickleSerializer:
+    def dumps(self, obj): ...
+---
+[T2] django/contrib/postgres/fields/jsonb.py | django.contrib.postgres.fields.jsonb
+# module: django.contrib.postgres.fields.jsonb
+class JSONField(BuiltinJSONField):
+class KeyTransform(BuiltinKeyTransform):
+class KeyTextTransform(BuiltinKeyTextTransform):
+---
+[T2] django/contrib/postgres/forms/jsonb.py | django.contrib.postgres.forms.jsonb
+# module: django.contrib.postgres.forms.jsonb
+class JSONField(BuiltinJSONField):
+---
+[T2] django/core/signing.py | django.core.signing.JSONSerializer.dumps
+class JSONSerializer:
+    def dumps(self, obj): ...
+---
+[T2] tests/middleware/tests.py | tests.middleware.tests.ConditionalGetMiddlewareTest.test_no_if_modified_since_and_last_modified
+@override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+    def test_no_if_modified_since_and_last_modified(self): ...
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # It's too late to prevent an unsafe request with a 412 response, and
+            # for a HEAD request, the response body is always empty so computing
+            # an accurate ETag isn't possible.: ...
+    def needs_etag(self, response): ...
+---
+[T2] tests/middleware/tests.py | tests.middleware.tests.ConditionalGetMiddlewareTest
+@override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+    def setUp(self): ...
+    def get_response(self, req): ...
+    def test_middleware_calculates_etag(self): ...
+    def test_middleware_wont_overwrite_etag(self): ...
+    def test_no_etag_streaming_response(self): ...
+    def test_no_etag_response_empty_content(self): ...
+    def test_no_etag_no_store_cache(self): ...
+    def test_etag_extended_cache_control(self): ...
+    def test_if_none_match_and_no_etag(self): ...
+    def test_no_if_none_match_and_etag(self): ...
+    def test_if_none_match_and_same_etag(self): ...
+    def test_if_none_match_and_different_etag(self): ...
+    def test_if_none_match_and_redirect(self): ...
+    def test_if_none_match_and_client_error(self): ...
+    def test_if_modified_since_and_no_last_modified(self): ...
+    def test_no_if_modified_since_and_last_modified(self): ...
+    def test_if_modified_since_and_same_last_modified(self): ...
+    def test_if_modified_since_and_last_modified_in_the_past(self): ...
+    def test_if_modified_since_and_last_modified_in_the_future(self): ...
+    def test_if_modified_since_and_redirect(self): ...
+    def test_if_modified_since_and_client_error(self): ...
+    def test_not_modified_headers(self): ...
+    def test_no_unsafe(self): ...
+    def test_no_head(self): ...
+---
+[T2] tests/middleware/tests.py | tests.middleware.tests.ConditionalGetMiddlewareTest.test_if_modified_since_and_last_modified_in_the_past
+@override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+    def test_if_modified_since_and_last_modified_in_the_past(self): ...
+---
+# Preserved Dependencies
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_5991a2cad90430b0 @L16
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_7c771b79fc91599a @L13
+EDGE sym_2a7bcbff46f8e538 --contains[EXTRACTED]--> sym_04275189e1ffdfc5 @L10
+EDGE sym_2b1afd6b478951bb --contains[EXTRACTED]--> sym_0b3258e9b6d6baa3 @L6
+EDGE sym_2b1afd6b478951bb --imports[EXTRACTED]--> sym_38f2e795e8b15490 @L3
+EDGE sym_2d08854fbf0eb1e1 --imports[EXTRACTED]--> sym_23bef0501243b582 @L18
+EDGE sym_2d08854fbf0eb1e1 --contains[EXTRACTED]--> sym_2fad268cf8c1d4ce @L1219
+EDGE sym_2d08854fbf0eb1e1 --contains[EXTRACTED]--> sym_53ca8c0b6de4bab3 @L210
+EDGE sym_2eb0b246bda86d93 --calls[EXTRACTED]--> sym_0594c9093fbfbe19 @L134
+EDGE sym_2eb0b246bda86d93 --calls[EXTRACTED]--> sym_0594c9093fbfbe19 @L136
+EDGE sym_2eb0b246bda86d93 --tests[INFERRED]--> sym_0594c9093fbfbe19 @L134
+EDGE sym_2eb0b246bda86d93 --tests[INFERRED]--> sym_0594c9093fbfbe19 @L136
+EDGE sym_2eb0b246bda86d93 --calls[EXTRACTED]--> sym_1d338e2761dba9a5 @L133
+EDGE sym_2eb0b246bda86d93 --calls[EXTRACTED]--> sym_1d338e2761dba9a5 @L134
+EDGE sym_2eb0b246bda86d93 --calls[EXTRACTED]--> sym_1d338e2761dba9a5 @L135
+EDGE sym_2eb0b246bda86d93 --calls[EXTRACTED]--> sym_1d338e2761dba9a5 @L136
+EDGE sym_2eb0b246bda86d93 --tests[INFERRED]--> sym_1d338e2761dba9a5 @L133
+EDGE sym_2eb0b246bda86d93 --tests[INFERRED]--> sym_1d338e2761dba9a5 @L134
+EDGE sym_2eb0b246bda86d93 --tests[INFERRED]--> sym_1d338e2761dba9a5 @L135
+EDGE sym_2eb0b246bda86d93 --tests[INFERRED]--> sym_1d338e2761dba9a5 @L136
+EDGE sym_2fad268cf8c1d4ce --contains[EXTRACTED]--> sym_4326f6a0dde195d4 @L1230
+EDGE sym_2fad268cf8c1d4ce --inherits[EXTRACTED]--> sym_53ca8c0b6de4bab3 @L1219
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_7019f8ac89121fbc @L89
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_c62bfe80bde7e206 @L86
+EDGE sym_4326f6a0dde195d4 --calls[EXTRACTED]--> sym_23bef0501243b582 @L1240
+EDGE sym_5a7abf21fc2798e9 --contains[EXTRACTED]--> sym_0594c9093fbfbe19 @L127
+EDGE sym_5a7abf21fc2798e9 --contains[EXTRACTED]--> sym_1d338e2761dba9a5 @L93
+EDGE sym_5a7abf21fc2798e9 --contains[EXTRACTED]--> sym_38f2e795e8b15490 @L81
+EDGE sym_5c002cfd8a853e82 --calls[EXTRACTED]--> sym_ebcdc81868ee9849 @L560
+EDGE sym_5c002cfd8a853e82 --tests[INFERRED]--> sym_ebcdc81868ee9849 @L560
+EDGE sym_726fe9bd17421928 --imports[EXTRACTED]--> sym_0b3258e9b6d6baa3 @L27
+EDGE sym_726fe9bd17421928 --imports[EXTRACTED]--> sym_2916194fbe458da7 @L40
+EDGE sym_8e4e7635acdd3460 --contains[EXTRACTED]--> sym_1c9e1d78332b3891 @L13
+EDGE sym_8e4e7635acdd3460 --imports[EXTRACTED]--> sym_2916194fbe458da7 @L8
+EDGE sym_8e4e7635acdd3460 --imports[EXTRACTED]--> sym_4363f6a11c0fa626 @L4
+EDGE sym_96a47f16bc98c196 --imports[EXTRACTED]--> sym_2916194fbe458da7 @L4
+EDGE sym_96a47f16bc98c196 --contains[EXTRACTED]--> sym_2a7bcbff46f8e538 @L9
+EDGE sym_c9b70f6f173c08d8 --calls[EXTRACTED]--> sym_ebcdc81868ee9849 @L542
+EDGE sym_c9b70f6f173c08d8 --tests[INFERRED]--> sym_ebcdc81868ee9849 @L542
+EDGE sym_edcee60127665caa --contains[EXTRACTED]--> sym_5c002cfd8a853e82 @L557
+EDGE sym_edcee60127665caa --contains[EXTRACTED]--> sym_c9b70f6f173c08d8 @L540
+EDGE sym_edcee60127665caa --contains[EXTRACTED]--> sym_f6f016924caba21e @L551
+EDGE sym_f6f016924caba21e --calls[EXTRACTED]--> sym_ebcdc81868ee9849 @L554
+EDGE sym_f6f016924caba21e --tests[INFERRED]--> sym_ebcdc81868ee9849 @L554

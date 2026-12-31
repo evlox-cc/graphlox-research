@@ -1,0 +1,44 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index 04c956bd1e..1cba654f06 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -793,10 +793,16 @@ def create_reverse_many_to_one_manager(superclass, rel):
+         create.alters_data = True
+ 
+         async def acreate(self, **kwargs):
+             return await sync_to_async(self.create)(**kwargs)
+ 
+         acreate.alters_data = True
++
++        async def aget_or_create(self, **kwargs):
++            return await sync_to_async(self.get_or_create)(**kwargs)
++
++        aget_or_create.alters_data = True
++
++        async def aupdate_or_create(self, **kwargs):
++            return await sync_to_async(self.update_or_create)(**kwargs)
++
++        aupdate_or_create.alters_data = True
+ 
+         def get_or_create(self, **kwargs):
+             self._check_fk_val()
+@@ -1191,10 +1197,16 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+         create.alters_data = True
+ 
+         async def acreate(self, **kwargs):
+             return await sync_to_async(self.create)(**kwargs)
+ 
+         acreate.alters_data = True
++
++        async def aget_or_create(self, **kwargs):
++            return await sync_to_async(self.get_or_create)(**kwargs)
++
++        aget_or_create.alters_data = True
++
++        async def aupdate_or_create(self, **kwargs):
++            return await sync_to_async(self.update_or_create)(**kwargs)
++
++        aupdate_or_create.alters_data = True
+ 
+         def get_or_create(self, *, through_defaults=None, **kwargs):
+             db = router.db_for_write(self.instance.__class__, instance=self.instance)

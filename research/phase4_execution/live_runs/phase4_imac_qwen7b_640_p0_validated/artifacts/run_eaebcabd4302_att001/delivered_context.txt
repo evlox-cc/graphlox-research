@@ -1,0 +1,102 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-7590
+
+## Issue Description
+C++ User Defined Literals not supported
+The code as below
+
+```cpp
+namespace units::si {
+
+inline constexpr auto planck_constant = 6.62607015e-34q_J * 1q_s;
+
+}
+```
+
+causes the following error:
+
+```
+WARNING: Invalid definition: Expected end of definition. [error at 58]
+[build]   constexpr auto units::si::planck_constant = 6.62607015e-34q_J * 1q_s
+[build]   ----------------------------------------------------------^
+```
+
+According to <https://github.com/sphinx-doc/sphinx/blob/3.x/sphinx/domains/cpp.py#L4770> Sphinx seems to not have features for UDLs. Could you please add those?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_69092bed0182c3dd
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.import:from sphinx.locale import _, __
+from sphinx.locale import _, __
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.import:from sphinx.util.docfields import Field, GroupedField
+from sphinx.util.docfields import Field, GroupedField
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.import:from sphinx.util.docutils import SphinxDirective
+from sphinx.util.docutils import SphinxDirective
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTBase
+class ASTBase(ASTBaseBase):
+    ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpec.get_id
+class ASTTrailingTypeSpec(ASTBase):
+    def get_id(self, version: int) -> str: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto
+class ASTTrailingTypeSpecDecltypeAuto(ASTTrailingTypeSpec):
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def get_id(self, version: int) -> str: ...
+    def describe_signature(self, signode: TextElement, mode: str,
+                               env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T3] sphinx/domains/cpp.py L1723-L1724 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto._stringify
+def _stringify(self, transform: StringifyTransform) -> str:
+        return 'decltype(auto)'
+---
+[T3] sphinx/domains/cpp.py L1731-L1733 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto.describe_signature
+def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        signode.append(nodes.Text(str(self)))
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.CPPMemberObject
+class CPPMemberObject(CPPObject):
+    ...
+---
+[T2] tests/test_ext_doctest.py | tests.test_ext_doctest.import:from packaging.version import InvalidVersion
+from packaging.version import InvalidVersion
+---
+[T2] tests/test_ext_githubpages.py | tests.test_ext_githubpages
+# module: tests.test_ext_githubpages
+@pytest.mark.sphinx('html', testroot='ext-githubpages')
+def test_githubpages(app, status, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.github.io'})
+def test_no_cname_for_github_io_domain(app, status, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.org'})
+def test_cname_for_custom_domain(app, status, warning): ...
+---
+[T3] tests/test_ext_githubpages.py L21-L26 | tests.test_ext_githubpages.test_no_cname_for_github_io_domain
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.github.io'})
+def test_no_cname_for_github_io_domain(app, status, warning):
+    app.builder.build_all()
+    assert (app.outdir / '.nojekyll').exists()
+    assert not (app.outdir / 'CNAME').exists()
+---
+[T3] tests/test_ext_todo.py L25-L26 | tests.test_ext_todo.test_todo.on_todo_defined
+def on_todo_defined(app, node):
+        todos.append(node)
+---
+[T3] tests/test_ext_todo.py L63-L64 | tests.test_ext_todo.test_todo_not_included.on_todo_defined
+def on_todo_defined(app, node):
+        todos.append(node)
+---
+# Preserved Dependencies
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_423b45bfa1019786 @L1731
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_5ad84add8bac91e1 @L1723
+EDGE sym_c546eda48dc7e46b --contains[EXTRACTED]--> sym_a41571bce5b1a6e5 @L21
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,64 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_count": 4,
+    "gold_symbol_count": 12,
+    "irrelevant_files_included": [
+      "django/contrib/contenttypes/fields.py"
+    ],
+    "relevant_files_missed": [
+      "django/db/backends/mysql/operations.py",
+      "django/db/backends/oracle/operations.py",
+      "django/db/backends/sqlite3/base.py",
+      "django/db/backends/sqlite3/operations.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "contract_version": "2.6.0",
+    "freshness": {
+      "all_fresh": true,
+      "indexed_at_utc": "2026-12-27T10:31:49.347799+00:00",
+      "stale_omitted_count": 0
+    },
+    "index_ms": 9928.8,
+    "query_ms": 1567.76,
+    "relationships_count": 0,
+    "rendered_context": "FILE: django/contrib/contenttypes/fields.py (python)\nSYMBOL: django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.set\nTYPE: method\nLINES: 643-663 (context: 640-666)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f282efc6026d4c653aa1d36eebde2166f648fc628f763530f271674187a1eb5d\nREASON: Matched terms: django, fields, py, related, set\nSOURCE:\n 640 |                         obj.delete()\n 641 |         _clear.alters_data = True\n 642 | \n 643 |         def set(self, objs, *, bulk=True, clear=False):\n 644 |             # Force evaluation of `objs` in case it's a queryset whose value\n 645 |             # could be affected by `manager.clear()`. Refs #19816.\n 646 |             objs = tuple(objs)\n 647 | \n 648 |             db = router.db_for_write(self.model, instance=self.instance)\n 649 |             with transaction.atomic(using=db, savepoint=False):\n 650 |                 if clear:\n 651 |                     self.clear()\n 652 |                     self.add(*objs, bulk=bulk)\n 653 |                 else:\n 654 |                     old_objs = set(self.using(db).all())\n 655 |                     new_objs = []\n 656 |                     for obj in objs:\n 657 |                         if obj in old_objs:\n 658 |                             old_objs.remove(obj)\n 659 |                         else:\n 660 |                             new_objs.append(obj)\n 661 | \n 662 |                     self.remove(*old_objs)\n 663 |                     self.add(*new_objs, bulk=bulk)\n 664 |         set.alters_data = True\n 665 | \n 666 |         def create(self, **kwargs):",
+    "selected_files": [
+      "django/contrib/contenttypes/fields.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 666,
+        "context_start_line": 640,
+        "end_line": 663,
+        "file_path": "django/contrib/contenttypes/fields.py",
+        "file_sha256": "f282efc6026d4c653aa1d36eebde2166f648fc628f763530f271674187a1eb5d",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_8e5a43ecdcde2122",
+        "qualified_name": "django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.set",
+        "reason": "Matched terms: django, fields, py, related, set",
+        "score": 1.08,
+        "start_line": 643
+      }
+    ],
+    "token_budget": 500,
+    "tokens_used": 398,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-11138__B_graphlox_v26__b500",
+  "task_id": "django__django-11138",
+  "timestamp_utc": "2026-12-27T10:31:54.424258+00:00",
+  "token_budget": 500
+}

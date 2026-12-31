@@ -1,0 +1,41 @@
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+index 1234567..abcdefg 100644
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -1,10 +1,12 @@
+ from sympy.core import Basic, Expr, sympify
+ from sympy.core.numbers import Integer
+ from sympy.core.symbol import Symbol
++from sympy.core.mul import Mul
+ from sympy.physics.quantum.dagger import Dagger
+ from sympy.physics.quantum.qexpr import QExpr
+ from sympy.physics.quantum.matrixutils import is_matrix
+ from sympy.physics.quantum.matrixutils import is_scalar
++from sympy.physics.quantum.identity import IdentityOperator
+ 
+ 
+ class Operator(QExpr):
+@@ -100,6 +102,11 @@ class Operator(QExpr):
+         if other == 0:
+             return Integer(0)
+         if isinstance(other, Operator):
++            # Handle multiplication with IdentityOperator
++            if isinstance(other, IdentityOperator):
++                return self
++            if isinstance(self, IdentityOperator):
++                return other
+             # If both operators are the same, return self
+             if self == other:
+                 return self
+@@ -110,6 +117,11 @@ class Operator(QExpr):
+         if isinstance(other, Expr):
+             return Mul(self, other)
+         return NotImplemented
++
++    def __rmul__(self, other):
++        if isinstance(other, IdentityOperator):
++            return self
++        return QExpr.__rmul__(self, other)
+ 
+     def _eval_expand(self, **hints):
+         return self

@@ -1,0 +1,83 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.3333,
+    "file_precision": 0.25,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "xarray/core/indexes.py"
+    ],
+    "relevant_files_retrieved": [
+      "xarray/core/dataset.py"
+    ],
+    "retrieved_file_count": 4,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 1194.49,
+    "query_ms": 126.8,
+    "rendered_context": "FILE: doc/conf.py (python)\nLINES: 61-120\nSCORE: 198.4217\nSOURCE:\n  61 | except ImportError:\n  62 |     allowed_failures.update(\n  63 |         [\n  64 |             \"gallery/plot_cartopy_facetgrid.py\",\n  65 |             \"gallery/plot_rasterio_rgb.py\",\n  66 |             \"gallery/plot_rasterio.py\",\n  67 |         ]\n  68 |     )\n  69 | \n  70 | nbsphinx_allow_errors = True\n  71 | \n  72 | # -- General configuration ------------------------------------------------\n  73 | \n  74 | # If your documentation needs a minimal Sphinx version, state it here.\n  75 | # needs_sphinx = '1.0'\n  76 | \n  77 | # Add any Sphinx extension module names here, as strings. They can be\n  78 | # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n  79 | # ones.\n  80 | extensions = [\n  81 |     \"sphinx.ext.autodoc\",\n  82 |     \"sphinx.ext.autosummary\",\n  83 |     \"sphinx.ext.intersphinx\",\n  84 |     \"sphinx.ext.extlinks\",\n  85 |     \"sphinx.ext.mathjax\",\n  86 |     \"sphinx.ext.napoleon\",\n  87 |     \"IPython.sphinxext.ipython_directive\",\n  88 |     \"IPython.sphinxext.ipython_console_highlighting\",\n  89 |     \"nbsphinx\",\n  90 |     \"sphinx_autosummary_accessors\",\n  91 |     \"sphinx.ext.linkcode\",\n  92 |     \"sphinxext.opengraph\",\n  93 |     \"sphinx_copybutton\",\n  94 |     \"sphinxext.rediraffe\",\n  95 |     \"sphinx_design\",\n  96 | ]\n  97 | \n  98 | \n  99 | extlinks = {\n 100 |     \"issue\": (\"https://github.com/pydata/xarray/issues/%s\", \"GH\"),\n 101 |     \"pull\": (\"https://github.com/pydata/xarray/pull/%s\", \"PR\"),\n 102 | }\n 103 | \n 104 | # sphinx-copybutton configurations\n 105 | copybutton_prompt_text = r\">>> |\\.\\.\\. |\\$ |In \\[\\d*\\]: | {2,5}\\.\\.\\.: | {5,8}: \"\n 106 | copybutton_prompt_is_regexp = True\n 107 | \n 108 | # nbsphinx configurations\n 109 | \n 110 | nbsphinx_timeout = 600\n 111 | nbsphinx_execute = \"always\"\n 112 | nbsphinx_prolog = \"\"\"\n 113 | {% set docname = env.doc2path(env.docname, base=None) %}\n 114 | \n 115 | You can run this notebook in a `live session <https://mybinder.org/v2/gh/pydata/xarray/doc/examples/main?urlpath=lab/tree/doc/{{ docname }}>`_ |Binder| or view it `on Github <https://github.com/pydata/xarray/blob/main/doc/{{ docname }}>`_.\n 116 | \n 117 | .. |Binder| image:: https://mybinder.org/badge.svg\n 118 |    :target: https://mybinder.org/v2/gh/pydata/xarray/main?urlpath=lab/tree/doc/{{ docname }}\n 119 | \"\"\"\n---\nFILE: xarray/core/variable.py (python)\nLINES: 241-300\nSCORE: 83.8691\nSOURCE:\n 241 | \n 242 |     # validate whether the data is valid data types.\n 243 |     data = np.asarray(data)\n 244 | \n 245 |     if isinstance(data, np.ndarray) and data.dtype.kind in \"OMm\":\n 246 |         data = _possibly_convert_objects(data)\n 247 |     return _maybe_wrap_data(data)\n 248 | \n 249 | \n 250 | def _as_array_or_item(data):\n 251 |     \"\"\"Return the given values as a numpy array, or as an individual item if\n 252 |     it's a 0d datetime64 or timedelta64 array.\n 253 | \n 254 |     Importantly, this function does not copy data if it is already an ndarray -\n 255 |     otherwise, it will not be possible to update Variable values in place.\n 256 | \n 257 |     This function mostly exists because 0-dimensional ndarrays with\n 258 |     dtype=datetime64 are broken :(\n 259 |     https://github.com/numpy/numpy/issues/4337\n 260 |     https://github.com/numpy/numpy/issues/7619\n 261 | \n 262 |     TODO: remove this (replace with np.asarray) once these issues are fixed\n 263 |     \"\"\"\n 264 |     data = np.asarray(data)\n 265 |     if data.ndim == 0:\n 266 |         if data.dtype.kind == \"M\":\n 267 |             data = np.datetime64(data, \"ns\")\n 268 |         elif data.dtype.kind == \"m\":\n 269 |             data = np.timedelta64(data, \"ns\")\n 270 |     return data\n 271 | \n 272 | \n 273 | class Variable(AbstractArray, NdimSizeLenMixin, VariableArithmetic):\n 274 |     \"\"\"A netcdf-like variable consisting of dimensions, data and attributes\n 275 |     which describe a single Array. A single Variable object is not fully\n 276 |     described outside the context of its parent Dataset (if you want such a\n 277 |     fully described object, use a DataArray instead).\n 278 | \n 279 |     The main functional difference between Variables and numpy arrays is that\n 280 |     numerical operations on Variables implement array broadcasting by dimension\n 281 |     name. For example, adding an Variable with dimensions `('time',)` to\n 282 |     another Variable with dimensions `('space',)` results in a new Variable\n 283 |     with dimensions `('time', 'space')`. Furthermore, numpy reduce operations\n 284 |     like ``mean`` or ``sum`` are overwritten to take a \"dimension\" argument\n 285 |     instead of an \"axis\".\n 286 | \n 287 |     Variables are light-weight objects used as the building block for datasets.\n 288 |     They are more primitive objects, so operations with them provide marginally\n 289 |     higher performance than using DataArrays. However, manipulating data in the\n 290 |     form of a Dataset or DataArray should almost always be preferred, because\n 291 |     they can use more complete metadata in context of coordinate labels.\n 292 |     \"\"\"\n 293 | \n 294 |     __slots__ = (\"_dims\", \"_data\", \"_attrs\", \"_encoding\")\n 295 | \n 296 |     def __init__(self, dims, data, attrs=None, encoding=None, fastpath=False):\n 297 |         \"\"\"\n 298 |         Parameters\n 299 |         ----------\n 300 |         dims : str or sequence of str\n---\nFILE: xarray/core/dataset.py (python)\nLINES: 361-420\nSCORE: 81.6359\nSOURCE:\n 361 |         return (\n 362 |             key\n 363 |             for key in self._dataset._variables\n 364 |             if key not in self._dataset._coord_names\n 365 |         )\n 366 | \n 367 |     def __len__(self) -> int:\n 368 |         return len(self._dataset._variables) - len(self._dataset._coord_names)\n 369 | \n 370 |     def __contains__(self, key: Hashable) -> bool:\n 371 |         return key in self._dataset._variables and key not in self._dataset._coord_names\n 372 | \n 373 |     def __getitem__(self, key: Hashable) -> DataArray:\n 374 |         if key not in self._dataset._coord_names:\n 375 |             return cast(\"DataArray\", self._dataset[key])\n 376 |         raise KeyError(key)\n 377 | \n 378 |     def __repr__(self) -> str:\n 379 |         return formatting.data_vars_repr(self)\n 380 | \n 381 |     @property\n 382 |     def variables(self) -> Mapping[Hashable, Variable]:\n 383 |         all_variables = self._dataset.variables\n 384 |         return Frozen({k: all_variables[k] for k in self})\n 385 | \n 386 |     @property\n 387 |     def dtypes(self) -> Frozen[Hashable, np.dtype]:\n 388 |         \"\"\"Mapping from data variable names to dtypes.\n 389 | \n 390 |         Cannot be modified directly, but is updated when adding new variables.\n 391 | \n 392 |         See Also\n 393 |         --------\n 394 |         Dataset.dtype\n 395 |         \"\"\"\n 396 |         return self._dataset.dtypes\n 397 | \n 398 |     def _ipython_key_completions_(self):\n 399 |         \"\"\"Provide method for the key-autocompletions in IPython.\"\"\"\n 400 |         return [\n 401 |             key\n 402 |             for key in self._dataset._ipython_key_completions_()\n 403 |             if key not in self._dataset._coord_names\n 404 |         ]\n 405 | \n 406 | \n 407 | class _LocIndexer(Generic[T_Dataset]):\n 408 |     __slots__ = (\"dataset\",)\n 409 | \n 410 |     def __init__(self, dataset: T_Dataset):\n 411 |         self.dataset = dataset\n 412 | \n 413 |     def __getitem__(self, key: Mapping[Any, Any]) -> T_Dataset:\n 414 |         if not utils.is_dict_like(key):\n 415 |             raise TypeError(\"can only lookup dictionaries from Dataset.loc\")\n 416 |         return self.dataset.sel(key)\n 417 | \n 418 |     def __setitem__(self, key, value) -> None:\n 419 |         if not utils.is_dict_like(key):\n 420 |             raise TypeError(\n---\nFILE: xarray/conventions.py (python)\nLINES: 151-210\nSCORE: 81.2237\nSOURCE:\n 151 |     first element\n 152 |     \"\"\"\n 153 |     if array.dtype.kind != \"O\":\n 154 |         raise TypeError(\"infer_type must be called on a dtype=object array\")\n 155 | \n 156 |     if array.size == 0:\n 157 |         return np.dtype(float)\n 158 | \n 159 |     element = array[(0,) * array.ndim]\n 160 |     # We use the base types to avoid subclasses of bytes and str (which might\n 161 |     # not play nice with e.g. hdf5 datatypes), such as those from numpy\n 162 |     if isinstance(element, bytes):\n 163 |         return strings.create_vlen_dtype(bytes)\n 164 |     elif isinstance(element, str):\n 165 |         return strings.create_vlen_dtype(str)\n 166 | \n 167 |     dtype = np.array(element).dtype\n 168 |     if dtype.kind != \"O\":\n 169 |         return dtype\n 170 | \n 171 |     raise ValueError(\n 172 |         \"unable to infer dtype on variable {!r}; xarray \"\n 173 |         \"cannot serialize arbitrary Python objects\".format(name)\n 174 |     )\n 175 | \n 176 | \n 177 | def ensure_not_multiindex(var, name=None):\n 178 |     if isinstance(var, IndexVariable) and isinstance(var.to_index(), pd.MultiIndex):\n 179 |         raise NotImplementedError(\n 180 |             \"variable {!r} is a MultiIndex, which cannot yet be \"\n 181 |             \"serialized to netCDF files \"\n 182 |             \"(https://github.com/pydata/xarray/issues/1077). Use \"\n 183 |             \"reset_index() to convert MultiIndex levels into coordinate \"\n 184 |             \"variables instead.\".format(name)\n 185 |         )\n 186 | \n 187 | \n 188 | def _copy_with_dtype(data, dtype):\n 189 |     \"\"\"Create a copy of an array with the given dtype.\n 190 | \n 191 |     We use this instead of np.array() to ensure that custom object dtypes end\n 192 |     up on the resulting array.\n 193 |     \"\"\"\n 194 |     result = np.empty(data.shape, dtype)\n 195 |     result[...] = data\n 196 |     return result\n 197 | \n 198 | \n 199 | def ensure_dtype_not_object(var, name=None):\n 200 |     # TODO: move this from conventions to backends? (it's not CF related)\n 201 |     if var.dtype.kind == \"O\":\n 202 |         dims, data, attrs, encoding = _var_as_tuple(var)\n 203 | \n 204 |         if is_duck_dask_array(data):\n 205 |             warnings.warn(\n 206 |                 \"variable {} has data in the form of a dask array with \"\n 207 |                 \"dtype=object, which means it is being loaded into memory \"\n 208 |                 \"to determine a data type that can be safely stored on disk. \"\n 209 |                 \"To avoid this, coerce this variable to a fixed-size dtype \"\n 210 |                 \"with astype() before saving it.\".format(name),\n---\nFILE: doc/conf.py (python)\nLINES: 181-240\nSCORE: 80.3284\nSOURCE:\n 181 |     # objects with abbreviated namespace (from pandas)\n 182 |     \"pd.Index\": \"~pandas.Index\",\n 183 |     \"pd.NaT\": \"~pandas.NaT\",\n 184 | }\n 185 | \n 186 | \n 187 | # Add any paths that contain templates here, relative to this directory.\n 188 | templates_path = [\"_templates\", sphinx_autosummary_accessors.templates_path]\n 189 | \n 190 | # The suffix of source filenames.\n 191 | # source_suffix = \".rst\"\n 192 | \n 193 | \n 194 | # The master toctree document.\n 195 | master_doc = \"index\"\n 196 | \n 197 | # General information about the project.\n 198 | project = \"xarray\"\n 199 | copyright = f\"2014-{datetime.datetime.now().year}, xarray Developers\"\n 200 | \n 201 | # The short X.Y version.\n 202 | version = xarray.__version__.split(\"+\")[0]\n 203 | # The full version, including alpha/beta/rc tags.\n 204 | release = xarray.__version__\n 205 | \n 206 | # There are two options for replacing |today|: either, you set today to some\n 207 | # non-false value, then it is used:\n 208 | # today = ''\n 209 | # Else, today_fmt is used as the format for a strftime call.\n 210 | today_fmt = \"%Y-%m-%d\"\n 211 | \n 212 | # List of patterns, relative to source directory, that match files and\n 213 | # directories to ignore when looking for source files.\n 214 | exclude_patterns = [\"_build\", \"**.ipynb_checkpoints\"]\n 215 | \n 216 | \n 217 | # The name of the Pygments (syntax highlighting) style to use.\n 218 | pygments_style = \"sphinx\"\n 219 | \n 220 | \n 221 | # -- Options for HTML output ----------------------------------------------\n 222 | # The theme to use for HTML and HTML Help pages.  See the documentation for\n 223 | # a list of builtin themes.\n 224 | html_theme = \"sphinx_book_theme\"\n 225 | html_title = \"\"\n 226 | \n 227 | html_context = {\n 228 |     \"github_user\": \"pydata\",\n 229 |     \"github_repo\": \"xarray\",\n 230 |     \"github_version\": \"main\",\n 231 |     \"doc_path\": \"doc\",\n 232 | }\n 233 | \n 234 | # Theme options are theme-specific and customize the look and feel of a theme\n 235 | # further.  For a list of options available for each theme, see the\n 236 | # documentation.\n 237 | html_theme_options = dict(\n 238 |     # analytics_id=''  this is configured in rtfd.io\n 239 |     # canonical_url=\"\",\n 240 |     repository_url=\"https://github.com/pydata/xarray\",",
+    "selected_files": [
+      "doc/conf.py",
+      "xarray/conventions.py",
+      "xarray/core/dataset.py",
+      "xarray/core/variable.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 120,
+        "file_path": "doc/conf.py",
+        "qualified_name": "doc/conf.py:61-120",
+        "score": 198.4217,
+        "start_line": 61
+      },
+      {
+        "end_line": 300,
+        "file_path": "xarray/core/variable.py",
+        "qualified_name": "xarray/core/variable.py:241-300",
+        "score": 83.8691,
+        "start_line": 241
+      },
+      {
+        "end_line": 420,
+        "file_path": "xarray/core/dataset.py",
+        "qualified_name": "xarray/core/dataset.py:361-420",
+        "score": 81.6359,
+        "start_line": 361
+      },
+      {
+        "end_line": 210,
+        "file_path": "xarray/conventions.py",
+        "qualified_name": "xarray/conventions.py:151-210",
+        "score": 81.2237,
+        "start_line": 151
+      },
+      {
+        "end_line": 240,
+        "file_path": "doc/conf.py",
+        "qualified_name": "doc/conf.py:181-240",
+        "score": 80.3284,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3585
+  },
+  "run_id": "pydata__xarray-6992__A_bm25_baseline__b4000",
+  "split": "development",
+  "task_id": "pydata__xarray-6992",
+  "timestamp_utc": "2026-12-27T20:24:52.534479+00:00",
+  "token_budget": 4000
+}

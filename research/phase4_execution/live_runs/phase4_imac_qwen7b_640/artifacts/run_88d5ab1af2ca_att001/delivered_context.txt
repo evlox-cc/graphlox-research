@@ -1,0 +1,104 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8548
+
+## Issue Description
+autodoc inherited-members won't work for inherited attributes (data members).
+autodoc searches for a cached docstring using (namespace, attrname) as search-key, but doesn't check for baseclass-namespace.
+
+---
+- Bitbucket: https://bitbucket.org/birkenfeld/sphinx/issue/741
+- Originally reported by: Anonymous
+- Originally created at: 2011-08-02T17:05:58.754
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L1-L1 | tests.roots.test-ext-autodoc.target.cached_property.import:from functools import cached_property
+from functools import cached_property
+---
+[T3] tests/test_ext_autodoc.py L640-L649 | tests.test_ext_autodoc.test_autodoc_inherited_members_None
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_None(app):
+    options = {"members": None,
+               "inherited-members": "None",
+               "special-members": None}
+
+    # check methods for object class are shown
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert '   .. py:method:: Derived.__init__()' in actual
+    assert '   .. py:method:: Derived.__str__()' in actual
+---
+[T3] sphinx/ext/autodoc/__init__.py L119-L124 | sphinx.ext.autodoc.inherited_members_option
+def inherited_members_option(arg: Any) -> Union[object, Set[str]]:
+    """Used to convert the :members: option to auto directives."""
+    if arg is None:
+        return 'object'
+    else:
+        return arg
+---
+[T3] tests/test_ext_autodoc.py L628-L637 | tests.test_ext_autodoc.test_autodoc_inherited_members_Base
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_Base(app):
+    options = {"members": None,
+               "inherited-members": "Base",
+               "special-members": None}
+
+    # check methods for object class are shown
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert '   .. py:method:: Derived.inheritedmeth()' in actual
+    assert '   .. py:method:: Derived.inheritedclassmeth' not in actual
+---
+[T3] sphinx/ext/autodoc/__init__.py L669-L680 | sphinx.ext.autodoc.Documenter.filter_members.is_filtered_inherited_member
+def is_filtered_inherited_member(name: str) -> bool:
+            if inspect.isclass(self.object):
+                for cls in self.object.__mro__:
+                    if cls.__name__ == self.options.inherited_members and cls != self.object:
+                        # given member is a member of specified *super class*
+                        return True
+                    elif name in cls.__dict__:
+                        return False
+                    elif name in self.get_attr(cls, '__annotations__', {}):
+                        return False
+
+            return False
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L5-L7 | tests.roots.test-ext-autodoc.target.cached_property.Foo.prop
+@cached_property
+    def prop(self) -> int:
+        return 1
+---
+[T3] sphinx/ext/autodoc/__init__.py L1900-L1901 | sphinx.ext.autodoc.DataDocumenter.document_members
+def document_members(self, all_members: bool = False) -> None:
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L1-L8 | tests.roots.test-ext-autodoc.target.cached_property
+from functools import cached_property
+
+
+class Foo:
+    @cached_property
+    def prop(self) -> int:
+        return 1
+
+---
+[T3] tests/test_ext_autodoc.py L616-L625 | tests.test_ext_autodoc.test_autodoc_inherited_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members(app):
+    options = {"members": None,
+               "inherited-members": None}
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert list(filter(lambda l: 'method::' in l, actual)) == [
+        '   .. py:method:: Derived.inheritedclassmeth()',
+        '   .. py:method:: Derived.inheritedmeth()',
+        '   .. py:method:: Derived.inheritedstaticmeth(cls)',
+    ]
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L28-L29 | tests.roots.test-ext-autodoc.target.methods.Inherited
+class Inherited(Base):
+    pass
+---
+# Preserved Dependencies
+EDGE sym_e9353cb150bb8cab --contains[EXTRACTED]--> sym_2de89ce64c529aaf @L1
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

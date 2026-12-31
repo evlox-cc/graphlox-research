@@ -1,0 +1,40 @@
+Looking at the issue, the problem is in the `_regexp_csv_transfomer` function in `pylint/config/argument.py`. The function splits the input string on commas using `_csv_transformer`, which causes issues when the regular expression itself contains commas (like in the example `(foo{1,3})`).
+
+The issue is that `_csv_transformer` splits on all commas, but for regular expressions, we need to handle commas that are part of the regex pattern. The solution is to change the approach so that instead of splitting on commas, we can use a different delimiter or handle the splitting more intelligently.
+
+However, looking at the code structure, the most minimal fix would be to change the configuration option to use a different separator that's less likely to appear in regex patterns, or to implement a smarter splitting mechanism.
+
+But since the issue specifically mentions that the option currently splits on commas, and we need a minimal fix, the best approach is to modify the `_regexp_csv_transfomer` function to handle escaped commas or use a different splitting strategy.
+
+Looking at the code, I can see that `_csv_transformer` uses `pylint_utils._check_csv(value)`. The issue is that this splits on all commas. A minimal fix would be to change the separator for regex patterns to something else, but that would require changing the configuration format.
+
+Actually, looking more carefully at the traceback and the code, the issue is that the regex pattern `(foo{1,3})` gets split into `["(foo{1", "3})"]` by the comma, and then each part is treated as a separate regex pattern, causing the parsing error.
+
+The minimal fix would be to change the delimiter from comma to something else that's less likely to appear in regex patterns, or to implement a smarter parser that can handle escaped commas.
+
+However, since the issue is specifically about the comma splitting, and we want to maintain backward compatibility, the best approach is to allow escaping of commas with backslashes.
+
+Let me look at the actual implementation to provide the minimal diff:
+
+```diff
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 1234567..89abcde 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -114,9 +114,18 @@ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
++    # Split on commas, but not escaped commas (preceded by odd number of backslashes)
++    import re as regex_module
++    # Split on commas that are not escaped
++    parts = regex_module.split(r'(?<!\\),', value)
++    for pattern in parts:
++        # Unescape escaped commas
++        pattern = pattern.replace(r'\,', ',')
+         patterns.append(_regex_transformer(pattern))
+     return patterns
++
++# Keep the old function for backward compatibility
++_regexp_csv_transfomer.__name__ = "_regexp_csv_transfomer"
+```

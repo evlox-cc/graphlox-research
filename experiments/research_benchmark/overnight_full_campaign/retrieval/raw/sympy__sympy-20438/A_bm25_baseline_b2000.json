@@ -1,0 +1,69 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.3333,
+    "file_precision": 0.3333,
+    "file_recall": 0.3333,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/sets/handlers/comparison.py",
+      "sympy/sets/handlers/issubset.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/core/relational.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 8810.06,
+    "query_ms": 262.94,
+    "rendered_context": "FILE: sympy/core/containers.py (python)\nLINES: 91-150\nSCORE: 84.2103\nSOURCE:\n  91 |         return self.func(*(self.args*n))\n  92 | \n  93 |     __rmul__ = __mul__\n  94 | \n  95 |     def __eq__(self, other):\n  96 |         if isinstance(other, Basic):\n  97 |             return super().__eq__(other)\n  98 |         return self.args == other\n  99 | \n 100 |     def __ne__(self, other):\n 101 |         if isinstance(other, Basic):\n 102 |             return super().__ne__(other)\n 103 |         return self.args != other\n 104 | \n 105 |     def __hash__(self):\n 106 |         return hash(self.args)\n 107 | \n 108 |     def _to_mpmath(self, prec):\n 109 |         return tuple(a._to_mpmath(prec) for a in self.args)\n 110 | \n 111 |     def __lt__(self, other):\n 112 |         return _sympify(self.args < other.args)\n 113 | \n 114 |     def __le__(self, other):\n 115 |         return _sympify(self.args <= other.args)\n 116 | \n 117 |     # XXX: Basic defines count() as something different, so we can't\n 118 |     # redefine it here. Originally this lead to cse() test failure.\n 119 |     def tuple_count(self, value):\n 120 |         \"\"\"T.count(value) -> integer -- return number of occurrences of value\"\"\"\n 121 |         return self.args.count(value)\n 122 | \n 123 |     def index(self, value, start=None, stop=None):\n 124 |         \"\"\"Searches and returns the first index of the value.\"\"\"\n 125 |         # XXX: One would expect:\n 126 |         #\n 127 |         # return self.args.index(value, start, stop)\n 128 |         #\n 129 |         # here. Any trouble with that? Yes:\n 130 |         #\n 131 |         # >>> (1,).index(1, None, None)\n 132 |         # Traceback (most recent call last):\n 133 |         #   File \"<stdin>\", line 1, in <module>\n 134 |         # TypeError: slice indices must be integers or None or have an __index__ method\n 135 |         #\n 136 |         # See: http://bugs.python.org/issue13340\n 137 | \n 138 |         if start is None and stop is None:\n 139 |             return self.args.index(value)\n 140 |         elif stop is None:\n 141 |             return self.args.index(value, start)\n 142 |         else:\n 143 |             return self.args.index(value, start, stop)\n 144 | \n 145 | \n 146 | converter[tuple] = lambda tup: Tuple(*tup)\n 147 | \n 148 | \n 149 | \n---\nFILE: sympy/core/relational.py (python)\nLINES: 901-960\nSCORE: 80.8324\nSOURCE:\n 901 |     when one or both sides of the test involve a literal relational:\n 902 | \n 903 |         >>> e = x < 1; e\n 904 |         x < 1\n 905 |         >>> e == e  # neither side is a literal\n 906 |         True\n 907 |         >>> e == x < 1  # expecting True, too\n 908 |         False\n 909 |         >>> e != x < 1  # expecting False\n 910 |         x < 1\n 911 |         >>> x < 1 != x < 1  # expecting False or the same thing as before\n 912 |         Traceback (most recent call last):\n 913 |         ...\n 914 |         TypeError: cannot determine truth value of Relational\n 915 | \n 916 |         The solution for this case is to wrap literal relationals in\n 917 |         parentheses:\n 918 | \n 919 |         >>> e == (x < 1)\n 920 |         True\n 921 |         >>> e != (x < 1)\n 922 |         False\n 923 |         >>> (x < 1) != (x < 1)\n 924 |         False\n 925 | \n 926 |     The third gotcha involves chained inequalities not involving\n 927 |     '==' or '!='. Occasionally, one may be tempted to write:\n 928 | \n 929 |         >>> e = x < y < z\n 930 |         Traceback (most recent call last):\n 931 |         ...\n 932 |         TypeError: symbolic boolean expression has no truth value.\n 933 | \n 934 |         Due to an implementation detail or decision of Python [1]_,\n 935 |         there is no way for SymPy to create a chained inequality with\n 936 |         that syntax so one must use And:\n 937 | \n 938 |         >>> e = And(x < y, y < z)\n 939 |         >>> type( e )\n 940 |         And\n 941 |         >>> e\n 942 |         (x < y) & (y < z)\n 943 | \n 944 |         Although this can also be done with the '&' operator, it cannot\n 945 |         be done with the 'and' operarator:\n 946 | \n 947 |         >>> (x < y) & (y < z)\n 948 |         (x < y) & (y < z)\n 949 |         >>> (x < y) and (y < z)\n 950 |         Traceback (most recent call last):\n 951 |         ...\n 952 |         TypeError: cannot determine truth value of Relational\n 953 | \n 954 |     .. [1] This implementation detail is that Python provides no reliable\n 955 |        method to determine that a chained inequality is being built.\n 956 |        Chained comparison operators are evaluated pairwise, using \"and\"\n 957 |        logic (see\n 958 |        http://docs.python.org/2/reference/expressions.html#notin). This\n 959 |        is done in an efficient way, so that each object being compared\n 960 |        is only evaluated once and the comparison can short-circuit. For\n---\nFILE: sympy/sets/sets.py (python)\nLINES: 1531-1590\nSCORE: 79.5849\nSOURCE:\n1531 |     another set.\n1532 | \n1533 |     `A - B = \\{x \\in A \\mid x \\notin B\\}`\n1534 | \n1535 | \n1536 |     Examples\n1537 |     ========\n1538 | \n1539 |     >>> from sympy import Complement, FiniteSet\n1540 |     >>> Complement(FiniteSet(0, 1, 2), FiniteSet(1))\n1541 |     FiniteSet(0, 2)\n1542 | \n1543 |     See Also\n1544 |     =========\n1545 | \n1546 |     Intersection, Union\n1547 | \n1548 |     References\n1549 |     ==========\n1550 | \n1551 |     .. [1] http://mathworld.wolfram.com/ComplementSet.html\n1552 |     \"\"\"\n1553 | \n1554 |     is_Complement = True\n1555 | \n1556 |     def __new__(cls, a, b, evaluate=True):\n1557 |         if evaluate:\n1558 |             return Complement.reduce(a, b)\n1559 | \n1560 |         return Basic.__new__(cls, a, b)\n1561 | \n1562 |     @staticmethod\n1563 |     def reduce(A, B):\n1564 |         \"\"\"\n1565 |         Simplify a :class:`Complement`.\n1566 | \n1567 |         \"\"\"\n1568 |         if B == S.UniversalSet or A.is_subset(B):\n1569 |             return S.EmptySet\n1570 | \n1571 |         if isinstance(B, Union):\n1572 |             return Intersection(*(s.complement(A) for s in B.args))\n1573 | \n1574 |         result = B._complement(A)\n1575 |         if result is not None:\n1576 |             return result\n1577 |         else:\n1578 |             return Complement(A, B, evaluate=False)\n1579 | \n1580 |     def _contains(self, other):\n1581 |         A = self.args[0]\n1582 |         B = self.args[1]\n1583 |         return And(A.contains(other), Not(B.contains(other)))\n1584 | \n1585 |     def as_relational(self, symbol):\n1586 |         \"\"\"Rewrite a complement in terms of equalities and logic\n1587 |         operators\"\"\"\n1588 |         A, B = self.args\n1589 | \n1590 |         A_rel = A.as_relational(symbol)",
+    "selected_files": [
+      "sympy/core/containers.py",
+      "sympy/core/relational.py",
+      "sympy/sets/sets.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 150,
+        "file_path": "sympy/core/containers.py",
+        "qualified_name": "sympy/core/containers.py:91-150",
+        "score": 84.2103,
+        "start_line": 91
+      },
+      {
+        "end_line": 960,
+        "file_path": "sympy/core/relational.py",
+        "qualified_name": "sympy/core/relational.py:901-960",
+        "score": 80.8324,
+        "start_line": 901
+      },
+      {
+        "end_line": 1590,
+        "file_path": "sympy/sets/sets.py",
+        "qualified_name": "sympy/sets/sets.py:1531-1590",
+        "score": 79.5849,
+        "start_line": 1531
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1949
+  },
+  "run_id": "sympy__sympy-20438__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "sympy__sympy-20438",
+  "timestamp_utc": "2026-12-27T20:34:15.369321+00:00",
+  "token_budget": 2000
+}

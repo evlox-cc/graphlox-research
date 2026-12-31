@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/models/fields/__init__.py",
+      "django/db/models/fields/related_lookups.py",
+      "django/db/models/sql/query.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3910.66,
+    "query_ms": 190.02,
+    "rendered_context": "FILE: tests/expressions/tests.py (python)\nLINES: 421-480\nSCORE: 96.3063\nSOURCE:\n 421 |             'This queryset contains a reference to an outer query and may only '\n 422 |             'be used in a subquery.'\n 423 |         )\n 424 |         with self.assertRaisesMessage(ValueError, msg):\n 425 |             inner.exists()\n 426 | \n 427 |         outer = Employee.objects.annotate(is_point_of_contact=Exists(inner))\n 428 |         self.assertIs(outer.exists(), True)\n 429 | \n 430 |     def test_exist_single_field_output_field(self):\n 431 |         queryset = Company.objects.values('pk')\n 432 |         self.assertIsInstance(Exists(queryset).output_field, models.BooleanField)\n 433 | \n 434 |     def test_subquery(self):\n 435 |         Company.objects.filter(name='Example Inc.').update(\n 436 |             point_of_contact=Employee.objects.get(firstname='Joe', lastname='Smith'),\n 437 |             ceo=self.max,\n 438 |         )\n 439 |         Employee.objects.create(firstname='Bob', lastname='Brown', salary=40)\n 440 |         qs = Employee.objects.annotate(\n 441 |             is_point_of_contact=Exists(Company.objects.filter(point_of_contact=OuterRef('pk'))),\n 442 |             is_not_point_of_contact=~Exists(Company.objects.filter(point_of_contact=OuterRef('pk'))),\n 443 |             is_ceo_of_small_company=Exists(Company.objects.filter(num_employees__lt=200, ceo=OuterRef('pk'))),\n 444 |             is_ceo_small_2=~~Exists(Company.objects.filter(num_employees__lt=200, ceo=OuterRef('pk'))),\n 445 |             largest_company=Subquery(Company.objects.order_by('-num_employees').filter(\n 446 |                 models.Q(ceo=OuterRef('pk')) | models.Q(point_of_contact=OuterRef('pk'))\n 447 |             ).values('name')[:1], output_field=models.CharField())\n 448 |         ).values(\n 449 |             'firstname',\n 450 |             'is_point_of_contact',\n 451 |             'is_not_point_of_contact',\n 452 |             'is_ceo_of_small_company',\n 453 |             'is_ceo_small_2',\n 454 |             'largest_company',\n 455 |         ).order_by('firstname')\n 456 | \n 457 |         results = list(qs)\n 458 |         # Could use Coalesce(subq, Value('')) instead except for the bug in\n 459 |         # cx_Oracle mentioned in #23843.\n 460 |         bob = results[0]\n 461 |         if bob['largest_company'] == '' and connection.features.interprets_empty_strings_as_nulls:\n 462 |             bob['largest_company'] = None\n 463 | \n 464 |         self.assertEqual(results, [\n 465 |             {\n 466 |                 'firstname': 'Bob',\n 467 |                 'is_point_of_contact': False,\n 468 |                 'is_not_point_of_contact': True,\n 469 |                 'is_ceo_of_small_company': False,\n 470 |                 'is_ceo_small_2': False,\n 471 |                 'largest_company': None,\n 472 |             },\n 473 |             {\n 474 |                 'firstname': 'Frank',\n 475 |                 'is_point_of_contact': False,\n 476 |                 'is_not_point_of_contact': True,\n 477 |                 'is_ceo_of_small_company': True,\n 478 |                 'is_ceo_small_2': True,\n 479 |                 'largest_company': 'Foobar Ltd.',\n 480 |             },\n---\nFILE: tests/expressions/tests.py (python)\nLINES: 571-630\nSCORE: 79.3060\nSOURCE:\n 571 |             num_employees__gte=OuterRef('point_of_contact__salary'),\n 572 |         )\n 573 |         # Another contrived example (there is no need to have a subquery here)\n 574 |         outer = Company.objects.filter(pk__in=Subquery(inner.values('pk')))\n 575 |         self.assertFalse(outer.exists())\n 576 | \n 577 |     def test_subquery_filter_by_aggregate(self):\n 578 |         Number.objects.create(integer=1000, float=1.2)\n 579 |         Employee.objects.create(salary=1000)\n 580 |         qs = Number.objects.annotate(\n 581 |             min_valuable_count=Subquery(\n 582 |                 Employee.objects.filter(\n 583 |                     salary=OuterRef('integer'),\n 584 |                 ).annotate(cnt=Count('salary')).filter(cnt__gt=0).values('cnt')[:1]\n 585 |             ),\n 586 |         )\n 587 |         self.assertEqual(qs.get().float, 1.2)\n 588 | \n 589 |     def test_aggregate_subquery_annotation(self):\n 590 |         with self.assertNumQueries(1) as ctx:\n 591 |             aggregate = Company.objects.annotate(\n 592 |                 ceo_salary=Subquery(\n 593 |                     Employee.objects.filter(\n 594 |                         id=OuterRef('ceo_id'),\n 595 |                     ).values('salary')\n 596 |                 ),\n 597 |             ).aggregate(\n 598 |                 ceo_salary_gt_20=Count('pk', filter=Q(ceo_salary__gt=20)),\n 599 |             )\n 600 |         self.assertEqual(aggregate, {'ceo_salary_gt_20': 1})\n 601 |         # Aggregation over a subquery annotation doesn't annotate the subquery\n 602 |         # twice in the inner query.\n 603 |         sql = ctx.captured_queries[0]['sql']\n 604 |         self.assertLessEqual(sql.count('SELECT'), 3)\n 605 |         # GROUP BY isn't required to aggregate over a query that doesn't\n 606 |         # contain nested aggregates.\n 607 |         self.assertNotIn('GROUP BY', sql)\n 608 | \n 609 |     def test_explicit_output_field(self):\n 610 |         class FuncA(Func):\n 611 |             output_field = models.CharField()\n 612 | \n 613 |         class FuncB(Func):\n 614 |             pass\n 615 | \n 616 |         expr = FuncB(FuncA())\n 617 |         self.assertEqual(expr.output_field, FuncA.output_field)\n 618 | \n 619 |     def test_outerref_mixed_case_table_name(self):\n 620 |         inner = Result.objects.filter(result_time__gte=OuterRef('experiment__assigned'))\n 621 |         outer = Result.objects.filter(pk__in=Subquery(inner.values('pk')))\n 622 |         self.assertFalse(outer.exists())\n 623 | \n 624 |     def test_outerref_with_operator(self):\n 625 |         inner = Company.objects.filter(num_employees=OuterRef('ceo__salary') + 2)\n 626 |         outer = Company.objects.filter(pk__in=Subquery(inner.values('pk')))\n 627 |         self.assertEqual(outer.get().name, 'Test GmbH')\n 628 | \n 629 |     def test_annotation_with_outerref(self):\n 630 |         gmbh_salary = Company.objects.annotate(\n---\nFILE: tests/aggregation/test_filter_argument.py (python)\nLINES: 91-122\nSCORE: 67.0239\nSOURCE:\n  91 |     def test_sum_star_exception(self):\n  92 |         msg = 'Star cannot be used with filter. Please specify a field.'\n  93 |         with self.assertRaisesMessage(ValueError, msg):\n  94 |             Count('*', filter=Q(age=40))\n  95 | \n  96 |     def test_filtered_reused_subquery(self):\n  97 |         qs = Author.objects.annotate(\n  98 |             older_friends_count=Count('friends', filter=Q(friends__age__gt=F('age'))),\n  99 |         ).filter(\n 100 |             older_friends_count__gte=2,\n 101 |         )\n 102 |         self.assertEqual(qs.get(pk__in=qs.values('pk')), self.a1)\n 103 | \n 104 |     def test_filtered_aggregate_ref_annotation(self):\n 105 |         aggs = Author.objects.annotate(\n 106 |             double_age=F('age') * 2,\n 107 |         ).aggregate(\n 108 |             cnt=Count('pk', filter=Q(double_age__gt=100)),\n 109 |         )\n 110 |         self.assertEqual(aggs['cnt'], 2)\n 111 | \n 112 |     def test_filtered_aggregate_ref_subquery_annotation(self):\n 113 |         aggs = Author.objects.annotate(\n 114 |             earliest_book_year=Subquery(\n 115 |                 Book.objects.filter(\n 116 |                     contact__pk=OuterRef('pk'),\n 117 |                 ).order_by('pubdate').values('pubdate__year')[:1]\n 118 |             ),\n 119 |         ).aggregate(\n 120 |             cnt=Count('pk', filter=Q(earliest_book_year=2008)),\n 121 |         )\n 122 |         self.assertEqual(aggs['cnt'], 2)",
+    "selected_files": [
+      "tests/aggregation/test_filter_argument.py",
+      "tests/expressions/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 480,
+        "file_path": "tests/expressions/tests.py",
+        "qualified_name": "tests/expressions/tests.py:421-480",
+        "score": 96.3063,
+        "start_line": 421
+      },
+      {
+        "end_line": 630,
+        "file_path": "tests/expressions/tests.py",
+        "qualified_name": "tests/expressions/tests.py:571-630",
+        "score": 79.306,
+        "start_line": 571
+      },
+      {
+        "end_line": 122,
+        "file_path": "tests/aggregation/test_filter_argument.py",
+        "qualified_name": "tests/aggregation/test_filter_argument.py:91-122",
+        "score": 67.0239,
+        "start_line": 91
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1971
+  },
+  "run_id": "django__django-11734__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-11734",
+  "timestamp_utc": "2026-12-27T20:08:04.125878+00:00",
+  "token_budget": 2000
+}

@@ -1,0 +1,381 @@
+# Repository: django/django
+# Task ID: django__django-13212
+
+## Issue Description
+Make validators include the provided value in ValidationError
+Description
+	
+It is sometimes desirable to include the provide value in a custom error message. For example:
+“blah” is not a valid email.
+By making built-in validators provide value to ValidationError, one can override an error message and use a %(value)s placeholder.
+This placeholder value matches an example already in the docs:
+​https://docs.djangoproject.com/en/3.0/ref/validators/#writing-validators
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ada6bdd56061327d
+---
+[UNRESOLVED_SYMBOL_MENTION: docs.djangoproject]
+---
+[T3] django/core/exceptions.py L99-L183 | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None):
+        """
+        The `message` argument can be a single error, a list of errors, or a
+        dictionary that maps field names to lists of errors. What we define as
+        an "error" can be either a simple string or an instance of
+        ValidationError with its message attribute set, and what we define as
+        list or dictionary can be an actual `list` or `dict` or an instance
+        of ValidationError with its `error_list` or `error_dict` attribute set.
+        """
+        super().__init__(message, code, params)
+
+        if isinstance(message, ValidationError):
+            if hasattr(message, 'error_dict'):
+                message = message.error_dict
+            elif not hasattr(message, 'message'):
+                message = message.error_list
+            else:
+                message, code, params = message.message, message.code, message.params
+
+        if isinstance(message, dict):
+            self.error_dict = {}
+            for field, messages in message.items():
+                if not isinstance(messages, ValidationError):
+                    messages = ValidationError(messages)
+                self.error_dict[field] = messages.error_list
+
+        elif isinstance(message, list):
+            self.error_list = []
+            for message in message:
+                # Normalize plain strings to instances of ValidationError.
+                if not isinstance(message, ValidationError):
+                    message = ValidationError(message)
+                if hasattr(message, 'error_dict'):
+                    self.error_list.extend(sum(message.error_dict.values(), []))
+                else:
+                    self.error_list.extend(message.error_list)
+
+        else:
+            self.message = message
+            self.code = code
+            self.params = params
+            self.error_list = [self]
+
+    @property
+    def message_dict(self):
+        # Trigger an AttributeError if this ValidationError
+        # doesn't have an error_dict.
+        getattr(self, 'error_dict')
+
+        return dict(self)
+
+    @property
+    def messages(self):
+        if hasattr(self, 'error_dict'):
+            return sum(dict(self).values(), [])
+        return list(self)
+
+    def update_error_dict(self, error_dict):
+        if hasattr(self, 'error_dict'):
+            for field, error_list in self.error_dict.items():
+                error_dict.setdefault(field, []).extend(error_list)
+        else:
+            error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
+        return error_dict
+
+    def __iter__(self):
+        if hasattr(self, 'error_dict'):
+            for field, errors in self.error_dict.items():
+                yield field, list(ValidationError(errors))
+        else:
+            for error in self.error_list:
+                message = error.message
+                if error.params:
+                    message %= error.params
+                yield str(message)
+
+    def __str__(self):
+        if hasattr(self, 'error_dict'):
+            return repr(dict(self))
+        return repr(list(self))
+
+    def __repr__(self):
+        return 'ValidationError(%s)' % self
+---
+[T2] django/db/migrations/writer.py | django.db.migrations.writer.MigrationWriter.serialize
+class MigrationWriter:
+    @classmethod
+    def serialize(cls, value): ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Ref
+class Ref(Expression):
+    """Reference to column alias of the query. For example, Ref('sum_cost') in qs.annotate(sum_cost=Sum('cost')) query."""
+    def __init__(self, refs, source): ...
+---
+[T3] django/db/models/expressions.py L878-L881 | django.db.models.expressions.Ref.resolve_expression
+def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+---
+[T3] django/db/models/expressions.py L889-L890 | django.db.models.expressions.Ref.get_group_by_cols
+def get_group_by_cols(self, alias=None):
+        return [self]
+---
+[T1] django/db/models/expressions.py L938-L1002 | class django.db.models.expressions.When: class When(Expression):
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def __init__(self, query, connection, using): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.Field
+class Field:
+    default_validators = []
+    default_error_messages = {'required': _('This field is required.')}
+    def __init__(self, *, required=True, widget=None, label=None, initial=None,
+                     help_text='', error_messages=None, show_hidden_initial=False,
+                     validators=(), localize=False, disabled=False, label_suffix=None):
+            # required -- Boolean that specifies whether the field is required.
+            #             True by default.
+            # widget -- A Widget class, or instance of a Widget class, that should
+            #           be used for this Field when displaying it. Each Field has a
+            #           default Widget that it'll use if you don't specify this. In
+            #           most cases, the default widget is TextInput.
+            # label -- A verbose name for this field, for use in displaying this
+            #          field in a form. By default, Django will use a "pretty"
+            #          version of the form field name, if the Field is part of a
+            #          Form.
+            # initial -- A value to use in this Field's initial display. This value
+            #            is *not* used as a fallback if data isn't given.
+            # help_text -- An optional string to use as "help text" for this Field.
+            # error_messages -- An optional dictionary to override the default
+            #                   messages that the field will raise.
+            # show_hidden_initial -- Boolean that specifies if it is needed to render a
+            #                        hidden widget with initial value after widget.
+            # validators -- List of additional validators to use
+            # localize -- Boolean that specifies if the field should be localized.
+            # disabled -- Boolean that specifies whether the field is disabled, that
+            #             is its widget is shown in the form but not editable.
+            # label_suffix -- Suffix to be added to the label. Overrides
+            #                 form's label_suffix.: ...
+---
+[T3] django/forms/fields.py L58-L118 | django.forms.fields.Field.__init__
+def __init__(self, *, required=True, widget=None, label=None, initial=None,
+                 help_text='', error_messages=None, show_hidden_initial=False,
+                 validators=(), localize=False, disabled=False, label_suffix=None):
+        # required -- Boolean that specifies whether the field is required.
+        #             True by default.
+        # widget -- A Widget class, or instance of a Widget class, that should
+        #           be used for this Field when displaying it. Each Field has a
+        #           default Widget that it'll use if you don't specify this. In
+        #           most cases, the default widget is TextInput.
+        # label -- A verbose name for this field, for use in displaying this
+        #          field in a form. By default, Django will use a "pretty"
+        #          version of the form field name, if the Field is part of a
+        #          Form.
+        # initial -- A value to use in this Field's initial display. This value
+        #            is *not* used as a fallback if data isn't given.
+        # help_text -- An optional string to use as "help text" for this Field.
+        # error_messages -- An optional dictionary to override the default
+        #                   messages that the field will raise.
+        # show_hidden_initial -- Boolean that specifies if it is needed to render a
+        #                        hidden widget with initial value after widget.
+        # validators -- List of additional validators to use
+        # localize -- Boolean that specifies if the field should be localized.
+        # disabled -- Boolean that specifies whether the field is disabled, that
+        #             is its widget is shown in the form but not editable.
+        # label_suffix -- Suffix to be added to the label. Overrides
+        #                 form's label_suffix.
+        self.required, self.label, self.initial = required, label, initial
+        self.show_hidden_initial = show_hidden_initial
+        self.help_text = help_text
+        self.disabled = disabled
+        self.label_suffix = label_suffix
+        widget = widget or self.widget
+        if isinstance(widget, type):
+            widget = widget()
+        else:
+            widget = copy.deepcopy(widget)
+
+        # Trigger the localization machinery if needed.
+        self.localize = localize
+        if self.localize:
+            widget.is_localized = True
+
+        # Let the widget know whether it should display as required.
+        widget.is_required = self.required
+
+        # Hook into self.widget_attrs() for any Field-specific HTML attributes.
+        extra_attrs = self.widget_attrs(widget)
+        if extra_attrs:
+            widget.attrs.update(extra_attrs)
+
+        self.widget = widget
+
+        messages = {}
+        for c in reversed(self.__class__.__mro__):
+            messages.update(getattr(c, 'default_error_messages', {}))
+        messages.update(error_messages or {})
+        self.error_messages = messages
+
+        self.validators = [*self.default_validators, *validators]
+
+        super().__init__()
+---
+[T3] django/forms/fields.py L123-L124 | django.forms.fields.Field.to_python
+def to_python(self, value):
+        return value
+---
+[T2] django/forms/fields.py | django.forms.fields.Field.widget_attrs
+class Field:
+    def widget_attrs(self, widget): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.ChoiceField.valid_value
+class ChoiceField(Field):
+    def valid_value(self, value): ...
+---
+[T2] tests/auth_tests/test_forms.py | tests.auth_tests.test_forms.SetPasswordFormTest
+class SetPasswordFormTest(TestDataMixin, TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests
+class BasicExpressionsTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.IterableLookupInnerExpressionsTests
+class IterableLookupInnerExpressionsTests(TestCase):
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L303-L332 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data
+def test_optional_data(self):
+        # cleaned_data will include a key and value for *all* fields defined in the Form,
+        # even if the Form's data didn't include a value for fields that are not
+        # required. In this example, the data dictionary doesn't include a value for the
+        # "nick_name" field, but cleaned_data includes it. For CharFields, it's set to the
+        # empty string.
+        class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+
+        data = {'first_name': 'John', 'last_name': 'Lennon'}
+        f = OptionalPersonForm(data)
+        self.assertTrue(f.is_valid())
+        self.assertEqual(f.cleaned_data['nick_name'], '')
+        self.assertEqual(f.cleaned_data['first_name'], 'John')
+        self.assertEqual(f.cleaned_data['last_name'], 'Lennon')
+
+        # For DateFields, it's set to None.
+        class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+
+        data = {'first_name': 'John', 'last_name': 'Lennon'}
+        f = OptionalPersonForm(data)
+        self.assertTrue(f.is_valid())
+        self.assertIsNone(f.cleaned_data['birth_date'])
+        self.assertEqual(f.cleaned_data['first_name'], 'John')
+        self.assertEqual(f.cleaned_data['last_name'], 'Lennon')
+---
+[T3] tests/forms_tests/tests/test_forms.py L1754-L1756 | tests.forms_tests.tests.test_forms.FormsTestCase.test_initial_data.UserRegistration
+class UserRegistration(Form):
+            username = CharField(max_length=10, initial='django')
+            password = CharField(widget=PasswordInput)
+---
+[T3] tests/forms_tests/tests/test_forms.py L2731-L2775 | tests.forms_tests.tests.test_forms.FormsTestCase.test_empty_permitted
+def test_empty_permitted(self):
+        # Sometimes (pretty much in formsets) we want to allow a form to pass validation
+        # if it is completely empty. We can accomplish this by using the empty_permitted
+        # argument to a form constructor.
+        class SongForm(Form):
+            artist = CharField()
+            name = CharField()
+
+        # First let's show what happens id empty_permitted=False (the default):
+        data = {'artist': '', 'song': ''}
+        form = SongForm(data, empty_permitted=False)
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors, {'name': ['This field is required.'], 'artist': ['This field is required.']})
+        self.assertEqual(form.cleaned_data, {})
+
+        # Now let's show what happens when empty_permitted=True and the form is empty.
+        form = SongForm(data, empty_permitted=True, use_required_attribute=False)
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.errors, {})
+        self.assertEqual(form.cleaned_data, {})
+
+        # But if we fill in data for one of the fields, the form is no longer empty and
+        # the whole thing must pass validation.
+        data = {'artist': 'The Doors', 'song': ''}
+        form = SongForm(data, empty_permitted=False)
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors, {'name': ['This field is required.']})
+        self.assertEqual(form.cleaned_data, {'artist': 'The Doors'})
+
+        # If a field is not given in the data then None is returned for its data. Lets
+        # make sure that when checking for empty_permitted that None is treated
+        # accordingly.
+        data = {'artist': None, 'song': ''}
+        form = SongForm(data, empty_permitted=True, use_required_attribute=False)
+        self.assertTrue(form.is_valid())
+
+        # However, we *really* need to be sure we are checking for None as any data in
+        # initial that returns False on a boolean call needs to be treated literally.
+        class PriceForm(Form):
+            amount = FloatField()
+            qty = IntegerField()
+
+        data = {'amount': '0.0', 'qty': ''}
+        form = PriceForm(data, initial={'amount': 0.0}, empty_permitted=True, use_required_attribute=False)
+        self.assertTrue(form.is_valid())
+---
+[T3] tests/forms_tests/tests/test_forms.py L3137-L3139 | tests.forms_tests.tests.test_forms.FormsTestCase.test_boundfield_id_for_label_override_by_attrs.SomeForm
+class SomeForm(Form):
+            field = CharField(widget=TextInput(attrs={'id': 'myCustomID'}))
+            field_none = CharField(widget=TextInput(attrs={'id': None}))
+---
+[T2] tests/migrations/test_writer.py | tests.migrations.test_writer.WriterTests
+class WriterTests(SimpleTestCase):
+    """Tests the migration writer (makes migration files from Migration instances)"""
+    class NestedEnum: ...
+    class NestedChoices: ...
+---
+[T3] tests/migrations/test_writer.py L787-L792 | tests.migrations.test_writer.WriterTests.test_deconstruct_class_arguments
+def test_deconstruct_class_arguments(self):
+        # Yes, it doesn't make sense to use a class as a default for a
+        # CharField. It does make sense for custom fields though, for example
+        # an enumfield that takes the enum class as an argument.
+        string = MigrationWriter.serialize(models.CharField(default=DeconstructibleInstances))[0]
+        self.assertEqual(string, "models.CharField(default=migrations.test_writer.DeconstructibleInstances)")
+---
+# Preserved Dependencies
+EDGE sym_3936484edc0e7a09 --calls[INFERRED]--> sym_9218013af411cba4 @L791
+EDGE sym_3936484edc0e7a09 --tests[INFERRED]--> sym_9218013af411cba4 @L791
+EDGE sym_3de12cf8d48df540 --calls[EXTRACTED]--> sym_d075d90aaeebac04 @L104
+EDGE sym_79c10d41cc8d0ae2 --contains[EXTRACTED]--> sym_204053ff64a4398c @L123
+EDGE sym_79c10d41cc8d0ae2 --contains[EXTRACTED]--> sym_3de12cf8d48df540 @L58
+EDGE sym_79c10d41cc8d0ae2 --contains[EXTRACTED]--> sym_d075d90aaeebac04 @L167
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_03b9115a7323254b @L878
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_5f4566746de8ff79 @L889
+EDGE sym_d26643c106a67862 --contains[EXTRACTED]--> sym_3936484edc0e7a09 @L787
+EDGE sym_d3c3238f95117e16 --contains[EXTRACTED]--> sym_87b73e6a1061a100 @L2731
+EDGE sym_d3c3238f95117e16 --contains[EXTRACTED]--> sym_d0c86a1bcd08d92d @L303
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

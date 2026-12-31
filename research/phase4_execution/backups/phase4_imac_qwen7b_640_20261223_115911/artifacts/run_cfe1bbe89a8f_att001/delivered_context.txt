@@ -1,0 +1,80 @@
+# Repository: scikit-learn/scikit-learn
+# Task ID: scikit-learn__scikit-learn-12682
+
+## Issue Description
+`SparseCoder` doesn't expose `max_iter` for `Lasso`
+`SparseCoder` uses `Lasso` if the algorithm is set to `lasso_cd`. It sets some of the `Lasso`'s parameters, but not `max_iter`, and that by default is 1000. This results in a warning in `examples/decomposition/plot_sparse_coding.py` complaining that the estimator has not converged.
+
+I guess there should be a way for the user to specify other parameters of the estimator used in `SparseCoder` other than the ones provided in the `SparseCoder.__init__` right now.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_e570dff8d0421ba9
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:from distutils.version import LooseVersion
+from distutils.version import LooseVersion
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:import numpy as np
+import numpy as np
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:from sklearn.decomposition import SparseCoder
+from sklearn.decomposition import SparseCoder
+---
+[T3] examples/decomposition/plot_sparse_coding.py L27-L33 | examples.decomposition.plot_sparse_coding.ricker_function
+def ricker_function(resolution, center, width):
+    """Discrete sub-sampled Ricker (Mexican hat) wavelet"""
+    x = np.linspace(0, resolution - 1, resolution)
+    x = ((2 / ((np.sqrt(3 * width) * np.pi ** 1 / 4)))
+         * (1 - ((x - center) ** 2 / width ** 2))
+         * np.exp((-(x - center) ** 2) / (2 * width ** 2)))
+    return x
+---
+[T3] examples/decomposition/plot_sparse_coding.py L36-L43 | examples.decomposition.plot_sparse_coding.ricker_matrix
+def ricker_matrix(width, resolution, n_components):
+    """Dictionary of Ricker (Mexican hat) wavelets"""
+    centers = np.linspace(0, resolution - 1, n_components)
+    D = np.empty((n_components, resolution))
+    for i, center in enumerate(centers):
+        D[i] = ricker_function(resolution, center, width)
+    D /= np.sqrt(np.sum(D ** 2, axis=1))[:, np.newaxis]
+    return D
+---
+[T1] sklearn/linear_model/tests/test_least_angle.py L1-L738 | module sklearn.linear_model.tests.test_least_angle
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.BaseLabelPropagation.__init__
+class BaseLabelPropagation(BaseEstimator, ClassifierMixin, metaclass=ABCMeta):
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7,
+                 alpha=1, max_iter=30, tol=1e-3, n_jobs=None): ...
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.LabelSpreading
+class LabelSpreading(BaseLabelPropagation):
+    """LabelSpreading model for semi-supervised learning"""
+    _variant = 'spreading'
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                     max_iter=30, tol=1e-3, n_jobs=None):
+    
+            # this one has different base parameters: ...
+---
+[T3] sklearn/semi_supervised/label_propagation.py L490-L496 | sklearn.semi_supervised.label_propagation.LabelSpreading.__init__
+def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                 max_iter=30, tol=1e-3, n_jobs=None):
+
+        # this one has different base parameters
+        super().__init__(kernel=kernel, gamma=gamma,
+                         n_neighbors=n_neighbors, alpha=alpha,
+                         max_iter=max_iter, tol=tol, n_jobs=n_jobs)
+---
+[T3] sklearn/utils/tests/test_estimator_checks.py L490-L492 | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet
+class NonConformantEstimatorNoParamSet:
+        def __init__(self, you_should_set_this_=None):
+            pass
+---
+# Preserved Dependencies
+EDGE sym_3dfb3b29834e05b4 --contains[EXTRACTED]--> sym_95c7b35576307d23 @L490
+EDGE sym_95c7b35576307d23 --calls[INFERRED]--> sym_2167b32448d05f5f @L494
+EDGE sym_b2b7af4302cb3c67 --calls[EXTRACTED]--> sym_ddf58119f996ba28 @L41
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

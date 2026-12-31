@@ -1,0 +1,45 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_count": 2,
+    "gold_symbol_count": 3,
+    "irrelevant_files_included": [],
+    "relevant_files_missed": [
+      "django/urls/base.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/urls/resolvers.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4807.15,
+    "query_ms": 215.99,
+    "rendered_context": "FILE: django/urls/resolvers.py (python)\nLINES: 61-120\nSCORE: 106.0145\nSOURCE:\n  61 |             self._func_path, self.args, self.kwargs, self.url_name,\n  62 |             self.app_names, self.namespaces, self.route,\n  63 |         )\n  64 | \n  65 | \n  66 | @functools.lru_cache(maxsize=None)\n  67 | def get_resolver(urlconf=None):\n  68 |     if urlconf is None:\n  69 |         urlconf = settings.ROOT_URLCONF\n  70 |     return URLResolver(RegexPattern(r'^/'), urlconf)\n  71 | \n  72 | \n  73 | @functools.lru_cache(maxsize=None)\n  74 | def get_ns_resolver(ns_pattern, resolver, converters):\n  75 |     # Build a namespaced resolver for the given parent URLconf pattern.\n  76 |     # This makes it possible to have captured parameters in the parent\n  77 |     # URLconf pattern.\n  78 |     pattern = RegexPattern(ns_pattern)\n  79 |     pattern.converters = dict(converters)\n  80 |     ns_resolver = URLResolver(pattern, resolver.url_patterns)\n  81 |     return URLResolver(RegexPattern(r'^/'), [ns_resolver])\n  82 | \n  83 | \n  84 | class LocaleRegexDescriptor:\n  85 |     def __init__(self, attr):\n  86 |         self.attr = attr\n  87 | \n  88 |     def __get__(self, instance, cls=None):\n  89 |         \"\"\"\n  90 |         Return a compiled regular expression based on the active language.\n  91 |         \"\"\"\n  92 |         if instance is None:\n  93 |             return self\n  94 |         # As a performance optimization, if the given regex string is a regular\n  95 |         # string (not a lazily-translated string proxy), compile it once and\n  96 |         # avoid per-language compilation.\n  97 |         pattern = getattr(instance, self.attr)\n  98 |         if isinstance(pattern, str):\n  99 |             instance.__dict__['regex'] = instance._compile(pattern)\n 100 |             return instance.__dict__['regex']\n 101 |         language_code = get_language()\n 102 |         if language_code not in instance._regex_dict:\n 103 |             instance._regex_dict[language_code] = instance._compile(str(pattern))\n 104 |         return instance._regex_dict[language_code]\n 105 | \n 106 | \n 107 | class CheckURLMixin:\n 108 |     def describe(self):\n 109 |         \"\"\"\n 110 |         Format the URL pattern for display in warning messages.\n 111 |         \"\"\"\n 112 |         description = \"'{}'\".format(self)\n 113 |         if self.name:\n 114 |             description += \" [name='{}']\".format(self.name)\n 115 |         return description\n 116 | \n 117 |     def _check_pattern_startswith_slash(self):\n 118 |         \"\"\"\n 119 |         Check that the pattern does not begin with a forward slash.\n 120 |         \"\"\"",
+    "selected_files": [
+      "django/urls/resolvers.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 120,
+        "file_path": "django/urls/resolvers.py",
+        "qualified_name": "django/urls/resolvers.py:61-120",
+        "score": 106.0145,
+        "start_line": 61
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 706
+  },
+  "run_id": "django__django-11333__A_bm25_baseline__b1000",
+  "task_id": "django__django-11333",
+  "timestamp_utc": "2026-12-27T10:32:17.836157+00:00",
+  "token_budget": 1000
+}

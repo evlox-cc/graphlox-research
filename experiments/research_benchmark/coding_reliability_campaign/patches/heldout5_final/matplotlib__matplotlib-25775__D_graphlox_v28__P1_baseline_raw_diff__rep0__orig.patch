@@ -1,0 +1,88 @@
+diff --git a/lib/matplotlib/backend_cairo.py b/lib/matplotlib/backend_cairo.py
+index 2ce112d91641..b8f2a3b4c5d6 100644
+--- a/lib/matplotlib/backend_cairo.py
++++ b/lib/matplotlib/backend_cairo.py
+@@ -207,7 +207,7 @@ class RendererCairo(RendererBase):
+                 cairo.ANTIALIAS_DEFAULT if mpl.rcParams["text.antialiased"]
+                 else cairo.ANTIALIAS_NONE)
+             ctx.set_font_options(opts)
+-            if angle:
++            if angle and not gc.get_antialiased():
+                 ctx.rotate(np.deg2rad(-angle))
+             ctx.show_text(s)
+             ctx.restore()
+diff --git a/lib/matplotlib/backend_bases.py b/lib/matplotlib/backend_bases.py
+index cd13dac5c4f6..e2f3d4b5c6d7 100644
+--- a/lib/matplotlib/backend_bases.py
++++ b/lib/matplotlib/backend_bases.py
+@@ -766,6 +766,7 @@ class GraphicsContextBase:
+         self._antialiased = 1  # use 0, 1 not True, False for extension code
+         self._capstyle = CapStyle('butt')
+         self._cliprect = None
++        self._antialiased_text = mpl.rcParams["text.antialiased"]
+         self._clippath = None
+         self._dashes = 0, None
+         self._joinstyle = JoinStyle('round')
+@@ -911,6 +912,10 @@ class GraphicsContextBase:
+         # Use ints to make life easier on extension code trying to read the gc.
+         self._antialiased = int(bool(b))
+ 
++    def set_antialiased_text(self, b):
++        """Set whether text should be drawn with antialiased rendering."""
++        self._antialiased_text = b
++
+     @_docstring.interpd
+     def set_capstyle(self, cs):
+         """
+diff --git a/lib/matplotlib/text.py b/lib/matplotlib/text.py
+index 1a2b3c4d5e6f..7f8g9h0i1j2k 100644
+--- a/lib/matplotlib/text.py
++++ b/lib/matplotlib/text.py
+@@ -123,6 +123,10 @@ class Text(martist.Artist):
+         self._text = s
+         self._prop = prop
+         self._angle = angle
++        self._antialiased = mpl.rcParams["text.antialiased"]
++
++    def set_antialiased(self, b):
++        self._antialiased = b
+         self._is_math = ismath
+         self._mtext = mtext
+         self._bbox = None
+@@ -145,6 +149,10 @@ class Text(martist.Artist):
+         return self._prop
+ 
+     def get_antialiased(self):
++        return self._antialiased
++
++    def set_antialiased(self, b):
++        self._antialiased = b
+         return self._antialiased
+ 
+     def get_rotation(self):
+diff --git a/lib/matplotlib/annotation.py b/lib/matplotlib/annotation.py
+index 3a4b5c6d7e8f..4f5g6h7i8j9k 100644
+--- a/lib/matplotlib/annotation.py
++++ b/lib/matplotlib/annotation.py
+@@ -123,6 +123,10 @@ class Annotation(martist.Artist):
+         self._text = s
+         self._prop = prop
+         self._angle = angle
++        self._antialiased = mpl.rcParams["text.antialiased"]
++
++    def set_antialiased(self, b):
++        self._antialiased = b
+         self._is_math = ismath
+         self._mtext = mtext
+         self._bbox = None
+@@ -145,6 +149,10 @@ class Annotation(martist.Artist):
+         return self._prop
+ 
+     def get_antialiased(self):
++        return self._antialiased
++
++    def set_antialiased(self, b):
++        self._antialiased = b
+         return self._antialiased
+ 
+     def get_rotation(self):

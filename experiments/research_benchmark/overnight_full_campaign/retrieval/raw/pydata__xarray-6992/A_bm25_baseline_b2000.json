@@ -1,0 +1,59 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "xarray/core/dataset.py",
+      "xarray/core/indexes.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 1194.49,
+    "query_ms": 127.8,
+    "rendered_context": "FILE: doc/conf.py (python)\nLINES: 61-120\nSCORE: 198.4217\nSOURCE:\n  61 | except ImportError:\n  62 |     allowed_failures.update(\n  63 |         [\n  64 |             \"gallery/plot_cartopy_facetgrid.py\",\n  65 |             \"gallery/plot_rasterio_rgb.py\",\n  66 |             \"gallery/plot_rasterio.py\",\n  67 |         ]\n  68 |     )\n  69 | \n  70 | nbsphinx_allow_errors = True\n  71 | \n  72 | # -- General configuration ------------------------------------------------\n  73 | \n  74 | # If your documentation needs a minimal Sphinx version, state it here.\n  75 | # needs_sphinx = '1.0'\n  76 | \n  77 | # Add any Sphinx extension module names here, as strings. They can be\n  78 | # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom\n  79 | # ones.\n  80 | extensions = [\n  81 |     \"sphinx.ext.autodoc\",\n  82 |     \"sphinx.ext.autosummary\",\n  83 |     \"sphinx.ext.intersphinx\",\n  84 |     \"sphinx.ext.extlinks\",\n  85 |     \"sphinx.ext.mathjax\",\n  86 |     \"sphinx.ext.napoleon\",\n  87 |     \"IPython.sphinxext.ipython_directive\",\n  88 |     \"IPython.sphinxext.ipython_console_highlighting\",\n  89 |     \"nbsphinx\",\n  90 |     \"sphinx_autosummary_accessors\",\n  91 |     \"sphinx.ext.linkcode\",\n  92 |     \"sphinxext.opengraph\",\n  93 |     \"sphinx_copybutton\",\n  94 |     \"sphinxext.rediraffe\",\n  95 |     \"sphinx_design\",\n  96 | ]\n  97 | \n  98 | \n  99 | extlinks = {\n 100 |     \"issue\": (\"https://github.com/pydata/xarray/issues/%s\", \"GH\"),\n 101 |     \"pull\": (\"https://github.com/pydata/xarray/pull/%s\", \"PR\"),\n 102 | }\n 103 | \n 104 | # sphinx-copybutton configurations\n 105 | copybutton_prompt_text = r\">>> |\\.\\.\\. |\\$ |In \\[\\d*\\]: | {2,5}\\.\\.\\.: | {5,8}: \"\n 106 | copybutton_prompt_is_regexp = True\n 107 | \n 108 | # nbsphinx configurations\n 109 | \n 110 | nbsphinx_timeout = 600\n 111 | nbsphinx_execute = \"always\"\n 112 | nbsphinx_prolog = \"\"\"\n 113 | {% set docname = env.doc2path(env.docname, base=None) %}\n 114 | \n 115 | You can run this notebook in a `live session <https://mybinder.org/v2/gh/pydata/xarray/doc/examples/main?urlpath=lab/tree/doc/{{ docname }}>`_ |Binder| or view it `on Github <https://github.com/pydata/xarray/blob/main/doc/{{ docname }}>`_.\n 116 | \n 117 | .. |Binder| image:: https://mybinder.org/badge.svg\n 118 |    :target: https://mybinder.org/v2/gh/pydata/xarray/main?urlpath=lab/tree/doc/{{ docname }}\n 119 | \"\"\"\n---\nFILE: xarray/core/variable.py (python)\nLINES: 241-300\nSCORE: 83.8691\nSOURCE:\n 241 | \n 242 |     # validate whether the data is valid data types.\n 243 |     data = np.asarray(data)\n 244 | \n 245 |     if isinstance(data, np.ndarray) and data.dtype.kind in \"OMm\":\n 246 |         data = _possibly_convert_objects(data)\n 247 |     return _maybe_wrap_data(data)\n 248 | \n 249 | \n 250 | def _as_array_or_item(data):\n 251 |     \"\"\"Return the given values as a numpy array, or as an individual item if\n 252 |     it's a 0d datetime64 or timedelta64 array.\n 253 | \n 254 |     Importantly, this function does not copy data if it is already an ndarray -\n 255 |     otherwise, it will not be possible to update Variable values in place.\n 256 | \n 257 |     This function mostly exists because 0-dimensional ndarrays with\n 258 |     dtype=datetime64 are broken :(\n 259 |     https://github.com/numpy/numpy/issues/4337\n 260 |     https://github.com/numpy/numpy/issues/7619\n 261 | \n 262 |     TODO: remove this (replace with np.asarray) once these issues are fixed\n 263 |     \"\"\"\n 264 |     data = np.asarray(data)\n 265 |     if data.ndim == 0:\n 266 |         if data.dtype.kind == \"M\":\n 267 |             data = np.datetime64(data, \"ns\")\n 268 |         elif data.dtype.kind == \"m\":\n 269 |             data = np.timedelta64(data, \"ns\")\n 270 |     return data\n 271 | \n 272 | \n 273 | class Variable(AbstractArray, NdimSizeLenMixin, VariableArithmetic):\n 274 |     \"\"\"A netcdf-like variable consisting of dimensions, data and attributes\n 275 |     which describe a single Array. A single Variable object is not fully\n 276 |     described outside the context of its parent Dataset (if you want such a\n 277 |     fully described object, use a DataArray instead).\n 278 | \n 279 |     The main functional difference between Variables and numpy arrays is that\n 280 |     numerical operations on Variables implement array broadcasting by dimension\n 281 |     name. For example, adding an Variable with dimensions `('time',)` to\n 282 |     another Variable with dimensions `('space',)` results in a new Variable\n 283 |     with dimensions `('time', 'space')`. Furthermore, numpy reduce operations\n 284 |     like ``mean`` or ``sum`` are overwritten to take a \"dimension\" argument\n 285 |     instead of an \"axis\".\n 286 | \n 287 |     Variables are light-weight objects used as the building block for datasets.\n 288 |     They are more primitive objects, so operations with them provide marginally\n 289 |     higher performance than using DataArrays. However, manipulating data in the\n 290 |     form of a Dataset or DataArray should almost always be preferred, because\n 291 |     they can use more complete metadata in context of coordinate labels.\n 292 |     \"\"\"\n 293 | \n 294 |     __slots__ = (\"_dims\", \"_data\", \"_attrs\", \"_encoding\")\n 295 | \n 296 |     def __init__(self, dims, data, attrs=None, encoding=None, fastpath=False):\n 297 |         \"\"\"\n 298 |         Parameters\n 299 |         ----------\n 300 |         dims : str or sequence of str",
+    "selected_files": [
+      "doc/conf.py",
+      "xarray/core/variable.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 120,
+        "file_path": "doc/conf.py",
+        "qualified_name": "doc/conf.py:61-120",
+        "score": 198.4217,
+        "start_line": 61
+      },
+      {
+        "end_line": 300,
+        "file_path": "xarray/core/variable.py",
+        "qualified_name": "xarray/core/variable.py:241-300",
+        "score": 83.8691,
+        "start_line": 241
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1549
+  },
+  "run_id": "pydata__xarray-6992__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "pydata__xarray-6992",
+  "timestamp_utc": "2026-12-27T20:24:52.021164+00:00",
+  "token_budget": 2000
+}

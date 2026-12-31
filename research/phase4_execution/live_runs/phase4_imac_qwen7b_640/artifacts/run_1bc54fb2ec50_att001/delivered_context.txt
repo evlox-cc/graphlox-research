@@ -1,0 +1,109 @@
+# Repository: matplotlib/matplotlib
+# Task ID: matplotlib__matplotlib-24870
+
+## Issue Description
+[ENH]: Auto-detect bool arrays passed to contour()?
+### Problem
+
+I find myself fairly regularly calling
+```python
+plt.contour(boolean_2d_array, levels=[.5], ...)
+```
+to draw the boundary line between True and False regions on a boolean 2d array.  Without `levels=[.5]`, one gets the default 8 levels which go at 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05 resulting in all the contour lines being drawn on top of one another; but clearly(?), for boolean inputs, the only choice that makes sense is to have a single level at 0.5 (or rather, anywhere between 0 and 1).
+```python
+from pylab import *
+ii, jj = np.ogrid[:100, :100]; im = (ii+jj) % 20 < 10; subplot(121).contour(im); subplot(122).contour(im, levels=[.5])
+```
+![test](https://user-images.githubusercontent.com/1322974/199115826-8746ebbc-e469-48fa-a7f0-d302750018b5.png)
+
+
+### Proposed solution
+
+Autodetect boolean inputs to contour, and default levels to [0.5] in that case.
+
+I guess the closest similar kind of autodetection in the library is for imshow, which auto-switches between 0-1 float RGBA arrays and 0-255 uint8 RGBA arrays (when given a 3D array as input).
+
+Thoughts?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_dc6e4c59349808af
+---
+[UNRESOLVED_SYMBOL_MENTION: d302750018b5.png]
+---
+[UNRESOLVED_SYMBOL_MENTION: images.githubusercontent]
+---
+[T2] examples/misc/custom_projection.py | examples.misc.custom_projection.GeoAxes
+class GeoAxes(Axes):
+    """An abstract base class for geographic projections"""
+    RESOLUTION = 75
+    class ThetaFormatter: ...
+---
+[T1] examples/scales/custom_scale.py L22-L147 | class examples.scales.custom_scale.MercatorLatitudeScale: class MercatorLatitudeScale(mscale.ScaleBase):
+---
+[T1] lib/matplotlib/tests/test_contour.py L1-L696 | module lib.matplotlib.tests.test_contour
+---
+[T3] lib/matplotlib/tests/test_contour.py L87-L100 | lib.matplotlib.tests.test_contour.test_contour_badlevel_fmt
+def test_contour_badlevel_fmt():
+    # Test edge case from https://github.com/matplotlib/matplotlib/issues/9742
+    # User supplied fmt for each level as a dictionary, but Matplotlib changed
+    # the level to the minimum data value because no contours possible.
+    # This was fixed in https://github.com/matplotlib/matplotlib/pull/9743
+    x = np.arange(9)
+    z = np.zeros((9, 9))
+
+    fig, ax = plt.subplots()
+    fmt = {1.: '%1.2f'}
+    with pytest.warns(UserWarning) as record:
+        cs = ax.contour(x, x, z, levels=[1.])
+        ax.clabel(cs, fmt=fmt)
+    assert len(record) == 1
+---
+[T3] lib/matplotlib/tests/test_contour.py L391-L401 | lib.matplotlib.tests.test_contour.test_quadcontourset_reuse
+def test_quadcontourset_reuse():
+    # If QuadContourSet returned from one contour(f) call is passed as first
+    # argument to another the underlying C++ contour generator will be reused.
+    x, y = np.meshgrid([0.0, 1.0], [0.0, 1.0])
+    z = x + y
+    fig, ax = plt.subplots()
+    qcs1 = ax.contourf(x, y, z)
+    qcs2 = ax.contour(x, y, z)
+    assert qcs2._contour_generator != qcs1._contour_generator
+    qcs3 = ax.contour(qcs1, z)
+    assert qcs3._contour_generator == qcs1._contour_generator
+---
+[T1] lib/matplotlib/tests/test_figure.py L1-L1505 | module lib.matplotlib.tests.test_figure
+---
+[T1] lib/matplotlib/tests/test_image.py L1-L1455 | module lib.matplotlib.tests.test_image
+---
+[T1] lib/matplotlib/tests/test_offsetbox.py L1-L396 | module lib.matplotlib.tests.test_offsetbox
+---
+[T3] lib/matplotlib/tests/test_quiver.py L124-L128 | lib.matplotlib.tests.test_quiver.test_quiver_single
+@image_comparison(['quiver_single_test_image.png'], remove_text=True)
+def test_quiver_single():
+    fig, ax = plt.subplots()
+    ax.margins(0.1)
+    ax.quiver([1], [1], [2], [2])
+---
+[T3] lib/matplotlib/tests/test_quiver.py L255-L267 | lib.matplotlib.tests.test_quiver.test_quiverkey_angles
+def test_quiverkey_angles():
+    # Check that only a single arrow is plotted for a quiverkey when an array
+    # of angles is given to the original quiver plot
+    fig, ax = plt.subplots()
+
+    X, Y = np.meshgrid(np.arange(2), np.arange(2))
+    U = V = angles = np.ones_like(X)
+
+    q = ax.quiver(X, Y, U, V, angles=angles)
+    qk = ax.quiverkey(q, 1, 1, 2, 'Label')
+    # The arrows are only created when the key is drawn
+    fig.canvas.draw()
+    assert len(qk.verts) == 1
+---
+[T1] lib/matplotlib/tests/test_triangulation.py L1-L1344 | module lib.matplotlib.tests.test_triangulation
+---
+# Preserved Dependencies
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_1365ab935345f967 @L87
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_3a9f9c4e2f60e092 @L391
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

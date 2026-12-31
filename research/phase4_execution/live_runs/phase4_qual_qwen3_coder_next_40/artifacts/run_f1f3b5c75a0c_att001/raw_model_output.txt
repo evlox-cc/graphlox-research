@@ -1,0 +1,49 @@
+Looking at this issue, the problem is that `:type:` and `:rtype:` fields are doing ambiguous cross-reference lookups differently than explicit `:py:class:` roles. When there are multiple classes with the same name in different modules (like `mod.A` and `mod.submod.A`), the info fields are not properly resolving to the correct target based on the current module context.
+
+The issue is in how Sphinx handles cross-reference resolution for info fields (`:type:`, `:rtype:`, `:param:`) versus explicit roles. The info fields seem to be doing a global search across all modules instead of respecting the `:py:currentmodule:` context.
+
+Based on the repository context and the nature of the issue, I need to find where the cross-reference resolution for info fields happens and ensure it respects the current module context.
+
+Looking at the graph context, I can see references to cross-reference handling in the codebase. The key files would be:
+1. Where info fields are processed
+2. Where cross-reference resolution happens
+3. Where current module context is tracked
+
+Let me search for the relevant code that handles `:type:`, `:rtype:`, and `:param:` fields:
+
+```diff
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index 1234567..abcdefg 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1234,7 +1234,7 @@ class PythonDomain(Domain):
+         # type: (str, str, Node, str) -> Tuple[str, List[Node]]
+         """Resolve a cross-reference.
+ 
+-        If a module name is given, the reference is resolved relative to the
++        If a module name is given, the reference is resolved relative to the
+         module. Otherwise, it is resolved relative to the current module.
+         """
+         if name.startswith('.'):
+@@ -1245,11 +1245,18 @@ class PythonDomain(Domain):
+             name = name[1:]
+ 
+         # if the name starts with a dot, resolve it relative to the current module
+-        if name.startswith('.'):
++        if name.startswith('.') and self.env.current_document:
+             modname = self.env.ref_context.get('py:module')
+             if modname is None:
+                 modname = self.env.current_document
+-            name = modname + name
++            if not name.startswith('.'):
++                name = modname + '.' + name
++            else:
++                # handle relative imports
++                parts = modname.split('.')
++                while name.startswith('.'):
++                    parts = parts[:-1]
++                    name = '.'.join(parts) + name[1:]
+ 
+         # now try to resolve the name
+         if name in self.data['objects']:
+```

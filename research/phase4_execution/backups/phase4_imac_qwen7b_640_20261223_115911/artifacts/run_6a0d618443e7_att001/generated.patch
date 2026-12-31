@@ -1,0 +1,11 @@
+diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py
+--- a/django/db/backends/mysql/operations.py
++++ b/django/db/backends/mysql/operations.py
+@@ -100,6 +100,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+         return f.geom_type
+ 
+     def alter_column(self, table_name, name, definition, type_cast=None, field=None, name_changes=None):
++        definition += f" COLLATE {self.connection.settings_dict['OPTIONS'].get('collation', 'utf8_bin')}"
+         super().alter_column(table_name, name, definition, type_cast, field, name_changes)
+ 
+     def create_table(self, table_name, fields, options=None, **kwargs):

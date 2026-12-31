@@ -1,0 +1,82 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 5,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "requests/auth.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 5,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 123.31,
+    "query_ms": 69.19,
+    "rendered_context": "FILE: requests/packages/urllib3/connectionpool.py (python)\nLINES: 91-150\nSCORE: 51.3840\nSOURCE:\n  91 |         :class:`httplib.HTTPConnection`.\n  92 | \n  93 |     :param port:\n  94 |         Port used for this HTTP Connection (None is equivalent to 80), passed\n  95 |         into :class:`httplib.HTTPConnection`.\n  96 | \n  97 |     :param strict:\n  98 |         Causes BadStatusLine to be raised if the status line can't be parsed\n  99 |         as a valid HTTP/1.0 or 1.1 status line, passed into\n 100 |         :class:`httplib.HTTPConnection`.\n 101 | \n 102 |         .. note::\n 103 |            Only works in Python 2. This parameter is ignored in Python 3.\n 104 | \n 105 |     :param timeout:\n 106 |         Socket timeout in seconds for each individual connection. This can\n 107 |         be a float or integer, which sets the timeout for the HTTP request,\n 108 |         or an instance of :class:`urllib3.util.Timeout` which gives you more\n 109 |         fine-grained control over request timeouts. After the constructor has\n 110 |         been parsed, this is always a `urllib3.util.Timeout` object.\n 111 | \n 112 |     :param maxsize:\n 113 |         Number of connections to save that can be reused. More than 1 is useful\n 114 |         in multithreaded situations. If ``block`` is set to false, more\n 115 |         connections will be created but they will not be saved once they've\n 116 |         been used.\n 117 | \n 118 |     :param block:\n 119 |         If set to True, no more than ``maxsize`` connections will be used at\n 120 |         a time. When no free connections are available, the call will block\n 121 |         until a connection has been released. This is a useful side effect for\n 122 |         particular multithreaded situations where one does not want to use more\n 123 |         than maxsize connections per host to prevent flooding.\n 124 | \n 125 |     :param headers:\n 126 |         Headers to include with all requests, unless other headers are given\n 127 |         explicitly.\n 128 | \n 129 |     :param _proxy:\n 130 |         Parsed proxy URL, should not be used directly, instead, see\n 131 |         :class:`urllib3.connectionpool.ProxyManager`\"\n 132 | \n 133 |     :param _proxy_headers:\n 134 |         A dictionary with proxy headers, should not be used directly,\n 135 |         instead, see :class:`urllib3.connectionpool.ProxyManager`\"\n 136 |     \"\"\"\n 137 | \n 138 |     scheme = 'http'\n 139 |     ConnectionCls = HTTPConnection\n 140 | \n 141 |     def __init__(self, host, port=None, strict=False,\n 142 |                  timeout=Timeout.DEFAULT_TIMEOUT, maxsize=1, block=False,\n 143 |                  headers=None, _proxy=None, _proxy_headers=None):\n 144 |         ConnectionPool.__init__(self, host, port)\n 145 |         RequestMethods.__init__(self, headers)\n 146 | \n 147 |         self.strict = strict\n 148 | \n 149 |         # This is for backwards compatibility and can be removed once a timeout\n 150 |         # can only be set to a Timeout object\n---\nFILE: requests/packages/urllib3/util.py (python)\nLINES: 331-390\nSCORE: 51.2079\nSOURCE:\n 331 | \n 332 |     return s[:min_idx], s[min_idx+1:], min_delim\n 333 | \n 334 | \n 335 | def parse_url(url):\n 336 |     \"\"\"\n 337 |     Given a url, return a parsed :class:`.Url` namedtuple. Best-effort is\n 338 |     performed to parse incomplete urls. Fields not provided will be None.\n 339 | \n 340 |     Partly backwards-compatible with :mod:`urlparse`.\n 341 | \n 342 |     Example: ::\n 343 | \n 344 |         >>> parse_url('http://google.com/mail/')\n 345 |         Url(scheme='http', host='google.com', port=None, path='/', ...)\n 346 |         >>> parse_url('google.com:80')\n 347 |         Url(scheme=None, host='google.com', port=80, path=None, ...)\n 348 |         >>> parse_url('/foo?bar')\n 349 |         Url(scheme=None, host=None, port=None, path='/foo', query='bar', ...)\n 350 |     \"\"\"\n 351 | \n 352 |     # While this code has overlap with stdlib's urlparse, it is much\n 353 |     # simplified for our needs and less annoying.\n 354 |     # Additionally, this implementations does silly things to be optimal\n 355 |     # on CPython.\n 356 | \n 357 |     scheme = None\n 358 |     auth = None\n 359 |     host = None\n 360 |     port = None\n 361 |     path = None\n 362 |     fragment = None\n 363 |     query = None\n 364 | \n 365 |     # Scheme\n 366 |     if '://' in url:\n 367 |         scheme, url = url.split('://', 1)\n 368 | \n 369 |     # Find the earliest Authority Terminator\n 370 |     # (http://tools.ietf.org/html/rfc3986#section-3.2)\n 371 |     url, path_, delim = split_first(url, ['/', '?', '#'])\n 372 | \n 373 |     if delim:\n 374 |         # Reassemble the path\n 375 |         path = delim + path_\n 376 | \n 377 |     # Auth\n 378 |     if '@' in url:\n 379 |         # Last '@' denotes end of auth part\n 380 |         auth, url = url.rsplit('@', 1)\n 381 | \n 382 |     # IPv6\n 383 |     if url and url[0] == '[':\n 384 |         host, url = url.split(']', 1)\n 385 |         host += ']'\n 386 | \n 387 |     # Port\n 388 |     if ':' in url:\n 389 |         _host, port = url.split(':', 1)\n---\nFILE: docs/conf.py (python)\nLINES: 1-60\nSCORE: 50.5010\nSOURCE:\n   1 | # -*- coding: utf-8 -*-\n   2 | #\n   3 | # Requests documentation build configuration file, created by\n   4 | # sphinx-quickstart on Sun Feb 13 23:54:25 2011.\n   5 | #\n   6 | # This file is execfile()d with the current directory set to its containing dir.\n   7 | #\n   8 | # Note that not all possible configuration values are present in this\n   9 | # autogenerated file.\n  10 | #\n  11 | # All configuration values have a default; values that are commented out\n  12 | # serve to show the default.\n  13 | \n  14 | import sys, os\n  15 | \n  16 | # If extensions (or modules to document with autodoc) are in another directory,\n  17 | # add these directories to sys.path here. If the directory is relative to the\n  18 | # documentation root, use os.path.abspath to make it absolute, like shown here.\n  19 | sys.path.insert(0, os.path.abspath('..'))\n  20 | import requests\n  21 | from requests import __version__\n  22 | \n  23 | # -- General configuration -----------------------------------------------------\n  24 | \n  25 | # If your documentation needs a minimal Sphinx version, state it here.\n  26 | #needs_sphinx = '1.0'\n  27 | \n  28 | # Add any Sphinx extension module names here, as strings. They can be extensions\n  29 | # coming with Sphinx (named 'sphinx.ext.*') or your custom ones.\n  30 | extensions = ['sphinx.ext.autodoc']\n  31 | \n  32 | # Add any paths that contain templates here, relative to this directory.\n  33 | templates_path = ['_templates']\n  34 | \n  35 | # The suffix of source filenames.\n  36 | source_suffix = '.rst'\n  37 | \n  38 | # The encoding of source files.\n  39 | #source_encoding = 'utf-8-sig'\n  40 | \n  41 | # The master toctree document.\n  42 | master_doc = 'index'\n  43 | \n  44 | # General information about the project.\n  45 | project = u'Requests'\n  46 | copyright = u'2013. A <a href=\"http://kennethreitz.com/pages/open-projects.html\">Kenneth Reitz</a> Project'\n  47 | \n  48 | # The version info for the project you're documenting, acts as replacement for\n  49 | # |version| and |release|, also used in various other places throughout the\n  50 | # built documents.\n  51 | #\n  52 | # The short X.Y version.\n  53 | version = __version__\n  54 | # The full version, including alpha/beta/rc tags.\n  55 | release = version\n  56 | \n  57 | # The language for content autogenerated by Sphinx. Refer to documentation\n  58 | # for a list of supported languages.\n  59 | #language = None\n---\nFILE: requests/packages/urllib3/packages/ssl_match_hostname/_implementation.py (python)\nLINES: 1-60\nSCORE: 49.4001\nSOURCE:\n   1 | \"\"\"The match_hostname() function from Python 3.3.3, essential when using SSL.\"\"\"\n   2 | \n   3 | # Note: This file is under the PSF license as the code comes from the python\n   4 | # stdlib.   http://docs.python.org/3/license.html\n   5 | \n   6 | import re\n   7 | \n   8 | __version__ = '3.4.0.2'\n   9 | \n  10 | class CertificateError(ValueError):\n  11 |     pass\n  12 | \n  13 | \n  14 | def _dnsname_match(dn, hostname, max_wildcards=1):\n  15 |     \"\"\"Matching according to RFC 6125, section 6.4.3\n  16 | \n  17 |     http://tools.ietf.org/html/rfc6125#section-6.4.3\n  18 |     \"\"\"\n  19 |     pats = []\n  20 |     if not dn:\n  21 |         return False\n  22 | \n  23 |     # Ported from python3-syntax:\n  24 |     # leftmost, *remainder = dn.split(r'.')\n  25 |     parts = dn.split(r'.')\n  26 |     leftmost = parts[0]\n  27 |     remainder = parts[1:]\n  28 | \n  29 |     wildcards = leftmost.count('*')\n  30 |     if wildcards > max_wildcards:\n  31 |         # Issue #17980: avoid denials of service by refusing more\n  32 |         # than one wildcard per fragment.  A survey of established\n  33 |         # policy among SSL implementations showed it to be a\n  34 |         # reasonable choice.\n  35 |         raise CertificateError(\n  36 |             \"too many wildcards in certificate DNS name: \" + repr(dn))\n  37 | \n  38 |     # speed up common case w/o wildcards\n  39 |     if not wildcards:\n  40 |         return dn.lower() == hostname.lower()\n  41 | \n  42 |     # RFC 6125, section 6.4.3, subitem 1.\n  43 |     # The client SHOULD NOT attempt to match a presented identifier in which\n  44 |     # the wildcard character comprises a label other than the left-most label.\n  45 |     if leftmost == '*':\n  46 |         # When '*' is a fragment by itself, it matches a non-empty dotless\n  47 |         # fragment.\n  48 |         pats.append('[^.]+')\n  49 |     elif leftmost.startswith('xn--') or hostname.startswith('xn--'):\n  50 |         # RFC 6125, section 6.4.3, subitem 3.\n  51 |         # The client SHOULD NOT attempt to match a presented identifier\n  52 |         # where the wildcard character is embedded within an A-label or\n  53 |         # U-label of an internationalized domain name.\n  54 |         pats.append(re.escape(leftmost))\n  55 |     else:\n  56 |         # Otherwise, '*' matches any dotless string, e.g. www*\n  57 |         pats.append(re.escape(leftmost).replace(r'\\*', '[^.]*'))\n  58 | \n  59 |     # add the remaining fragments, ignore any wildcards\n  60 |     for frag in remainder:\n---\nFILE: requests/utils.py (python)\nLINES: 121-180\nSCORE: 45.5397\nSOURCE:\n 121 |         >>> from_key_val_list({'key': 'val'})\n 122 |         OrderedDict([('key', 'val')])\n 123 |     \"\"\"\n 124 |     if value is None:\n 125 |         return None\n 126 | \n 127 |     if isinstance(value, (str, bytes, bool, int)):\n 128 |         raise ValueError('cannot encode objects that are not 2-tuples')\n 129 | \n 130 |     return OrderedDict(value)\n 131 | \n 132 | \n 133 | def to_key_val_list(value):\n 134 |     \"\"\"Take an object and test to see if it can be represented as a\n 135 |     dictionary. If it can be, return a list of tuples, e.g.,\n 136 | \n 137 |     ::\n 138 | \n 139 |         >>> to_key_val_list([('key', 'val')])\n 140 |         [('key', 'val')]\n 141 |         >>> to_key_val_list({'key': 'val'})\n 142 |         [('key', 'val')]\n 143 |         >>> to_key_val_list('string')\n 144 |         ValueError: cannot encode objects that are not 2-tuples.\n 145 |     \"\"\"\n 146 |     if value is None:\n 147 |         return None\n 148 | \n 149 |     if isinstance(value, (str, bytes, bool, int)):\n 150 |         raise ValueError('cannot encode objects that are not 2-tuples')\n 151 | \n 152 |     if isinstance(value, collections.Mapping):\n 153 |         value = value.items()\n 154 | \n 155 |     return list(value)\n 156 | \n 157 | \n 158 | # From mitsuhiko/werkzeug (used with permission).\n 159 | def parse_list_header(value):\n 160 |     \"\"\"Parse lists as described by RFC 2068 Section 2.\n 161 | \n 162 |     In particular, parse comma-separated lists where the elements of\n 163 |     the list may include quoted-strings.  A quoted-string could\n 164 |     contain a comma.  A non-quoted string could have quotes in the\n 165 |     middle.  Quotes are removed automatically after parsing.\n 166 | \n 167 |     It basically works like :func:`parse_set_header` just that items\n 168 |     may appear multiple times and case sensitivity is preserved.\n 169 | \n 170 |     The return value is a standard :class:`list`:\n 171 | \n 172 |     >>> parse_list_header('token, \"quoted value\"')\n 173 |     ['token', 'quoted value']\n 174 | \n 175 |     To create a header from the :class:`list` again, use the\n 176 |     :func:`dump_header` function.\n 177 | \n 178 |     :param value: a string with a list header.\n 179 |     :return: :class:`list`\n 180 |     \"\"\"",
+    "selected_files": [
+      "docs/conf.py",
+      "requests/packages/urllib3/connectionpool.py",
+      "requests/packages/urllib3/packages/ssl_match_hostname/_implementation.py",
+      "requests/packages/urllib3/util.py",
+      "requests/utils.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 150,
+        "file_path": "requests/packages/urllib3/connectionpool.py",
+        "qualified_name": "requests/packages/urllib3/connectionpool.py:91-150",
+        "score": 51.384,
+        "start_line": 91
+      },
+      {
+        "end_line": 390,
+        "file_path": "requests/packages/urllib3/util.py",
+        "qualified_name": "requests/packages/urllib3/util.py:331-390",
+        "score": 51.2079,
+        "start_line": 331
+      },
+      {
+        "end_line": 60,
+        "file_path": "docs/conf.py",
+        "qualified_name": "docs/conf.py:1-60",
+        "score": 50.501,
+        "start_line": 1
+      },
+      {
+        "end_line": 60,
+        "file_path": "requests/packages/urllib3/packages/ssl_match_hostname/_implementation.py",
+        "qualified_name": "requests/packages/urllib3/packages/ssl_match_hostname/_implementation.py:1-60",
+        "score": 49.4001,
+        "start_line": 1
+      },
+      {
+        "end_line": 180,
+        "file_path": "requests/utils.py",
+        "qualified_name": "requests/utils.py:121-180",
+        "score": 45.5397,
+        "start_line": 121
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3638
+  },
+  "run_id": "psf__requests-1766__A_bm25_baseline__b4000",
+  "split": "validation",
+  "task_id": "psf__requests-1766",
+  "timestamp_utc": "2026-12-27T20:24:17.791853+00:00",
+  "token_budget": 4000
+}

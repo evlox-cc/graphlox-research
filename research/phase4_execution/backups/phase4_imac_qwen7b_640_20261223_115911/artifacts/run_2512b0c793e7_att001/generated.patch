@@ -1,0 +1,13 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1551,6 +1551,10 @@ def count(self):
+         """
+         Perform a SELECT COUNT() and return the number of records as an
+         integer.
++
++        If the QuerySet has annotations, remove them before counting.
++        """
++        self.query.annotations = {}
+         if self._result_cache is not None:
+             return len(self._result_cache)

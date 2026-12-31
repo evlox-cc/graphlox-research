@@ -1,0 +1,15 @@
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -1116,6 +1116,10 @@ def _alter_column_default_sql(self, model, old_field, new_field, drop=False):
+         """
+         Hook to specialize column default alteration.
+ 
++        Return a (sql, params) fragment to add or drop (depending on the drop
++        argument) a default to new_field's column.
++        """
++        if old_field.choices != new_field.choices:
++            return super()._alter_column_default_sql(model, old_field, new_field, drop)
+         new_default = self.effective_default(new_field)
+         default = self._column_default_sql(new_field)
+         params = [new_default]

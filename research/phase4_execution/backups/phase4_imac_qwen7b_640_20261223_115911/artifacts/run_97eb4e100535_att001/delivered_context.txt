@@ -1,0 +1,403 @@
+# GraphLox Selected Context
+---
+[T3] sphinx/ext/autodoc/__init__.py L1252-L1352 | sphinx.ext.autodoc.FunctionDocumenter
+class FunctionDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: ignore
+    """
+    Specialized Documenter subclass for functions.
+    """
+    objtype = 'function'
+    member_order = 30
+
+    @classmethod
+    def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any
+                            ) -> bool:
+        # supports functions, builtins and bound methods exported at the module level
+        return (inspect.isfunction(member) or inspect.isbuiltin(member) or
+                (inspect.isroutine(member) and isinstance(parent, ModuleDocumenter)))
+
+    def format_args(self, **kwargs: Any) -> str:
+        if self.config.autodoc_typehints in ('none', 'description'):
+            kwargs.setdefault('show_annotation', False)
+
+        try:
+            self.env.app.emit('autodoc-before-process-signature', self.object, False)
+            sig = inspect.signature(self.object, type_aliases=self.config.autodoc_type_aliases)
+            args = stringify_signature(sig, **kwargs)
+        except TypeError as exc:
+            logger.warning(__("Failed to get a function signature for %s: %s"),
+                           self.fullname, exc)
+            return None
+        except ValueError:
+            args = ''
+
+        if self.config.strip_signature_backslash:
+            # escape backslashes for reST
+            args = args.replace('\\', '\\\\')
+        return args
+
+    def document_members(self, all_members: bool = False) -> None:
+        pass
+
+    def add_directive_header(self, sig: str) -> None:
+        sourcename = self.get_sourcename()
+        super().add_directive_header(sig)
+
+        if inspect.iscoroutinefunction(self.object):
+            self.add_line('   :async:', sourcename)
+
+    def format_signature(self, **kwargs: Any) -> str:
+        sigs = []
+        if (self.analyzer and
+                '.'.join(self.objpath) in self.analyzer.overloads and
+                self.config.autodoc_typehints == 'signature'):
+            # Use signatures for overloaded functions instead of the implementation function.
+            overloaded = True
+        else:
+            overloaded = False
+            sig = super().format_signature(**kwargs)
+            sigs.append(sig)
+
+        if inspect.is_singledispatch_function(self.object):
+            # append signature of singledispatch'ed functions
+            for typ, func in self.object.registry.items():
+                if typ is object:
+                    pass  # default implementation. skipped.
+                else:
+                    self.annotate_to_first_argument(func, typ)
+
+                    documenter = FunctionDocumenter(self.directive, '')
+                    documenter.object = func
+                    documenter.objpath = [None]
+                    sigs.append(documenter.format_signature())
+        if overloaded:
+            __globals__ = safe_getattr(self.object, '__globals__', {})
+            for overload in self.analyzer.overloads.get('.'.join(self.objpath)):
+                overload = evaluate_signature(overload, __globals__,
+                                              self.config.autodoc_type_aliases)
+
+                sig = stringify_signature(overload, **kwargs)
+                sigs.append(sig)
+
+        return "\n".join(sigs)
+
+    def annotate_to_first_argument(self, func: Callable, typ: Type) -> None:
+        """Annotate type hint to the first argument of function if needed."""
+        try:
+            sig = inspect.signature(func, type_aliases=self.config.autodoc_type_aliases)
+        except TypeError as exc:
+            logger.warning(__("Failed to get a function signature for %s: %s"),
+                           self.fullname, exc)
+            return
+        except ValueError:
+            return
+
+        if len(sig.parameters) == 0:
+            return
+
+        params = list(sig.parameters.values())
+        if params[0].annotation is Parameter.empty:
+            params[0] = params[0].replace(annotation=typ)
+            try:
+                func.__signature__ = sig.replace(parameters=params)  # type: ignore
+            except TypeError:
+                # failed to update signature (ex. built-in or extension types)
+                return
+---
+[T3] sphinx/ext/autodoc/__init__.py L1839-L1913 | sphinx.ext.autodoc.DataDocumenter
+class DataDocumenter(GenericAliasMixin, NewTypeMixin, TypeVarMixin,
+                     UninitializedGlobalVariableMixin, ModuleLevelDocumenter):
+    """
+    Specialized Documenter subclass for data items.
+    """
+    objtype = 'data'
+    member_order = 40
+    priority = -10
+    option_spec = dict(ModuleLevelDocumenter.option_spec)
+    option_spec["annotation"] = annotation_option
+    option_spec["no-value"] = bool_option
+
+    @classmethod
+    def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any
+                            ) -> bool:
+        return isinstance(parent, ModuleDocumenter) and isattr
+
+    def update_annotations(self, parent: Any) -> None:
+        """Update __annotations__ to support type_comment and so on."""
+        try:
+            annotations = inspect.getannotations(parent)
+
+            analyzer = ModuleAnalyzer.for_module(self.modname)
+            analyzer.analyze()
+            for (classname, attrname), annotation in analyzer.annotations.items():
+                if classname == '' and attrname not in annotations:
+                    annotations[attrname] = annotation  # type: ignore
+        except AttributeError:
+            pass
+
+    def import_object(self, raiseerror: bool = False) -> bool:
+        ret = super().import_object(raiseerror)
+        if self.parent:
+            self.update_annotations(self.parent)
+
+        return ret
+
+    def add_directive_header(self, sig: str) -> None:
+        super().add_directive_header(sig)
+        sourcename = self.get_sourcename()
+        if self.options.annotation is SUPPRESS or self.should_suppress_directive_header():
+            pass
+        elif self.options.annotation:
+            self.add_line('   :annotation: %s' % self.options.annotation,
+                          sourcename)
+        else:
+            # obtain annotation for this data
+            annotations = get_type_hints(self.parent, None, self.config.autodoc_type_aliases)
+            if self.objpath[-1] in annotations:
+                objrepr = stringify_typehint(annotations.get(self.objpath[-1]))
+                self.add_line('   :type: ' + objrepr, sourcename)
+
+            try:
+                if self.options.no_value or self.should_suppress_value_header():
+                    pass
+                else:
+                    objrepr = object_description(self.object)
+                    self.add_line('   :value: ' + objrepr, sourcename)
+            except ValueError:
+                pass
+
+    def document_members(self, all_members: bool = False) -> None:
+        pass
+
+    def get_real_modname(self) -> str:
+        return self.get_attr(self.parent or self.object, '__module__', None) \
+            or self.modname
+
+    def add_content(self, more_content: Optional[StringList], no_docstring: bool = False
+                    ) -> None:
+        if not more_content:
+            more_content = StringList()
+
+        self.update_content(more_content)
+        super().add_content(more_content, no_docstring=no_docstring)
+---
+[T3] tests/test_ext_autodoc.py L412-L412 | tests.test_ext_autodoc.test_attrgetter_using.import:from target.inheritance import Derived
+from target.inheritance import Derived
+---
+[T3] tests/test_ext_autodoc.py L1149-L1159 | tests.test_ext_autodoc.test_autoattribute_instance_attributes
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autoattribute_instance_attributes(app):
+    actual = do_autodoc(app, 'attribute', 'target.InstAttCls.ia1')
+    assert list(actual) == [
+        '',
+        '.. py:attribute:: InstAttCls.ia1',
+        '   :module: target',
+        '',
+        '   Doc comment for instance attribute InstAttCls.ia1',
+        ''
+    ]
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L1-L1 | tests.roots.test-ext-autodoc.target.cached_property.import:from functools import cached_property
+from functools import cached_property
+---
+[T3] tests/test_ext_autodoc.py L640-L649 | tests.test_ext_autodoc.test_autodoc_inherited_members_None
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_None(app):
+    options = {"members": None,
+               "inherited-members": "None",
+               "special-members": None}
+
+    # check methods for object class are shown
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert '   .. py:method:: Derived.__init__()' in actual
+    assert '   .. py:method:: Derived.__str__()' in actual
+---
+[T3] tests/test_ext_autodoc.py L545-L570 | tests.test_ext_autodoc.test_autodoc_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_members(app):
+    # default (no-members)
+    actual = do_autodoc(app, 'class', 'target.inheritance.Base')
+    assert list(filter(lambda l: '::' in l, actual)) == [
+        '.. py:class:: Base()',
+    ]
+
+    # default ALL-members
+    options = {"members": None}
+    actual = do_autodoc(app, 'class', 'target.inheritance.Base', options)
+    assert list(filter(lambda l: '::' in l, actual)) == [
+        '.. py:class:: Base()',
+        '   .. py:method:: Base.inheritedclassmeth()',
+        '   .. py:method:: Base.inheritedmeth()',
+        '   .. py:method:: Base.inheritedstaticmeth(cls)'
+    ]
+
+    # default specific-members
+    options = {"members": "inheritedmeth,inheritedstaticmeth"}
+    actual = do_autodoc(app, 'class', 'target.inheritance.Base', options)
+    assert list(filter(lambda l: '::' in l, actual)) == [
+        '.. py:class:: Base()',
+        '   .. py:method:: Base.inheritedmeth()',
+        '   .. py:method:: Base.inheritedstaticmeth(cls)'
+    ]
+---
+[T3] tests/test_ext_autodoc.py L652-L658 | tests.test_ext_autodoc.test_autodoc_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_imported_members(app):
+    options = {"members": None,
+               "imported-members": None,
+               "ignore-module-all": None}
+    actual = do_autodoc(app, 'module', 'target', options)
+    assert '.. py:function:: save_traceback(app: Sphinx) -> str' in actual
+---
+[T3] tests/test_ext_autodoc.py L410-L445 | tests.test_ext_autodoc.test_attrgetter_using
+def test_attrgetter_using(app):
+    from target import Class
+    from target.inheritance import Derived
+
+    directive = make_directive_bridge(app.env)
+
+    def assert_getter_works(objtype, name, obj, attrs=[], **kw):
+        getattr_spy = []
+
+        def special_getattr(obj, name, *defargs):
+            if name in attrs:
+                getattr_spy.append((obj, name))
+                return None
+            return getattr(obj, name, *defargs)
+        app.add_autodoc_attrgetter(type, special_getattr)
+
+        del getattr_spy[:]
+        inst = app.registry.documenters[objtype](directive, name)
+        inst.generate(**kw)
+
+        hooked_members = [s[1] for s in getattr_spy]
+        documented_members = [s[1] for s in processed_signatures]
+        for attr in attrs:
+            fullname = '.'.join((name, attr))
+            assert attr in hooked_members
+            assert fullname not in documented_members, \
+                '%r was not hooked by special_attrgetter function' % fullname
+
+    with catch_warnings(record=True):
+        directive.genopt['members'] = ALL
+        directive.genopt['inherited_members'] = False
+        print(directive.genopt)
+        assert_getter_works('class', 'target.Class', Class, ['meth'])
+
+        directive.genopt['inherited_members'] = True
+        assert_getter_works('class', 'target.inheritance.Derived', Derived, ['inheritedmeth'])
+---
+[T3] tests/test_ext_autodoc.py L890-L907 | tests.test_ext_autodoc.test_autodoc_cached_property
+@pytest.mark.skipif(sys.version_info < (3, 8),
+                    reason='cached_property is available since python3.8.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_cached_property(app):
+    options = {"members": None,
+               "undoc-members": True}
+    actual = do_autodoc(app, 'class', 'target.cached_property.Foo', options)
+    assert list(actual) == [
+        '',
+        '.. py:class:: Foo()',
+        '   :module: target.cached_property',
+        '',
+        '',
+        '   .. py:method:: Foo.prop',
+        '      :module: target.cached_property',
+        '      :property:',
+        '',
+    ]
+---
+[T3] tests/test_ext_autodoc.py L411-L411 | tests.test_ext_autodoc.test_attrgetter_using.import:from target import Class
+from target import Class
+---
+[T3] sphinx/ext/autodoc/__init__.py L119-L124 | sphinx.ext.autodoc.inherited_members_option
+def inherited_members_option(arg: Any) -> Union[object, Set[str]]:
+    """Used to convert the :members: option to auto directives."""
+    if arg is None:
+        return 'object'
+    else:
+        return arg
+---
+[T3] tests/test_ext_autodoc.py L628-L637 | tests.test_ext_autodoc.test_autodoc_inherited_members_Base
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_Base(app):
+    options = {"members": None,
+               "inherited-members": "Base",
+               "special-members": None}
+
+    # check methods for object class are shown
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert '   .. py:method:: Derived.inheritedmeth()' in actual
+    assert '   .. py:method:: Derived.inheritedclassmeth' not in actual
+---
+[T3] sphinx/ext/autodoc/__init__.py L669-L680 | sphinx.ext.autodoc.Documenter.filter_members.is_filtered_inherited_member
+def is_filtered_inherited_member(name: str) -> bool:
+            if inspect.isclass(self.object):
+                for cls in self.object.__mro__:
+                    if cls.__name__ == self.options.inherited_members and cls != self.object:
+                        # given member is a member of specified *super class*
+                        return True
+                    elif name in cls.__dict__:
+                        return False
+                    elif name in self.get_attr(cls, '__annotations__', {}):
+                        return False
+
+            return False
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L5-L7 | tests.roots.test-ext-autodoc.target.cached_property.Foo.prop
+@cached_property
+    def prop(self) -> int:
+        return 1
+---
+[T3] sphinx/ext/autodoc/__init__.py L1900-L1901 | sphinx.ext.autodoc.DataDocumenter.document_members
+def document_members(self, all_members: bool = False) -> None:
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L1-L8 | tests.roots.test-ext-autodoc.target.cached_property
+from functools import cached_property
+
+
+class Foo:
+    @cached_property
+    def prop(self) -> int:
+        return 1
+
+---
+[T3] tests/test_ext_autodoc.py L616-L625 | tests.test_ext_autodoc.test_autodoc_inherited_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members(app):
+    options = {"members": None,
+               "inherited-members": None}
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert list(filter(lambda l: 'method::' in l, actual)) == [
+        '   .. py:method:: Derived.inheritedclassmeth()',
+        '   .. py:method:: Derived.inheritedmeth()',
+        '   .. py:method:: Derived.inheritedstaticmeth(cls)',
+    ]
+---
+[T3] sphinx/ext/autodoc/__init__.py L1907-L1913 | sphinx.ext.autodoc.DataDocumenter.add_content
+def add_content(self, more_content: Optional[StringList], no_docstring: bool = False
+                    ) -> None:
+        if not more_content:
+            more_content = StringList()
+
+        self.update_content(more_content)
+        super().add_content(more_content, no_docstring=no_docstring)
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L28-L29 | tests.roots.test-ext-autodoc.target.methods.Inherited
+class Inherited(Base):
+    pass
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L4-L7 | tests.roots.test-ext-autodoc.target.cached_property.Foo
+class Foo:
+    @cached_property
+    def prop(self) -> int:
+        return 1
+---
+# Preserved Dependencies
+EDGE sym_203e8cffca6f24b5 --contains[EXTRACTED]--> sym_c656db31b60d89fe @L1900
+EDGE sym_203e8cffca6f24b5 --contains[EXTRACTED]--> sym_ea796746ffed9305 @L1907
+EDGE sym_4bec61e3667cd9a2 --contains[EXTRACTED]--> sym_2252d265bc8540e9 @L412
+EDGE sym_4bec61e3667cd9a2 --contains[EXTRACTED]--> sym_761c794ac2bca364 @L411
+EDGE sym_e9353cb150bb8cab --contains[EXTRACTED]--> sym_2de89ce64c529aaf @L1
+EDGE sym_e9353cb150bb8cab --contains[EXTRACTED]--> sym_ee58591aadc2988e @L4
+EDGE sym_ee58591aadc2988e --contains[EXTRACTED]--> sym_b3826d495092920e @L5

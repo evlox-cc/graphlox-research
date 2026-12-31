@@ -1,0 +1,14 @@
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -1234,6 +1234,10 @@ class BaseDatabaseSchemaEditor:
+         if old_field.choices != new_field.choices:
+             # SQLite does not support altering choices, so we skip this operation
+             return
++        if self.connection.settings_dict['ENGINE'] == 'django.db.backends.sqlite3':
++            # SQLite does not support altering choices, so we skip this operation
++            return
++
+         # Alter the field type if necessary
+         if old_type != new_type:
+             self._alter_column_type_sql(model, old_field, new_field, new_type)

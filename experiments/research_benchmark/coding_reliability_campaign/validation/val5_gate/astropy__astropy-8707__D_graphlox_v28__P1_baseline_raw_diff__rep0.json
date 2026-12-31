@@ -1,0 +1,68 @@
+{
+  "allow_repair": false,
+  "budget": 2000,
+  "engine": "D_graphlox_v28",
+  "final": {
+    "applied": false,
+    "classification": "patch_application_failure",
+    "resolved_official_f2p": false,
+    "test_result": {
+      "executed": false,
+      "resolved_official_f2p": false
+    },
+    "total_completion_tokens": 166,
+    "total_prompt_tokens": 2492,
+    "total_wall_s": 76.89,
+    "used_repair": false
+  },
+  "generation_orig": {
+    "completion_tokens": 166,
+    "ok": true,
+    "prompt_tokens": 2492,
+    "raw_response": "```diff\ndiff --git a/astropy/io/fits/hdu/base.py b/astropy/io/fits/hdu/base.py\n--- a/astropy/io/fits/hdu/base.py\n+++ b/astropy/io/fits/hdu/base.py\n@@ -261,7 +261,7 @@ class _BaseHDU(metaclass=_BaseHDUMeta):\n            A byte string containing the HDU's header and data.\n \n        checksum : bool, optional\n-           Check the HDU's checksum and/or datasum.\n+           Check the HDU's checksum and/or datasum. Accepts bytes or unicode strings.\n \n        ignore_missing_end : bool, optional\n            Ignore a missing end card in the header data.  Note that without the\n```",
+    "wall_s": 76.89
+  },
+  "original": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false,
+      "apply_exit_code": null,
+      "apply_stderr": "",
+      "check_exit_code": 1,
+      "check_stderr": "error: patch failed: astropy/io/fits/hdu/base.py:261\nerror: astropy/io/fits/hdu/base.py: patch does not apply",
+      "modified_files": []
+    },
+    "errors": [],
+    "patch": "diff --git a/astropy/io/fits/hdu/base.py b/astropy/io/fits/hdu/base.py\n--- a/astropy/io/fits/hdu/base.py\n+++ b/astropy/io/fits/hdu/base.py\n@@ -261,7 +261,7 @@ class _BaseHDU(metaclass=_BaseHDUMeta):\n            A byte string containing the HDU's header and data.\n \n        checksum : bool, optional\n-           Check the HDU's checksum and/or datasum.\n+           Check the HDU's checksum and/or datasum. Accepts bytes or unicode strings.\n \n        ignore_missing_end : bool, optional\n            Ignore a missing end card in the header data.  Note that without the\n",
+    "valid": true
+  },
+  "prompts": {
+    "repair": "",
+    "system": "You are a senior software engineer fixing a real bug in a Python repository. Use ONLY the provided issue description and retrieved source context. Output a valid unified diff (`diff --git a/... b/...`) enclosed in a ```diff code block that fixes the issue with minimal, targeted changes.",
+    "user": "## Issue Description\nHeader.fromstring does not accept Python 3 bytes\nAccording to [the docs](http://docs.astropy.org/en/stable/_modules/astropy/io/fits/header.html#Header.fromstring), the method `Header.fromstring` \"...creates an HDU header from a byte string containing the entire header data.\"\r\n\r\nBy \"byte string\" here it really means the `str` type which on Python 2 could be raw binary data, but on Python 3 explicitly is not.   In fact it does work on Python 3's unicode `str`s, but here it assumes that the data can be ASCII-encoded.\r\n\r\nIts counterpart, `Header.fromfile` will work with files opened in text or binary mode.  So probably the simplest solution for now (as opposed to adding new methods or something like that) is to change `Header.fromstring` to accept unicode or bytes string types.\r\n\r\n`Card.fromstring` likely needs a similar treatment.\n\n## Retrieved Repository Context\nFILE: astropy/io/fits/hdu/base.py (python) | LINES: L238-294 | PROVENANCE: disk_verified | FRESH: True | SHA256: 62e06611ed06 | SCORE: 0.902 (lex=1.00, graph=0.45)\nSYMBOLS: astropy.io.fits.hdu.base._BaseHDU.fromstring | ENCLOSING: L124: class _BaseHDU(metaclass=_BaseHDUMeta): | REASON: BM25F[byte, bytes, card, containing, creates] + RESOLVED imports_from (astropy/io/fits/hdu/hdulist.py)\nIMPORTS:\n   5 | import datetime\n   6 | import os\n   7 | import sys\n   8 | import warnings\n   9 | from contextlib import suppress\n  10 | from inspect import signature, Parameter\n  12 | import numpy as np\n  14 | from astropy.io.fits import conf\n  15 | from astropy.io.fits.file import _File\n  16 | from astropy.io.fits.header import (Header, _BasicHeader, _pad_length,\nSOURCE (lines 238-294):\n 238 |     @classmethod\n 239 |     def unregister_hdu(cls, hducls):\n 240 |         if hducls in cls._hdu_registry:\n 241 |             cls._hdu_registry.remove(hducls)\n 242 | \n 243 |     @classmethod\n 244 |     def match_header(cls, header):\n 245 |         raise NotImplementedError\n 246 | \n 247 |     @classmethod\n 248 |     def fromstring(cls, data, checksum=False, ignore_missing_end=False,\n 249 |                    **kwargs):\n 250 |         \"\"\"\n 251 |         Creates a new HDU object of the appropriate type from a string\n 252 |         containing the HDU's entire header and, optionally, its data.\n 253 | \n 254 |         Note: When creating a new HDU from a string without a backing file\n 255 |         object, the data of that HDU may be read-only.  It depends on whether\n 256 |         the underlying string was an immutable Python str/bytes object, or some\n 257 |         kind of read-write memory buffer such as a `memoryview`.\n 258 | \n 259 |         Parameters\n 260 |         ----------\n 261 |         data : str, bytearray, memoryview, ndarray\n 262 |            A byte string containing the HDU's header and data.\n 263 | \n 264 |         checksum : bool, optional\n 265 |            Check the HDU's checksum and/or datasum.\n 266 | \n 267 |         ignore_missing_end : bool, optional\n 268 |            Ignore a missing end card in the header data.  Note that without the\n 269 |            end card the end of the header may be ambiguous and resulted in a\n 270 |            corrupt HDU.  In this case the assumption is that the first 2880\n 271 |            block that does not begin with valid FITS header data is the\n 272 |            beginning of the data.\n 273 | \n 274 |         kwargs : optional\n 275 |            May consist of additional keyword arguments specific to an HDU\n 276 |            type--these correspond to keywords recognized by the constructors of\n 277 |            different HDU classes such as `PrimaryHDU`, `ImageHDU`, or\n 278 |            `BinTableHDU`.  Any unrecognized keyword arguments are simply\n 279 |            ignored.\n 280 |         \"\"\"\n 281 | \n 282 |         return cls._readfrom_internal(data, checksum=checksum,\n 283 |                                       ignore_missing_end=ignore_missing_end,\n 284 |                                       **kwargs)\n 285 | \n 286 |     @classmethod\n 287 |     def readfrom(cls, fileobj, checksum=False, ignore_missing_end=False,\n 288 |                  **kwargs):\n 289 |         \"\"\"\n 290 |         Read the HDU from a file.  Normally an HDU should be opened with\n 291 |         :func:`open` which reads the entire HDU list in a FITS file.  But this\n 292 |         method is still provided for symmetry with :func:`writeto`.\n 293 | \n 294 |         Parameters\n---\nFILE: astropy/io/fits/hdu/hdulist.py (python) | LINES: L383-444 | PROVENANCE: disk_verified | FRESH: True | SHA256: dc011c2c7e84 | SCORE: 0.850 (lex=0.98, graph=0.26)\nSYMBOLS: astropy.io.fits.hdu.hdulist.HDUList.fromstring | ENCLOSING: L154: class HDUList(list, _Verify): | REASON: BM25F[accept, bytes, containing, creates, data] + RESOLVED imports (astropy/io/fits/hdu/base.py)\nIMPORTS:\n   4 | import bz2\n   5 | import gzip\n   6 | import itertools\n   7 | import os\n   8 | import shutil\n   9 | import sys\n  10 | import warnings\n  12 | import numpy as np\n  14 | from . import compressed\n  15 | from .base import _BaseHDU, _ValidHDU, _NonstandardHDU, ExtensionHDU\nSOURCE (lines 383-444):\n 383 |         The actual implementation of ``fitsopen()``, and generally shouldn't\n 384 |         be used directly.  Use :func:`open` instead (and see its\n 385 |         documentation for details of the parameters accepted by this method).\n 386 |         \"\"\"\n 387 | \n 388 |         return cls._readfrom(fileobj=fileobj, mode=mode, memmap=memmap,\n 389 |                              save_backup=save_backup, cache=cache,\n 390 |                              lazy_load_hdus=lazy_load_hdus, **kwargs)\n 391 | \n 392 |     @classmethod\n 393 |     def fromstring(cls, data, **kwargs):\n 394 |         \"\"\"\n 395 |         Creates an `HDUList` instance from a string or other in-memory data\n 396 |         buffer containing an entire FITS file.  Similar to\n 397 |         :meth:`HDUList.fromfile`, but does not accept the mode or memmap\n 398 |         arguments, as they are only relevant to reading from a file on disk.\n 399 | \n 400 |         This is useful for interfacing with other libraries such as CFITSIO,\n 401 |         and may also be useful for streaming applications.\n 402 | \n 403 |         Parameters\n 404 |         ----------\n 405 |         data : str, buffer, memoryview, etc.\n 406 |             A string or other memory buffer containing an entire FITS file.  It\n 407 |             should be noted that if that memory is read-only (such as a Python\n 408 |             string) the returned :class:`HDUList`'s data portions will also be\n 409 |             read-only.\n 410 | \n 411 |         kwargs : dict\n 412 |             Optional keyword arguments.  See\n 413 |             :func:`astropy.io.fits.open` for details.\n 414 | \n 415 |         Returns\n 416 |         -------\n 417 |         hdul : HDUList\n 418 |             An :class:`HDUList` object representing the in-memory FITS file.\n 419 |         \"\"\"\n 420 | \n 421 |         try:\n 422 |             # Test that the given object supports the buffer interface by\n 423 |             # ensuring an ndarray can be created from it\n 424 |             np.ndarray((), dtype='ubyte', buffer=data)\n 425 |         except TypeError:\n 426 |             raise TypeError(\n 427 |                 'The provided object {} does not contain an underlying '\n 428 |                 'memory buffer.  fromstring() requires an object that '\n 429 |                 'supports the buffer interface such as bytes, buffer, '\n 430 |                 'memoryview, ndarray, etc.  This restriction is to ensure '\n 431 |                 'that efficient access to the array/table data is possible.'\n 432 |                 ''.format(data))\n 433 | \n 434 |         return cls._readfrom(data=data, **kwargs)\n 435 | \n 436 |     def fileinfo(self, index):\n 437 |         \"\"\"\n 438 |         Returns a dictionary detailing information about the locations\n 439 |         of the indexed HDU within any associated file.  The values are\n 440 |         only valid after a read or write of the associated file with\n 441 |         no intervening changes to the `HDUList`.\n 442 | \n 443 |         Parameters\n 444 |         ----------\n\n## Instructions\nProvide a minimal unified diff patch inside a ```diff ... ``` block that resolves the issue."
+  },
+  "protocol": "P1_baseline_raw_diff",
+  "repair": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "attempted": false,
+    "errors": [],
+    "generation": {},
+    "patch": null,
+    "valid": false
+  },
+  "repository_id": "astropy/astropy",
+  "retrieval": {
+    "file_recall": 0.0,
+    "query_ms": 174.64,
+    "selected_files": [
+      "astropy/io/fits/hdu/base.py",
+      "astropy/io/fits/hdu/hdulist.py"
+    ],
+    "tokens_used": 1905
+  },
+  "task_id": "astropy__astropy-8707",
+  "timestamp_utc": "2026-12-28T02:49:06.050040+00:00"
+}

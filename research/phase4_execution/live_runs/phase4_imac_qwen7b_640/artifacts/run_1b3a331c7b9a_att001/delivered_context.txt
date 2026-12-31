@@ -1,0 +1,124 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1921
+
+## Issue Description
+Removing a default header of a session
+[The docs](http://docs.python-requests.org/en/latest/user/advanced/#session-objects) say that you can prevent sending a session header by setting the headers value to None in the method's arguments. You would expect (as [discussed on IRC](https://botbot.me/freenode/python-requests/msg/10788170/)) that this would work for session's default headers, too:
+
+``` python
+session = requests.Session()
+# Do not send Accept-Encoding
+session.headers['Accept-Encoding'] = None
+```
+
+What happens is that "None"  gets sent as the value of header.
+
+```
+Accept-Encoding: None
+```
+
+For the reference, here is a way that works:
+
+``` python
+del session.headers['Accept-Encoding']
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_6a8c4e14be7457a0
+---
+[UNRESOLVED_SYMBOL_MENTION: botbot.me]
+---
+[UNRESOLVED_SYMBOL_MENTION: docs.python]
+---
+[T3] requests/adapters.py L35-L45 | requests.adapters.BaseAdapter
+class BaseAdapter(object):
+    """The Base Transport Adapter"""
+
+    def __init__(self):
+        super(BaseAdapter, self).__init__()
+
+    def send(self):
+        raise NotImplementedError
+
+    def close(self):
+        raise NotImplementedError
+---
+[T2] requests/adapters.py | requests.adapters.BaseAdapter.send
+class BaseAdapter(object):
+    def send(self): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.send
+class HTTPAdapter(BaseAdapter):
+    def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None): ...
+---
+[T1] requests/cookies.py L1-L455 | module requests.cookies
+---
+[T2] requests/packages/chardet/chardistribution.py | requests.packages.chardet.chardistribution.CharDistributionAnalysis
+class CharDistributionAnalysis:
+    def __init__(self):
+            # Mapping table to get frequency order from char order (get from
+            # GetOrder()): ...
+---
+[T3] requests/packages/chardet/chardistribution.py L98-L101 | requests.packages.chardet.chardistribution.CharDistributionAnalysis.got_enough_data
+def got_enough_data(self):
+        # It is not necessary to receive all data to draw conclusion.
+        # For charset detection, certain amount of data is enough
+        return self._mTotalChars > ENOUGH_DATA_THRESHOLD
+---
+[T3] requests/packages/chardet/chardistribution.py L103-L108 | requests.packages.chardet.chardistribution.CharDistributionAnalysis.get_order
+def get_order(self, aBuf):
+        # We do not handle characters based on the original encoding string,
+        # but convert this encoding string to a number, here called order.
+        # This allows multiple encodings of a language to share one frequency
+        # table.
+        return -1
+---
+[T3] requests/packages/chardet/compat.py L30-L34 | requests.packages.chardet.compat.wrap_ord
+def wrap_ord(a):
+    if sys.version_info < (3, 0) and isinstance(a, base_str):
+        return ord(a)
+    else:
+        return a
+---
+[T2] requests/packages/chardet/hebrewprober.py | requests.packages.chardet.hebrewprober.HebrewProber
+class HebrewProber(CharSetProber):
+    def __init__(self): ...
+---
+[T2] requests/packages/chardet/jpcntx.py | requests.packages.chardet.jpcntx.JapaneseContextAnalysis
+class JapaneseContextAnalysis:
+    def __init__(self): ...
+---
+[T3] requests/packages/chardet/jpcntx.py L169-L174 | requests.packages.chardet.jpcntx.JapaneseContextAnalysis.get_confidence
+def get_confidence(self):
+        # This is just one way to calculate confidence. It works well for me.
+        if self._mTotalRel > MINIMUM_DATA_THRESHOLD:
+            return (self._mTotalRel - self._mRelSample[0]) / self._mTotalRel
+        else:
+            return DONT_KNOW
+---
+[T2] requests/sessions.py | requests.sessions.merge_setting
+def merge_setting(request_setting, session_setting, dict_class=OrderedDict): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.__init__
+class Session(SessionRedirectMixin):
+    def __init__(self):
+
+        #: A case-insensitive dictionary of headers to be sent on each
+        #: :class:`Request <Request>` sent from this
+        #: :class:`Session <Session>`.: ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.send
+class Session(SessionRedirectMixin):
+    def send(self, request, **kwargs): ...
+---
+[T2] requests/utils.py | requests.utils.default_user_agent
+def default_user_agent(name="python-requests"): ...
+---
+# Preserved Dependencies
+EDGE sym_503cbdb4a6597f8a --contains[EXTRACTED]--> sym_573ce2568d5b6308 @L98
+EDGE sym_503cbdb4a6597f8a --contains[EXTRACTED]--> sym_86f33e4941742f34 @L103
+EDGE sym_d3b15a357f9fdd9e --contains[EXTRACTED]--> sym_8519263286f61c1f @L169
+EDGE sym_e14334a58c603612 --contains[EXTRACTED]--> sym_79f3cca243124817 @L41
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

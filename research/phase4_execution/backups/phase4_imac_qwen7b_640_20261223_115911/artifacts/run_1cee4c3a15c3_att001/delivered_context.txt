@@ -1,0 +1,146 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-10051
+
+## Issue Description
+caplog.get_records and caplog.clear conflict
+# Description
+
+`caplog.get_records()` gets decoupled from actual caplog records when `caplog.clear()` is called. As a result, after `caplog.clear()` is called, `caplog.get_records()` is frozen: it does not get cleared, nor does it get new records.
+
+During test set up it is [set to the same list](https://github.com/pytest-dev/pytest/blob/28e8c8582ea947704655a3c3f2d57184831336fd/src/_pytest/logging.py#L699) as `caplog.records`, but the latter gets [replaced rather than cleared](https://github.com/pytest-dev/pytest/blob/28e8c8582ea947704655a3c3f2d57184831336fd/src/_pytest/logging.py#L345) in `caplog.clear()`, which diverges the two objects.
+
+# Reproductive example
+```python
+import logging
+
+def test(caplog) -> None:
+    def verify_consistency() -> None:
+        assert caplog.get_records("call") == caplog.records
+
+    verify_consistency()
+    logging.warning("test")
+    verify_consistency()
+    caplog.clear()
+    verify_consistency()  # fails: assert [<LogRecord: ...y, 8, "test">] == []
+```
+
+# Environment details
+Arch Linux, Python 3.9.10:
+```
+Package    Version
+---------- -------
+attrs      21.4.0
+iniconfig  1.1.1
+packaging  21.3
+pip        22.0.4
+pluggy     1.0.0
+py         1.11.0
+pyparsing  3.0.8
+pytest     7.1.1
+setuptools 60.10.0
+tomli      2.0.1
+wheel      0.37.1
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_7fa3c0e1f36a0c93
+---
+[UNRESOLVED_SYMBOL_MENTION: caplog.clear]
+---
+[UNRESOLVED_SYMBOL_MENTION: caplog.get_records]
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from typing import List
+from typing import List
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from typing import Optional
+from typing import Optional
+---
+[T3] src/_pytest/logging.py L51-L52 | src._pytest.logging._remove_ansi_escape_sequences
+def _remove_ansi_escape_sequences(text: str) -> str:
+    return _ANSI_ESCAPE_SEQ.sub("", text)
+---
+[T3] src/_pytest/logging.py L206-L212 | src._pytest.logging.get_option_ini
+def get_option_ini(config: Config, *names: str):
+    for name in names:
+        ret = config.getoption(name)  # 'default' arg won't work as expected
+        if ret is None:
+            ret = config.getini(name)
+        if ret:
+            return ret
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LogCaptureHandler
+class LogCaptureHandler(logging_StreamHandler):
+    """A logging handler that stores log records and the log text."""
+    def __init__(self) -> None: ...
+---
+[T3] src/_pytest/logging.py L339-L342 | src._pytest.logging.LogCaptureHandler.emit
+def emit(self, record: logging.LogRecord) -> None:
+        """Keep the log records in a list in addition to the log text."""
+        self.records.append(record)
+        super().emit(record)
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LogCaptureFixture
+@final
+class LogCaptureFixture:
+    """Provides access and control of log capturing."""
+    def __init__(self, item: nodes.Node, *, _ispytest: bool = False) -> None: ...
+---
+[T3] src/_pytest/logging.py L388-L399 | src._pytest.logging.LogCaptureFixture.get_records
+def get_records(self, when: str) -> List[logging.LogRecord]:
+        """Get the logging records for one of the possible test phases.
+
+        :param str when:
+            Which test phase to obtain the records from. Valid values are: "setup", "call" and "teardown".
+
+        :returns: The list of captured records at the given stage.
+        :rtype: List[logging.LogRecord]
+
+        .. versionadded:: 3.4
+        """
+        return self._item.stash[caplog_records_key].get(when, [])
+---
+[T3] src/_pytest/logging.py L406-L409 | src._pytest.logging.LogCaptureFixture.records
+@property
+    def records(self) -> List[logging.LogRecord]:
+        """The list of log records."""
+        return self.handler.records
+---
+[T3] src/_pytest/logging.py L441-L443 | src._pytest.logging.LogCaptureFixture.clear
+def clear(self) -> None:
+        """Reset the list of log records and the captured log text."""
+        self.handler.reset()
+---
+[T3] src/_pytest/logging.py L748-L753 | src._pytest.logging._FileHandler
+class _FileHandler(logging.FileHandler):
+    """A logging FileHandler with pytest tweaks."""
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        # Handled by LogCaptureHandler.
+        pass
+---
+[T3] src/_pytest/logging.py L815-L826 | src._pytest.logging._LiveLoggingNullHandler
+class _LiveLoggingNullHandler(logging.NullHandler):
+    """A logging handler used when live logging is disabled."""
+
+    def reset(self) -> None:
+        pass
+
+    def set_when(self, when: str) -> None:
+        pass
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        # Handled by LogCaptureHandler.
+        pass
+---
+[T2] testing/test_doctest.py | testing.test_doctest.TestLiterals
+class TestLiterals:
+    ...
+---
+# Preserved Dependencies
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_220837ca775b9984 @L406
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_9f85698b6840716d @L441
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_dde508a66c6d4045 @L388
+EDGE sym_bd070ae4a6b52d93 --contains[EXTRACTED]--> sym_309bec80e25c8142 @L339
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

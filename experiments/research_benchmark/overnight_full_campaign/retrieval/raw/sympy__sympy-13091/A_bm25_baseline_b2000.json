@@ -1,0 +1,78 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 21,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 12,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sympy/core/basic.py",
+      "sympy/core/exprtools.py",
+      "sympy/core/numbers.py",
+      "sympy/geometry/entity.py",
+      "sympy/physics/optics/medium.py",
+      "sympy/physics/vector/dyadic.py",
+      "sympy/physics/vector/frame.py",
+      "sympy/physics/vector/vector.py",
+      "sympy/polys/agca/modules.py",
+      "sympy/polys/domains/domain.py",
+      "sympy/polys/domains/expressiondomain.py",
+      "sympy/polys/domains/pythonrational.py",
+      "sympy/polys/domains/quotientring.py",
+      "sympy/polys/fields.py",
+      "sympy/polys/monomials.py",
+      "sympy/polys/polyclasses.py",
+      "sympy/polys/polytools.py",
+      "sympy/polys/rings.py",
+      "sympy/polys/rootoftools.py",
+      "sympy/tensor/array/ndim_array.py",
+      "sympy/utilities/enumerative.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4386.21,
+    "query_ms": 293.58,
+    "rendered_context": "FILE: sympy/core/relational.py (python)\nLINES: 691-750\nSCORE: 159.2578\nSOURCE:\n 691 |     >>> e\n 692 |     (x < y) < z\n 693 | \n 694 |     Any code that explicitly relies on this latter functionality will not be\n 695 |     robust as this behaviour is completely wrong and will be corrected at some\n 696 |     point.  For the time being (circa Jan 2012), use And to create chained\n 697 |     inequalities.\n 698 | \n 699 |     .. [1] This implementation detail is that Python provides no reliable\n 700 |        method to determine that a chained inequality is being built.  Chained\n 701 |        comparison operators are evaluated pairwise, using \"and\" logic (see\n 702 |        http://docs.python.org/2/reference/expressions.html#notin).  This is done\n 703 |        in an efficient way, so that each object being compared is only\n 704 |        evaluated once and the comparison can short-circuit.  For example, ``1\n 705 |        > 2 > 3`` is evaluated by Python as ``(1 > 2) and (2 > 3)``.  The\n 706 |        ``and`` operator coerces each side into a bool, returning the object\n 707 |        itself when it short-circuits.  The bool of the --Than operators\n 708 |        will raise TypeError on purpose, because SymPy cannot determine the\n 709 |        mathematical ordering of symbolic expressions.  Thus, if we were to\n 710 |        compute ``x > y > z``, with ``x``, ``y``, and ``z`` being Symbols,\n 711 |        Python converts the statement (roughly) into these steps:\n 712 | \n 713 |         (1) x > y > z\n 714 |         (2) (x > y) and (y > z)\n 715 |         (3) (GreaterThanObject) and (y > z)\n 716 |         (4) (GreaterThanObject.__nonzero__()) and (y > z)\n 717 |         (5) TypeError\n 718 | \n 719 |        Because of the \"and\" added at step 2, the statement gets turned into a\n 720 |        weak ternary statement, and the first object's __nonzero__ method will\n 721 |        raise TypeError.  Thus, creating a chained inequality is not possible.\n 722 | \n 723 |            In Python, there is no way to override the ``and`` operator, or to\n 724 |            control how it short circuits, so it is impossible to make something\n 725 |            like ``x > y > z`` work.  There was a PEP to change this,\n 726 |            :pep:`335`, but it was officially closed in March, 2012.\n 727 | \n 728 |     .. [2] For more information, see these two bug reports:\n 729 | \n 730 |        \"Separate boolean and symbolic relationals\"\n 731 |        `Issue 4986 <https://github.com/sympy/sympy/issues/4986>`_\n 732 | \n 733 |        \"It right 0 < x < 1 ?\"\n 734 |        `Issue 6059 <https://github.com/sympy/sympy/issues/6059>`_\n 735 | \n 736 |     \"\"\"\n 737 |     __slots__ = ()\n 738 | \n 739 |     rel_op = '>='\n 740 | \n 741 |     @classmethod\n 742 |     def _eval_relation(cls, lhs, rhs):\n 743 |         # We don't use the op symbol here: workaround issue #7951\n 744 |         return _sympify(lhs.__ge__(rhs))\n 745 | \n 746 | Ge = GreaterThan\n 747 | \n 748 | \n 749 | class LessThan(_Less):\n 750 |     __doc__ = GreaterThan.__doc__\n---\nFILE: sympy/core/compatibility.py (python)\nLINES: 181-240\nSCORE: 124.1136\nSOURCE:\n 181 |             return meta(name, bases, d)\n 182 |     return type.__new__(metaclass, \"NewBase\", (), {})\n 183 | \n 184 | \n 185 | # These are in here because telling if something is an iterable just by calling\n 186 | # hasattr(obj, \"__iter__\") behaves differently in Python 2 and Python 3.  In\n 187 | # particular, hasattr(str, \"__iter__\") is False in Python 2 and True in Python 3.\n 188 | # I think putting them here also makes it easier to use them in the core.\n 189 | \n 190 | class NotIterable:\n 191 |     \"\"\"\n 192 |     Use this as mixin when creating a class which is not supposed to return\n 193 |     true when iterable() is called on its instances. I.e. avoid infinite loop\n 194 |     when calling e.g. list() on the instance\n 195 |     \"\"\"\n 196 |     pass\n 197 | \n 198 | def iterable(i, exclude=(string_types, dict, NotIterable)):\n 199 |     \"\"\"\n 200 |     Return a boolean indicating whether ``i`` is SymPy iterable.\n 201 |     True also indicates that the iterator is finite, i.e. you e.g.\n 202 |     call list(...) on the instance.\n 203 | \n 204 |     When SymPy is working with iterables, it is almost always assuming\n 205 |     that the iterable is not a string or a mapping, so those are excluded\n 206 |     by default. If you want a pure Python definition, make exclude=None. To\n 207 |     exclude multiple items, pass them as a tuple.\n 208 | \n 209 |     You can also set the _iterable attribute to True or False on your class,\n 210 |     which will override the checks here, including the exclude test.\n 211 | \n 212 |     As a rule of thumb, some SymPy functions use this to check if they should\n 213 |     recursively map over an object. If an object is technically iterable in\n 214 |     the Python sense but does not desire this behavior (e.g., because its\n 215 |     iteration is not finite, or because iteration might induce an unwanted\n 216 |     computation), it should disable it by setting the _iterable attribute to False.\n 217 | \n 218 |     See also: is_sequence\n 219 | \n 220 |     Examples\n 221 |     ========\n 222 | \n 223 |     >>> from sympy.utilities.iterables import iterable\n 224 |     >>> from sympy import Tuple\n 225 |     >>> things = [[1], (1,), set([1]), Tuple(1), (j for j in [1, 2]), {1:2}, '1', 1]\n 226 |     >>> for i in things:\n 227 |     ...     print('%s %s' % (iterable(i), type(i)))\n 228 |     True <... 'list'>\n 229 |     True <... 'tuple'>\n 230 |     True <... 'set'>\n 231 |     True <class 'sympy.core.containers.Tuple'>\n 232 |     True <... 'generator'>\n 233 |     False <... 'dict'>\n 234 |     False <... 'str'>\n 235 |     False <... 'int'>\n 236 | \n 237 |     >>> iterable({}, exclude=None)\n 238 |     True\n 239 |     >>> iterable({}, exclude=str)\n 240 |     True",
+    "selected_files": [
+      "sympy/core/compatibility.py",
+      "sympy/core/relational.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 750,
+        "file_path": "sympy/core/relational.py",
+        "qualified_name": "sympy/core/relational.py:691-750",
+        "score": 159.2578,
+        "start_line": 691
+      },
+      {
+        "end_line": 240,
+        "file_path": "sympy/core/compatibility.py",
+        "qualified_name": "sympy/core/compatibility.py:181-240",
+        "score": 124.1136,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1670
+  },
+  "run_id": "sympy__sympy-13091__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-13091",
+  "timestamp_utc": "2026-12-27T20:28:26.572311+00:00",
+  "token_budget": 2000
+}

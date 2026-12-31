@@ -1,0 +1,483 @@
+# Repository: pydata/xarray
+# Task ID: pydata__xarray-3095
+
+## Issue Description
+REGRESSION: copy(deep=True) casts unicode indices to object
+Dataset.copy(deep=True) and DataArray.copy (deep=True/False) accidentally cast IndexVariable's with dtype='<U*' to object. Same applies to copy.copy() and copy.deepcopy().
+
+This is a regression in xarray >= 0.12.2. xarray 0.12.1 and earlier are unaffected.
+
+```
+
+In [1]: ds = xarray.Dataset(
+   ...:     coords={'x': ['foo'], 'y': ('x', ['bar'])},
+   ...:     data_vars={'z': ('x', ['baz'])})                                                              
+
+In [2]: ds                                                                                                                                                                                                                     
+Out[2]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [3]: ds.copy()                                                                                                                                                                                                              
+Out[3]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [4]: ds.copy(deep=True)                                                                                                                                                                                                     
+Out[4]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [5]: ds.z                                                                                                                                                                                                                   
+Out[5]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+
+In [6]: ds.z.copy()                                                                                                                                                                                                            
+Out[6]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+
+In [7]: ds.z.copy(deep=True)                                                                                                                                                                                                   
+Out[7]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] xarray/core/ops.py L203-L217 | xarray.core.ops._func_slash_method_wrapper
+def _func_slash_method_wrapper(f, name=None):
+    # try to wrap a method, but if not found use the function
+    # this is useful when patching in a function as both a DataArray and
+    # Dataset method
+    if name is None:
+        name = f.__name__
+
+    def func(self, *args, **kwargs):
+        try:
+            return getattr(self, name)(*args, **kwargs)
+        except AttributeError:
+            return f(self, *args, **kwargs)
+    func.__name__ = name
+    func.__doc__ = f.__doc__
+    return func
+---
+[T3] xarray/core/rolling.py L556-L556 | xarray.core.rolling.DataArrayCoarsen._reduce_method.wrapped_func.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/common.py L1026-L1026 | xarray.core.common.full_like.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/merge.py L311-L311 | xarray.core.merge.coerce_pandas_values.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L1597-L1597 | xarray.core.dataset.Dataset._validate_indexers.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/common.py L809-L809 | xarray.core.common.DataWithCoords.resample.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L1040-L1043 | xarray.core.dataset.Dataset.__deepcopy__
+def __deepcopy__(self, memo=None) -> 'Dataset':
+        # memo does nothing but is required for compatibility with
+        # copy.deepcopy
+        return self.copy(deep=True)
+---
+[T3] xarray/core/alignment.py L185-L185 | xarray.core.alignment.deep_align.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L3787-L3787 | xarray.core.dataset.Dataset.to_array.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L842-L960 | xarray.core.dataset.Dataset.copy
+def copy(self, deep: bool = False, data: Mapping = None) -> 'Dataset':
+        """Returns a copy of this dataset.
+
+        If `deep=True`, a deep copy is made of each of the component variables.
+        Otherwise, a shallow copy of each of the component variable is made, so
+        that the underlying memory region of the new dataset is the same as in
+        the original dataset.
+
+        Use `data` to create a new object with the same structure as
+        original but entirely new data.
+
+        Parameters
+        ----------
+        deep : bool, optional
+            Whether each component variable is loaded into memory and copied onto
+            the new object. Default is False.
+        data : dict-like, optional
+            Data to use in the new object. Each item in `data` must have same
+            shape as corresponding data variable in original. When `data` is
+            used, `deep` is ignored for the data variables and only used for
+            coords.
+
+        Returns
+        -------
+        object : Dataset
+            New object with dimensions, attributes, coordinates, name, encoding,
+            and optionally data copied from original.
+
+        Examples
+        --------
+
+        Shallow copy versus deep copy
+
+        >>> da = xr.DataArray(np.random.randn(2, 3))
+        >>> ds = xr.Dataset({'foo': da, 'bar': ('x', [-1, 2])},
+                            coords={'x': ['one', 'two']})
+        >>> ds.copy()
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 -0.8079 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+        >>> ds_0 = ds.copy(deep=False)
+        >>> ds_0['foo'][0, 0] = 7
+        >>> ds_0
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+        >>> ds
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+
+        Changing the data using the ``data`` argument maintains the
+        structure of the original object, but with the new data. Original
+        object is unaffected.
+
+        >>> ds.copy(data={'foo': np.arange(6).reshape(2, 3), 'bar': ['a', 'b']})
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) int64 0 1 2 3 4 5
+            bar      (x) <U1 'a' 'b'
+        >>> ds
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+
+        See Also
+        --------
+        pandas.DataFrame.copy
+        """  # noqa
+        if data is None:
+            variables = OrderedDict((k, v.copy(deep=deep))
+                                    for k, v in self._variables.items())
+        elif not utils.is_dict_like(data):
+            raise ValueError('Data must be dict-like')
+        else:
+            var_keys = set(self.data_vars.keys())
+            data_keys = set(data.keys())
+            keys_not_in_vars = data_keys - var_keys
+            if keys_not_in_vars:
+                raise ValueError(
+                    'Data must only contain variables in original '
+                    'dataset. Extra variables: {}'
+                    .format(keys_not_in_vars))
+            keys_missing_from_data = var_keys - data_keys
+            if keys_missing_from_data:
+                raise ValueError(
+                    'Data must contain all variables in original '
+                    'dataset. Data is missing {}'
+                    .format(keys_missing_from_data))
+            variables = OrderedDict((k, v.copy(deep=deep, data=data.get(k)))
+                                    for k, v in self._variables.items())
+
+        attrs = copy.deepcopy(self._attrs) if deep else copy.copy(self._attrs)
+
+        return self._replace(variables, attrs=attrs)
+---
+[T3] xarray/core/variable.py L1834-L2023 | xarray.core.variable.IndexVariable
+class IndexVariable(Variable):
+    """Wrapper for accommodating a pandas.Index in an xarray.Variable.
+
+    IndexVariable preserve loaded values in the form of a pandas.Index instead
+    of a NumPy array. Hence, their values are immutable and must always be one-
+    dimensional.
+
+    They also have a name property, which is the name of their sole dimension
+    unless another name is given.
+    """
+
+    def __init__(self, dims, data, attrs=None, encoding=None, fastpath=False):
+        super().__init__(dims, data, attrs, encoding, fastpath)
+        if self.ndim != 1:
+            raise ValueError('%s objects must be 1-dimensional' %
+                             type(self).__name__)
+
+        # Unlike in Variable, always eagerly load values into memory
+        if not isinstance(self._data, PandasIndexAdapter):
+            self._data = PandasIndexAdapter(self._data)
+
+    def load(self):
+        # data is already loaded into memory for IndexVariable
+        return self
+
+    # https://github.com/python/mypy/issues/1465
+    @Variable.data.setter  # type: ignore
+    def data(self, data):
+        Variable.data.fset(self, data)
+        if not isinstance(self._data, PandasIndexAdapter):
+            self._data = PandasIndexAdapter(self._data)
+
+    def chunk(self, chunks=None, name=None, lock=False):
+        # Dummy - do not chunk. This method is invoked e.g. by Dataset.chunk()
+        return self.copy(deep=False)
+
+    def _finalize_indexing_result(self, dims, data):
+        if getattr(data, 'ndim', 0) != 1:
+            # returns Variable rather than IndexVariable if multi-dimensional
+            return Variable(dims, data, self._attrs, self._encoding)
+        else:
+            return type(self)(dims, data, self._attrs,
+                              self._encoding, fastpath=True)
+
+    def __setitem__(self, key, value):
+        raise TypeError('%s values cannot be modified' % type(self).__name__)
+
+    @classmethod
+    def concat(cls, variables, dim='concat_dim', positions=None,
+               shortcut=False):
+        """Specialized version of Variable.concat for IndexVariable objects.
+
+        This exists because we want to avoid converting Index objects to NumPy
+        arrays, if possible.
+        """
+        if not isinstance(dim, str):
+            dim, = dim.dims
+
+        variables = list(variables)
+        first_var = variables[0]
+
+        if any(not isinstance(v, cls) for v in variables):
+            raise TypeError('IndexVariable.concat requires that all input '
+                            'variables be IndexVariable objects')
+
+        indexes = [v._data.array for v in variables]
+
+        if not indexes:
+            data = []
+        else:
+            data = indexes[0].append(indexes[1:])
+
+            if positions is not None:
+                indices = nputils.inverse_permutation(
+                    np.concatenate(positions))
+                data = data.take(indices)
+
+        attrs = OrderedDict(first_var.attrs)
+        if not shortcut:
+            for var in variables:
+                if var.dims != first_var.dims:
+                    raise ValueError('inconsistent dimensions')
+                utils.remove_incompatible_items(attrs, var.attrs)
+
+        return cls(first_var.dims, data, attrs)
+
+    def copy(self, deep=True, data=None):
+        """Returns a copy of this object.
+
+        `deep` is ignored since data is stored in the form of
+        pandas.Index, which is already immutable. Dimensions, attributes
+        and encodings are always copied.
+
+        Use `data` to create a new object with the same structure as
+        original but entirely new data.
+
+        Parameters
+        ----------
+        deep : bool, optional
+            Deep is ignored when data is given. Whether the data array is
+            loaded into memory and copied onto the new object. Default is True.
+        data : array_like, optional
+            Data to use in the new object. Must have same shape as original.
+
+        Returns
+        -------
+        object : Variable
+            New object with dimensions, attributes, encodings, and optionally
+            data copied from original.
+        """
+        if data is None:
+            if deep:
+                # self._data should be a `PandasIndexAdapter` instance at this
+                # point, which doesn't have a copy method, so make a deep copy
+                # of the underlying `pandas.MultiIndex` and create a new
+                # `PandasIndexAdapter` instance with it.
+                data = PandasIndexAdapter(self._data.array.copy(deep=True))
+            else:
+                data = self._data
+        else:
+            data = as_compatible_data(data)
+            if self.shape != data.shape:
+                raise ValueError("Data shape {} must match shape of object {}"
+                                 .format(data.shape, self.shape))
+        return type(self)(self.dims, data, self._attrs,
+                          self._encoding, fastpath=True)
+
+    def equals(self, other, equiv=None):
+        # if equiv is specified, super up
+        if equiv is not None:
+            return super().equals(other, equiv)
+
+        # otherwise use the native index equals, rather than looking at _data
+        other = getattr(other, 'variable', other)
+        try:
+            return (self.dims == other.dims and
+                    self._data_equals(other))
+        except (TypeError, AttributeError):
+            return False
+
+    def _data_equals(self, other):
+        return self.to_index().equals(other.to_index())
+
+    def to_index_variable(self):
+        """Return this variable as an xarray.IndexVariable"""
+        return self
+
+    to_coord = utils.alias(to_index_variable, 'to_coord')
+
+    def to_index(self):
+        """Convert this variable to a pandas.Index"""
+        # n.b. creating a new pandas.Index from an old pandas.Index is
+        # basically free as pandas.Index objects are immutable
+        assert self.ndim == 1
+        index = self._data.array
+        if isinstance(index, pd.MultiIndex):
+            # set default names for multi-index unnamed levels so that
+            # we can safely rename dimension / coordinate later
+            valid_level_names = [name or '{}_level_{}'.format(self.dims[0], i)
+                                 for i, name in enumerate(index.names)]
+            index = index.set_names(valid_level_names)
+        else:
+            index = index.set_names(self.name)
+        return index
+
+    @property
+    def level_names(self):
+        """Return MultiIndex level names or None if this IndexVariable has no
+        MultiIndex.
+        """
+        index = self.to_index()
+        if isinstance(index, pd.MultiIndex):
+            return index.names
+        else:
+            return None
+
+    def get_level_variable(self, level):
+        """Return a new IndexVariable from a given MultiIndex level."""
+        if self.level_names is None:
+            raise ValueError("IndexVariable %r has no MultiIndex" % self.name)
+        index = self.to_index()
+        return type(self)(self.dims, index.get_level_values(level))
+
+    @property
+    def name(self):
+        return self.dims[0]
+
+    @name.setter
+    def name(self, value):
+        raise AttributeError('cannot modify name of IndexVariable in-place')
+---
+[T3] xarray/core/common.py L910-L910 | xarray.core.common.DataWithCoords.where.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/concat.py L127-L127 | xarray.core.concat._calc_concat_dim_coord.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L1013-L1013 | xarray.core.dataset.Dataset._construct_dataarray.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/coordinates.py L316-L316 | xarray.core.coordinates.remap_label_indexers.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/computation.py L204-L204 | xarray.core.computation.apply_dataarray_vfunc.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/common.py L1001-L1003 | xarray.core.common.DataWithCoords.__getitem__
+def __getitem__(self, value):
+        # implementations of this class should implement this method
+        raise NotImplementedError
+---
+[T3] xarray/core/rolling.py L309-L309 | xarray.core.rolling.DataArrayRolling._bottleneck_reduce.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L1654-L1654 | xarray.core.dataset.Dataset._get_indexers_coords_and_indexes.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/groupby.py L225-L225 | xarray.core.groupby.GroupBy.__init__.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/rolling.py L236-L236 | xarray.core.rolling.DataArrayRolling.construct.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/groupby.py L47-L47 | xarray.core.groupby._dummy_copy.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/alignment.py L330-L330 | xarray.core.alignment.reindex_variables.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/common.py L976-L976 | xarray.core.common.DataWithCoords.isin.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L1213-L1217 | xarray.core.dataset.Dataset.data_vars
+@property
+    def data_vars(self) -> DataVariables:
+        """Dictionary of DataArray objects corresponding to data variables
+        """
+        return DataVariables(self)
+---
+# Preserved Dependencies
+EDGE sym_55a8364c26d923b1 --calls[EXTRACTED]--> sym_6bfd30143afc0ab0 @L1043
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,63 @@
+```diff
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 69c7e01e..12345678 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -3280,7 +3280,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             interpolation=interpolation,
+             skipna=skipna,
+             keep_dims=keep_dims,
+-            method=method,
++            method=method,
+         )
+ 
+     def rank(
+@@ -3310,7 +3310,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             interpolation=interpolation,
+             skipna=skipna,
+             keep_dims=keep_dims,
+-            method=method,
++            method=method,
+         )
+ 
+     def diff(self, dim: Hashable, n: int = 1, label: Hashable = "upper") -> "DataArray":
+@@ -3340,7 +3340,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             interpolation=interpolation,
+             skipna=skipna,
+             keep_dims=keep_dims,
+-            method=method,
++            method=method,
+         )
+ 
+     def quantile(
+@@ -3350,7 +3350,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         q: Any,
+         dim: Union[Hashable, Sequence[Hashable], None] = None,
+         interpolation: str = "linear",
+-        keep_attrs: bool = None,
++        keep_attrs: bool = False,
+     ) -> "DataArray":
+         """
+         Compute the q-th quantile of the data along the specified dimension.
+@@ -3365,7 +3365,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         """
+         if keep_attrs is None:
+             keep_attrs = False
+-        return self.reduce(
++        result = self.reduce(
+             _quantile_np,
+             q=q,
+             dim=dim,
+@@ -3373,7 +3373,10 @@ class DataArray(AbstractArray, DataWithCoords):
+             skipna=skipna,
+             keep_dims=keep_dims,
+             method="quantile",
+-        )
++        )
++        if keep_attrs:
++            result.attrs = self.attrs
++        return result
+ 
+     def rank(
+         self, dim: Hashable, pct: bool = False, keep_attrs: bool = None
+```

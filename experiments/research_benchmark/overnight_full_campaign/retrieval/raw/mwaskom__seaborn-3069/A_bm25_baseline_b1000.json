@@ -1,0 +1,50 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "seaborn/_core/plot.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "mwaskom/seaborn",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 485.25,
+    "query_ms": 88.37,
+    "rendered_context": "FILE: seaborn/categorical.py (python)\nLINES: 181-240\nSCORE: 97.7439\nSOURCE:\n 181 | \n 182 |     @property\n 183 |     def cat_axis(self):\n 184 |         return {\"v\": \"x\", \"h\": \"y\"}[self.orient]\n 185 | \n 186 |     def _get_gray(self, colors):\n 187 |         \"\"\"Get a grayscale value that looks good with color.\"\"\"\n 188 |         if not len(colors):\n 189 |             return None\n 190 |         unique_colors = np.unique(colors, axis=0)\n 191 |         light_vals = [rgb_to_hls(*rgb[:3])[1] for rgb in unique_colors]\n 192 |         lum = min(light_vals) * .6\n 193 |         return (lum, lum, lum)\n 194 | \n 195 |     def _adjust_cat_axis(self, ax, axis):\n 196 |         \"\"\"Set ticks and limits for a categorical variable.\"\"\"\n 197 |         # Note: in theory, this could happen in _attach for all categorical axes\n 198 |         # But two reasons not to do that:\n 199 |         # - If it happens before plotting, autoscaling messes up the plot limits\n 200 |         # - It would change existing plots from other seaborn functions\n 201 |         if self.var_types[axis] != \"categorical\":\n 202 |             return\n 203 | \n 204 |         # If both x/y data are empty, the correct way to set up the plot is\n 205 |         # somewhat undefined; because we don't add null category data to the plot in\n 206 |         # this case we don't *have* a categorical axis (yet), so best to just bail.\n 207 |         if self.plot_data[axis].empty:\n 208 |             return\n 209 | \n 210 |         # We can infer the total number of categories (including those from previous\n 211 |         # plots that are not part of the plot we are currently making) from the number\n 212 |         # of ticks, which matplotlib sets up while doing unit conversion. This feels\n 213 |         # slightly risky, as if we are relying on something that may be a matplotlib\n 214 |         # implementation detail. But I cannot think of a better way to keep track of\n 215 |         # the state from previous categorical calls (see GH2516 for context)\n 216 |         n = len(getattr(ax, f\"get_{axis}ticks\")())\n 217 | \n 218 |         if axis == \"x\":\n 219 |             ax.xaxis.grid(False)\n 220 |             ax.set_xlim(-.5, n - .5, auto=None)\n 221 |         else:\n 222 |             ax.yaxis.grid(False)\n 223 |             # Note limits that correspond to previously-inverted y axis\n 224 |             ax.set_ylim(n - .5, -.5, auto=None)\n 225 | \n 226 |     @property\n 227 |     def _native_width(self):\n 228 |         \"\"\"Return unit of width separating categories on native numeric scale.\"\"\"\n 229 |         unique_values = np.unique(self.comp_data[self.cat_axis])\n 230 |         if len(unique_values) > 1:\n 231 |             native_width = np.nanmin(np.diff(unique_values))\n 232 |         else:\n 233 |             native_width = 1\n 234 |         return native_width\n 235 | \n 236 |     def _nested_offsets(self, width, dodge):\n 237 |         \"\"\"Return offsets for each hue level for dodged plots.\"\"\"\n 238 |         offsets = None\n 239 |         if \"hue\" in self.variables:\n 240 |             n_levels = len(self._hue_map.levels)",
+    "selected_files": [
+      "seaborn/categorical.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 240,
+        "file_path": "seaborn/categorical.py",
+        "qualified_name": "seaborn/categorical.py:181-240",
+        "score": 97.7439,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 810
+  },
+  "run_id": "mwaskom__seaborn-3069__A_bm25_baseline__b1000",
+  "split": "final_heldout",
+  "task_id": "mwaskom__seaborn-3069",
+  "timestamp_utc": "2026-12-27T20:24:06.713351+00:00",
+  "token_budget": 1000
+}

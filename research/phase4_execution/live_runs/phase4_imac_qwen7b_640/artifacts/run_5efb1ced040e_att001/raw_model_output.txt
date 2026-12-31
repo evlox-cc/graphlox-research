@@ -1,0 +1,17 @@
+```diff
+diff --git a/sphinx/ext/autodoc.py b/sphinx/ext/autodoc.py
+--- a/sphinx/ext/autodoc.py
++++ b/sphinx/ext/autodoc.py
+@@ -1234,6 +1234,10 @@ class AutodocDirective(Directive):
+                 if isinstance(member, property):
+                     member = member.fget
+                 if isinstance(member, classmethod):
++                    if member.__doc__ is None:
++                        member.__doc__ = member.__wrapped__.__doc__
++                elif isinstance(member, staticmethod):
++                    if member.__doc__ is None:
++                        member.__doc__ = member.__wrapped__.__doc__
+                     member = member.__func__
+                 if isinstance(member, MethodType):
+                     member = member.__func__
+```

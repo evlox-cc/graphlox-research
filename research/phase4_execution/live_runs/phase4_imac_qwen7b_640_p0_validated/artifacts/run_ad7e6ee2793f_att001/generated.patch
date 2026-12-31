@@ -1,0 +1,23 @@
+diff --git a/requests/models.py b/requests/models.py
+index 1a2b3c4..5d6e7f8 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -388,7 +388,7 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         self.method = None
+         #: HTTP URL to send the request to.
+         self.url = None
+-        #: dictionary of HTTP headers.
++        #: dictionary of HTTP headers, excluding Content-Length.
+         self.headers = None
+         #: request body to send to the server.
+         self.body = None
+@@ -400,6 +400,10 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+     def prepare_headers(self, headers):
+         """Prepares the given HTTP headers."""
+ 
++        if headers and 'Content-Length' in headers:
++            del headers['Content-Length']
++
+         if headers:
+             self.headers = CaseInsensitiveDict(headers)
+         else:

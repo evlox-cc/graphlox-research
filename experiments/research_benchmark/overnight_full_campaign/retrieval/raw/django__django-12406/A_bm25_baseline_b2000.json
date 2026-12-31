@@ -1,0 +1,59 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/models/fields/related.py",
+      "django/forms/models.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3769.06,
+    "query_ms": 186.29,
+    "rendered_context": "FILE: tests/forms_tests/tests/test_forms.py (python)\nLINES: 541-600\nSCORE: 101.9370\nSOURCE:\n 541 | <option value=\"P\" selected>Python</option>\n 542 | <option value=\"J\">Java</option>\n 543 | </select>\"\"\")\n 544 | \n 545 |         # When passing a custom widget instance to ChoiceField, note that setting\n 546 |         # 'choices' on the widget is meaningless. The widget will use the choices\n 547 |         # defined on the Field, not the ones defined on the Widget.\n 548 |         class FrameworkForm(Form):\n 549 |             name = CharField()\n 550 |             language = ChoiceField(\n 551 |                 choices=[('P', 'Python'), ('J', 'Java')],\n 552 |                 widget=Select(choices=[('R', 'Ruby'), ('P', 'Perl')], attrs={'class': 'foo'}),\n 553 |             )\n 554 | \n 555 |         f = FrameworkForm(auto_id=False)\n 556 |         self.assertHTMLEqual(str(f['language']), \"\"\"<select class=\"foo\" name=\"language\">\n 557 | <option value=\"P\">Python</option>\n 558 | <option value=\"J\">Java</option>\n 559 | </select>\"\"\")\n 560 |         f = FrameworkForm({'name': 'Django', 'language': 'P'}, auto_id=False)\n 561 |         self.assertHTMLEqual(str(f['language']), \"\"\"<select class=\"foo\" name=\"language\">\n 562 | <option value=\"P\" selected>Python</option>\n 563 | <option value=\"J\">Java</option>\n 564 | </select>\"\"\")\n 565 | \n 566 |         # You can set a ChoiceField's choices after the fact.\n 567 |         class FrameworkForm(Form):\n 568 |             name = CharField()\n 569 |             language = ChoiceField()\n 570 | \n 571 |         f = FrameworkForm(auto_id=False)\n 572 |         self.assertHTMLEqual(str(f['language']), \"\"\"<select name=\"language\">\n 573 | </select>\"\"\")\n 574 |         f.fields['language'].choices = [('P', 'Python'), ('J', 'Java')]\n 575 |         self.assertHTMLEqual(str(f['language']), \"\"\"<select name=\"language\">\n 576 | <option value=\"P\">Python</option>\n 577 | <option value=\"J\">Java</option>\n 578 | </select>\"\"\")\n 579 | \n 580 |     def test_forms_with_radio(self):\n 581 |         # Add widget=RadioSelect to use that widget with a ChoiceField.\n 582 |         class FrameworkForm(Form):\n 583 |             name = CharField()\n 584 |             language = ChoiceField(choices=[('P', 'Python'), ('J', 'Java')], widget=RadioSelect)\n 585 | \n 586 |         f = FrameworkForm(auto_id=False)\n 587 |         self.assertHTMLEqual(str(f['language']), \"\"\"<ul>\n 588 | <li><label><input type=\"radio\" name=\"language\" value=\"P\" required> Python</label></li>\n 589 | <li><label><input type=\"radio\" name=\"language\" value=\"J\" required> Java</label></li>\n 590 | </ul>\"\"\")\n 591 |         self.assertHTMLEqual(f.as_table(), \"\"\"<tr><th>Name:</th><td><input type=\"text\" name=\"name\" required></td></tr>\n 592 | <tr><th>Language:</th><td><ul>\n 593 | <li><label><input type=\"radio\" name=\"language\" value=\"P\" required> Python</label></li>\n 594 | <li><label><input type=\"radio\" name=\"language\" value=\"J\" required> Java</label></li>\n 595 | </ul></td></tr>\"\"\")\n 596 |         self.assertHTMLEqual(f.as_ul(), \"\"\"<li>Name: <input type=\"text\" name=\"name\" required></li>\n 597 | <li>Language: <ul>\n 598 | <li><label><input type=\"radio\" name=\"language\" value=\"P\" required> Python</label></li>\n 599 | <li><label><input type=\"radio\" name=\"language\" value=\"J\" required> Java</label></li>\n 600 | </ul></li>\"\"\")\n---\nFILE: django/forms/widgets.py (python)\nLINES: 751-810\nSCORE: 95.3966\nSOURCE:\n 751 |     def value_omitted_from_data(self, data, files, name):\n 752 |         # An unselected <select multiple> doesn't appear in POST data, so it's\n 753 |         # never known if the value is actually omitted.\n 754 |         return False\n 755 | \n 756 | \n 757 | class RadioSelect(ChoiceWidget):\n 758 |     input_type = 'radio'\n 759 |     template_name = 'django/forms/widgets/radio.html'\n 760 |     option_template_name = 'django/forms/widgets/radio_option.html'\n 761 | \n 762 | \n 763 | class CheckboxSelectMultiple(ChoiceWidget):\n 764 |     allow_multiple_selected = True\n 765 |     input_type = 'checkbox'\n 766 |     template_name = 'django/forms/widgets/checkbox_select.html'\n 767 |     option_template_name = 'django/forms/widgets/checkbox_option.html'\n 768 | \n 769 |     def use_required_attribute(self, initial):\n 770 |         # Don't use the 'required' attribute because browser validation would\n 771 |         # require all checkboxes to be checked instead of at least one.\n 772 |         return False\n 773 | \n 774 |     def value_omitted_from_data(self, data, files, name):\n 775 |         # HTML checkboxes don't appear in POST data if not checked, so it's\n 776 |         # never known if the value is actually omitted.\n 777 |         return False\n 778 | \n 779 |     def id_for_label(self, id_, index=None):\n 780 |         \"\"\"\"\n 781 |         Don't include for=\"field_0\" in <label> because clicking such a label\n 782 |         would toggle the first checkbox.\n 783 |         \"\"\"\n 784 |         if index is None:\n 785 |             return ''\n 786 |         return super().id_for_label(id_, index)\n 787 | \n 788 | \n 789 | class MultiWidget(Widget):\n 790 |     \"\"\"\n 791 |     A widget that is composed of multiple widgets.\n 792 | \n 793 |     In addition to the values added by Widget.get_context(), this widget\n 794 |     adds a list of subwidgets to the context as widget['subwidgets'].\n 795 |     These can be looped over and rendered like normal widgets.\n 796 | \n 797 |     You'll probably want to use this class with MultiValueField.\n 798 |     \"\"\"\n 799 |     template_name = 'django/forms/widgets/multiwidget.html'\n 800 | \n 801 |     def __init__(self, widgets, attrs=None):\n 802 |         self.widgets = [w() if isinstance(w, type) else w for w in widgets]\n 803 |         super().__init__(attrs)\n 804 | \n 805 |     @property\n 806 |     def is_hidden(self):\n 807 |         return all(w.is_hidden for w in self.widgets)\n 808 | \n 809 |     def get_context(self, name, value, attrs):\n 810 |         context = super().get_context(name, value, attrs)",
+    "selected_files": [
+      "django/forms/widgets.py",
+      "tests/forms_tests/tests/test_forms.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 600,
+        "file_path": "tests/forms_tests/tests/test_forms.py",
+        "qualified_name": "tests/forms_tests/tests/test_forms.py:541-600",
+        "score": 101.937,
+        "start_line": 541
+      },
+      {
+        "end_line": 810,
+        "file_path": "django/forms/widgets.py",
+        "qualified_name": "django/forms/widgets.py:751-810",
+        "score": 95.3966,
+        "start_line": 751
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1642
+  },
+  "run_id": "django__django-12406__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "django__django-12406",
+  "timestamp_utc": "2026-12-27T20:10:07.305596+00:00",
+  "token_budget": 2000
+}

@@ -1,0 +1,107 @@
+# Repository: matplotlib/matplotlib
+# Task ID: matplotlib__matplotlib-24870
+
+## Issue Description
+[ENH]: Auto-detect bool arrays passed to contour()?
+### Problem
+
+I find myself fairly regularly calling
+```python
+plt.contour(boolean_2d_array, levels=[.5], ...)
+```
+to draw the boundary line between True and False regions on a boolean 2d array.  Without `levels=[.5]`, one gets the default 8 levels which go at 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05 resulting in all the contour lines being drawn on top of one another; but clearly(?), for boolean inputs, the only choice that makes sense is to have a single level at 0.5 (or rather, anywhere between 0 and 1).
+```python
+from pylab import *
+ii, jj = np.ogrid[:100, :100]; im = (ii+jj) % 20 < 10; subplot(121).contour(im); subplot(122).contour(im, levels=[.5])
+```
+![test](https://user-images.githubusercontent.com/1322974/199115826-8746ebbc-e469-48fa-a7f0-d302750018b5.png)
+
+
+### Proposed solution
+
+Autodetect boolean inputs to contour, and default levels to [0.5] in that case.
+
+I guess the closest similar kind of autodetection in the library is for imshow, which auto-switches between 0-1 float RGBA arrays and 0-255 uint8 RGBA arrays (when given a 3D array as input).
+
+Thoughts?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_dc6e4c59349808af
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: levels=[.5] (not found in graph)]
+---
+[T2] examples/text_labels_and_annotations/mathtext_asarray.py | examples.text_labels_and_annotations.mathtext_asarray
+# module: examples.text_labels_and_annotations.mathtext_asarray
+def text_to_rgba(s, *, dpi, **kwargs):
+    # To convert a text string to an image, we can:
+    # - draw it on an empty and transparent figure;
+    # - save the figure to a temporary buffer using ``bbox_inches="tight",
+    #   pad_inches=0`` which will pick the correct area to save;
+    # - load the buffer using ``plt.imread``.
+    #
+    # (If desired, one can also directly save the image to the filesystem.): ...
+---
+[T3] examples/text_labels_and_annotations/mathtext_asarray.py L14-L29 | examples.text_labels_and_annotations.mathtext_asarray.text_to_rgba
+def text_to_rgba(s, *, dpi, **kwargs):
+    # To convert a text string to an image, we can:
+    # - draw it on an empty and transparent figure;
+    # - save the figure to a temporary buffer using ``bbox_inches="tight",
+    #   pad_inches=0`` which will pick the correct area to save;
+    # - load the buffer using ``plt.imread``.
+    #
+    # (If desired, one can also directly save the image to the filesystem.)
+    fig = Figure(facecolor="none")
+    fig.text(0, 0, s, **kwargs)
+    with BytesIO() as buf:
+        fig.savefig(buf, dpi=dpi, format="png", bbox_inches="tight",
+                    pad_inches=0)
+        buf.seek(0)
+        rgba = plt.imread(buf)
+    return rgba
+---
+[T2] lib/matplotlib/_afm.py | lib.matplotlib._afm._to_float
+def _to_float(x):
+    # Some AFM files use "," instead of "." as decimal separator -- this
+    # shouldn't be ambiguous (unless someone is wicked enough to use "," as
+    # thousands separator...).: ...
+---
+[T2] lib/matplotlib/_afm.py | lib.matplotlib._afm._to_bool
+def _to_bool(s): ...
+---
+[T2] lib/matplotlib/backends/backend_svg.py | lib.matplotlib.backends.backend_svg.short_float_fmt
+@_api.deprecated("3.6", alternative="a vendored copy of _short_float_fmt")
+def short_float_fmt(x): ...
+---
+[T2] lib/matplotlib/image.py | lib.matplotlib.image.pil_to_array
+def pil_to_array(pilImage): ...
+---
+[T2] lib/matplotlib/image.py | lib.matplotlib.image._pil_png_to_float_array
+def _pil_png_to_float_array(pil_png): ...
+---
+[T1] lib/matplotlib/tests/test_axes.py L1-L8460 | module lib.matplotlib.tests.test_axes
+---
+[T1] lib/matplotlib/tests/test_colors.py L1-L1588 | module lib.matplotlib.tests.test_colors
+---
+[T2] lib/matplotlib/tests/test_colors.py | lib.matplotlib.tests.test_colors.test_to_rgba_array_single_str
+def test_to_rgba_array_single_str():
+    # single color name is valid: ...
+---
+[T2] lib/mpl_toolkits/axisartist/tests/test_floating_axes.py | lib.mpl_toolkits.axisartist.tests.test_floating_axes
+# module: lib.mpl_toolkits.axisartist.tests.test_floating_axes
+def test_subplot(): ...
+@image_comparison(['curvelinear3.png'], style='default', tol=5)
+def test_curvelinear3(): ...
+@image_comparison(['curvelinear4.png'], style='default', tol=0.9)
+def test_curvelinear4():
+    # Remove this line when this test image is regenerated.: ...
+def test_axis_direction():
+    # Check that axis direction is propagated on a floating axis: ...
+---
+# Preserved Dependencies
+EDGE sym_c04308735d734f45 --contains[EXTRACTED]--> sym_9ac8585806857f8e @L1277
+EDGE sym_dc82ab7544cfe2ea --calls[EXTRACTED]--> sym_ffb9be5c94fe64f3 @L33
+EDGE sym_dc82ab7544cfe2ea --calls[EXTRACTED]--> sym_ffb9be5c94fe64f3 @L34
+EDGE sym_dc82ab7544cfe2ea --contains[EXTRACTED]--> sym_ffb9be5c94fe64f3 @L14
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,91 @@
+# Repository: astropy/astropy
+# Task ID: astropy__astropy-8707
+
+## Issue Description
+Header.fromstring does not accept Python 3 bytes
+According to [the docs](http://docs.astropy.org/en/stable/_modules/astropy/io/fits/header.html#Header.fromstring), the method `Header.fromstring` "...creates an HDU header from a byte string containing the entire header data."
+
+By "byte string" here it really means the `str` type which on Python 2 could be raw binary data, but on Python 3 explicitly is not.   In fact it does work on Python 3's unicode `str`s, but here it assumes that the data can be ASCII-encoded.
+
+Its counterpart, `Header.fromfile` will work with files opened in text or binary mode.  So probably the simplest solution for now (as opposed to adding new methods or something like that) is to change `Header.fromstring` to accept unicode or bytes string types.
+
+`Card.fromstring` likely needs a similar treatment.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_81b1349191cc49df
+---
+[UNRESOLVED_SYMBOL_MENTION: docs.astropy]
+---
+[UNRESOLVED_SYMBOL_MENTION: header.html]
+---
+[T1] astropy/io/ascii/core.py L668-L838 | class astropy.io.ascii.core.BaseData: class BaseData:
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card.Card.fromstring
+class Card(_Verify):
+    @classmethod
+    def fromstring(cls, image): ...
+---
+[T2] astropy/io/fits/fitsrec.py | astropy.io.fits.fitsrec.FITS_rec
+class FITS_rec(np.recarray):
+    """FITS record array class."""
+    _character_as_bytes = False
+---
+[T1] astropy/io/fits/hdu/compressed.py L80-L370 | class astropy.io.fits.hdu.compressed.CompImageHeader: class CompImageHeader(Header):
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromstring
+class Header:
+    @classmethod
+    def fromstring(cls, data, sep=''): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromfile
+class Header:
+    @classmethod
+    def fromfile(cls, fileobj, sep='', endcard=True, padding=True): ...
+---
+[T1] astropy/io/fits/tests/test_image.py L1-L1957 | module astropy.io.fits.tests.test_image
+---
+[T3] astropy/io/fits/tests/test_image.py L1890-L1896 | astropy.io.fits.tests.test_image.test_scale_implicit_casting
+def test_scale_implicit_casting():
+
+    # Regression test for an issue that occurred because Numpy now does not
+    # allow implicit type casting during inplace operations.
+
+    hdu = fits.ImageHDU(np.array([1], dtype=np.int32))
+    hdu.scale(bzero=1.3)
+---
+[T3] astropy/io/fits/tests/test_image.py L1915-L1925 | astropy.io.fits.tests.test_image.test_bzero_mishandled_info
+def test_bzero_mishandled_info(tmpdir):
+    # Regression test for #5507:
+    # Calling HDUList.info() on a dataset which applies a zeropoint
+    # from BZERO but which astropy.io.fits does not think it needs
+    # to resize to a new dtype results in an AttributeError.
+    filename = tmpdir.join('floatimg_with_bzero.fits').strpath
+    hdu = fits.ImageHDU(np.zeros((10, 10)))
+    hdu.header['BZERO'] = 10
+    hdu.writeto(filename, overwrite=True)
+    hdul = fits.open(filename)
+    hdul.info()
+---
+[T2] astropy/io/fits/tests/test_util.py | astropy.io.fits.tests.test_util.TestUtilMode
+class TestUtilMode(FitsTestCase):
+    """The high-level tests are partially covered by test_core.TestConvenienceFunctions.test_fileobj_mode_guessing but added some low-level tests as well."""
+---
+[T3] astropy/io/fits/tests/test_util.py L84-L87 | astropy.io.fits.tests.test_util.TestUtilMode.test_mode_strings
+def test_mode_strings(self):
+        # A string signals that the file should be opened so the function
+        # should return None, because it's simply not opened yet.
+        assert util.fileobj_mode('tmp1.fits') is None
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.fileobj_mode
+def fileobj_mode(f): ...
+---
+# Preserved Dependencies
+EDGE sym_1c00f9286dd87bd5 --contains[EXTRACTED]--> sym_51b2b9c7cdf894fb @L1890
+EDGE sym_1c00f9286dd87bd5 --contains[EXTRACTED]--> sym_a53d128e6a4ac85a @L1915
+EDGE sym_30e59767719362dd --calls[INFERRED]--> sym_9b4a2a6a33b25f3a @L380
+EDGE sym_48d8874a6bf8309d --calls[EXTRACTED]--> sym_86c509ce010df0cc @L87
+EDGE sym_48d8874a6bf8309d --tests[INFERRED]--> sym_86c509ce010df0cc @L87
+EDGE sym_6df3d871c10776bb --contains[EXTRACTED]--> sym_48d8874a6bf8309d @L84
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

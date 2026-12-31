@@ -1,0 +1,75 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 0.5,
+    "file_recall": 1.0,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [],
+    "relevant_files_retrieved": [
+      "requests/sessions.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 511.19,
+    "query_ms": 57.85,
+    "rendered_context": "FILE: requests/adapters.py (python)\nSYMBOL: requests.adapters.HTTPAdapter.send\nTYPE: method\nLINES: 294-396 (context: 291-396)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 4002f9ad2c04ceeaece4fe2ac23148cc74086de515f0eb1498a06f796e2bf899\nREASON: Matched terms: http, requests, send\nSOURCE:\n 291 | \n 292 |         return headers\n 293 | \n 294 |     def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):\n 295 |         \"\"\"Sends PreparedRequest object. Returns Response object.\n 296 | \n 297 |         :param request: The :class:`PreparedRequest <PreparedRequest>` being sent.\n 298 |         :param stream: (optional) Whether to stream the request content.\n 299 |         :param timeout: (optional) The timeout on the request.\n 300 |         :param verify: (optional) Whether to verify SSL certificates.\n 301 |         :param cert: (optional) Any user-provided SSL certificate to be trusted.\n 302 |         :param proxies: (optional) The proxies dictionary to apply to the request.\n 303 |         \"\"\"\n 304 | \n 305 |         conn = self.get_connection(request.url, proxies)\n 306 | \n 307 |         self.cert_verify(conn, request.url, verify, cert)\n 308 |         url = self.request_url(request, proxies)\n 309 |         self.add_headers(request)\n 310 | \n 311 |         chunked = not (request.body is None or 'Content-Length' in request.headers)\n 312 | \n 313 |         if stream:\n 314 |             timeout = TimeoutSauce(connect=timeout)\n 315 |         else:\n 316 |             timeout = TimeoutSauce(connect=timeout, read=timeout)\n 317 | \n 318 |         try:\n 319 |             if not chunked:\n 320 |                 resp = conn.urlopen(\n 321 |                     method=request.method,\n 322 |                     url=url,\n 323 |                     body=request.body,\n 324 |                     headers=request.headers,\n 325 |                     redirect=False,\n 326 |                     assert_same_host=False,\n 327 |                     preload_content=False,\n 328 |                     decode_content=False,\n 329 |                     retries=self.max_retries,\n 330 |                     timeout=timeout\n 331 |                 )\n 332 | \n 333 |             # Send the request.\n 334 |             else:\n 335 |                 if hasattr(conn, 'proxy_pool'):\n 336 |                     conn = conn.proxy_pool\n 337 | \n 338 |                 low_conn = conn._get_conn(timeout=timeout)\n 339 | \n 340 |                 try:\n 341 |                     low_conn.putrequest(request.method,\n 342 |                                         url,\n 343 |                                         skip_accept_encoding=True)\n 344 | \n 345 |                     for header, value in request.headers.items():\n 346 |                         low_conn.putheader(header, value)\n 347 | \n 348 |                     low_conn.endheaders()\n 349 | \n 350 |                     for i in request.body:\n 351 |                         low_conn.send(hex(len(i))[2:].encode('utf-8'))\n 352 |                         low_conn.send(b'\\r\\n')\n 353 |                         low_conn.send(i)\n 354 |                         low_conn.send(b'\\r\\n')\n 355 |                     low_conn.send(b'0\\r\\n\\r\\n')\n 356 | \n 357 |                     r = low_conn.getresponse()\n 358 |                     resp = HTTPResponse.from_httplib(\n 359 |                         r,\n 360 |                         pool=conn,\n 361 |                         connection=low_conn,\n 362 |                         preload_content=False,\n 363 |                         decode_content=False\n 364 |                     )\n 365 |                 except:\n 366 |                     # If we hit any problems here, clean up the connection.\n 367 |                     # Then, reraise so that we can handle the actual exception.\n 368 |                     low_conn.close()\n 369 |                     raise\n 370 |                 else:\n 371 |                     # All is well, return the connection to the pool.\n 372 |                     conn._put_conn(low_conn)\n 373 | \n 374 |         except socket.error as sockerr:\n 375 |             raise ConnectionError(sockerr, request=request)\n 376 | \n 377 |         except MaxRetryError as e:\n 378 |             raise ConnectionError(e, request=request)\n 379 | \n 380 |         except _ProxyError as e:\n 381 |             raise ProxyError(e)\n 382 | \n 383 |         except (_SSLError, _HTTPError) as e:\n 384 |             if isinstance(e, _SSLError):\n 385 |                 raise SSLError(e, request=request)\n 386 |             elif isinstance(e, TimeoutError):\n 387 |                 raise Timeout(e, request=request)\n 388 |             else:\n 389 |                 raise\n 390 | \n 391 |         r = self.build_response(request, resp)\n 392 | \n 393 |         if not stream:\n 394 |             r.content\n 395 | \n 396 |         return r\n---\nFILE: requests/sessions.py (python)\nSYMBOL: requests.sessions.Session.send\nTYPE: method\nLINES: 464-530 (context: 461-533)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 32e30eadf91367b3aefb90e8541cf3fc20d3d950a16828c0101f4232d36a78a9\nREASON: Matched terms: requests, send, session\nSOURCE:\n 461 | \n 462 |         return self.request('DELETE', url, **kwargs)\n 463 | \n 464 |     def send(self, request, **kwargs):\n 465 |         \"\"\"Send a given PreparedRequest.\"\"\"\n 466 |         # Set defaults that the hooks can utilize to ensure they always have\n 467 |         # the correct parameters to reproduce the previous request.\n 468 |         kwargs.setdefault('stream', self.stream)\n 469 |         kwargs.setdefault('verify', self.verify)\n 470 |         kwargs.setdefault('cert', self.cert)\n 471 |         kwargs.setdefault('proxies', self.proxies)\n 472 | \n 473 |         # It's possible that users might accidentally send a Request object.\n 474 |         # Guard against that specific failure case.\n 475 |         if not isinstance(request, PreparedRequest):\n 476 |             raise ValueError('You can only send PreparedRequests.')\n 477 | \n 478 |         # Set up variables needed for resolve_redirects and dispatching of hooks\n 479 |         allow_redirects = kwargs.pop('allow_redirects', True)\n 480 |         stream = kwargs.get('stream')\n 481 |         timeout = kwargs.get('timeout')\n 482 |         verify = kwargs.get('verify')\n 483 |         cert = kwargs.get('cert')\n 484 |         proxies = kwargs.get('proxies')\n 485 |         hooks = request.hooks\n 486 | \n 487 |         # Get the appropriate adapter to use\n 488 |         adapter = self.get_adapter(url=request.url)\n 489 | \n 490 |         # Start time (approximately) of the request\n 491 |         start = datetime.utcnow()\n 492 | \n 493 |         # Send the request\n 494 |         r = adapter.send(request, **kwargs)\n 495 | \n 496 |         # Total elapsed time of the request (approximately)\n 497 |         r.elapsed = datetime.utcnow() - start\n 498 | \n 499 |         # Response manipulation hooks\n 500 |         r = dispatch_hook('response', hooks, r, **kwargs)\n 501 | \n 502 |         # Persist cookies\n 503 |         if r.history:\n 504 | \n 505 |             # If the hooks create history then we want those cookies too\n 506 |             for resp in r.history:\n 507 |                 extract_cookies_to_jar(self.cookies, resp.request, resp.raw)\n 508 | \n 509 |         extract_cookies_to_jar(self.cookies, request, r.raw)\n 510 | \n 511 |         # Redirect resolving generator.\n 512 |         gen = self.resolve_redirects(r, request,\n 513 |             stream=stream,\n 514 |             timeout=timeout,\n 515 |             verify=verify,\n 516 |             cert=cert,\n 517 |             proxies=proxies)\n 518 | \n 519 |         # Resolve redirects if allowed.\n 520 |         history = [resp for resp in gen] if allow_redirects else []\n 521 | \n 522 |         # Shuffle things around if there's history.\n 523 |         if history:\n 524 |             # Insert the first (original) request at the start\n 525 |             history.insert(0, r)\n 526 |             # Get the last request made\n 527 |             r = history.pop()\n 528 |             r.history = tuple(history)\n 529 | \n 530 |         return r\n 531 | \n 532 |     def get_adapter(self, url):\n 533 |         \"\"\"Returns the appropriate connnection adapter for the given URL.\"\"\"",
+    "selected_files": [
+      "requests/adapters.py",
+      "requests/sessions.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 396,
+        "context_start_line": 291,
+        "end_line": 396,
+        "file_path": "requests/adapters.py",
+        "file_sha256": "4002f9ad2c04ceeaece4fe2ac23148cc74086de515f0eb1498a06f796e2bf899",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_93a96079a6a33d5a",
+        "qualified_name": "requests.adapters.HTTPAdapter.send",
+        "reason": "Matched terms: http, requests, send",
+        "score": 0.9675,
+        "start_line": 294
+      },
+      {
+        "context_end_line": 533,
+        "context_start_line": 461,
+        "end_line": 530,
+        "file_path": "requests/sessions.py",
+        "file_sha256": "32e30eadf91367b3aefb90e8541cf3fc20d3d950a16828c0101f4232d36a78a9",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_b3a25a39de128cb5",
+        "qualified_name": "requests.sessions.Session.send",
+        "reason": "Matched terms: requests, send, session",
+        "score": 0.9675,
+        "start_line": 464
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1974,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "psf__requests-1921__B_graphlox_v26__b2000",
+  "split": "development",
+  "task_id": "psf__requests-1921",
+  "timestamp_utc": "2026-12-27T20:24:19.223172+00:00",
+  "token_budget": 2000
+}

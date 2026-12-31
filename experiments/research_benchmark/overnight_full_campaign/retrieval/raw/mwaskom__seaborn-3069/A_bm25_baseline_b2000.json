@@ -1,0 +1,57 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "seaborn/_core/plot.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "mwaskom/seaborn",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 485.25,
+    "query_ms": 81.8,
+    "rendered_context": "FILE: seaborn/categorical.py (python)\nLINES: 181-240\nSCORE: 97.7439\nSOURCE:\n 181 | \n 182 |     @property\n 183 |     def cat_axis(self):\n 184 |         return {\"v\": \"x\", \"h\": \"y\"}[self.orient]\n 185 | \n 186 |     def _get_gray(self, colors):\n 187 |         \"\"\"Get a grayscale value that looks good with color.\"\"\"\n 188 |         if not len(colors):\n 189 |             return None\n 190 |         unique_colors = np.unique(colors, axis=0)\n 191 |         light_vals = [rgb_to_hls(*rgb[:3])[1] for rgb in unique_colors]\n 192 |         lum = min(light_vals) * .6\n 193 |         return (lum, lum, lum)\n 194 | \n 195 |     def _adjust_cat_axis(self, ax, axis):\n 196 |         \"\"\"Set ticks and limits for a categorical variable.\"\"\"\n 197 |         # Note: in theory, this could happen in _attach for all categorical axes\n 198 |         # But two reasons not to do that:\n 199 |         # - If it happens before plotting, autoscaling messes up the plot limits\n 200 |         # - It would change existing plots from other seaborn functions\n 201 |         if self.var_types[axis] != \"categorical\":\n 202 |             return\n 203 | \n 204 |         # If both x/y data are empty, the correct way to set up the plot is\n 205 |         # somewhat undefined; because we don't add null category data to the plot in\n 206 |         # this case we don't *have* a categorical axis (yet), so best to just bail.\n 207 |         if self.plot_data[axis].empty:\n 208 |             return\n 209 | \n 210 |         # We can infer the total number of categories (including those from previous\n 211 |         # plots that are not part of the plot we are currently making) from the number\n 212 |         # of ticks, which matplotlib sets up while doing unit conversion. This feels\n 213 |         # slightly risky, as if we are relying on something that may be a matplotlib\n 214 |         # implementation detail. But I cannot think of a better way to keep track of\n 215 |         # the state from previous categorical calls (see GH2516 for context)\n 216 |         n = len(getattr(ax, f\"get_{axis}ticks\")())\n 217 | \n 218 |         if axis == \"x\":\n 219 |             ax.xaxis.grid(False)\n 220 |             ax.set_xlim(-.5, n - .5, auto=None)\n 221 |         else:\n 222 |             ax.yaxis.grid(False)\n 223 |             # Note limits that correspond to previously-inverted y axis\n 224 |             ax.set_ylim(n - .5, -.5, auto=None)\n 225 | \n 226 |     @property\n 227 |     def _native_width(self):\n 228 |         \"\"\"Return unit of width separating categories on native numeric scale.\"\"\"\n 229 |         unique_values = np.unique(self.comp_data[self.cat_axis])\n 230 |         if len(unique_values) > 1:\n 231 |             native_width = np.nanmin(np.diff(unique_values))\n 232 |         else:\n 233 |             native_width = 1\n 234 |         return native_width\n 235 | \n 236 |     def _nested_offsets(self, width, dodge):\n 237 |         \"\"\"Return offsets for each hue level for dodged plots.\"\"\"\n 238 |         offsets = None\n 239 |         if \"hue\" in self.variables:\n 240 |             n_levels = len(self._hue_map.levels)\n---\nFILE: seaborn/categorical.py (python)\nLINES: 121-180\nSCORE: 97.5391\nSOURCE:\n 121 |     def _hue_backcompat(self, color, palette, hue_order, force_hue=False):\n 122 |         \"\"\"Implement backwards compatibility for hue parametrization.\n 123 | \n 124 |         Note: the force_hue parameter is used so that functions can be shown to\n 125 |         pass existing tests during refactoring and then tested for new behavior.\n 126 |         It can be removed after completion of the work.\n 127 | \n 128 |         \"\"\"\n 129 |         # The original categorical functions applied a palette to the categorical axis\n 130 |         # by default. We want to require an explicit hue mapping, to be more consistent\n 131 |         # with how things work elsewhere now. I don't think there's any good way to\n 132 |         # do this gently -- because it's triggered by the default value of hue=None,\n 133 |         # users would always get a warning, unless we introduce some sentinel \"default\"\n 134 |         # argument for this change. That's possible, but asking users to set `hue=None`\n 135 |         # on every call is annoying.\n 136 |         # We are keeping the logic for implementing the old behavior in with the current\n 137 |         # system so that (a) we can punt on that decision and (b) we can ensure that\n 138 |         # refactored code passes old tests.\n 139 |         default_behavior = color is None or palette is not None\n 140 |         if force_hue and \"hue\" not in self.variables and default_behavior:\n 141 |             self._redundant_hue = True\n 142 |             self.plot_data[\"hue\"] = self.plot_data[self.cat_axis]\n 143 |             self.variables[\"hue\"] = self.variables[self.cat_axis]\n 144 |             self.var_types[\"hue\"] = \"categorical\"\n 145 |             hue_order = self.var_levels[self.cat_axis]\n 146 | \n 147 |             # Because we convert the categorical axis variable to string,\n 148 |             # we need to update a dictionary palette too\n 149 |             if isinstance(palette, dict):\n 150 |                 palette = {str(k): v for k, v in palette.items()}\n 151 | \n 152 |         else:\n 153 |             self._redundant_hue = False\n 154 | \n 155 |         # Previously, categorical plots had a trick where color= could seed the palette.\n 156 |         # Because that's an explicit parameterization, we are going to give it one\n 157 |         # release cycle with a warning before removing.\n 158 |         if \"hue\" in self.variables and palette is None and color is not None:\n 159 |             if not isinstance(color, str):\n 160 |                 color = mpl.colors.to_hex(color)\n 161 |             palette = f\"dark:{color}\"\n 162 |             msg = (\n 163 |                 \"Setting a gradient palette using color= is deprecated and will be \"\n 164 |                 f\"removed in version 0.13. Set `palette='{palette}'` for same effect.\"\n 165 |             )\n 166 |             warnings.warn(msg, FutureWarning)\n 167 | \n 168 |         return palette, hue_order\n 169 | \n 170 |     def _palette_without_hue_backcompat(self, palette, hue_order):\n 171 |         \"\"\"Provide one cycle where palette= implies hue= when not provided\"\"\"\n 172 |         if \"hue\" not in self.variables and palette is not None:\n 173 |             msg = \"Passing `palette` without assigning `hue` is deprecated.\"\n 174 |             warnings.warn(msg, FutureWarning, stacklevel=3)\n 175 |             self.legend = False\n 176 |             self.plot_data[\"hue\"] = self.plot_data[self.cat_axis]\n 177 |             self.variables[\"hue\"] = self.variables.get(self.cat_axis)\n 178 |             self.var_types[\"hue\"] = self.var_types.get(self.cat_axis)\n 179 |             hue_order = self.var_levels.get(self.cat_axis)\n 180 |         return hue_order",
+    "selected_files": [
+      "seaborn/categorical.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 240,
+        "file_path": "seaborn/categorical.py",
+        "qualified_name": "seaborn/categorical.py:181-240",
+        "score": 97.7439,
+        "start_line": 181
+      },
+      {
+        "end_line": 180,
+        "file_path": "seaborn/categorical.py",
+        "qualified_name": "seaborn/categorical.py:121-180",
+        "score": 97.5391,
+        "start_line": 121
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1712
+  },
+  "run_id": "mwaskom__seaborn-3069__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "mwaskom__seaborn-3069",
+  "timestamp_utc": "2026-12-27T20:24:06.937884+00:00",
+  "token_budget": 2000
+}

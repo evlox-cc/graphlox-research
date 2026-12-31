@@ -1,0 +1,127 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-20438
+
+## Issue Description
+`is_subset` gives wrong results
+@sylee957 Current status on `master`,
+```python
+>>> a = FiniteSet(1, 2)
+>>> b = ProductSet(a, a)
+>>> c = FiniteSet((1, 1), (1, 2), (2, 1), (2, 2))
+>>> b.intersection(c) == c.intersection(b)
+True
+>>> b.is_subset(c)
+>>> c.is_subset(b)
+True
+>>> Eq(b, c).simplify()
+Traceback (most recent call last):
+  File "/usr/lib/python3.6/code.py", line 91, in runcode
+    exec(code, self.locals)
+  File "<console>", line 1, in <module>
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py", line 1655, in simplify
+    return simplify(self, **kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py", line 559, in simplify
+    return _eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 646, in _eval_simplify
+    e = super(Equality, self)._eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 308, in _eval_simplify
+    elif dif.equals(0):  # XXX this is expensive
+AttributeError: 'Complement' object has no attribute 'equals'
+>>> b.rewrite(FiniteSet)
+      2
+{1, 2} 
+>>> 
+```
+
+_Originally posted by @czgdp1807 in https://github.com/sympy/sympy/pull/16764#issuecomment-592606532_
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_950cb9561bc51acf
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /usr/lib/python3.6/code.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: runcode (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: b.intersection]
+---
+[UNRESOLVED_SYMBOL_MENTION: b.is_subset]
+---
+[T2] sympy/core/basic.py | sympy.core.basic.Atom
+class Atom(Basic):
+    """A parent class for atomic things. An atom is an expression with no subexpressions."""
+    is_Atom = True
+    __slots__ = ()
+---
+[T3] sympy/core/basic.py L1835-L1836 | sympy.core.basic.Atom.doit
+def doit(self, **hints):
+        return self
+---
+[T3] sympy/core/basic.py L1846-L1847 | sympy.core.basic.Atom._eval_simplify
+def _eval_simplify(self, **kwargs):
+        return self
+---
+[T2] sympy/core/basic.py | sympy.core.basic._aresame
+def _aresame(a, b): ...
+---
+[T2] sympy/core/basic.py | sympy.core.basic._atomic
+def _atomic(e, recursive=False): ...
+---
+[T3] sympy/core/relational.py L26-L28 | sympy.core.relational._nontrivBool
+def _nontrivBool(side):
+    return isinstance(side, Boolean) and \
+           not isinstance(side, Atom)
+---
+[T3] sympy/core/relational.py L36-L41 | sympy.core.relational._canonical
+def _canonical(cond):
+    # return a condition in which all relationals are canonical
+    reps = {r: r.canonical for r in cond.atoms(Relational)}
+    return cond.xreplace(reps)
+    # XXX: AttributeError was being caught here but it wasn't triggered by any of
+    # the tests so I've removed it...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Relational
+class Relational(Boolean, EvalfMixin):
+    """Base class for all relation types."""
+    __slots__ = ()
+    ValidRelationOperator = {}
+    is_Relational = True
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality._eval_simplify
+class Equality(Relational):
+    def _eval_simplify(self, **kwargs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Unequality._eval_simplify
+class Unequality(Relational):
+    def _eval_simplify(self, **kwargs):
+        # simplify as an equality: ...
+---
+[T3] sympy/core/relational.py L1082-L1084 | sympy.core.relational._eval_is_eq
+@dispatch(Tuple, Expr) # type: ignore
+def _eval_is_eq(lhs, rhs):  # noqa:F811
+    return False
+---
+[T3] sympy/core/relational.py L1092-L1094 | sympy.core.relational._eval_is_eq
+@dispatch(Tuple, Symbol) # type: ignore
+def _eval_is_eq(lhs, rhs):  # noqa:F811
+    return None
+---
+[T3] sympy/simplify/simplify.py L1781-L1786 | sympy.simplify.simplify.nc_simplify.compare
+def compare(s, alt_s):
+        # compare two possible simplifications and return a
+        # "better" one
+        if s != alt_s and get_score(alt_s) < get_score(s):
+            return alt_s
+        return s
+---
+# Preserved Dependencies
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_d006faa19ed3fc7f @L1846
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_f441c7be4a79b6ee @L1835
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

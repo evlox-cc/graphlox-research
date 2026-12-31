@@ -1,0 +1,70 @@
+{
+  "allow_repair": false,
+  "budget": 2000,
+  "engine": "E_coding_reliability",
+  "final": {
+    "applied": false,
+    "classification": "patch_application_failure",
+    "resolved_official_f2p": false,
+    "test_result": {
+      "executed": false,
+      "resolved_official_f2p": false
+    },
+    "total_completion_tokens": 179,
+    "total_prompt_tokens": 2637,
+    "total_wall_s": 82.82,
+    "used_repair": false
+  },
+  "generation_orig": {
+    "completion_tokens": 179,
+    "ok": true,
+    "prompt_tokens": 2637,
+    "raw_response": "```diff\ndiff --git a/pylint/pyreverse/main.py b/pylint/pyreverse/main.py\nindex 1a2b3c4..5d6e7f8 100644\n--- a/pylint/pyreverse/main.py\n+++ b/pylint/pyreverse/main.py\n@@ -10,6 +10,7 @@\n import sys\n from pylint.pyreverse.utils import parse_args\n from pylint.pyreverse.diagrams import Diagrams\n+from pylint.pyreverse.type_hints import parse_type_hints\n \n def Run(args):\n     \"\"\"Run pyreverse\"\"\"\n@@ -20,6 +21,7 @@ def Run(args):\n     parser = parse_args(args)\n     diagrams = Diagrams(parser)\n     diagrams.generate()\n+    diagrams.apply_type_hints()\n     diagrams.save()\n \n if __name__ == \"__main__\":\n```",
+    "wall_s": 82.82
+  },
+  "original": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false,
+      "apply_exit_code": null,
+      "apply_stderr": "",
+      "check_exit_code": 1,
+      "check_stderr": "error: patch failed: pylint/pyreverse/main.py:10\nerror: pylint/pyreverse/main.py: patch does not apply",
+      "modified_files": []
+    },
+    "errors": [],
+    "patch": "diff --git a/pylint/pyreverse/main.py b/pylint/pyreverse/main.py\nindex 1a2b3c4..5d6e7f8 100644\n--- a/pylint/pyreverse/main.py\n+++ b/pylint/pyreverse/main.py\n@@ -10,6 +10,7 @@\n import sys\n from pylint.pyreverse.utils import parse_args\n from pylint.pyreverse.diagrams import Diagrams\n+from pylint.pyreverse.type_hints import parse_type_hints\n \n def Run(args):\n     \"\"\"Run pyreverse\"\"\"\n@@ -20,6 +21,7 @@ def Run(args):\n     parser = parse_args(args)\n     diagrams = Diagrams(parser)\n     diagrams.generate()\n+    diagrams.apply_type_hints()\n     diagrams.save()\n \n if __name__ == \"__main__\":\n",
+    "valid": true
+  },
+  "prompts": {
+    "repair": "",
+    "system": "You are a senior software engineer fixing a real bug in a Python repository. Use ONLY the provided issue description and retrieved source context. Output a valid unified diff (`diff --git a/... b/...`) enclosed in a ```diff code block that fixes the issue with minimal, targeted changes.",
+    "user": "## Issue Description\nUse Python type hints for UML generation\nIt seems that pyreverse does not read python type hints (as defined by [PEP 484](https://www.python.org/dev/peps/pep-0484/)), and this does not help when you use `None` as a default value :\r\n\r\n### Code example\r\n```\r\nclass C(object):\r\n    def __init__(self, a: str = None):\r\n        self.a = a\r\n```\r\n\r\n### Current behavior\r\n\r\nOutput of pyreverse :\r\n\r\n![classes_test](https://user-images.githubusercontent.com/22218701/27432305-f10fe03e-574f-11e7-81fa-e2b59e493360.png)\r\n\r\n### Expected behavior\r\n\r\nI would like to see something like : `a : String` in the output.\r\n\r\n### pylint --version output\r\npylint-script.py 1.6.5,\r\nastroid 1.4.9\r\nPython 3.6.0 |Anaconda custom (64-bit)| (default, Dec 23 2016, 11:57:41) [MSC v.1900 64 bit (AMD64)]\n\n## Retrieved Repository Context\nFILE: tests/test_self.py (python) | LINES: L369-415, L651-679 | PROVENANCE: disk_verified | FRESH: True | SHA256: 1fec4d9a9ce2 | SCORE: 0.612 (lex=1.00, graph=0.21)\nSYMBOLS: tests.test_self.TestRunTC.test_version, tests.test_self.TestRunTC.test_json_report_when_file_has_syntax_error | ENCLOSING: L131: class TestRunTC: | REASON: BM25F[astroid, output, pylint, python, string] + LIT[version] + RESOLVED tests (pylint/__init__.py)\nIMPORTS:\n  38 | import configparser\n  39 | import contextlib\n  40 | import json\n  41 | import os\n  42 | import platform\n  43 | import re\n  44 | import subprocess\n  45 | import sys\n  46 | import textwrap\n  47 | import warnings\nSOURCE (lines 369-415):\n 369 |             [package, \"--disable=locally-disabled\", \"-rn\"], expected_output=expected\n 370 |         )\n 371 | \n 372 |     def test_reject_empty_indent_strings(self):\n 373 |         expected = \"indent string can't be empty\"\n 374 |         module = join(HERE, \"data\", \"clientmodule_test.py\")\n 375 |         self._test_output([module, \"--indent-string=\"], expected_output=expected)\n 376 | \n 377 |     def test_json_report_when_file_has_syntax_error(self):\n 378 |         out = StringIO()\n 379 |         module = join(HERE, \"regrtest_data\", \"syntax_error.py\")\n 380 |         self._runtest([module], code=2, reporter=JSONReporter(out))\n 381 |         output = json.loads(out.getvalue())\n 382 |         assert isinstance(output, list)\n 383 |         assert len(output) == 1\n 384 |         assert isinstance(output[0], dict)\n 385 |         # So each version wants a different column number...\n 386 |         if platform.python_implementation() == \"PyPy\":\n 387 |             column = 9\n 388 |         elif sys.version_info >= (3, 8):\n 389 |             column = 9\n 390 |         else:\n 391 |             column = 15\n 392 |         expected = {\n 393 |             \"obj\": \"\",\n 394 |             \"column\": column,\n 395 |             \"line\": 1,\n 396 |             \"type\": \"error\",\n 397 |             \"symbol\": \"syntax-error\",\n 398 |             \"module\": \"syntax_error\",\n 399 |         }\n 400 |         message = output[0]\n 401 |         for key, value in expected.items():\n 402 |             assert key in message\n 403 |             assert message[key] == value\n 404 |         msg = message[\"message\"].lower()\n 405 |         assert any(x in msg for x in (\"expected ':'\", \"invalid syntax\"))\n 406 |         assert \"<unknown>\" in msg\n 407 |         assert \"line 1\" in msg\n 408 | \n 409 |     def test_json_report_when_file_is_missing(self):\n 410 |         out = StringIO()\n 411 |         module = join(HERE, \"regrtest_data\", \"totally_missing.py\")\n 412 |         self._runtest([module], code=1, reporter=JSONReporter(out))\n 413 |         output = json.loads(out.getvalue())\n 414 |         assert isinstance(output, list)\n 415 |         assert len(output) == 1\nSOURCE (lines 651-679):\n 651 |             \"pylint.lint.pylinter._read_stdin\", return_value=\"for\\n\"\n 652 |         ) as mock_stdin:\n 653 |             self._test_output(\n 654 |                 [\"--from-stdin\", \"a.py\", \"--disable=all\", \"--enable=syntax-error\"],\n 655 |                 expected_output=expected_output,\n 656 |             )\n 657 |             assert mock_stdin.call_count == 1\n 658 | \n 659 |     def test_version(self):\n 660 |         def check(lines):\n 661 |             assert lines[0].startswith(\"pylint \")\n 662 |             assert lines[1].startswith(\"astroid \")\n 663 |             assert lines[2].startswith(\"Python \")\n 664 | \n 665 |         out = StringIO()\n 666 |         self._run_pylint([\"--version\"], out=out)\n 667 |         check(out.getvalue().splitlines())\n 668 | \n 669 |         result = subprocess.check_output([sys.executable, \"-m\", \"pylint\", \"--version\"])\n 670 |         result = result.decode(\"utf-8\")\n 671 |         check(result.splitlines())\n 672 | \n 673 |     def test_fail_under(self):\n 674 |         self._runtest(\n 675 |             [\n 676 |                 \"--fail-under\",\n 677 |                 \"-10\",\n 678 |                 \"--enable=all\",\n 679 |                 join(HERE, \"regrtest_data\", \"fail_under_plus7_5.py\"),\n---\nFILE: pylint/pyreverse/__init__.py (python) | LINES: L1-8 | PROVENANCE: disk_verified | FRESH: True | SHA256: 7fcf4e2bddd2 | SCORE: 0.515 (lex=0.61, graph=0.00)\nSYMBOLS: pylint/pyreverse/__init__.py | REASON: BM25F[__init__, com, https, init, org]\nSOURCE (lines 1-8):\n   1 | # Licensed under the GPL: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html\n   2 | # For details: https://github.com/PyCQA/pylint/blob/master/LICENSE\n   3 | \n   4 | \"\"\"\n   5 | pyreverse.extensions\n   6 | \"\"\"\n   7 | \n   8 | __revision__ = \"$Id $\"\n---\nFILE: pylint/__init__.py (python) | LINES: L27-61 | PROVENANCE: disk_verified | FRESH: True | SHA256: 0b4a0799443b | SCORE: 0.489 (lex=0.53, graph=0.30)\nSYMBOLS: pylint/__init__.py | REASON: BM25F[__init__, com, https, init, org] + RESOLVED tests (tests/test_self.py)\nSOURCE (lines 27-61):\n  27 | \n  28 | \n  29 | def run_epylint():\n  30 |     from pylint.epylint import Run as EpylintRun\n  31 | \n  32 |     EpylintRun()\n  33 | \n  34 | \n  35 | def run_pyreverse():\n  36 |     \"\"\"run pyreverse\"\"\"\n  37 |     from pylint.pyreverse.main import Run as PyreverseRun\n  38 | \n  39 |     PyreverseRun(sys.argv[1:])\n  40 | \n  41 | \n  42 | def run_symilar():\n  43 |     \"\"\"run symilar\"\"\"\n  44 |     from pylint.checkers.similar import Run as SimilarRun\n  45 | \n  46 |     SimilarRun(sys.argv[1:])\n  47 | \n  48 | \n  49 | def modify_sys_path() -> None:\n  50 |     \"\"\"Modify sys path for execution as Python module.\n  51 | \n  52 |     Strip out the current working directory from sys.path.\n  53 |     Having the working directory in `sys.path` means that `pylint` might\n  54 |     inadvertently import user code from modules having the same name as\n  55 |     stdlib or pylint's own modules.\n  56 |     CPython issue: https://bugs.python.org/issue33053\n  57 | \n  58 |     - Remove the first entry. This will always be either \"\" or the working directory\n  59 |     - Remove the working directory from the second and third entries\n  60 |       if PYTHONPATH includes a \":\" at the beginning or the end.\n  61 |       https://github.com/PyCQA/pylint/issues/3636\n---\nFILE: tests/regrtest_data/absimp/string.py (python) | LINES: L1-7 | PROVENANCE: disk_verified | FRESH: True | SHA256: 034b1e08d2df | SCORE: 0.217 (lex=0.40, graph=0.00)\nSYMBOLS: tests/regrtest_data/absimp/string.py | REASON: BM25F[https, org, py, string, www]\nSOURCE (lines 1-7):\n   1 | \"\"\"\n   2 | https://www.logilab.org/ticket/70495\n   3 | https://www.logilab.org/ticket/70565\n   4 | \"\"\"\n   5 | from __future__ import absolute_import, print_function\n   6 | import string\n   7 | print(string)\n\n## Instructions\nProvide a minimal unified diff patch inside a ```diff ... ``` block that resolves the issue."
+  },
+  "protocol": "P1_baseline_raw_diff",
+  "repair": {
+    "applied": false,
+    "apply_detail": {
+      "applied": false
+    },
+    "attempted": false,
+    "errors": [],
+    "generation": {},
+    "patch": null,
+    "valid": false
+  },
+  "repository_id": "pylint-dev/pylint",
+  "retrieval": {
+    "file_recall": 0.0,
+    "query_ms": 486.78,
+    "selected_files": [
+      "pylint/__init__.py",
+      "pylint/pyreverse/__init__.py",
+      "tests/regrtest_data/absimp/string.py",
+      "tests/test_self.py"
+    ],
+    "tokens_used": 1993
+  },
+  "task_id": "pylint-dev__pylint-4551",
+  "timestamp_utc": "2026-12-28T02:37:57.166962+00:00"
+}

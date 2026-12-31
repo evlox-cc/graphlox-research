@@ -1,0 +1,76 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "src/_pytest/config/__init__.py",
+      "src/_pytest/pathlib.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 1918.75,
+    "query_ms": 169.46,
+    "rendered_context": "FILE: src/_pytest/doctest.py (python)\nSYMBOL: src._pytest.doctest.DoctestModule.collect\nTYPE: method\nLINES: 393-435 (context: 390-438)\nPROVENANCE: disk_verified | FRESH: True | SHA256: ab3b5e7b06f88196e49936321287fb53f5f438d26fb3687c0e652acf020b52ff\nREASON: Matched terms: collect, module, pytest\nSOURCE:\n 390 | \n 391 | \n 392 | class DoctestModule(pytest.Module):\n 393 |     def collect(self):\n 394 |         import doctest\n 395 | \n 396 |         class MockAwareDocTestFinder(doctest.DocTestFinder):\n 397 |             \"\"\"\n 398 |             a hackish doctest finder that overrides stdlib internals to fix a stdlib bug\n 399 | \n 400 |             https://github.com/pytest-dev/pytest/issues/3456\n 401 |             https://bugs.python.org/issue25532\n 402 |             \"\"\"\n 403 | \n 404 |             def _find(self, tests, obj, name, module, source_lines, globs, seen):\n 405 |                 if _is_mocked(obj):\n 406 |                     return\n 407 |                 with _patch_unwrap_mock_aware():\n 408 | \n 409 |                     doctest.DocTestFinder._find(\n 410 |                         self, tests, obj, name, module, source_lines, globs, seen\n 411 |                     )\n 412 | \n 413 |         if self.fspath.basename == \"conftest.py\":\n 414 |             module = self.config.pluginmanager._importconftest(self.fspath)\n 415 |         else:\n 416 |             try:\n 417 |                 module = self.fspath.pyimport()\n 418 |             except ImportError:\n 419 |                 if self.config.getvalue(\"doctest_ignore_import_errors\"):\n 420 |                     pytest.skip(\"unable to import module %r\" % self.fspath)\n 421 |                 else:\n 422 |                     raise\n 423 |         # uses internal doctest module parsing mechanism\n 424 |         finder = MockAwareDocTestFinder()\n 425 |         optionflags = get_optionflags(self)\n 426 |         runner = _get_runner(\n 427 |             verbose=0,\n 428 |             optionflags=optionflags,\n 429 |             checker=_get_checker(),\n 430 |             continue_on_failure=_get_continue_on_failure(self.config),\n 431 |         )\n 432 | \n 433 |         for test in finder.find(module, module.__name__):\n 434 |             if test.examples:  # skip empty doctests\n 435 |                 yield DoctestItem(test.name, self, runner, test)\n 436 | \n 437 | \n 438 | def _setup_fixtures(doctest_item):\n---\nFILE: src/_pytest/python.py (python)\nSYMBOL: src._pytest.python.Module.collect\nTYPE: method\nLINES: 435-439 (context: 432-442)\nPROVENANCE: disk_verified | FRESH: True | SHA256: ea5d41c51e43d730ac37b5321be7aae52c17d03559e3a897077697ba91498517\nREASON: Matched terms: collect, module, pytest\nSOURCE:\n 432 |     def _getobj(self):\n 433 |         return self._importtestmodule()\n 434 | \n 435 |     def collect(self):\n 436 |         self._inject_setup_module_fixture()\n 437 |         self._inject_setup_function_fixture()\n 438 |         self.session._fixturemanager.parsefactories(self)\n 439 |         return super().collect()\n 440 | \n 441 |     def _inject_setup_module_fixture(self):\n 442 |         \"\"\"Injects a hidden autouse, module scoped fixture into the collected module object",
+    "selected_files": [
+      "src/_pytest/doctest.py",
+      "src/_pytest/python.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 438,
+        "context_start_line": 390,
+        "end_line": 435,
+        "file_path": "src/_pytest/doctest.py",
+        "file_sha256": "ab3b5e7b06f88196e49936321287fb53f5f438d26fb3687c0e652acf020b52ff",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_34bc0f03d0371e25",
+        "qualified_name": "src._pytest.doctest.DoctestModule.collect",
+        "reason": "Matched terms: collect, module, pytest",
+        "score": 0.9675,
+        "start_line": 393
+      },
+      {
+        "context_end_line": 442,
+        "context_start_line": 432,
+        "end_line": 439,
+        "file_path": "src/_pytest/python.py",
+        "file_sha256": "ea5d41c51e43d730ac37b5321be7aae52c17d03559e3a897077697ba91498517",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_d8c37b594cdf3f42",
+        "qualified_name": "src._pytest.python.Module.collect",
+        "reason": "Matched terms: collect, module, pytest",
+        "score": 0.9675,
+        "start_line": 435
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 840,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "pytest-dev__pytest-5840__B_graphlox_v26__b1000",
+  "split": "final_heldout",
+  "task_id": "pytest-dev__pytest-5840",
+  "timestamp_utc": "2026-12-27T20:25:48.141182+00:00",
+  "token_budget": 1000
+}

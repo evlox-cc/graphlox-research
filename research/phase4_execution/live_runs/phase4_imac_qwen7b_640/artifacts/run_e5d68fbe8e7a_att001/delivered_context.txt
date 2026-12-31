@@ -1,0 +1,333 @@
+# Repository: django/django
+# Task ID: django__django-14315
+
+## Issue Description
+database client runshell doesn't respect os.environ values in some cases
+Description
+	 
+		(last modified by Konstantin Alekseev)
+	 
+postgresql client returns empty dict instead of None for env
+as a result os.environ is not used and empty env passed
+to subprocess.
+Bug introduced in ​https://github.com/django/django/commit/bbe6fbb8768e8fb1aecb96d51c049d7ceaf802d3#diff-e98866ed4d445fbc94bb60bedffd5d8cf07af55dca6e8ffa4945931486efc3eeR23-R26
+PR ​https://github.com/django/django/pull/14315
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_43a91029c2278b47
+---
+[T2] django/core/cache/backends/base.py | django.core.cache.backends.base.BaseCache.make_key
+class BaseCache:
+    def make_key(self, key, version=None): ...
+---
+[T2] django/core/cache/backends/memcached.py | django.core.cache.backends.memcached.BaseMemcachedCache.validate_key
+class BaseMemcachedCache(BaseCache):
+    def validate_key(self, key): ...
+---
+[T2] django/core/cache/backends/memcached.py | django.core.cache.backends.memcached.MemcachedCache
+class MemcachedCache(BaseMemcachedCache):
+    """An implementation of a cache binding using python-memcached"""
+    _missing_key = None
+    def __init__(self, server, params): ...
+---
+[T3] django/core/cache/backends/memcached.py L196-L202 | django.core.cache.backends.memcached.MemcachedCache.delete
+def delete(self, key, version=None):
+        # python-memcached's delete() returns True when key doesn't exist.
+        # https://github.com/linsomniac/python-memcached/issues/170
+        # Call _deletetouch() without the NOT_FOUND in expected results.
+        key = self.make_key(key, version=version)
+        self.validate_key(key)
+        return bool(self._cache._deletetouch([b'DELETED'], 'delete', key))
+---
+[T2] django/db/backends/base/client.py | django.db.backends.base.client.BaseDatabaseClient
+class BaseDatabaseClient:
+    """Encapsulate backend-specific methods for opening a client shell."""
+    executable_name = None
+    def __init__(self, connection):
+            # connection is an instance of BaseDatabaseWrapper.: ...
+---
+[T3] django/db/backends/base/client.py L11-L13 | django.db.backends.base.client.BaseDatabaseClient.__init__
+def __init__(self, connection):
+        # connection is an instance of BaseDatabaseWrapper.
+        self.connection = connection
+---
+[T2] django/db/backends/base/client.py | django.db.backends.base.client.BaseDatabaseClient.settings_to_cmd_args_env
+class BaseDatabaseClient:
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T3] django/db/backends/base/client.py L22-L26 | django.db.backends.base.client.BaseDatabaseClient.runshell
+def runshell(self, parameters):
+        args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)
+        if env:
+            env = {**os.environ, **env}
+        subprocess.run(args, env=env, check=True)
+---
+[T3] django/db/backends/dummy/base.py L33-L34 | django.db.backends.dummy.base.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    runshell = complain
+---
+[T2] django/db/backends/mysql/client.py | django.db.backends.mysql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'mysql'
+---
+[T3] django/db/backends/oracle/client.py L6-L27 | django.db.backends.oracle.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'sqlplus'
+    wrapper_name = 'rlwrap'
+
+    @staticmethod
+    def connect_string(settings_dict):
+        from django.db.backends.oracle.utils import dsn
+
+        return '%s/"%s"@%s' % (
+            settings_dict['USER'],
+            settings_dict['PASSWORD'],
+            dsn(settings_dict),
+        )
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, '-L', cls.connect_string(settings_dict)]
+        wrapper_path = shutil.which(cls.wrapper_name)
+        if wrapper_path:
+            args = [wrapper_path, *args]
+        args.extend(parameters)
+        return args, None
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:import asyncio
+import asyncio
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:from django.db import DatabaseError as WrappedDatabaseError, connections
+from django.db import DatabaseError as WrappedDatabaseError, connections
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:from django.db.backends.base.base import BaseDatabaseWrapper
+from django.db.backends.base.base import BaseDatabaseWrapper
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.psycopg2_version
+def psycopg2_version(): ...
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:from .client import DatabaseClient
+from .client import DatabaseClient
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:from .creation import DatabaseCreation
+from .creation import DatabaseCreation
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:from .features import DatabaseFeatures
+from .features import DatabaseFeatures
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:from .introspection import DatabaseIntrospection
+from .introspection import DatabaseIntrospection
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.import:from .schema import DatabaseSchemaEditor
+from .schema import DatabaseSchemaEditor
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.DatabaseWrapper
+class DatabaseWrapper(BaseDatabaseWrapper):
+    vendor = 'postgresql'
+    display_name = 'PostgreSQL'
+    _named_cursor_idx = 0
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base.CursorDebugWrapper
+class CursorDebugWrapper(BaseCursorDebugWrapper):
+    ...
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.import:import signal
+import signal
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.import:from django.db.backends.base.client import BaseDatabaseClient
+from django.db.backends.base.client import BaseDatabaseClient
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'psql'
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.DatabaseClient.settings_to_cmd_args_env
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T3] django/db/backends/postgresql/client.py L56-L64 | django.db.backends.postgresql.client.DatabaseClient.runshell
+def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T3] django/db/backends/sqlite3/client.py L4-L10 | django.db.backends.sqlite3.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'sqlite3'
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, settings_dict['NAME'], *parameters]
+        return args, None
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Func.as_sql
+class Func(SQLiteNumericMixin, Expression):
+    def as_sql(self, compiler, connection, function=None, template=None, arg_joiner=None, **extra_context): ...
+---
+[T2] django/db/models/functions/text.py | django.db.models.functions.text.Reverse
+class Reverse(Transform):
+    function = 'REVERSE'
+    lookup_name = 'reverse'
+---
+[T3] django/db/models/functions/text.py L218-L230 | django.db.models.functions.text.Reverse.as_oracle
+def as_oracle(self, compiler, connection, **extra_context):
+        # REVERSE in Oracle is undocumented and doesn't support multi-byte
+        # strings. Use a special subquery instead.
+        return super().as_sql(
+            compiler, connection,
+            template=(
+                '(SELECT LISTAGG(s) WITHIN GROUP (ORDER BY n DESC) FROM '
+                '(SELECT LEVEL n, SUBSTR(%(expressions)s, LEVEL, 1) s '
+                'FROM DUAL CONNECT BY LEVEL <= LENGTH(%(expressions)s)) '
+                'GROUP BY %(expressions)s)'
+            ),
+            **extra_context
+        )
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T1] django/forms/models.py L1186-L1302 | class django.forms.models.ModelChoiceField: class ModelChoiceField(ChoiceField):
+---
+[T3] django/template/defaultfilters.py L552-L558 | django.template.defaultfilters.last
+@register.filter(is_safe=True)
+def last(value):
+    """Return the last item in a list."""
+    try:
+        return value[-1]
+    except IndexError:
+        return ''
+---
+[T2] django/template/defaultfilters.py | django.template.defaultfilters.yesno
+@register.filter(is_safe=False)
+def yesno(value, arg=None): ...
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.import:import os
+import os
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.import:import signal
+import signal
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.import:import subprocess
+import subprocess
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.import:import sys
+import sys
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.import:from django.db import connection
+from django.db import connection
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.import:from django.db.backends.postgresql.client import DatabaseClient
+from django.db.backends.postgresql.client import DatabaseClient
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.PostgreSqlDbshellCommandTestCase
+class PostgreSqlDbshellCommandTestCase(SimpleTestCase):
+    ...
+---
+[T3] tests/dbshell/test_postgresql.py L14-L17 | tests.dbshell.test_postgresql.PostgreSqlDbshellCommandTestCase.settings_to_cmd_args_env
+def settings_to_cmd_args_env(self, settings_dict, parameters=None):
+        if parameters is None:
+            parameters = []
+        return DatabaseClient.settings_to_cmd_args_env(settings_dict, parameters)
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests
+class LookupTests(TestCase):
+    ...
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests.test_in_bulk
+class LookupTests(TestCase):
+    def test_in_bulk(self):
+        # in_bulk() takes a list of IDs and returns a dictionary mapping IDs to objects.: ...
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests.test_values
+class LookupTests(TestCase):
+    def test_values(self):
+        # values() returns a list of dictionaries instead of object instances --
+        # and you can specify which fields you want to retrieve.: ...
+---
+[T3] tests/lookup/tests.py L540-L547 | tests.lookup.tests.LookupTests.test_none
+def test_none(self):
+        # none() returns a QuerySet that behaves like any other QuerySet object
+        self.assertQuerysetEqual(Article.objects.none(), [])
+        self.assertQuerysetEqual(Article.objects.none().filter(headline__startswith='Article'), [])
+        self.assertQuerysetEqual(Article.objects.filter(headline__startswith='Article').none(), [])
+        self.assertEqual(Article.objects.none().count(), 0)
+        self.assertEqual(Article.objects.none().update(headline="This should not take effect"), 0)
+        self.assertQuerysetEqual(Article.objects.none().iterator(), [])
+---
+[T3] tests/lookup/tests.py L558-L564 | tests.lookup.tests.LookupTests.test_in_different_database
+def test_in_different_database(self):
+        with self.assertRaisesMessage(
+            ValueError,
+            "Subqueries aren't allowed across different databases. Force the "
+            "inner query to be evaluated using `list(inner_query)`."
+        ):
+            list(Article.objects.filter(id__in=Article.objects.using('other').all()))
+---
+[T3] tests/lookup/tests.py L579-L581 | tests.lookup.tests.LookupTests.test_in_ignore_solo_none
+def test_in_ignore_solo_none(self):
+        with self.assertNumQueries(0):
+            self.assertSequenceEqual(Article.objects.filter(id__in=[None]), [])
+---
+[T2] tests/queries/tests.py | tests.queries.tests.ValuesSubqueryTests
+class ValuesSubqueryTests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L3555-L3567 | tests.queries.tests.ValuesSubqueryTests.test_values_in_subquery
+def test_values_in_subquery(self):
+        # If a values() queryset is used, then the given values
+        # will be used instead of forcing use of the relation's field.
+        o1 = Order.objects.create(id=-2)
+        o2 = Order.objects.create(id=-1)
+        oi1 = OrderItem.objects.create(order=o1, status=0)
+        oi1.status = oi1.pk
+        oi1.save()
+        OrderItem.objects.create(order=o2, status=0)
+
+        # The query below should match o1 as it has related order_item
+        # with id == status.
+        self.assertSequenceEqual(Order.objects.filter(items__in=OrderItem.objects.values_list('status')), [o1])
+---
+# Preserved Dependencies
+EDGE sym_0fb5606720c11005 --contains[EXTRACTED]--> sym_00776657847a3fb8 @L579
+EDGE sym_0fb5606720c11005 --contains[EXTRACTED]--> sym_19acf3fde12284c5 @L540
+EDGE sym_0fb5606720c11005 --contains[EXTRACTED]--> sym_1aea80f7a73b1638 @L142
+EDGE sym_0fb5606720c11005 --contains[EXTRACTED]--> sym_2d89e2518a78832d @L558
+EDGE sym_0fb5606720c11005 --contains[EXTRACTED]--> sym_3079e69d1b7f0a7e @L255
+EDGE sym_19029ad460d9e718 --contains[EXTRACTED]--> sym_da98a1fafb1398a9 @L218
+EDGE sym_3260dabb44c8a53c --contains[EXTRACTED]--> sym_5252c9cbf3af3892 @L14
+EDGE sym_3459071bf230d42a --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L4
+EDGE sym_5252c9cbf3af3892 --calls[INFERRED]--> sym_971c4f384c0d4389 @L17
+EDGE sym_5252c9cbf3af3892 --tests[INFERRED]--> sym_971c4f384c0d4389 @L17
+EDGE sym_5e3b01c3e55fbeb2 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L4
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_a584b33b1ef32946 @L22
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_cbde5c91d9b230ef @L11
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_fe248adde9b7b8f6 @L15
+EDGE sym_a41697d6abf67aa1 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_a584b33b1ef32946 --calls[EXTRACTED]--> sym_fe248adde9b7b8f6 @L23
+EDGE sym_aef842ba7b5357c9 --calls[INFERRED]--> sym_a584b33b1ef32946 @L61
+EDGE sym_af841877b1c2310c --contains[EXTRACTED]--> sym_d55b51719e54ac4b @L196
+EDGE sym_d55b51719e54ac4b --calls[INFERRED]--> sym_2f56478779ca4055 @L200
+EDGE sym_d55b51719e54ac4b --calls[INFERRED]--> sym_f6d0a4eef69dcabd @L201
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_971c4f384c0d4389 @L9
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_aef842ba7b5357c9 @L56
+EDGE sym_da8c99ab166438c7 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_da98a1fafb1398a9 --calls[INFERRED]--> sym_39b75d7370e574c8 @L221
+EDGE sym_e3836ca969917b6c --contains[EXTRACTED]--> sym_69628e6b482366a0 @L3555
+EDGE sym_e5fbed9631441be5 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L33
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

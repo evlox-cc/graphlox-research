@@ -1,0 +1,394 @@
+# Repository: django/django
+# Task ID: django__django-12155
+
+## Issue Description
+docutils reports an error rendering view docstring when the first line is not empty
+Description
+	
+Currently admindoc works correctly only with docstrings where the first line is empty, and all Django docstrings are formatted in this way.
+However usually the docstring text starts at the first line, e.g.:
+def test():
+	"""test tests something.
+	"""
+and this cause an error:
+Error in "default-role" directive:
+no content permitted.
+.. default-role:: cmsreference
+The culprit is this code in trim_docstring:
+indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+The problem is that the indentation of the first line is 0.
+The solution is to skip the first line:
+indent = min(len(line) - len(line.lstrip()) for line in lines[1:] if line.lstrip())
+Thanks.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/forms_tests/tests/test_forms.py L1584-L1616 | tests.forms_tests.tests.test_forms.FormsTestCase.test_form_html_attributes
+def test_form_html_attributes(self):
+        # Some Field classes have an effect on the HTML attributes of their associated
+        # Widget. If you set max_length in a CharField and its associated widget is
+        # either a TextInput or PasswordInput, then the widget's rendered HTML will
+        # include the "maxlength" attribute.
+        class UserRegistration(Form):
+            username = CharField(max_length=10)                   # uses TextInput by default
+            password = CharField(max_length=10, widget=PasswordInput)
+            realname = CharField(max_length=10, widget=TextInput)  # redundantly define widget, just to test
+            address = CharField()                                 # no max_length defined here
+
+        p = UserRegistration(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" maxlength="10" required></li>
+<li>Password: <input type="password" name="password" maxlength="10" required></li>
+<li>Realname: <input type="text" name="realname" maxlength="10" required></li>
+<li>Address: <input type="text" name="address" required></li>"""
+        )
+
+        # If you specify a custom "attrs" that includes the "maxlength" attribute,
+        # the Field's max_length attribute will override whatever "maxlength" you specify
+        # in "attrs".
+        class UserRegistration(Form):
+            username = CharField(max_length=10, widget=TextInput(attrs={'maxlength': 20}))
+            password = CharField(max_length=10, widget=PasswordInput)
+
+        p = UserRegistration(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" maxlength="10" required></li>
+<li>Password: <input type="password" name="password" maxlength="10" required></li>"""
+        )
+---
+[T3] tests/forms_tests/tests/test_forms.py L1732-L1780 | tests.forms_tests.tests.test_forms.FormsTestCase.test_initial_data
+def test_initial_data(self):
+        # You can specify initial data for a field by using the 'initial' argument to a
+        # Field class. This initial data is displayed when a Form is rendered with *no*
+        # data. It is not displayed when a Form is rendered with any data (including an
+        # empty dictionary). Also, the initial value is *not* used if data for a
+        # particular required field isn't provided.
+        class UserRegistration(Form):
+            username = CharField(max_length=10, initial='django')
+            password = CharField(widget=PasswordInput)
+
+        # Here, we're not submitting any data, so the initial value will be displayed.)
+        p = UserRegistration(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" value="django" maxlength="10" required></li>
+<li>Password: <input type="password" name="password" required></li>"""
+        )
+
+        # Here, we're submitting data, so the initial value will *not* be displayed.
+        p = UserRegistration({}, auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><ul class="errorlist"><li>This field is required.</li></ul>
+Username: <input type="text" name="username" maxlength="10" required></li>
+<li><ul class="errorlist"><li>This field is required.</li></ul>
+Password: <input type="password" name="password" required></li>"""
+        )
+        p = UserRegistration({'username': ''}, auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><ul class="errorlist"><li>This field is required.</li></ul>
+Username: <input type="text" name="username" maxlength="10" required></li>
+<li><ul class="errorlist"><li>This field is required.</li></ul>
+Password: <input type="password" name="password" required></li>"""
+        )
+        p = UserRegistration({'username': 'foo'}, auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" value="foo" maxlength="10" required></li>
+<li><ul class="errorlist"><li>This field is required.</li></ul>
+Password: <input type="password" name="password" required></li>"""
+        )
+
+        # An 'initial' value is *not* used as a fallback if data is not provided. In this
+        # example, we don't provide a value for 'username', and the form raises a
+        # validation error rather than using the initial value for 'username'.
+        p = UserRegistration({'password': 'secret'})
+        self.assertEqual(p.errors['username'], ['This field is required.'])
+        self.assertFalse(p.is_valid())
+---
+[T3] tests/forms_tests/tests/test_forms.py L2700-L2702 | tests.forms_tests.tests.test_forms.FormsTestCase.test_empty_permitted.SongForm
+class SongForm(Form):
+            artist = CharField()
+            name = CharField()
+---
+[T3] django/contrib/admindocs/utils.py L27-L39 | django.contrib.admindocs.utils.trim_docstring
+def trim_docstring(docstring):
+    """
+    Uniformly trim leading/trailing whitespace from docstrings.
+
+    Based on https://www.python.org/dev/peps/pep-0257/#handling-docstring-indentation
+    """
+    if not docstring or not docstring.strip():
+        return ''
+    # Convert tabs to spaces and split into lines
+    lines = docstring.expandtabs().splitlines()
+    indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+    trimmed = [lines[0].lstrip()] + [line[indent:].rstrip() for line in lines[1:]]
+    return "\n".join(trimmed).strip()
+---
+[T3] django/db/migrations/writer.py L105-L106 | django.db.migrations.writer.OperationWriter.indent
+def indent(self):
+        self.indentation += 1
+---
+[T3] tests/admin_docs/test_views.py L162-L314 | tests.admin_docs.test_views.TestModelDetailView
+@unittest.skipUnless(utils.docutils_is_available, "no docutils installed.")
+class TestModelDetailView(TestDataMixin, AdminDocsTestCase):
+
+    def setUp(self):
+        self.client.force_login(self.superuser)
+        with captured_stderr() as self.docutils_stderr:
+            self.response = self.client.get(reverse('django-admindocs-models-detail', args=['admin_docs', 'Person']))
+
+    def test_method_excludes(self):
+        """
+        Methods that begin with strings defined in
+        ``django.contrib.admindocs.views.MODEL_METHODS_EXCLUDE``
+        shouldn't be displayed in the admin docs.
+        """
+        self.assertContains(self.response, "<td>get_full_name</td>")
+        self.assertNotContains(self.response, "<td>_get_full_name</td>")
+        self.assertNotContains(self.response, "<td>add_image</td>")
+        self.assertNotContains(self.response, "<td>delete_image</td>")
+        self.assertNotContains(self.response, "<td>set_status</td>")
+        self.assertNotContains(self.response, "<td>save_changes</td>")
+
+    def test_methods_with_arguments(self):
+        """
+        Methods that take arguments should also displayed.
+        """
+        self.assertContains(self.response, "<h3>Methods with arguments</h3>")
+        self.assertContains(self.response, "<td>rename_company</td>")
+        self.assertContains(self.response, "<td>dummy_function</td>")
+        self.assertContains(self.response, "<td>suffix_company_name</td>")
+
+    def test_methods_with_arguments_display_arguments(self):
+        """
+        Methods with arguments should have their arguments displayed.
+        """
+        self.assertContains(self.response, "<td>new_name</td>")
+
+    def test_methods_with_arguments_display_arguments_default_value(self):
+        """
+        Methods with keyword arguments should have their arguments displayed.
+        """
+        self.assertContains(self.response, '<td>suffix=&#x27;ltd&#x27;</td>')
+
+    def test_methods_with_multiple_arguments_display_arguments(self):
+        """
+        Methods with multiple arguments should have all their arguments
+        displayed, but omitting 'self'.
+        """
+        self.assertContains(self.response, "<td>baz, rox, *some_args, **some_kwargs</td>")
+
+    def test_instance_of_property_methods_are_displayed(self):
+        """Model properties are displayed as fields."""
+        self.assertContains(self.response, '<td>a_property</td>')
+
+    def test_method_data_types(self):
+        company = Company.objects.create(name="Django")
+        person = Person.objects.create(first_name="Human", last_name="User", company=company)
+        self.assertEqual(get_return_data_type(person.get_status_count.__name__), 'Integer')
+        self.assertEqual(get_return_data_type(person.get_groups_list.__name__), 'List')
+
+    def test_descriptions_render_correctly(self):
+        """
+        The ``description`` field should render correctly for each field type.
+        """
+        # help text in fields
+        self.assertContains(self.response, "<td>first name - The person's first name</td>")
+        self.assertContains(self.response, "<td>last name - The person's last name</td>")
+
+        # method docstrings
+        self.assertContains(self.response, "<p>Get the full name of the person</p>")
+
+        link = '<a class="reference external" href="/admindocs/models/%s/">%s</a>'
+        markup = '<p>the related %s object</p>'
+        company_markup = markup % (link % ("admin_docs.company", "admin_docs.Company"))
+
+        # foreign keys
+        self.assertContains(self.response, company_markup)
+
+        # foreign keys with help text
+        self.assertContains(self.response, "%s\n - place of work" % company_markup)
+
+        # many to many fields
+        self.assertContains(
+            self.response,
+            "number of related %s objects" % (link % ("admin_docs.group", "admin_docs.Group"))
+        )
+        self.assertContains(
+            self.response,
+            "all related %s objects" % (link % ("admin_docs.group", "admin_docs.Group"))
+        )
+
+        # "raw" and "include" directives are disabled
+        self.assertContains(self.response, '<p>&quot;raw&quot; directive disabled.</p>',)
+        self.assertContains(self.response, '.. raw:: html\n    :file: admin_docs/evilfile.txt')
+        self.assertContains(self.response, '<p>&quot;include&quot; directive disabled.</p>',)
+        self.assertContains(self.response, '.. include:: admin_docs/evilfile.txt')
+        out = self.docutils_stderr.getvalue()
+        self.assertIn('"raw" directive disabled', out)
+        self.assertIn('"include" directive disabled', out)
+
+    def test_model_with_many_to_one(self):
+        link = '<a class="reference external" href="/admindocs/models/%s/">%s</a>'
+        response = self.client.get(
+            reverse('django-admindocs-models-detail', args=['admin_docs', 'company'])
+        )
+        self.assertContains(
+            response,
+            "number of related %s objects" % (link % ("admin_docs.person", "admin_docs.Person"))
+        )
+        self.assertContains(
+            response,
+            "all related %s objects" % (link % ("admin_docs.person", "admin_docs.Person"))
+        )
+
+    def test_model_with_no_backward_relations_render_only_relevant_fields(self):
+        """
+        A model with ``related_name`` of `+` shouldn't show backward
+        relationship links.
+        """
+        response = self.client.get(reverse('django-admindocs-models-detail', args=['admin_docs', 'family']))
+        fields = response.context_data.get('fields')
+        self.assertEqual(len(fields), 2)
+
+    def test_model_docstring_renders_correctly(self):
+        summary = (
+            '<h2 class="subhead"><p>Stores information about a person, related to <a class="reference external" '
+            'href="/admindocs/models/myapp.company/">myapp.Company</a>.</p></h2>'
+        )
+        subheading = '<p><strong>Notes</strong></p>'
+        body = '<p>Use <tt class="docutils literal">save_changes()</tt> when saving this object.</p>'
+        model_body = (
+            '<dl class="docutils"><dt><tt class="'
+            'docutils literal">company</tt></dt><dd>Field storing <a class="'
+            'reference external" href="/admindocs/models/myapp.company/">'
+            'myapp.Company</a> where the person works.</dd></dl>'
+        )
+        self.assertContains(self.response, 'DESCRIPTION')
+        self.assertContains(self.response, summary, html=True)
+        self.assertContains(self.response, subheading, html=True)
+        self.assertContains(self.response, body, html=True)
+        self.assertContains(self.response, model_body, html=True)
+
+    def test_model_detail_title(self):
+        self.assertContains(self.response, '<h1>admin_docs.Person</h1>', html=True)
+
+    def test_app_not_found(self):
+        response = self.client.get(reverse('django-admindocs-models-detail', args=['doesnotexist', 'Person']))
+        self.assertEqual(response.context['exception'], "App 'doesnotexist' not found")
+        self.assertEqual(response.status_code, 404)
+
+    def test_model_not_found(self):
+        response = self.client.get(reverse('django-admindocs-models-detail', args=['admin_docs', 'doesnotexist']))
+        self.assertEqual(response.context['exception'], "Model 'doesnotexist' not found in app 'admin_docs'")
+        self.assertEqual(response.status_code, 404)
+---
+[T3] tests/admin_docs/test_utils.py L3-L5 | tests.admin_docs.test_utils.import:from django.contrib.admindocs.utils import (
+    docutils_is_available, parse_docstring, parse_rst, trim_docstring,
+)
+from django.contrib.admindocs.utils import (
+    docutils_is_available, parse_docstring, parse_rst, trim_docstring,
+)
+---
+[T3] django/views/i18n.py L289-L290 | django.views.i18n.JavaScriptCatalog.render_to_response.indent
+def indent(s):
+            return s.replace('\n', '\n  ')
+---
+[T3] django/contrib/admindocs/utils.py L111-L123 | django.contrib.admindocs.utils.create_reference_role._role
+def _role(name, rawtext, text, lineno, inliner, options=None, content=None):
+        if options is None:
+            options = {}
+        node = docutils.nodes.reference(
+            rawtext,
+            text,
+            refuri=(urlbase % (
+                inliner.document.settings.link_base,
+                text.lower(),
+            )),
+            **options
+        )
+        return [node], []
+---
+[T3] django/core/serializers/xml_serializer.py L22-L24 | django.core.serializers.xml_serializer.Serializer.indent
+def indent(self, level):
+        if self.options.get('indent') is not None:
+            self.xml.ignorableWhitespace('\n' + ' ' * self.options.get('indent') * level)
+---
+[T3] tests/admin_docs/test_views.py L321-L322 | tests.admin_docs.test_views.DescriptionLackingField
+class DescriptionLackingField(models.Field):
+    pass
+---
+[T3] tests/forms_tests/tests/test_forms.py L2696-L2740 | tests.forms_tests.tests.test_forms.FormsTestCase.test_empty_permitted
+def test_empty_permitted(self):
+        # Sometimes (pretty much in formsets) we want to allow a form to pass validation
+        # if it is completely empty. We can accomplish this by using the empty_permitted
+        # argument to a form constructor.
+        class SongForm(Form):
+            artist = CharField()
+            name = CharField()
+
+        # First let's show what happens id empty_permitted=False (the default):
+        data = {'artist': '', 'song': ''}
+        form = SongForm(data, empty_permitted=False)
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors, {'name': ['This field is required.'], 'artist': ['This field is required.']})
+        self.assertEqual(form.cleaned_data, {})
+
+        # Now let's show what happens when empty_permitted=True and the form is empty.
+        form = SongForm(data, empty_permitted=True, use_required_attribute=False)
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.errors, {})
+        self.assertEqual(form.cleaned_data, {})
+
+        # But if we fill in data for one of the fields, the form is no longer empty and
+        # the whole thing must pass validation.
+        data = {'artist': 'The Doors', 'song': ''}
+        form = SongForm(data, empty_permitted=False)
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors, {'name': ['This field is required.']})
+        self.assertEqual(form.cleaned_data, {'artist': 'The Doors'})
+
+        # If a field is not given in the data then None is returned for its data. Lets
+        # make sure that when checking for empty_permitted that None is treated
+        # accordingly.
+        data = {'artist': None, 'song': ''}
+        form = SongForm(data, empty_permitted=True, use_required_attribute=False)
+        self.assertTrue(form.is_valid())
+
+        # However, we *really* need to be sure we are checking for None as any data in
+        # initial that returns False on a boolean call needs to be treated literally.
+        class PriceForm(Form):
+            amount = FloatField()
+            qty = IntegerField()
+
+        data = {'amount': '0.0', 'qty': ''}
+        form = PriceForm(data, initial={'amount': 0.0}, empty_permitted=True, use_required_attribute=False)
+        self.assertTrue(form.is_valid())
+---
+[T3] django/contrib/admindocs/utils.py L127-L140 | django.contrib.admindocs.utils.default_reference_role
+def default_reference_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+    if options is None:
+        options = {}
+    context = inliner.document.settings.default_reference_context
+    node = docutils.nodes.reference(
+        rawtext,
+        text,
+        refuri=(ROLES[context] % (
+            inliner.document.settings.link_base,
+            text.lower(),
+        )),
+        **options
+    )
+    return [node], []
+---
+# Preserved Dependencies
+EDGE sym_e2d7ad4cb8c17777 --contains[EXTRACTED]--> sym_1a652493d2d87241 @L2700
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

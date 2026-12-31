@@ -1,0 +1,36 @@
+diff --git a/django/core/serializers/python.py b/django/core/serializers/python.py
+--- a/django/core/serializers/python.py
++++ b/django/core/serializers/python.py
+@@ -85,7 +85,7 @@ def m2m_value(related):
+     if isinstance(related, QuerySet):
+         return list(related)
+     return related
+ 
+-def handle_m2m_field(obj, field):
++def handle_m2m_field(obj, field, select_related=None):
+     m2m_data = []
+     m2m_iter = field.value_from_object(obj)
+     for related in m2m_iter:
+@@ -93,6 +93,7 @@ def handle_m2m_field(obj, field):
+         m2m_data.append(m2m_value(related))
+     return m2m_data
+ 
++def serialize_queryset(queryset, **options):
+     options.setdefault("use_natural_foreign_keys", False)
+     options.setdefault("use_natural_primary_keys", False)
+     options.setdefault("fields", None)
+@@ -101,6 +102,7 @@ def handle_m2m_field(obj, field):
+     options.setdefault("use_base_linking", False)
+     options.setdefault("use_base_linking_for_fk", False)
+     options.setdefault("use_base_linking_for_m2m", False)
++    options.setdefault("select_related", None)
+ 
+     s = Serializer(**options)
+     s.serialize(queryset, **options)
+@@ -134,6 +136,7 @@ def serialize(queryset, **options):
+     s.serialize(queryset, **options)
+ 
+ def serialize_object(obj, **options):
++    options.setdefault("select_related", None)
+     s = Serializer(**options)
+     s.serialize_object(obj, **options)

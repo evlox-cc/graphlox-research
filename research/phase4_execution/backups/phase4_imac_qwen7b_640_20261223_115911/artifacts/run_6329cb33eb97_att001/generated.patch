@@ -1,0 +1,21 @@
+diff --git a/django/core/exceptions.py b/django/core/exceptions.py
+--- a/django/core/exceptions.py
++++ b/django/core/exceptions.py
+@@ -10,6 +10,7 @@ class ValidationError(Exception):
+     def __init__(self, message, code=None, params=None):
+         self.message = message
+         self.code = code
++        self.params = params or {}
+         if params is None:
+             self.params = {}
+         else:
+diff --git a/django/core/validators.py b/django/core/validators.py
+--- a/django/core/validators.py
++++ b/django/core/validators.py
+@@ -10,6 +10,7 @@ def validate_email(value):
+     if not re.match(r"[^@]+@[^@]+\.[^@]+", value):
+         raise ValidationError(
+             _('%(value)s is not a valid email address.'),
++            params={'value': value},
+             code='invalid',
+         )

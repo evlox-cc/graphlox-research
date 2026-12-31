@@ -1,0 +1,302 @@
+# GraphLox Selected Context | repo=repo_131fc24b4791c9a2
+---
+[UNRESOLVED_SYMBOL_MENTION: stackoverflow.com]
+---
+[T2] sphinx/application.py | sphinx.application.Sphinx.add_search_language
+class Sphinx:
+    def add_search_language(self, cls: Any) -> None: ...
+---
+[T2] sphinx/builders/html/__init__.py | sphinx.builders.html.StandaloneHTMLBuilder.prepare_writing
+class StandaloneHTMLBuilder(Builder):
+    def prepare_writing(self, docnames: Set[str]) -> None:
+        # create the search indexer: ...
+---
+[T2] sphinx/builders/html/__init__.py | sphinx.builders.html.StandaloneHTMLBuilder.write_genindex
+class StandaloneHTMLBuilder(Builder):
+    def write_genindex(self) -> None:
+        # the total count of lines for each index letter, used to distribute
+        # the entries into two columns: ...
+---
+[T2] sphinx/builders/singlehtml.py | sphinx.builders.singlehtml.import:from sphinx.environment.adapters.toctree import TocTree
+from sphinx.environment.adapters.toctree import TocTree
+---
+[T2] sphinx/builders/singlehtml.py | sphinx.builders.singlehtml.SingleFileHTMLBuilder
+class SingleFileHTMLBuilder(StandaloneHTMLBuilder):
+    """A StandaloneHTMLBuilder subclass that puts the whole document tree on one HTML page."""
+    name = 'singlehtml'
+    epilog = __('The HTML page is in %(outdir)s.')
+    copysource = False
+---
+[T3] sphinx/builders/singlehtml.py L30-L31 | sphinx.builders.singlehtml.SingleFileHTMLBuilder.get_outdated_docs
+def get_outdated_docs(self) -> Union[str, List[str]]:  # type: ignore[override]
+        return 'all documents'
+---
+[T3] sphinx/builders/singlehtml.py L77-L93 | sphinx.builders.singlehtml.SingleFileHTMLBuilder.assemble_toc_secnumbers
+def assemble_toc_secnumbers(self) -> Dict[str, Dict[str, Tuple[int, ...]]]:
+        # Assemble toc_secnumbers to resolve section numbers on SingleHTML.
+        # Merge all secnumbers to single secnumber.
+        #
+        # Note: current Sphinx has refid confliction in singlehtml mode.
+        #       To avoid the problem, it replaces key of secnumbers to
+        #       tuple of docname and refid.
+        #
+        #       There are related codes in inline_all_toctres() and
+        #       HTMLTranslter#add_secnumber().
+        new_secnumbers: Dict[str, Tuple[int, ...]] = {}
+        for docname, secnums in self.env.toc_secnumbers.items():
+            for id, secnum in secnums.items():
+                alias = "%s/%s" % (docname, id)
+                new_secnumbers[alias] = secnum
+
+        return {self.config.root_doc: new_secnumbers}
+---
+[T3] sphinx/builders/singlehtml.py L95-L114 | sphinx.builders.singlehtml.SingleFileHTMLBuilder.assemble_toc_fignumbers
+def assemble_toc_fignumbers(self) -> Dict[str, Dict[str, Dict[str, Tuple[int, ...]]]]:
+        # Assemble toc_fignumbers to resolve figure numbers on SingleHTML.
+        # Merge all fignumbers to single fignumber.
+        #
+        # Note: current Sphinx has refid confliction in singlehtml mode.
+        #       To avoid the problem, it replaces key of secnumbers to
+        #       tuple of docname and refid.
+        #
+        #       There are related codes in inline_all_toctres() and
+        #       HTMLTranslter#add_fignumber().
+        new_fignumbers: Dict[str, Dict[str, Tuple[int, ...]]] = {}
+        # {'foo': {'figure': {'id2': (2,), 'id1': (1,)}}, 'bar': {'figure': {'id1': (3,)}}}
+        for docname, fignumlist in self.env.toc_fignumbers.items():
+            for figtype, fignums in fignumlist.items():
+                alias = "%s/%s" % (docname, figtype)
+                new_fignumbers.setdefault(alias, {})
+                for id, fignum in fignums.items():
+                    new_fignumbers[alias][id] = fignum
+
+        return {self.config.root_doc: new_fignumbers}
+---
+[T1] sphinx/cmd/quickstart.py L1-L609 | module sphinx.cmd.quickstart
+---
+[T1] sphinx/directives/other.py L1-L388 | module sphinx.directives.other
+---
+[T1] sphinx/domains/index.py L1-L121 | module sphinx.domains.index
+---
+[T2] sphinx/environment/adapters/toctree.py | sphinx.environment.adapters.toctree.TocTree
+class TocTree:
+    def __init__(self, env: "BuildEnvironment") -> None: ...
+---
+[T2] sphinx/ext/extlinks.py | sphinx.ext.extlinks
+# module: sphinx.ext.extlinks
+class ExternalLinksChecker(SphinxPostTransform):
+def make_link_role(name: str, base_url: str, caption: str) -> RoleFunction:
+    # Check whether we have base_url and caption strings have an '%s' for
+    # expansion.  If not, fall back the the old behaviour and use the string as
+    # a prefix.
+    # Remark: It is an implementation detail that we use Pythons %-formatting.
+    # So far we only expose ``%s`` and require quoting of ``%`` using ``%%``.: ...
+def setup_link_roles(app: Sphinx) -> None: ...
+def setup(app: Sphinx) -> Dict[str, Any]: ...
+---
+[T3] sphinx/ext/extlinks.py L87-L122 | sphinx.ext.extlinks.make_link_role
+def make_link_role(name: str, base_url: str, caption: str) -> RoleFunction:
+    # Check whether we have base_url and caption strings have an '%s' for
+    # expansion.  If not, fall back the the old behaviour and use the string as
+    # a prefix.
+    # Remark: It is an implementation detail that we use Pythons %-formatting.
+    # So far we only expose ``%s`` and require quoting of ``%`` using ``%%``.
+    try:
+        base_url % 'dummy'
+    except (TypeError, ValueError):
+        logger.warning(__('extlinks: Sphinx-6.0 will require base URL to '
+                          'contain exactly one \'%s\' and all other \'%\' need '
+                          'to be escaped as \'%%\'.'))  # RemovedInSphinx60Warning
+        base_url = base_url.replace('%', '%%') + '%s'
+    if caption is not None:
+        try:
+            caption % 'dummy'
+        except (TypeError, ValueError):
+            logger.warning(__('extlinks: Sphinx-6.0 will require a caption string to '
+                              'contain exactly one \'%s\' and all other \'%\' need '
+                              'to be escaped as \'%%\'.'))  # RemovedInSphinx60Warning
+            caption = caption.replace('%', '%%') + '%s'
+
+    def role(typ: str, rawtext: str, text: str, lineno: int,
+             inliner: Inliner, options: Dict = {}, content: List[str] = []
+             ) -> Tuple[List[Node], List[system_message]]:
+        text = utils.unescape(text)
+        has_explicit_title, title, part = split_explicit_title(text)
+        full_url = base_url % part
+        if not has_explicit_title:
+            if caption is None:
+                title = full_url
+            else:
+                title = caption % part
+        pnode = nodes.reference(title, title, internal=False, refuri=full_url)
+        return [pnode], []
+    return role
+---
+[T3] sphinx/ext/extlinks.py L125-L127 | sphinx.ext.extlinks.setup_link_roles
+def setup_link_roles(app: Sphinx) -> None:
+    for name, (base_url, caption) in app.config.extlinks.items():
+        app.add_role(name, make_link_role(name, base_url, caption))
+---
+[T1] sphinx/search/__init__.py L1-L482 | module sphinx.search
+---
+[T2] sphinx/search/__init__.py | sphinx.search._JavaScriptIndex.dumps
+class _JavaScriptIndex:
+    def dumps(self, data: Any) -> str: ...
+---
+[T2] sphinx/search/__init__.py | sphinx.search._JavaScriptIndex.loads
+class _JavaScriptIndex:
+    def loads(self, s: str) -> Any: ...
+---
+[T2] sphinx/search/__init__.py | sphinx.search.IndexBuilder.freeze
+class IndexBuilder:
+    def freeze(self) -> Dict[str, Any]: ...
+---
+[T2] sphinx/search/__init__.py | sphinx.search.IndexBuilder.label
+class IndexBuilder:
+    def label(self) -> str: ...
+---
+[T2] sphinx/search/__init__.py | sphinx.search.IndexBuilder.feed
+class IndexBuilder:
+    def feed(self, docname: str, filename: str, title: str, doctree: nodes.document) -> None: ...
+---
+[T2] sphinx/search/__init__.py | sphinx.search.IndexBuilder.get_js_stemmer_rawcodes
+class IndexBuilder:
+    def get_js_stemmer_rawcodes(self) -> List[str]: ...
+---
+[T2] sphinx/search/__init__.py | sphinx.search.IndexBuilder.get_js_stemmer_rawcode
+class IndexBuilder:
+    def get_js_stemmer_rawcode(self) -> Optional[str]: ...
+---
+[T2] sphinx/search/__init__.py | sphinx.search.IndexBuilder.get_js_stemmer_code
+class IndexBuilder:
+    def get_js_stemmer_code(self) -> str: ...
+---
+[T2] sphinx/search/zh.py | sphinx.search.zh.SearchChinese
+class SearchChinese(SearchLanguage):
+    """Chinese search implementation"""
+    latin_terms: List[str] = []
+    lang = 'zh'
+    language_name = 'Chinese'
+    latin1_letters = re.compile('[a-zA-Z0-9_]+')
+---
+[T2] sphinx/util/__init__.py | sphinx.util.progress_message
+class progress_message:
+    def __init__(self, message: str) -> None: ...
+---
+[T3] sphinx/util/console.py L85-L95 | sphinx.util.console.colorize.escseq
+def escseq(name: str) -> str:
+        # Wrap escape sequence with ``\1`` and ``\2`` to let readline know
+        # it is non-printable characters
+        # ref: https://tiswww.case.edu/php/chet/readline/readline.html
+        #
+        # Note: This hack does not work well in Windows (see #5059)
+        escape = codes.get(name, '')
+        if input_mode and escape and sys.platform != 'win32':
+            return '\1' + escape + '\2'
+        else:
+            return escape
+---
+[T2] sphinx/writers/html.py | sphinx.writers.html.HTMLTranslator
+class HTMLTranslator(SphinxTranslator, BaseTranslator):
+    """Our custom HTML translator."""
+    builder: "StandaloneHTMLBuilder" = None
+    def __init__(self, document: nodes.document, builder: Builder) -> None: ...
+---
+[T3] sphinx/writers/html.py L666-L669 | sphinx.writers.html.HTMLTranslator.visit_toctree
+def visit_toctree(self, node: Element) -> None:
+        # this only happens when formatting a toc from env.tocs -- in this
+        # case we don't want to include the subtree
+        raise nodes.SkipNode
+---
+[T2] sphinx/writers/html5.py | sphinx.writers.html5.HTML5Translator
+class HTML5Translator(SphinxTranslator, BaseTranslator):
+    """Our custom HTML translator."""
+    builder: "StandaloneHTMLBuilder" = None
+    supported_inline_tags: Set[str] = set()
+    def __init__(self, document: nodes.document, builder: Builder) -> None: ...
+---
+[T3] sphinx/writers/html5.py L614-L617 | sphinx.writers.html5.HTML5Translator.visit_toctree
+def visit_toctree(self, node: Element) -> None:
+        # this only happens when formatting a toc from env.tocs -- in this
+        # case we don't want to include the subtree
+        raise nodes.SkipNode
+---
+[T2] tests/test_search.py | tests.test_search.test_IndexBuilder
+def test_IndexBuilder(): ...
+---
+[T2] tests/test_search.py | tests.test_search.test_IndexBuilder_lookup
+def test_IndexBuilder_lookup(): ...
+---
+[T1] tests/test_theming.py L1-L138 | module tests.test_theming
+---
+[T3] tests/test_theming.py L60-L81 | tests.test_theming.test_js_source
+@pytest.mark.sphinx(testroot='tocdepth')  # a minimal root
+def test_js_source(app, status, warning):
+    # Now sphinx provides non-minified JS files for jquery.js and underscore.js
+    # to clarify the source of the minified files. see also #1434.
+    # If you update the version of the JS file, please update the source of the
+    # JS file and version number in this test.
+
+    app.builder.build(['contents'])
+
+    v = '3.6.0'
+    msg = 'jquery.js version does not match to {v}'.format(v=v)
+    jquery_min = (app.outdir / '_static' / 'jquery.js').read_text(encoding='utf8')
+    assert 'jQuery v{v}'.format(v=v) in jquery_min, msg
+    jquery_src = (app.outdir / '_static' / 'jquery-{v}.js'.format(v=v)).read_text(encoding='utf8')
+    assert 'jQuery JavaScript Library v{v}'.format(v=v) in jquery_src, msg
+
+    v = '1.13.1'
+    msg = 'underscore.js version does not match to {v}'.format(v=v)
+    underscore_min = (app.outdir / '_static' / 'underscore.js').read_text(encoding='utf8')
+    assert 'Underscore.js {v}'.format(v=v) in underscore_min, msg
+    underscore_src = (app.outdir / '_static' / 'underscore-{v}.js'.format(v=v)).read_text(encoding='utf8')
+    assert 'Underscore.js {v}'.format(v=v) in underscore_src, msg
+---
+[T3] tests/test_theming.py L84-L87 | tests.test_theming.test_double_inheriting_theme
+@pytest.mark.sphinx(testroot='double-inheriting-theme')
+def test_double_inheriting_theme(app, status, warning):
+    assert app.builder.theme.name == 'base_theme2'
+    app.build()  # => not raises TemplateNotFound
+---
+[T3] tests/test_theming.py L90-L94 | tests.test_theming.test_nested_zipped_theme
+@pytest.mark.sphinx(testroot='theming',
+                    confoverrides={'html_theme': 'child'})
+def test_nested_zipped_theme(app, status, warning):
+    assert app.builder.theme.name == 'child'
+    app.build()  # => not raises TemplateNotFound
+---
+[T3] tests/test_theming.py L128-L137 | tests.test_theming.test_theme_sidebars
+@pytest.mark.sphinx(testroot='theming')
+def test_theme_sidebars(app, status, warning):
+    app.build()
+
+    # test-theme specifies globaltoc and searchbox as default sidebars
+    result = (app.outdir / 'index.html').read_text(encoding='utf8')
+    assert '<h3><a href="#">Table of Contents</a></h3>' in result
+    assert '<h3>Related Topics</h3>' not in result
+    assert '<h3>This Page</h3>' not in result
+    assert '<h3 id="searchlabel">Quick search</h3>' in result
+---
+[T2] tests/test_util_logging.py | tests.test_util_logging.test_info_and_warning
+def test_info_and_warning(app, status, warning): ...
+---
+[T2] tests/test_util_logging.py | tests.test_util_logging.test_warning_location
+def test_warning_location(app, status, warning): ...
+---
+[T2] tests/test_util_logging.py | tests.test_util_logging.test_colored_logs
+def test_colored_logs(app, status, warning): ...
+---
+# Preserved Dependencies
+EDGE sym_08895656efbf18b2 --contains[EXTRACTED]--> sym_c9e73738d0d06e33 @L614
+EDGE sym_8defa9901bfe52bc --contains[EXTRACTED]--> sym_43d5ffa3c75e5f3d @L666
+EDGE sym_90192f6a2262f674 --contains[EXTRACTED]--> sym_e01d2b4f527959a7 @L125
+EDGE sym_90192f6a2262f674 --contains[EXTRACTED]--> sym_fba9183d31ae6ac0 @L87
+EDGE sym_a61fcb68592b2eb9 --contains[EXTRACTED]--> sym_4b52d52c9ab1d1b5 @L84
+EDGE sym_a61fcb68592b2eb9 --contains[EXTRACTED]--> sym_5cb959e3d9e01b66 @L90
+EDGE sym_a61fcb68592b2eb9 --contains[EXTRACTED]--> sym_5e59a67490fecd64 @L60
+EDGE sym_a61fcb68592b2eb9 --contains[EXTRACTED]--> sym_bed4ba52b6fd3e9b @L128
+EDGE sym_e01d2b4f527959a7 --calls[EXTRACTED]--> sym_fba9183d31ae6ac0 @L127
+EDGE sym_e7e8489b77981bec --contains[EXTRACTED]--> sym_3c102666a84ba966 @L30
+EDGE sym_e7e8489b77981bec --contains[EXTRACTED]--> sym_690108d947dfdd90 @L77
+EDGE sym_e7e8489b77981bec --contains[EXTRACTED]--> sym_aa6e57971c47daf0 @L95

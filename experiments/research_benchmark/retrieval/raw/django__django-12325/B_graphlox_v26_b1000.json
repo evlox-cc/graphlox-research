@@ -1,0 +1,94 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_count": 2,
+    "gold_symbol_count": 2,
+    "irrelevant_files_included": [
+      "django/db/models/fields/files.py"
+    ],
+    "relevant_files_missed": [
+      "django/db/models/options.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/base.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "contract_version": "2.6.0",
+    "freshness": {
+      "all_fresh": true,
+      "indexed_at_utc": "2026-12-27T10:34:20.881872+00:00",
+      "stale_omitted_count": 0
+    },
+    "index_ms": 10265.92,
+    "query_ms": 824.88,
+    "relationships_count": 1,
+    "rendered_context": "FILE: django/db/models/base.py (python)\nSYMBOL: django.db.models.base.Model.delete\nTYPE: method\nLINES: 933-942 (context: 930-945)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 96ac7afbdcca9dde6e22581d79134b86a73e8b86df0e962449407bc22943eaf4\nREASON: Matched terms: delete, django, model, models\nSOURCE:\n 930 |             using=using, raw=raw,\n 931 |         )\n 932 | \n 933 |     def delete(self, using=None, keep_parents=False):\n 934 |         using = using or router.db_for_write(self.__class__, instance=self)\n 935 |         assert self.pk is not None, (\n 936 |             \"%s object can't be deleted because its %s attribute is set to None.\" %\n 937 |             (self._meta.object_name, self._meta.pk.attname)\n 938 |         )\n 939 | \n 940 |         collector = Collector(using=using)\n 941 |         collector.collect([self], keep_parents=keep_parents)\n 942 |         return collector.delete()\n 943 | \n 944 |     delete.alters_data = True\n 945 | \n---\nFILE: django/db/models/fields/files.py (python)\nSYMBOL: django.db.models.fields.files.FieldFile.delete\nTYPE: method\nLINES: 96-112 (context: 93-115)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919\nREASON: Matched terms: delete, django, field, models\nSOURCE:\n  93 |             self.instance.save()\n  94 |     save.alters_data = True\n  95 | \n  96 |     def delete(self, save=True):\n  97 |         if not self:\n  98 |             return\n  99 |         # Only close the file if it's already open, which we know by the\n 100 |         # presence of self._file\n 101 |         if hasattr(self, '_file'):\n 102 |             self.close()\n 103 |             del self.file\n 104 | \n 105 |         self.storage.delete(self.name)\n 106 | \n 107 |         self.name = None\n 108 |         setattr(self.instance, self.field.name, self.name)\n 109 |         self._committed = False\n 110 | \n 111 |         if save:\n 112 |             self.instance.save()\n 113 |     delete.alters_data = True\n 114 | \n 115 |     @property\n---\nFILE: django/db/models/fields/files.py (python)\nSYMBOL: django.db.models.fields.files.ImageFieldFile.delete\nTYPE: method\nLINES: 360-364 (context: 357-367)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919\nREASON: Matched terms: delete, django, field, models\nSOURCE:\n 357 | \n 358 | \n 359 | class ImageFieldFile(ImageFile, FieldFile):\n 360 |     def delete(self, save=True):\n 361 |         # Clear the image dimensions cache\n 362 |         if hasattr(self, '_dimensions_cache'):\n 363 |             del self._dimensions_cache\n 364 |         super().delete(save)\n 365 | \n 366 | \n 367 | class ImageField(FileField):",
+    "selected_files": [
+      "django/db/models/base.py",
+      "django/db/models/fields/files.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 945,
+        "context_start_line": 930,
+        "end_line": 942,
+        "file_path": "django/db/models/base.py",
+        "file_sha256": "96ac7afbdcca9dde6e22581d79134b86a73e8b86df0e962449407bc22943eaf4",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_cdbc3d5dc599419e",
+        "qualified_name": "django.db.models.base.Model.delete",
+        "reason": "Matched terms: delete, django, model, models",
+        "score": 1.08,
+        "start_line": 933
+      },
+      {
+        "context_end_line": 115,
+        "context_start_line": 93,
+        "end_line": 112,
+        "file_path": "django/db/models/fields/files.py",
+        "file_sha256": "f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_4a070a1245e21783",
+        "qualified_name": "django.db.models.fields.files.FieldFile.delete",
+        "reason": "Matched terms: delete, django, field, models",
+        "score": 1.08,
+        "start_line": 96
+      },
+      {
+        "context_end_line": 367,
+        "context_start_line": 357,
+        "end_line": 364,
+        "file_path": "django/db/models/fields/files.py",
+        "file_sha256": "f49f073e13a9b88fd5e16343f3f8e5d7bfd31b4d0c36e6661e2c5c78e89f0919",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_308679ee80757c92",
+        "qualified_name": "django.db.models.fields.files.ImageFieldFile.delete",
+        "reason": "Matched terms: delete, django, field, models",
+        "score": 1.08,
+        "start_line": 360
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 818,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-12325__B_graphlox_v26__b1000",
+  "task_id": "django__django-12325",
+  "timestamp_utc": "2026-12-27T10:34:26.509545+00:00",
+  "token_budget": 1000
+}

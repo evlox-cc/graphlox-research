@@ -1,0 +1,93 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 9,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sphinx/domains/c.py",
+      "sphinx/domains/cpp.py",
+      "sphinx/util/cfamily.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sphinx-doc/sphinx",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 4628.51,
+    "query_ms": 252.65,
+    "rendered_context": "FILE: sphinx/testing/util.py (python)\nSYMBOL: sphinx.testing.util.SphinxTestAppWrapperForSkipBuilding.build\nTYPE: method\nLINES: 172-175 (context: 169-178)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 82cb49e9af2de059a0ff1db82124e64efb41eaa0d05e644c079f85380f2b2faf\nREASON: Matched terms: build, for, sphinx\nSOURCE:\n 169 |     def __getattr__(self, name: str) -> Any:\n 170 |         return getattr(self.app, name)\n 171 | \n 172 |     def build(self, *args: Any, **kwargs: Any) -> None:\n 173 |         if not self.app.outdir.listdir():  # type: ignore\n 174 |             # if listdir is empty, do build.\n 175 |             self.app.build(*args, **kwargs)\n 176 |             # otherwise, we can use built cache\n 177 | \n 178 | \n---\nFILE: sphinx/application.py (python)\nSYMBOL: sphinx.application.Sphinx.build\nTYPE: method\nLINES: 337-386 (context: 334-389)\nPROVENANCE: disk_verified | FRESH: True | SHA256: a21558133fff8da7eee1cf5c68e3df698b835a1e9476f14c85b030b2673018a3\nREASON: Matched terms: build, sphinx\nSOURCE:\n 334 | \n 335 |     # ---- main \"build\" method -------------------------------------------------\n 336 | \n 337 |     def build(self, force_all: bool = False, filenames: List[str] = None) -> None:\n 338 |         self.phase = BuildPhase.READING\n 339 |         try:\n 340 |             if force_all:\n 341 |                 self.builder.compile_all_catalogs()\n 342 |                 self.builder.build_all()\n 343 |             elif filenames:\n 344 |                 self.builder.compile_specific_catalogs(filenames)\n 345 |                 self.builder.build_specific(filenames)\n 346 |             else:\n 347 |                 self.builder.compile_update_catalogs()\n 348 |                 self.builder.build_update()\n 349 | \n 350 |             if self._warncount and self.keep_going:\n 351 |                 self.statuscode = 1\n 352 | \n 353 |             status = (__('succeeded') if self.statuscode == 0\n 354 |                       else __('finished with problems'))\n 355 |             if self._warncount:\n 356 |                 if self.warningiserror:\n 357 |                     if self._warncount == 1:\n 358 |                         msg = __('build %s, %s warning (with warnings treated as errors).')\n 359 |                     else:\n 360 |                         msg = __('build %s, %s warnings (with warnings treated as errors).')\n 361 |                 else:\n 362 |                     if self._warncount == 1:\n 363 |                         msg = __('build %s, %s warning.')\n 364 |                     else:\n 365 |                         msg = __('build %s, %s warnings.')\n 366 | \n 367 |                 logger.info(bold(msg % (status, self._warncount)))\n 368 |             else:\n 369 |                 logger.info(bold(__('build %s.') % status))\n 370 | \n 371 |             if self.statuscode == 0 and self.builder.epilog:\n 372 |                 logger.info('')\n 373 |                 logger.info(self.builder.epilog % {\n 374 |                     'outdir': relpath(self.outdir),\n 375 |                     'project': self.config.project\n 376 |                 })\n 377 |         except Exception as err:\n 378 |             # delete the saved env to force a fresh build next time\n 379 |             envfile = path.join(self.doctreedir, ENV_PICKLE_FILENAME)\n 380 |             if path.isfile(envfile):\n 381 |                 os.unlink(envfile)\n 382 |             self.events.emit('build-finished', err)\n 383 |             raise\n 384 |         else:\n 385 |             self.events.emit('build-finished', None)\n 386 |         self.builder.cleanup()\n 387 | \n 388 |     # ---- general extensibility interface -------------------------------------\n 389 | \n---\nFILE: sphinx/builders/__init__.py (python)\nSYMBOL: sphinx.builders.Builder.build\nTYPE: method\nLINES: 301-367 (context: 298-370)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 51ba12765704224e1d9d9fb94f2531224af3ce5d43dcf061a6c6ff35f8255b8d\nREASON: Matched terms: build, sphinx\nSOURCE:\n 298 |                        summary=__('targets for %d source files that are out of date') %\n 299 |                        len(to_build))\n 300 | \n 301 |     def build(self, docnames: Iterable[str], summary: str = None, method: str = 'update') -> None:  # NOQA\n 302 |         \"\"\"Main build method.\n 303 | \n 304 |         First updates the environment, and then calls :meth:`write`.\n 305 |         \"\"\"\n 306 |         if summary:\n 307 |             logger.info(bold(__('building [%s]: ') % self.name) + summary)\n 308 | \n 309 |         # while reading, collect all warnings from docutils\n 310 |         with logging.pending_warnings():\n 311 |             updated_docnames = set(self.read())\n 312 | \n 313 |         doccount = len(updated_docnames)\n 314 |         logger.info(bold(__('looking for now-outdated files... ')), nonl=True)\n 315 |         for docname in self.env.check_dependents(self.app, updated_docnames):\n 316 |             updated_docnames.add(docname)\n 317 |         outdated = len(updated_docnames) - doccount\n 318 |         if outdated:\n 319 |             logger.info(__('%d found'), outdated)\n 320 |         else:\n 321 |             logger.info(__('none found'))\n 322 | \n 323 |         if updated_docnames:\n 324 |             # save the environment\n 325 |             from sphinx.application import ENV_PICKLE_FILENAME\n 326 |             with progress_message(__('pickling environment')):\n 327 |                 with open(path.join(self.doctreedir, ENV_PICKLE_FILENAME), 'wb') as f:\n 328 |                     pickle.dump(self.env, f, pickle.HIGHEST_PROTOCOL)\n 329 | \n 330 |             # global actions\n 331 |             self.app.phase = BuildPhase.CONSISTENCY_CHECK\n 332 |             with progress_message(__('checking consistency')):\n 333 |                 self.env.check_consistency()\n 334 |         else:\n 335 |             if method == 'update' and not docnames:\n 336 |                 logger.info(bold(__('no targets are out of date.')))\n 337 |                 return\n 338 | \n 339 |         self.app.phase = BuildPhase.RESOLVING\n 340 | \n 341 |         # filter \"docnames\" (list of outdated files) by the updated\n 342 |         # found_docs of the environment; this will remove docs that\n 343 |         # have since been removed\n 344 |         if docnames and docnames != ['__all__']:\n 345 |             docnames = set(docnames) & self.env.found_docs\n 346 | \n 347 |         # determine if we can write in parallel\n 348 |         if parallel_available and self.app.parallel > 1 and self.allow_parallel:\n 349 |             self.parallel_ok = self.app.is_parallel_allowed('write')\n 350 |         else:\n 351 |             self.parallel_ok = False\n 352 | \n 353 |         #  create a task executor to use for misc. \"finish-up\" tasks\n 354 |         # if self.parallel_ok:\n 355 |         #     self.finish_tasks = ParallelTasks(self.app.parallel)\n 356 |         # else:\n 357 |         # for now, just execute them serially\n 358 |         self.finish_tasks = SerialTasks()\n 359 | \n 360 |         # write all \"normal\" documents (or everything for some builders)\n 361 |         self.write(docnames, list(updated_docnames), method)\n 362 | \n 363 |         # finish (write static files etc.)\n 364 |         self.finish()\n 365 | \n 366 |         # wait for all tasks\n 367 |         self.finish_tasks.join()\n 368 | \n 369 |     def read(self) -> List[str]:\n 370 |         \"\"\"(Re-)read all files new or changed since last update.",
+    "selected_files": [
+      "sphinx/application.py",
+      "sphinx/builders/__init__.py",
+      "sphinx/testing/util.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 178,
+        "context_start_line": 169,
+        "end_line": 175,
+        "file_path": "sphinx/testing/util.py",
+        "file_sha256": "82cb49e9af2de059a0ff1db82124e64efb41eaa0d05e644c079f85380f2b2faf",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_e9abb5392c95a323",
+        "qualified_name": "sphinx.testing.util.SphinxTestAppWrapperForSkipBuilding.build",
+        "reason": "Matched terms: build, for, sphinx",
+        "score": 0.9675,
+        "start_line": 172
+      },
+      {
+        "context_end_line": 389,
+        "context_start_line": 334,
+        "end_line": 386,
+        "file_path": "sphinx/application.py",
+        "file_sha256": "a21558133fff8da7eee1cf5c68e3df698b835a1e9476f14c85b030b2673018a3",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_b4e446ae670a7a30",
+        "qualified_name": "sphinx.application.Sphinx.build",
+        "reason": "Matched terms: build, sphinx",
+        "score": 0.855,
+        "start_line": 337
+      },
+      {
+        "context_end_line": 370,
+        "context_start_line": 298,
+        "end_line": 367,
+        "file_path": "sphinx/builders/__init__.py",
+        "file_sha256": "51ba12765704224e1d9d9fb94f2531224af3ce5d43dcf061a6c6ff35f8255b8d",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_a877cd4d5fb76090",
+        "qualified_name": "sphinx.builders.Builder.build",
+        "reason": "Matched terms: build, sphinx",
+        "score": 0.855,
+        "start_line": 301
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1903,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "sphinx-doc__sphinx-7590__B_graphlox_v26__b2000",
+  "split": "validation",
+  "task_id": "sphinx-doc__sphinx-7590",
+  "timestamp_utc": "2026-12-27T20:27:15.621217+00:00",
+  "token_budget": 2000
+}

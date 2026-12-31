@@ -1,0 +1,58 @@
+{
+  "classification": "patch_application_failure",
+  "condition": "B_graphlox_v26",
+  "context_tokens": 1824,
+  "eval_count": 249,
+  "eval_duration_ms": 41217.02,
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py\n--- a/django/db/backends/mysql/operations.py\n+++ b/django/db/backends/mysql/operations.py\n@@ -46,7 +46,7 @@ class DatabaseOperations(BaseDatabaseOperations):\n     def date_trunc_sql(self, lookup_type, field_name):\n         return \"DATE(%s)\" % field_name\n \n-    def convert_values(self, value, field):\n+    def convert_values(self, value, field, connection):\n         if isinstance(field, models.DateTimeField):\n             if value is None:\n                 return None\n@@ -54,7 +54,7 @@ class DatabaseOperations(BaseDatabaseOperations):\n                 return value\n             if connection.settings_dict['TIME_ZONE'] != 'UTC':\n                 value = value.astimezone(pytz.timezone(connection.settings_dict['TIME_ZONE']))\n-        return value\n+        return value.astimezone(pytz.timezone(connection.settings_dict['TIME_ZONE']))\n \n     def date_extract_sql(self, lookup_type, field_name):\n         return \"EXTRACT(%s FROM %s)\" % (lookup_type, field_name)\n",
+  "model": "qwen2.5-coder:7b",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "patch_application": {
+    "applied": false,
+    "apply_exit_code": null,
+    "apply_stderr": "",
+    "check_exit_code": 1,
+    "check_stderr": "error: patch failed: django/db/backends/mysql/operations.py:46\nerror: django/db/backends/mysql/operations.py: patch does not apply",
+    "modified_files": []
+  },
+  "patch_extracted": true,
+  "patch_valid": true,
+  "prompt_eval_count": 3235,
+  "prompt_eval_duration_ms": 49148.06,
+  "raw_response": "```diff\ndiff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py\n--- a/django/db/backends/mysql/operations.py\n+++ b/django/db/backends/mysql/operations.py\n@@ -46,7 +46,7 @@ class DatabaseOperations(BaseDatabaseOperations):\n     def date_trunc_sql(self, lookup_type, field_name):\n         return \"DATE(%s)\" % field_name\n \n-    def convert_values(self, value, field):\n+    def convert_values(self, value, field, connection):\n         if isinstance(field, models.DateTimeField):\n             if value is None:\n                 return None\n@@ -54,7 +54,7 @@ class DatabaseOperations(BaseDatabaseOperations):\n                 return value\n             if connection.settings_dict['TIME_ZONE'] != 'UTC':\n                 value = value.astimezone(pytz.timezone(connection.settings_dict['TIME_ZONE']))\n-        return value\n+        return value.astimezone(pytz.timezone(connection.settings_dict['TIME_ZONE']))\n \n     def date_extract_sql(self, lookup_type, field_name):\n         return \"EXTRACT(%s FROM %s)\" % (lookup_type, field_name)\n```",
+  "retrieval_summary": {
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "index_ms": 9928.8,
+    "query_ms": 1362.32,
+    "selected_files": [
+      "django/contrib/admin/helpers.py",
+      "django/contrib/contenttypes/fields.py",
+      "django/contrib/postgres/fields/array.py",
+      "django/contrib/postgres/fields/ranges.py",
+      "django/contrib/staticfiles/finders.py",
+      "django/core/cache/backends/base.py"
+    ],
+    "symbol_recall": 0.0,
+    "token_budget": 2000,
+    "tokens_used": 1824
+  },
+  "run_id": "django__django-11138__B_graphlox_v26__1798378280",
+  "task_id": "django__django-11138",
+  "test_result": {
+    "executed": false,
+    "passed": false
+  },
+  "timestamp_utc": "2026-12-27T13:32:52.815152+00:00",
+  "total_duration_ms": 90456.74,
+  "validation_errors": [],
+  "wall_elapsed_s": 90.46
+}

@@ -1,0 +1,66 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/models/fields/related_lookups.py",
+      "django/db/models/sql/query.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4495.42,
+    "query_ms": 211.34,
+    "rendered_context": "FILE: tests/annotations/tests.py (python)\nLINES: 931-990\nSCORE: 169.0322\nSOURCE:\n 931 |                 {\"multiplied_value_sum\": 21, \"name\": \"Prentice Hall\"},\n 932 |                 {\"multiplied_value_sum\": 3, \"name\": \"Sams\"},\n 933 |             ],\n 934 |         )\n 935 | \n 936 |     def test_arguments_must_be_expressions(self):\n 937 |         msg = \"QuerySet.annotate() received non-expression(s): %s.\"\n 938 |         with self.assertRaisesMessage(TypeError, msg % BooleanField()):\n 939 |             Book.objects.annotate(BooleanField())\n 940 |         with self.assertRaisesMessage(TypeError, msg % True):\n 941 |             Book.objects.annotate(is_book=True)\n 942 |         with self.assertRaisesMessage(\n 943 |             TypeError, msg % \", \".join([str(BooleanField()), \"True\"])\n 944 |         ):\n 945 |             Book.objects.annotate(BooleanField(), Value(False), is_book=True)\n 946 | \n 947 |     def test_chaining_annotation_filter_with_m2m(self):\n 948 |         qs = (\n 949 |             Author.objects.filter(\n 950 |                 name=\"Adrian Holovaty\",\n 951 |                 friends__age=35,\n 952 |             )\n 953 |             .annotate(\n 954 |                 jacob_name=F(\"friends__name\"),\n 955 |             )\n 956 |             .filter(\n 957 |                 friends__age=29,\n 958 |             )\n 959 |             .annotate(\n 960 |                 james_name=F(\"friends__name\"),\n 961 |             )\n 962 |             .values(\"jacob_name\", \"james_name\")\n 963 |         )\n 964 |         self.assertCountEqual(\n 965 |             qs,\n 966 |             [{\"jacob_name\": \"Jacob Kaplan-Moss\", \"james_name\": \"James Bennett\"}],\n 967 |         )\n 968 | \n 969 |     def test_annotation_filter_with_subquery(self):\n 970 |         long_books_qs = (\n 971 |             Book.objects.filter(\n 972 |                 publisher=OuterRef(\"pk\"),\n 973 |                 pages__gt=400,\n 974 |             )\n 975 |             .values(\"publisher\")\n 976 |             .annotate(count=Count(\"pk\"))\n 977 |             .values(\"count\")\n 978 |         )\n 979 |         publisher_books_qs = (\n 980 |             Publisher.objects.annotate(\n 981 |                 total_books=Count(\"book\"),\n 982 |             )\n 983 |             .filter(\n 984 |                 total_books=Subquery(long_books_qs, output_field=IntegerField()),\n 985 |             )\n 986 |             .values(\"name\")\n 987 |         )\n 988 |         self.assertCountEqual(\n 989 |             publisher_books_qs, [{\"name\": \"Sams\"}, {\"name\": \"Morgan Kaufmann\"}]\n 990 |         )\n---\nFILE: tests/aggregation/tests.py (python)\nLINES: 1411-1470\nSCORE: 133.5592\nSOURCE:\n1411 |         latest_book_pubdate_qs = (\n1412 |             Book.objects.filter(publisher=OuterRef(\"pk\"))\n1413 |             .order_by(\"-pubdate\")\n1414 |             .values(\"pubdate\")[:1]\n1415 |         )\n1416 |         publisher_qs = Publisher.objects.annotate(\n1417 |             latest_book_pubdate=Subquery(latest_book_pubdate_qs),\n1418 |         ).annotate(count=Count(\"book\"))\n1419 |         with self.assertNumQueries(1) as ctx:\n1420 |             list(publisher_qs)\n1421 |         self.assertEqual(ctx[0][\"sql\"].count(\"SELECT\"), 2)\n1422 |         # The GROUP BY should not be by alias either.\n1423 |         self.assertEqual(ctx[0][\"sql\"].lower().count(\"latest_book_pubdate\"), 1)\n1424 | \n1425 |     def test_aggregation_subquery_annotation_exists(self):\n1426 |         latest_book_pubdate_qs = (\n1427 |             Book.objects.filter(publisher=OuterRef(\"pk\"))\n1428 |             .order_by(\"-pubdate\")\n1429 |             .values(\"pubdate\")[:1]\n1430 |         )\n1431 |         publisher_qs = Publisher.objects.annotate(\n1432 |             latest_book_pubdate=Subquery(latest_book_pubdate_qs),\n1433 |             count=Count(\"book\"),\n1434 |         )\n1435 |         self.assertTrue(publisher_qs.exists())\n1436 | \n1437 |     def test_aggregation_filter_exists(self):\n1438 |         publishers_having_more_than_one_book_qs = (\n1439 |             Book.objects.values(\"publisher\")\n1440 |             .annotate(cnt=Count(\"isbn\"))\n1441 |             .filter(cnt__gt=1)\n1442 |         )\n1443 |         query = publishers_having_more_than_one_book_qs.query.exists(\n1444 |             using=connection.alias\n1445 |         )\n1446 |         _, _, group_by = query.get_compiler(connection=connection).pre_sql_setup()\n1447 |         self.assertEqual(len(group_by), 1)\n1448 | \n1449 |     def test_aggregation_exists_annotation(self):\n1450 |         published_books = Book.objects.filter(publisher=OuterRef(\"pk\"))\n1451 |         publisher_qs = Publisher.objects.annotate(\n1452 |             published_book=Exists(published_books),\n1453 |             count=Count(\"book\"),\n1454 |         ).values_list(\"name\", flat=True)\n1455 |         self.assertCountEqual(\n1456 |             list(publisher_qs),\n1457 |             [\n1458 |                 \"Apress\",\n1459 |                 \"Morgan Kaufmann\",\n1460 |                 \"Jonno's House of Books\",\n1461 |                 \"Prentice Hall\",\n1462 |                 \"Sams\",\n1463 |             ],\n1464 |         )\n1465 | \n1466 |     def test_aggregation_subquery_annotation_values(self):\n1467 |         \"\"\"\n1468 |         Subquery annotations and external aliases are excluded from the GROUP\n1469 |         BY if they are not selected.\n1470 |         \"\"\"\n---\nFILE: tests/aggregation/tests.py (python)\nLINES: 1561-1620\nSCORE: 124.7254\nSOURCE:\n1561 |             with self.subTest(ordering=ordering):\n1562 |                 books_qs = (\n1563 |                     Book.objects.annotate(\n1564 |                         min_age=Min(\"authors__age\"),\n1565 |                     )\n1566 |                     .annotate(\n1567 |                         min_related_age=Coalesce(\"min_age\", \"contact__age\"),\n1568 |                     )\n1569 |                     .order_by(ordering)\n1570 |                     .values_list(\"pk\", flat=True)\n1571 |                 )\n1572 |                 self.assertEqual(list(books_qs), expected_result)\n1573 | \n1574 |     @skipUnlessDBFeature(\"supports_subqueries_in_group_by\")\n1575 |     def test_group_by_subquery_annotation(self):\n1576 |         \"\"\"\n1577 |         Subquery annotations are included in the GROUP BY if they are\n1578 |         grouped against.\n1579 |         \"\"\"\n1580 |         long_books_count_qs = (\n1581 |             Book.objects.filter(\n1582 |                 publisher=OuterRef(\"pk\"),\n1583 |                 pages__gt=400,\n1584 |             )\n1585 |             .values(\"publisher\")\n1586 |             .annotate(count=Count(\"pk\"))\n1587 |             .values(\"count\")\n1588 |         )\n1589 |         groups = [\n1590 |             Subquery(long_books_count_qs),\n1591 |             long_books_count_qs,\n1592 |             long_books_count_qs.query,\n1593 |         ]\n1594 |         for group in groups:\n1595 |             with self.subTest(group=group.__class__.__name__):\n1596 |                 long_books_count_breakdown = Publisher.objects.values_list(\n1597 |                     group,\n1598 |                 ).annotate(total=Count(\"*\"))\n1599 |                 self.assertEqual(dict(long_books_count_breakdown), {None: 1, 1: 4})\n1600 | \n1601 |     @skipUnlessDBFeature(\"supports_subqueries_in_group_by\")\n1602 |     def test_group_by_exists_annotation(self):\n1603 |         \"\"\"\n1604 |         Exists annotations are included in the GROUP BY if they are\n1605 |         grouped against.\n1606 |         \"\"\"\n1607 |         long_books_qs = Book.objects.filter(\n1608 |             publisher=OuterRef(\"pk\"),\n1609 |             pages__gt=800,\n1610 |         )\n1611 |         has_long_books_breakdown = Publisher.objects.values_list(\n1612 |             Exists(long_books_qs),\n1613 |         ).annotate(total=Count(\"*\"))\n1614 |         self.assertEqual(dict(has_long_books_breakdown), {True: 2, False: 3})\n1615 | \n1616 |     @skipUnlessDBFeature(\"supports_subqueries_in_group_by\")\n1617 |     def test_aggregation_subquery_annotation_related_field(self):\n1618 |         publisher = Publisher.objects.create(name=self.a9.name, num_awards=2)\n1619 |         book = Book.objects.create(\n1620 |             isbn=\"159059999\",",
+    "selected_files": [
+      "tests/aggregation/tests.py",
+      "tests/annotations/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 990,
+        "file_path": "tests/annotations/tests.py",
+        "qualified_name": "tests/annotations/tests.py:931-990",
+        "score": 169.0322,
+        "start_line": 931
+      },
+      {
+        "end_line": 1470,
+        "file_path": "tests/aggregation/tests.py",
+        "qualified_name": "tests/aggregation/tests.py:1411-1470",
+        "score": 133.5592,
+        "start_line": 1411
+      },
+      {
+        "end_line": 1620,
+        "file_path": "tests/aggregation/tests.py",
+        "qualified_name": "tests/aggregation/tests.py:1561-1620",
+        "score": 124.7254,
+        "start_line": 1561
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1976
+  },
+  "run_id": "django__django-16032__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "django__django-16032",
+  "timestamp_utc": "2026-12-27T20:19:05.569769+00:00",
+  "token_budget": 2000
+}

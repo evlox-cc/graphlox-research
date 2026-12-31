@@ -1,0 +1,69 @@
+# Repository: scikit-learn/scikit-learn
+# Task ID: scikit-learn__scikit-learn-12682
+
+## Issue Description
+`SparseCoder` doesn't expose `max_iter` for `Lasso`
+`SparseCoder` uses `Lasso` if the algorithm is set to `lasso_cd`. It sets some of the `Lasso`'s parameters, but not `max_iter`, and that by default is 1000. This results in a warning in `examples/decomposition/plot_sparse_coding.py` complaining that the estimator has not converged.
+
+I guess there should be a way for the user to specify other parameters of the estimator used in `SparseCoder` other than the ones provided in the `SparseCoder.__init__` right now.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_e570dff8d0421ba9
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding
+# module: examples.decomposition.plot_sparse_coding
+def ricker_function(resolution, center, width): ...
+def ricker_matrix(width, resolution, n_components): ...
+---
+[T3] examples/decomposition/plot_sparse_coding.py L19-L19 | examples.decomposition.plot_sparse_coding.import:from distutils.version import LooseVersion
+from distutils.version import LooseVersion
+---
+[T3] examples/decomposition/plot_sparse_coding.py L21-L21 | examples.decomposition.plot_sparse_coding.import:import numpy as np
+import numpy as np
+---
+[T3] examples/decomposition/plot_sparse_coding.py L22-L22 | examples.decomposition.plot_sparse_coding.import:import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+---
+[T3] examples/decomposition/plot_sparse_coding.py L24-L24 | examples.decomposition.plot_sparse_coding.import:from sklearn.decomposition import SparseCoder
+from sklearn.decomposition import SparseCoder
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.ricker_function
+def ricker_function(resolution, center, width): ...
+---
+[T3] examples/decomposition/plot_sparse_coding.py L36-L43 | examples.decomposition.plot_sparse_coding.ricker_matrix
+def ricker_matrix(width, resolution, n_components):
+    """Dictionary of Ricker (Mexican hat) wavelets"""
+    centers = np.linspace(0, resolution - 1, n_components)
+    D = np.empty((n_components, resolution))
+    for i, center in enumerate(centers):
+        D[i] = ricker_function(resolution, center, width)
+    D /= np.sqrt(np.sum(D ** 2, axis=1))[:, np.newaxis]
+    return D
+---
+[T2] sklearn/covariance/graph_lasso_.py | sklearn.covariance.graph_lasso_.GraphicalLasso.__init__
+class GraphicalLasso(EmpiricalCovariance):
+    def __init__(self, alpha=.01, mode='cd', tol=1e-4, enet_tol=1e-4,
+                 max_iter=100, verbose=False, assume_centered=False): ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet
+class NonConformantEstimatorNoParamSet:
+    def __init__(self, you_should_set_this_=None): ...
+---
+[T3] sklearn/utils/tests/test_estimator_checks.py L491-L492 | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet.__init__
+def __init__(self, you_should_set_this_=None):
+            pass
+---
+# Preserved Dependencies
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_0fb44bcd041f97c0 @L19
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_2ea6abf8acacdcfc @L22
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_a487e9f86382b58c @L21
+EDGE sym_212e788e2409b8e5 --calls[EXTRACTED]--> sym_b2b7af4302cb3c67 @L52
+EDGE sym_212e788e2409b8e5 --calls[EXTRACTED]--> sym_b2b7af4302cb3c67 @L54
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_b2b7af4302cb3c67 @L36
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_ddf58119f996ba28 @L27
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_f442ef50f366ff5e @L24
+EDGE sym_a4e49fc8f22d14a8 --contains[EXTRACTED]--> sym_6ea3c43dd498be60 @L491
+EDGE sym_b2b7af4302cb3c67 --calls[EXTRACTED]--> sym_ddf58119f996ba28 @L41
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

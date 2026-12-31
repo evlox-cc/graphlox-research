@@ -1,0 +1,30 @@
+diff --git a/django/core/mail/message.py b/django/core/mail/message.py
+--- a/django/core/mail/message.py
++++ b/django/core/mail/message.py
+@@ -257,6 +257,7 @@ def message(self):
+         msg['Message-ID'] = make_msgid(domain=DNS_NAME)
+         return msg
+ 
++    DNS_NAME = punycode(DNS_NAME)
+ 
+     def __setitem__(self, name, val):
+         # message/rfc822 attachments must be ASCII
+diff --git a/tests/mail/tests.py b/tests/mail/tests.py
+--- a/tests/mail/tests.py
++++ b/tests/mail/tests.py
+@@ -370,6 +370,7 @@ class MailTests(HeadersCheckMixin, SimpleTestCase):
+         message = email.message()
+         self.assertIn('Message-ID', message)
+ 
++    @patch("django.core.mailmessage.DNS_NAME", "漢字")
+     def test_unicode_dns(self):
+         from django.core.mail import EmailMessage
+         email = EmailMessage('subject', '', 'from@example.com', ['to@example.com'])
+@@ -378,6 +379,7 @@ class MailTests(HeadersCheckMixin, SimpleTestCase):
+         self.assertIn('Message-ID', message)
+ 
+     def test_message_id_encoding(self):
++        from django.core.mailmessage import DNS_NAME
+         from django.core.mail import EmailMessage
+         email = EmailMessage('subject', '', 'from@example.com', ['to@example.com'])
+         email.encoding = 'iso-8859-1'

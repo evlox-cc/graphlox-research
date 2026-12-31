@@ -1,0 +1,88 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-19783
+
+## Issue Description
+Dagger() * IdentityOperator() is not simplified
+As discussed on the mailing list the following does not work.
+```
+from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.operator import Operator
+from sympy.physics.quantum import IdentityOperator
+A = Operators('A')
+Identity = IdentityOperator()
+A * Identity #This gives A, correctly
+B = Dagger(A)
+B * Identity #This returns A^\dagger I 
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_6bec55847c291ec9
+---
+[T3] sympy/core/tests/test_args.py L3436-L3436 | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__IdentityOperator.import:from sympy.physics.quantum.operator import IdentityOperator
+from sympy.physics.quantum.operator import IdentityOperator
+---
+[T3] sympy/core/tests/test_args.py L3915-L3915 | sympy.core.tests.test_args.test_sympy__physics__secondquant__Dagger.import:from sympy import I
+from sympy import I
+---
+[T1] sympy/integrals/tests/test_integrals.py L1-L1707 | module sympy.integrals.tests.test_integrals
+---
+[T3] sympy/integrals/tests/test_integrals.py L15-L15 | sympy.integrals.tests.test_integrals.import:from sympy.physics import units
+from sympy.physics import units
+---
+[T2] sympy/physics/mechanics/__init__.py | sympy.physics.mechanics
+# module: sympy.physics.mechanics
+---
+[T3] sympy/physics/mechanics/__init__.py L30-L30 | sympy.physics.mechanics.import:from sympy.physics import vector
+from sympy.physics import vector
+---
+[T2] sympy/physics/quantum/__init__.py | sympy.physics.quantum
+# module: sympy.physics.quantum
+---
+[T3] sympy/physics/quantum/__init__.py L39-L39 | sympy.physics.quantum.import:from .dagger import Dagger
+from .dagger import Dagger
+---
+[T2] sympy/physics/quantum/dagger.py | sympy.physics.quantum.dagger
+# module: sympy.physics.quantum.dagger
+class Dagger(adjoint):
+---
+[T3] sympy/physics/quantum/dagger.py L5-L5 | sympy.physics.quantum.dagger.import:from sympy.core import Expr
+from sympy.core import Expr
+---
+[T2] sympy/physics/quantum/dagger.py | sympy.physics.quantum.dagger.Dagger
+class Dagger(adjoint):
+    def __new__(cls, arg): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T2] sympy/physics/quantum/state.py | sympy.physics.quantum.state.StateBase.operators
+class StateBase(QExpr):
+    @property
+    def operators(self): ...
+---
+[T3] sympy/physics/quantum/state.py L327-L327 | sympy.physics.quantum.state.BraBase._represent.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T2] sympy/physics/quantum/tests/test_operator.py | sympy.physics.quantum.tests.test_operator.test_operator
+def test_operator(): ...
+---
+[T2] sympy/physics/secondquant.py | sympy.physics.secondquant.Dagger
+class Dagger(Expr):
+    def __new__(cls, arg): ...
+    @classmethod
+        def eval(cls, arg): ...
+    def _dagger_(self): ...
+---
+[T2] sympy/printing/pretty/tests/test_pretty.py | sympy.printing.pretty.tests.test_pretty.import:from sympy.physics import mechanics
+from sympy.physics import mechanics
+---
+# Preserved Dependencies
+EDGE sym_0fcddb4ae2878a63 --contains[EXTRACTED]--> sym_0c38af50b93dc17e @L30
+EDGE sym_41a8ffa9f7e09bc9 --contains[EXTRACTED]--> sym_aa1b072f723e1ff2 @L15
+EDGE sym_66c405914ec2d7fe --contains[EXTRACTED]--> sym_03ad83b4b48f97d2 @L39
+EDGE sym_66c405914ec2d7fe --imports[EXTRACTED]--> sym_c4844d0dce0f9034 @L39
+EDGE sym_71d3979356a52348 --contains[EXTRACTED]--> sym_339e46269518786e @L5
+EDGE sym_71d3979356a52348 --contains[EXTRACTED]--> sym_c4844d0dce0f9034 @L13
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

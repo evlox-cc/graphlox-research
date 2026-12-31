@@ -1,0 +1,55 @@
+{
+  "classification": "patch_application_failure",
+  "condition": "A_bm25_baseline",
+  "context_tokens": 1925,
+  "eval_count": 271,
+  "eval_duration_ms": 42775.96,
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -71,6 +71,10 @@ class Collector:\n         self.fast_deletes = []\n \n         # Tracks deletion-order dependency for databases without transactions\n+        # or ability to defer constraint checks. Only concrete model classes\n+        # should be included, as the dependencies exist only between actual\n+        # database tables; proxy models are represented here by their concrete\n+        # parent.\n         self.dependencies = {}  # {model: {models}}\n \n     def add(self, objs, source=None, nullable=False, reverse_dependency=False):\n@@ -88,6 +92,10 @@ class Collector:\n             return []\n \n         for obj in objs:\n+            if obj._meta.concrete:\n+                self.dependencies.setdefault(obj._meta.model, set()).update(\n+                    f.model for f in obj._meta.get_fields(include_hidden=True) if f.auto_created and not f.concrete\n+                )\n             self.data.setdefault(obj._meta.model, set()).add(obj)\n             if source:\n                 self.dependencies.setdefault(source, set()).add(obj._meta.model)\n",
+  "model": "qwen2.5-coder:7b",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "patch_application": {
+    "applied": false,
+    "apply_exit_code": null,
+    "apply_stderr": "",
+    "check_exit_code": 1,
+    "check_stderr": "error: patch failed: django/db/models/deletion.py:71\nerror: django/db/models/deletion.py: patch does not apply",
+    "modified_files": []
+  },
+  "patch_extracted": true,
+  "patch_valid": true,
+  "prompt_eval_count": 2488,
+  "prompt_eval_duration_ms": 49814.52,
+  "raw_response": "```diff\ndiff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -71,6 +71,10 @@ class Collector:\n         self.fast_deletes = []\n \n         # Tracks deletion-order dependency for databases without transactions\n+        # or ability to defer constraint checks. Only concrete model classes\n+        # should be included, as the dependencies exist only between actual\n+        # database tables; proxy models are represented here by their concrete\n+        # parent.\n         self.dependencies = {}  # {model: {models}}\n \n     def add(self, objs, source=None, nullable=False, reverse_dependency=False):\n@@ -88,6 +92,10 @@ class Collector:\n             return []\n \n         for obj in objs:\n+            if obj._meta.concrete:\n+                self.dependencies.setdefault(obj._meta.model, set()).update(\n+                    f.model for f in obj._meta.get_fields(include_hidden=True) if f.auto_created and not f.concrete\n+                )\n             self.data.setdefault(obj._meta.model, set()).add(obj)\n             if source:\n                 self.dependencies.setdefault(source, set()).add(obj._meta.model)\n```",
+  "retrieval_summary": {
+    "file_f1": 0.4,
+    "file_precision": 0.3333,
+    "file_recall": 0.5,
+    "index_ms": 5054.69,
+    "query_ms": 171.49,
+    "selected_files": [
+      "django/db/models/deletion.py",
+      "tests/m2m_recursive/models.py",
+      "tests/m2m_regress/models.py"
+    ],
+    "symbol_recall": 0.5,
+    "token_budget": 2000,
+    "tokens_used": 1925
+  },
+  "run_id": "django__django-11885__A_bm25_baseline__1798375071",
+  "task_id": "django__django-11885",
+  "test_result": {
+    "executed": false,
+    "passed": false
+  },
+  "timestamp_utc": "2026-12-27T12:39:25.935172+00:00",
+  "total_duration_ms": 92670.15,
+  "validation_errors": [],
+  "wall_elapsed_s": 92.68
+}

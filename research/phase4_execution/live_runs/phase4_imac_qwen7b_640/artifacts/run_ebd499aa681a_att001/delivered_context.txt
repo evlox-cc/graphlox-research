@@ -1,0 +1,141 @@
+# Repository: django/django
+# Task ID: django__django-12325
+
+## Issue Description
+pk setup for MTI to parent get confused by multiple OneToOne references.
+Description
+	
+class Document(models.Model):
+	pass
+class Picking(Document):
+	document_ptr = models.OneToOneField(Document, on_delete=models.CASCADE, parent_link=True, related_name='+')
+	origin = models.OneToOneField(Document, related_name='picking', on_delete=models.PROTECT)
+produces django.core.exceptions.ImproperlyConfigured: Add parent_link=True to appname.Picking.origin.
+class Picking(Document):
+	origin = models.OneToOneField(Document, related_name='picking', on_delete=models.PROTECT)
+	document_ptr = models.OneToOneField(Document, on_delete=models.CASCADE, parent_link=True, related_name='+')
+Works
+First issue is that order seems to matter?
+Even if ordering is required "by design"(It shouldn't be we have explicit parent_link marker) shouldn't it look from top to bottom like it does with managers and other things?
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] django/contrib/sites/managers.py | django.contrib.sites.managers
+# module: django.contrib.sites.managers
+class CurrentSiteManager(models.Manager):
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ImproperlyConfigured
+class ImproperlyConfigured(Exception):
+    ...
+---
+[T2] tests/model_fields/test_durationfield.py | tests.model_fields.test_durationfield
+# module: tests.model_fields.test_durationfield
+class TestSaveLoad(TestCase):
+class TestQuerying(TestCase):
+class TestSerialization(SimpleTestCase):
+class TestValidation(SimpleTestCase):
+class TestFormField(SimpleTestCase):
+    # Tests for forms.DurationField are in the forms_tests app.:
+---
+[T2] tests/model_fields/test_uuid.py | tests.model_fields.test_uuid
+# module: tests.model_fields.test_uuid
+class TestSaveLoad(TestCase):
+class TestMethods(SimpleTestCase):
+class TestQuerying(TestCase):
+class TestSerialization(SimpleTestCase):
+class TestValidation(SimpleTestCase):
+class TestAsPrimaryKey(TestCase):
+class TestAsPrimaryKeyTransactionTests(TransactionTestCase):
+    # Need a TransactionTestCase to avoid deferring FK constraint checking.:
+---
+[T2] django/db/models/query.py | django.db.models.query
+# module: django.db.models.query
+class BaseIterable:
+class ModelIterable(BaseIterable):
+class ValuesIterable(BaseIterable):
+class ValuesListIterable(BaseIterable):
+class NamedValuesListIterable(ValuesListIterable):
+class FlatValuesListIterable(BaseIterable):
+class QuerySet:
+class InstanceCheckMeta(type):
+class EmptyQuerySet(metaclass=InstanceCheckMeta):
+class RawQuerySet:
+class Prefetch:
+def normalize_prefetch_lookups(lookups, prefix=None): ...
+def prefetch_related_objects(model_instances, *related_lookups): ...
+def get_prefetcher(instance, through_attr, to_attr): ...
+def prefetch_one_level(instances, prefetcher, lookup, level): ...
+class RelatedPopulator:
+def get_related_populators(klass_info, select, db): ...
+---
+[T2] django/db/models/fields/reverse_related.py | django.db.models.fields.reverse_related
+# module: django.db.models.fields.reverse_related
+class ForeignObjectRel(FieldCacheMixin):
+class ManyToOneRel(ForeignObjectRel):
+class OneToOneRel(ManyToOneRel):
+class ManyToManyRel(ForeignObjectRel):
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related
+# module: django.db.models.fields.related
+def resolve_relation(scope_model, relation): ...
+def lazy_related_operation(function, model, *related_models, **kwargs): ...
+class RelatedField(FieldCacheMixin, Field):
+class ForeignObject(RelatedField):
+class ForeignKey(ForeignObject):
+class OneToOneField(ForeignKey):
+def create_many_to_many_intermediary_model(field, klass): ...
+class ManyToManyField(RelatedField):
+---
+[T2] django/contrib/auth/management/__init__.py | django.contrib.auth.management
+# module: django.contrib.auth.management
+def _get_all_permissions(opts): ...
+def _get_builtin_permissions(opts): ...
+def create_permissions(app_config, verbosity=2, interactive=True, using=DEFAULT_DB_ALIAS, apps=global_apps, **kwargs): ...
+def get_system_username(): ...
+def get_default_username(check_db=True): ...
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields
+# module: django.db.models.fields
+class Empty:
+class NOT_PROVIDED:
+def _load_field(app_label, model_name, field_name): ...
+def _empty(of_cls): ...
+def return_None(): ...
+@total_ordering
+class Field(RegisterLookupMixin):
+class BooleanField(Field):
+class CharField(Field):
+class CommaSeparatedIntegerField(CharField):
+class DateTimeCheckMixin:
+class DateField(DateTimeCheckMixin, Field):
+class DateTimeField(DateField):
+class DecimalField(Field):
+class DurationField(Field):
+class EmailField(CharField):
+class FilePathField(Field):
+class FloatField(Field):
+class IntegerField(Field):
+class BigIntegerField(IntegerField):
+class IPAddressField(Field):
+class GenericIPAddressField(Field):
+class NullBooleanField(BooleanField):
+class PositiveIntegerRelDbTypeMixin:
+class PositiveBigIntegerField(PositiveIntegerRelDbTypeMixin, IntegerField):
+class PositiveIntegerField(PositiveIntegerRelDbTypeMixin, IntegerField):
+class PositiveSmallIntegerField(PositiveIntegerRelDbTypeMixin, IntegerField):
+class SlugField(CharField):
+class SmallIntegerField(IntegerField):
+class TextField(Field):
+class TimeField(DateTimeCheckMixin, Field):
+class URLField(CharField):
+class BinaryField(Field):
+class UUIDField(Field):
+class AutoFieldMixin:
+class AutoFieldMeta(type):
+class AutoField(AutoFieldMixin, IntegerField, metaclass=AutoFieldMeta):
+class BigAutoField(AutoFieldMixin, BigIntegerField):
+class SmallAutoField(AutoFieldMixin, SmallIntegerField):
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

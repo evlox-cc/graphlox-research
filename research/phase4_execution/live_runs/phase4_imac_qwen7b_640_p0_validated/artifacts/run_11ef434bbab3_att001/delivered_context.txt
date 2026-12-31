@@ -1,0 +1,109 @@
+# Repository: django/django
+# Task ID: django__django-13512
+
+## Issue Description
+Admin doesn't display properly unicode chars in JSONFields.
+Description
+	 
+		(last modified by ZhaoQi99)
+	 
+>>> import json
+>>> print json.dumps('中国')
+"\u4e2d\u56fd"
+json.dumps use ASCII encoding by default when serializing Chinese.
+So when we edit a JsonField which contains Chinese character in Django admin,it will appear in ASCII characters.
+I have try to fix this this problem in ​https://github.com/adamchainz/django-mysql/pull/714.And it works prefectly.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_81b10f502fb4d7a8
+---
+[T2] django/contrib/postgres/fields/jsonb.py | django.contrib.postgres.fields.jsonb
+# module: django.contrib.postgres.fields.jsonb
+class JSONField(BuiltinJSONField):
+class KeyTransform(BuiltinKeyTransform):
+class KeyTextTransform(BuiltinKeyTextTransform):
+---
+[T3] django/contrib/postgres/fields/jsonb.py L13-L22 | django.contrib.postgres.fields.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    system_check_deprecated_details = {
+        'msg': (
+            'django.contrib.postgres.fields.JSONField is deprecated. Support '
+            'for it (except in historical migrations) will be removed in '
+            'Django 4.0.'
+        ),
+        'hint': 'Use django.db.models.JSONField instead.',
+        'id': 'fields.W904',
+    }
+---
+[T2] django/contrib/postgres/forms/jsonb.py | django.contrib.postgres.forms.jsonb
+# module: django.contrib.postgres.forms.jsonb
+class JSONField(BuiltinJSONField):
+---
+[T3] django/contrib/postgres/forms/jsonb.py L9-L16 | django.contrib.postgres.forms.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    def __init__(self, *args, **kwargs):
+        warnings.warn(
+            'django.contrib.postgres.forms.JSONField is deprecated in favor '
+            'of django.forms.JSONField.',
+            RemovedInDjango40Warning, stacklevel=2,
+        )
+        super().__init__(*args, **kwargs)
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers.PickleSerializer
+class PickleSerializer:
+    def dumps(self, obj): ...
+    def loads(self, data): ...
+---
+[T3] django/contrib/sessions/serializers.py L13-L14 | django.contrib.sessions.serializers.PickleSerializer.dumps
+def dumps(self, obj):
+        return pickle.dumps(obj, self.protocol)
+---
+[T2] django/core/signing.py | django.core.signing.JSONSerializer
+class JSONSerializer:
+    def dumps(self, obj): ...
+    def loads(self, data): ...
+---
+[T3] django/core/signing.py L86-L87 | django.core.signing.JSONSerializer.dumps
+def dumps(self, obj):
+        return json.dumps(obj, separators=(',', ':')).encode('latin-1')
+---
+[T2] django/core/signing.py | django.core.signing.dumps
+def dumps(obj, key=None, salt='django.core.signing', serializer=JSONSerializer, compress=False): ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from . import Field
+from . import Field
+---
+[T1] django/db/models/fields/json.py L16-L112 | class django.db.models.fields.json.JSONField: class JSONField(CheckFieldDefaultMixin, Field):
+---
+[T2] django/forms/fields.py | django.forms.fields.InvalidJSONInput
+class InvalidJSONInput(str):
+    ...
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONString
+class JSONString(str):
+    ...
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField
+class JSONField(CharField):
+    def __init__(self, encoder=None, decoder=None, **kwargs): ...
+    def to_python(self, value): ...
+    def bound_data(self, data, initial): ...
+    def prepare_value(self, value): ...
+    def has_changed(self, initial, data): ...
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # It's too late to prevent an unsafe request with a 412 response, and
+            # for a HEAD request, the response body is always empty so computing
+            # an accurate ETag isn't possible.: ...
+    def needs_etag(self, response): ...
+---
+# Preserved Dependencies
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_7c771b79fc91599a @L13
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_c62bfe80bde7e206 @L86
+EDGE sym_8e4e7635acdd3460 --contains[EXTRACTED]--> sym_1c9e1d78332b3891 @L13
+EDGE sym_96a47f16bc98c196 --contains[EXTRACTED]--> sym_2a7bcbff46f8e538 @L9
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

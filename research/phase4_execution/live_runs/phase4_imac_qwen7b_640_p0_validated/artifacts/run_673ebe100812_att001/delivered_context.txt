@@ -1,0 +1,376 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-14248
+
+## Issue Description
+The difference of MatrixSymbols prints as a sum with (-1) coefficient
+Internally, differences like a-b are represented as the sum of a with `(-1)*b`, but they are supposed to print like a-b. This does not happen with MatrixSymbols. I tried three printers: str, pretty, and latex: 
+```
+from sympy import *
+A = MatrixSymbol('A', 2, 2)
+B = MatrixSymbol('B', 2, 2)
+print(A - A*B - B)
+pprint(A - A*B - B)
+latex(A - A*B - B)
+```
+Output:
+```
+(-1)*B + (-1)*A*B + A
+-B + -A⋅B + A
+'-1 B + -1 A B + A'
+```
+
+Based on a [Stack Overflow post](https://stackoverflow.com/q/48826611)
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ff2e96eace1b4885
+---
+[T1] sympy/core/tests/test_expr.py L1-L1806 | module sympy.core.tests.test_expr
+---
+[T2] sympy/deprecated/class_registry.py | sympy.deprecated.class_registry.ClassRegistry
+class ClassRegistry(Registry):
+    """Namespace for SymPy classes"""
+    __slots__ = []
+---
+[T3] sympy/deprecated/class_registry.py L29-L37 | sympy.deprecated.class_registry.ClassRegistry.__getattr__
+@deprecated(
+        feature='C, including its class ClassRegistry,',
+        last_supported_version='1.0',
+        useinstead='direct imports from the defining module',
+        issue=9371,
+        deprecated_since_version='1.0')
+
+    def __getattr__(self, name):
+        return any(cls.__name__ == name for cls in all_classes)
+---
+[T3] sympy/deprecated/class_registry.py L39-L45 | sympy.deprecated.class_registry.ClassRegistry._sympy_
+@property
+    def _sympy_(self):
+        # until C is deprecated, any sympification of an expression
+        # with C when C has not been defined can raise this error
+        # since the user is trying to use C like a symbol -- and if
+        # we get here, it hasn't been defined as a symbol
+        raise NameError("name 'C' is not defined as a Symbol")
+---
+[T2] sympy/integrals/integrals.py | sympy.integrals.integrals.Integral
+class Integral(AddWithLimits):
+    """Represents unevaluated integral."""
+    __slots__ = ['is_commutative']
+---
+[T3] sympy/integrals/integrals.py L109-L142 | sympy.integrals.integrals.Integral._eval_is_zero
+def _eval_is_zero(self):
+        # This is a very naive and quick test, not intended to do the integral to
+        # answer whether it is zero or not, e.g. Integral(sin(x), (x, 0, 2*pi))
+        # is zero but this routine should return None for that case. But, like
+        # Mul, there are trivial situations for which the integral will be
+        # zero so we check for those.
+        if self.function.is_zero:
+            return True
+        got_none = False
+        for l in self.limits:
+            if len(l) == 3:
+                z = (l[1] == l[2]) or (l[1] - l[2]).is_zero
+                if z:
+                    return True
+                elif z is None:
+                    got_none = True
+        free = self.function.free_symbols
+        for xab in self.limits:
+            if len(xab) == 1:
+                free.add(xab[0])
+                continue
+            if len(xab) == 2 and xab[0] not in free:
+                if xab[1].is_zero:
+                    return True
+                elif xab[1].is_zero is None:
+                    got_none = True
+            # take integration symbol out of free since it will be replaced
+            # with the free symbols in the limits
+            free.discard(xab[0])
+            # add in the new symbols
+            for i in xab[1:]:
+                free.update(i.free_symbols)
+        if self.function.is_zero is False and got_none is False:
+            return False
+---
+[T3] sympy/integrals/tests/test_integrals.py L395-L396 | sympy.integrals.tests.test_integrals.NS
+def NS(e, n=15, **options):
+    return sstr(sympify(e).evalf(n, **options), full_prec=True)
+---
+[T2] sympy/integrals/tests/test_integrals.py | sympy.integrals.tests.test_integrals.test_evalf_integrals
+@slow
+def test_evalf_integrals(): ...
+---
+[T3] sympy/integrals/tests/test_integrals.py L451-L463 | sympy.integrals.tests.test_integrals.test_evalf_issue_939
+def test_evalf_issue_939():
+    # https://github.com/sympy/sympy/issues/4038
+
+    # The output form of an integral may differ by a step function between
+    # revisions, making this test a bit useless. This can't be said about
+    # other two tests. For now, all values of this evaluation are used here,
+    # but in future this should be reconsidered.
+    assert NS(integrate(1/(x**5 + 1), x).subs(x, 4), chop=True) in \
+        ['-0.000976138910649103', '0.965906660135753', '1.93278945918216']
+
+    assert NS(Integral(1/(x**5 + 1), (x, 2, 4))) == '0.0144361088886740'
+    assert NS(
+        integrate(1/(x**5 + 1), (x, 2, 4)), chop=True) == '0.0144361088886740'
+---
+[T2] sympy/integrals/tests/test_integrals.py | sympy.integrals.tests.test_integrals.test_as_sum_right
+def test_as_sum_right(): ...
+---
+[T2] sympy/matrices/expressions/matexpr.py | sympy.matrices.expressions.matexpr.MatrixExpr
+class MatrixExpr(Expr):
+    """Superclass for Matrix Expressions"""
+    _iterable = False
+    _op_priority = 11.0
+    is_Matrix = True
+    is_MatrixExpr = True
+    is_Identity = None
+    is_Inverse = False
+    is_Transpose = False
+    is_ZeroMatrix = False
+    is_MatAdd = False
+    is_MatMul = False
+    is_commutative = False
+    is_number = False
+    # ... (+1 more)
+---
+[T3] sympy/matrices/expressions/matexpr.py L634-L690 | sympy.matrices.expressions.matexpr.MatrixSymbol
+class MatrixSymbol(MatrixExpr):
+    """Symbolic representation of a Matrix object
+
+    Creates a SymPy Symbol to represent a Matrix. This matrix has a shape and
+    can be included in Matrix Expressions
+
+    >>> from sympy import MatrixSymbol, Identity
+    >>> A = MatrixSymbol('A', 3, 4) # A 3 by 4 Matrix
+    >>> B = MatrixSymbol('B', 4, 3) # A 4 by 3 Matrix
+    >>> A.shape
+    (3, 4)
+    >>> 2*A*B + Identity(3)
+    I + 2*A*B
+    """
+    is_commutative = False
+    _diff_wrt = True
+
+    def __new__(cls, name, n, m):
+        n, m = sympify(n), sympify(m)
+        obj = Basic.__new__(cls, name, n, m)
+        return obj
+
+    def _hashable_content(self):
+        return(self.name, self.shape)
+
+    @property
+    def shape(self):
+        return self.args[1:3]
+
+    @property
+    def name(self):
+        return self.args[0]
+
+    def _eval_subs(self, old, new):
+        # only do substitutions in shape
+        shape = Tuple(*self.shape)._subs(old, new)
+        return MatrixSymbol(self.name, *shape)
+
+    def __call__(self, *args):
+        raise TypeError( "%s object is not callable" % self.__class__ )
+
+    def _entry(self, i, j, **kwargs):
+        return MatrixElement(self, i, j)
+
+    @property
+    def free_symbols(self):
+        return set((self,))
+
+    def doit(self, **hints):
+        if hints.get('deep', True):
+            return type(self)(self.name, self.args[1].doit(**hints),
+                    self.args[2].doit(**hints))
+        else:
+            return self
+
+    def _eval_simplify(self, **kwargs):
+        return self
+---
+[T1] sympy/matrices/tests/test_matrices.py L1-L3051 | module sympy.matrices.tests.test_matrices
+---
+[T1] sympy/physics/mechanics/tests/test_kane.py L1-L358 | module sympy.physics.mechanics.tests.test_kane
+---
+[T1] sympy/physics/secondquant.py L1-L3010 | module sympy.physics.secondquant
+---
+[T2] sympy/physics/secondquant.py | sympy.physics.secondquant._get_ordered_dummies
+def _get_ordered_dummies(mul, verbose=False): ...
+---
+[T2] sympy/physics/vector/printing.py | sympy.physics.vector.printing.vpprint
+def vpprint(expr, **settings): ...
+---
+[T3] sympy/physics/vector/tests/test_printing.py L24-L25 | sympy.physics.vector.tests.test_printing.ascii_vpretty
+def ascii_vpretty(expr):
+    return vpprint(expr, use_unicode=False, wrap_line=False)
+---
+[T3] sympy/physics/vector/tests/test_printing.py L27-L28 | sympy.physics.vector.tests.test_printing.unicode_vpretty
+def unicode_vpretty(expr):
+    return vpprint(expr, use_unicode=True, wrap_line=False)
+---
+[T3] sympy/physics/vector/tests/test_printing.py L34-L74 | sympy.physics.vector.tests.test_printing.test_vector_pretty_print
+def test_vector_pretty_print():
+
+    # TODO : The unit vectors should print with subscripts but they just
+    # print as `n_x` instead of making `x` a subscript with unicode.
+
+    # TODO : The pretty print division does not print correctly here:
+    # w = alpha * N.x + sin(omega) * N.y + alpha / beta * N.z
+
+    expected = """\
+ 2
+a  n_x + b n_y + c*sin(alpha) n_z\
+"""
+    uexpected = u("""\
+ 2
+a  n_x + b n_y + c⋅sin(α) n_z\
+""")
+
+    assert ascii_vpretty(v) == expected
+    assert unicode_vpretty(v) == uexpected
+
+    expected = u('alpha n_x + sin(omega) n_y + alpha*beta n_z')
+    uexpected = u('α n_x + sin(ω) n_y + α⋅β n_z')
+
+    assert ascii_vpretty(w) == expected
+    assert unicode_vpretty(w) == uexpected
+
+    expected = """\
+                     2
+a       b + c       c
+- n_x + ----- n_y + -- n_z
+b         a         b\
+"""
+    uexpected = u("""\
+                     2
+a       b + c       c
+─ n_x + ───── n_y + ── n_z
+b         a         b\
+""")
+
+    assert ascii_vpretty(o) == expected
+    assert unicode_vpretty(o) == uexpected
+---
+[T3] sympy/physics/vector/tests/test_printing.py L137-L150 | sympy.physics.vector.tests.test_printing.test_vector_latex_with_functions
+def test_vector_latex_with_functions():
+
+    N = ReferenceFrame('N')
+
+    omega, alpha = dynamicsymbols('omega, alpha')
+
+    v = omega.diff() * N.x
+
+    assert v._latex() == r'\dot{\omega}\mathbf{\hat{n}_x}'
+
+    v = omega.diff() ** alpha * N.x
+
+    assert v._latex() == (r'\dot{\omega}^{\alpha}'
+                          r'\mathbf{\hat{n}_x}')
+---
+[T2] sympy/polys/polytools.py | sympy.polys.polytools.Poly
+@public
+class Poly(Expr):
+    """Generic class for representing and operating on polynomial expressions. Subclasses Expr class."""
+    __slots__ = ['rep', 'gens']
+    is_commutative = True
+    is_Poly = True
+---
+[T2] sympy/polys/polytools.py | sympy.polys.polytools.Poly.coeff
+@public
+class Poly(Expr):
+    def coeff(f, x, n=1, right=False):
+        # the semantics of coeff_monomial and Expr.coeff are different;
+        # if someone is working with a Poly, they should be aware of the
+        # differences and chose the method best suited for the query.
+        # Alternatively, a pure-polys method could be written here but
+        # at this time the ``right`` keyword would be ignored because Poly
+        # doesn't work with non-commutatives.: ...
+---
+[T2] sympy/printing/pretty/pretty.py | sympy.printing.pretty.pretty.PrettyPrinter
+class PrettyPrinter(Printer):
+    """Printer, which converts an expression into 2D ASCII-art figure."""
+    printmethod = '_pretty'
+    def __init__(self, settings=None): ...
+---
+[T3] sympy/printing/pretty/pretty.py L1243-L1245 | sympy.printing.pretty.pretty.PrettyPrinter._print_GeometryEntity
+def _print_GeometryEntity(self, expr):
+        # GeometryEntity is based on Tuple but should not print like a Tuple
+        return self.emptyPrinter(expr)
+---
+[T2] sympy/printing/pretty/pretty_symbology.py | sympy.printing.pretty.pretty_symbology.hobj
+def hobj(symb, width): ...
+---
+[T2] sympy/printing/pretty/stringpict.py | sympy.printing.pretty.stringpict.stringPict
+class stringPict(object):
+    """An ASCII picture. The pictures are represented as a list of equal length strings."""
+    LINE = 'line'
+    def __init__(self, s, baseline=0): ...
+---
+[T3] sympy/printing/pretty/stringpict.py L111-L148 | sympy.printing.pretty.stringpict.stringPict.stack
+@staticmethod
+    def stack(*args):
+        """Put pictures on top of each other,
+        from top to bottom.
+        Returns string, baseline arguments for stringPict.
+        The baseline is the baseline of the second picture.
+        Everything is centered.
+        Baseline is the baseline of the second picture.
+        Strings are allowed.
+        The special value stringPict.LINE is a row of '-' extended to the width.
+        """
+        #convert everything to stringPicts; keep LINE
+        objects = []
+        for arg in args:
+            if arg is not stringPict.LINE and isinstance(arg, string_types):
+                arg = stringPict(arg)
+            objects.append(arg)
+
+        #compute new width
+        newWidth = max(
+            obj.width()
+            for obj in objects
+            if obj is not stringPict.LINE)
+
+        lineObj = stringPict(hobj('-', newWidth))
+
+        #replace LINE with proper lines
+        for i, obj in enumerate(objects):
+            if obj is stringPict.LINE:
+                objects[i] = lineObj
+
+        #stack the pictures, and center the result
+        newPicture = []
+        for obj in objects:
+            newPicture.extend(obj.picture)
+        newPicture = [line.center(newWidth) for line in newPicture]
+        newBaseline = objects[0].height() + objects[1].baseline
+        return '\n'.join(newPicture), newBaseline
+---
+# Preserved Dependencies
+EDGE sym_27490d6e30a9f034 --inherits[EXTRACTED]--> sym_0d9cd1e8ae10b1c7 @L634
+EDGE sym_5bad136bed0a4b7f --calls[EXTRACTED]--> sym_aa15b3132f53d06f @L52
+EDGE sym_5bad136bed0a4b7f --calls[EXTRACTED]--> sym_c5dfab11859703c8 @L51
+EDGE sym_674aafd817f3e7cc --contains[EXTRACTED]--> sym_00272e38b3aee306 @L109
+EDGE sym_67f7d281acf19b81 --contains[EXTRACTED]--> sym_a253661465636886 @L1243
+EDGE sym_6d991790e40cb1e8 --contains[EXTRACTED]--> sym_2d32f76337f8e517 @L2017
+EDGE sym_8084cb0a9ebc8433 --calls[EXTRACTED]--> sym_8e71d8dea227be2f @L135
+EDGE sym_8084cb0a9ebc8433 --calls[EXTRACTED]--> sym_c471fb88116e5b20 @L126
+EDGE sym_971f3b8006fd2e0f --contains[EXTRACTED]--> sym_394eafea3fdf9295 @L39
+EDGE sym_971f3b8006fd2e0f --contains[EXTRACTED]--> sym_4fc50c9e0fef2382 @L29
+EDGE sym_aa15b3132f53d06f --calls[EXTRACTED]--> sym_8af250aade312e66 @L28
+EDGE sym_aa15b3132f53d06f --tests[INFERRED]--> sym_8af250aade312e66 @L28
+EDGE sym_c471fb88116e5b20 --contains[EXTRACTED]--> sym_8084cb0a9ebc8433 @L111
+EDGE sym_c5dfab11859703c8 --calls[EXTRACTED]--> sym_8af250aade312e66 @L25
+EDGE sym_c5dfab11859703c8 --tests[INFERRED]--> sym_8af250aade312e66 @L25
+EDGE sym_cf693c0ed773b89b --contains[EXTRACTED]--> sym_ebd628b135e0aae0 @L2478
+EDGE sym_cfb7f23cfc32a022 --calls[EXTRACTED]--> sym_9d2c749327b32af3 @L401
+EDGE sym_db796c3927dcaff6 --calls[EXTRACTED]--> sym_9d2c749327b32af3 @L458
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

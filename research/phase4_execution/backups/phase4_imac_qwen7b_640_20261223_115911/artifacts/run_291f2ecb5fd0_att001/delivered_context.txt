@@ -1,0 +1,316 @@
+# GraphLox Selected Context | repo=repo_0645a2c84dbc131a
+---
+[UNRESOLVED_SYMBOL_MENTION: bitbucket.org]
+---
+[T3] sphinx/domains/c.py L1452-L1458 | sphinx.domains.c.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTIdentifier, str]]) -> None:
+        self.data = data
+
+    def __str__(self) -> str:
+        return '[{}]'.format(', '.join("({}, {})".format(
+            ident, id_) for ident, id_ in self.data))
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.Symbol
+class Symbol:
+    debug_indent = 0
+    debug_indent_string = '  '
+    debug_lookup = False
+    debug_show_tree = False
+    def __init__(self, parent: "Symbol", ident: ASTIdentifier,
+                     declaration: ASTDeclaration, docname: str, line: int) -> None: ...
+---
+[T3] sphinx/domains/c.py L1599-L1617 | sphinx.domains.c.Symbol.get_lookup_key
+def get_lookup_key(self) -> "LookupKey":
+        # The pickle files for the environment and for each document are distinct.
+        # The environment has all the symbols, but the documents has xrefs that
+        # must know their scope. A lookup key is essentially a specification of
+        # how to find a specific symbol.
+        symbols = []
+        s = self
+        while s.parent:
+            symbols.append(s)
+            s = s.parent
+        symbols.reverse()
+        key = []
+        for s in symbols:
+            if s.declaration is not None:
+                # TODO: do we need the ID?
+                key.append((s.ident, s.declaration.get_newest_id()))
+            else:
+                key.append((s.ident, None))
+        return LookupKey(key)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTNestedNameElement
+class ASTNestedNameElement(ASTBase):
+    def __init__(self, identOrOp: Union[ASTIdentifier, "ASTOperator"],
+                     templateArgs: "ASTTemplateArgs") -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3775-L3780 | sphinx.domains.cpp.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTNestedNameElement,
+                                        Union[ASTTemplateParams,
+                                              ASTTemplateIntroduction],
+                                        str]]) -> None:
+        self.data = data
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.Symbol
+class Symbol:
+    debug_indent = 0
+    debug_indent_string = '  '
+    debug_lookup = False
+    debug_show_tree = False
+    def __init__(self, parent: "Symbol", identOrOp: Union[ASTIdentifier, ASTOperator],
+                     templateParams: Union[ASTTemplateParams, ASTTemplateIntroduction],
+                     templateArgs: Any, declaration: ASTDeclaration,
+                     docname: str, line: int) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3941-L3959 | sphinx.domains.cpp.Symbol.get_lookup_key
+def get_lookup_key(self) -> "LookupKey":
+        # The pickle files for the environment and for each document are distinct.
+        # The environment has all the symbols, but the documents has xrefs that
+        # must know their scope. A lookup key is essentially a specification of
+        # how to find a specific symbol.
+        symbols = []
+        s = self
+        while s.parent:
+            symbols.append(s)
+            s = s.parent
+        symbols.reverse()
+        key = []
+        for s in symbols:
+            nne = ASTNestedNameElement(s.identOrOp, s.templateArgs)
+            if s.declaration is not None:
+                key.append((nne, s.templateParams, s.declaration.get_newest_id()))
+            else:
+                key.append((nne, s.templateParams, None))
+        return LookupKey(key)
+---
+[T1] sphinx/domains/std.py L1-L1138 | module sphinx.domains.std
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.Documenter.document_members
+class Documenter:
+    def document_members(self, all_members: bool = False) -> None: ...
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.Documenter.generate
+class Documenter:
+    def generate(self, more_content: Optional[StringList] = None, real_modname: str = None,
+                 check_module: bool = False, all_members: bool = False) -> None: ...
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.ClassDocumenter
+class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: ignore:
+    """Specialized Documenter subclass for classes."""
+    objtype = 'class'
+    member_order = 20
+    _signature_class = None
+    _signature_method_name = None
+    def __init__(self, *args: Any) -> None: ...
+---
+[T3] sphinx/ext/autodoc/__init__.py L1667-L1670 | sphinx.ext.autodoc.ClassDocumenter.document_members
+def document_members(self, all_members: bool = False) -> None:
+        if self.doc_as_attr:
+            return
+        super().document_members(all_members)
+---
+[T3] sphinx/ext/autodoc/__init__.py L1672-L1681 | sphinx.ext.autodoc.ClassDocumenter.generate
+def generate(self, more_content: Optional[StringList] = None, real_modname: str = None,
+                 check_module: bool = False, all_members: bool = False) -> None:
+        # Do not pass real_modname and use the name from the __module__
+        # attribute of the class.
+        # If a class gets imported into the module real_modname
+        # the analyzer won't find the source of the class, if
+        # it looks in real_modname.
+        return super().generate(more_content=more_content,
+                                check_module=check_module,
+                                all_members=all_members)
+---
+[T2] sphinx/search/zh.py | sphinx.search.zh.SearchChinese
+class SearchChinese(SearchLanguage):
+    """Chinese search implementation"""
+    lang = 'zh'
+    language_name = 'Chinese'
+    latin1_letters = re.compile('[a-zA-Z0-9_]+')
+    latin_terms = []
+---
+[T3] sphinx/search/zh.py L253-L254 | sphinx.search.zh.SearchChinese.word_filter
+def word_filter(self, stemmed_word: str) -> bool:
+        return len(stemmed_word) > 1
+---
+[T3] sphinx/search/zh.py L256-L267 | sphinx.search.zh.SearchChinese.stem
+def stem(self, word: str) -> str:
+        # Don't stem Latin words that are long enough to be relevant for search
+        # if not stemmed, but would be too short after being stemmed
+        # avoids some issues with acronyms
+        should_not_be_stemmed = (
+            word in self.latin_terms and
+            len(word) >= 3 and
+            len(self.stemmer.stem(word.lower())) < 3
+        )
+        if should_not_be_stemmed:
+            return word.lower()
+        return self.stemmer.stem(word.lower())
+---
+[T2] sphinx/writers/latex.py | sphinx.writers.latex.LaTeXTranslator
+class LaTeXTranslator(SphinxTranslator):
+    builder = None
+    secnumdepth = 2
+    ignore_missing_images = False
+    docclasses = ('howto', 'manual')
+    def __init__(self, document: nodes.document, builder: "LaTeXBuilder",
+                     theme: "Theme" = None) -> None: ...
+---
+[T3] sphinx/writers/latex.py L1177-L1184 | sphinx.writers.latex.LaTeXTranslator.visit_hlist
+def visit_hlist(self, node: Element) -> None:
+        # for now, we don't support a more compact list format
+        # don't add individual itemize environments, but one for all columns
+        self.compact_list += 1
+        self.body.append('\\begin{itemize}\\setlength{\\itemsep}{0pt}'
+                         '\\setlength{\\parskip}{0pt}\n')
+        if self.table:
+            self.table.has_problematic = True
+---
+[T2] tests/roots/test-ext-autodoc/target/methods.py | tests.roots.test-ext-autodoc.target.methods.import:from functools import partialmethod
+from functools import partialmethod
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L4-L25 | tests.roots.test-ext-autodoc.target.methods.Base
+class Base():
+    def meth(self):
+        pass
+
+    @staticmethod
+    def staticmeth():
+        pass
+
+    @classmethod
+    def classmeth(cls):
+        pass
+
+    @property
+    def prop(self):
+        pass
+
+    partialmeth = partialmethod(meth)
+
+    async def coroutinemeth(self):
+        pass
+
+    partial_coroutinemeth = partialmethod(coroutinemeth)
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L28-L29 | tests.roots.test-ext-autodoc.target.methods.Inherited
+class Inherited(Base):
+    pass
+---
+[T2] tests/test_domain_c.py | tests.test_domain_c._check
+def _check(name, input, idDict, output, key, asTextOutput): ...
+---
+[T3] tests/test_domain_c.py L101-L109 | tests.test_domain_c.check
+def check(name, input, idDict, output=None, key=None, asTextOutput=None):
+    if output is None:
+        output = input
+    # First, check without semicolon
+    _check(name, input, idDict, output, key, asTextOutput)
+    if name != 'macro':
+        # Second, check with semicolon
+        _check(name, input + ' ;', idDict, output + ';', key,
+               asTextOutput + ';' if asTextOutput is not None else None)
+---
+[T2] tests/test_domain_c.py | tests.test_domain_c.test_build_domain_c_namespace
+@pytest.mark.sphinx(testroot='domain-c', confoverrides={'nitpicky': True})
+def test_build_domain_c_namespace(app, status, warning): ...
+---
+[T2] tests/test_domain_cpp.py | tests.test_domain_cpp._check
+def _check(name, input, idDict, output, key, asTextOutput): ...
+---
+[T3] tests/test_domain_cpp.py L108-L115 | tests.test_domain_cpp.check
+def check(name, input, idDict, output=None, key=None, asTextOutput=None):
+    if output is None:
+        output = input
+    # First, check without semicolon
+    _check(name, input, idDict, output, key, asTextOutput)
+    # Second, check with semicolon
+    _check(name, input + ' ;', idDict, output + ';', key,
+           asTextOutput + ';' if asTextOutput is not None else None)
+---
+[T2] tests/test_domain_cpp.py | tests.test_domain_cpp.test_mix_decl_duplicate
+def test_mix_decl_duplicate(app, warning):
+    # Issue 8270: ...
+---
+[T2] tests/test_environment_indexentries.py | tests.test_environment_indexentries.test_create_index_by_key
+@pytest.mark.sphinx('dummy', freshenv=True)
+def test_create_index_by_key(app):
+    # At present, only glossary directive is able to create index key: ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+[T3] tests/test_ext_autodoc.py L616-L625 | tests.test_ext_autodoc.test_autodoc_inherited_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members(app):
+    options = {"members": None,
+               "inherited-members": None}
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert list(filter(lambda l: 'method::' in l, actual)) == [
+        '   .. py:method:: Derived.inheritedclassmeth()',
+        '   .. py:method:: Derived.inheritedmeth()',
+        '   .. py:method:: Derived.inheritedstaticmeth(cls)',
+    ]
+---
+[T3] tests/test_ext_autodoc.py L640-L649 | tests.test_ext_autodoc.test_autodoc_inherited_members_None
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_None(app):
+    options = {"members": None,
+               "inherited-members": "None",
+               "special-members": None}
+
+    # check methods for object class are shown
+    actual = do_autodoc(app, 'class', 'target.inheritance.Derived', options)
+    assert '   .. py:method:: Derived.__init__()' in actual
+    assert '   .. py:method:: Derived.__str__()' in actual
+---
+[T3] tests/test_ext_autodoc.py L652-L658 | tests.test_ext_autodoc.test_autodoc_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_imported_members(app):
+    options = {"members": None,
+               "imported-members": None,
+               "ignore-module-all": None}
+    actual = do_autodoc(app, 'module', 'target', options)
+    assert '.. py:function:: save_traceback(app: Sphinx) -> str' in actual
+---
+[T3] tests/test_ext_autodoc.py L1149-L1159 | tests.test_ext_autodoc.test_autoattribute_instance_attributes
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autoattribute_instance_attributes(app):
+    actual = do_autodoc(app, 'attribute', 'target.InstAttCls.ia1')
+    assert list(actual) == [
+        '',
+        '.. py:attribute:: InstAttCls.ia1',
+        '   :module: target',
+        '',
+        '   Doc comment for instance attribute InstAttCls.ia1',
+        ''
+    ]
+---
+# Preserved Dependencies
+EDGE sym_094ae4cffd7553e3 --contains[EXTRACTED]--> sym_b833970dd89e1ea4 @L1599
+EDGE sym_0ced97da9bd29d48 --contains[EXTRACTED]--> sym_0f05d649080e6d4b @L253
+EDGE sym_0ced97da9bd29d48 --contains[EXTRACTED]--> sym_c3350d78a36680d1 @L256
+EDGE sym_1503946e7f1282df --contains[EXTRACTED]--> sym_2a481676fa95548e @L3941
+EDGE sym_182ba5316959d958 --calls[EXTRACTED]--> sym_20b23e94704339a5 @L105
+EDGE sym_1f67d5cdd84dd86e --calls[INFERRED]--> sym_b8b51f843e98c1b8 @L1679
+EDGE sym_20b23e94704339a5 --calls[EXTRACTED]--> sym_094ae4cffd7553e3 @L56
+EDGE sym_20b23e94704339a5 --tests[INFERRED]--> sym_094ae4cffd7553e3 @L56
+EDGE sym_27a3ce071a628c6f --calls[EXTRACTED]--> sym_1857073eae403ea8 @L1151
+EDGE sym_2a481676fa95548e --calls[EXTRACTED]--> sym_4fb9c7f95895b49b @L3959
+EDGE sym_2a481676fa95548e --calls[EXTRACTED]--> sym_f6d291a5cec482ea @L3954
+EDGE sym_30deab0e43c01de9 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L647
+EDGE sym_36cbc6e2ff47d2ea --calls[EXTRACTED]--> sym_1857073eae403ea8 @L657
+EDGE sym_7feb6baeed60cb6c --contains[EXTRACTED]--> sym_8c624cd6949820fb @L1177
+EDGE sym_82b71281564abfda --calls[INFERRED]--> sym_d6b1382716732dbb @L1670
+EDGE sym_95d629e1d5928389 --calls[EXTRACTED]--> sym_f64a869f84d18189 @L112
+EDGE sym_b833970dd89e1ea4 --calls[EXTRACTED]--> sym_482f93b56b09ad1f @L1617
+EDGE sym_b8b51f843e98c1b8 --calls[EXTRACTED]--> sym_d6b1382716732dbb @L957
+EDGE sym_e57198f32b560132 --contains[EXTRACTED]--> sym_1f67d5cdd84dd86e @L1672
+EDGE sym_e57198f32b560132 --contains[EXTRACTED]--> sym_82b71281564abfda @L1667
+EDGE sym_ea3c0c5037f7dc18 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L620
+EDGE sym_eae2d04c13e09631 --inherits[EXTRACTED]--> sym_e4d4544287b984a3 @L28
+EDGE sym_f64a869f84d18189 --calls[EXTRACTED]--> sym_1503946e7f1282df @L63
+EDGE sym_f64a869f84d18189 --tests[INFERRED]--> sym_1503946e7f1282df @L63

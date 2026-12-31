@@ -1,0 +1,92 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.25,
+    "file_precision": 0.2,
+    "file_recall": 0.3333,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 4,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "pylint/utils/__init__.py",
+      "pylint/utils/utils.py"
+    ],
+    "relevant_files_retrieved": [
+      "pylint/config/argument.py"
+    ],
+    "retrieved_file_count": 5,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pylint-dev/pylint",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 1135.91,
+    "query_ms": 137.21,
+    "rendered_context": "FILE: pylint/config/arguments_manager.py (python)\nLINES: 211-270\nSCORE: 161.1057\nSOURCE:\n 211 |         try:\n 212 |             self.config, parsed_args = self._arg_parser.parse_known_args(\n 213 |                 arguments, self.config\n 214 |             )\n 215 |         except SystemExit:\n 216 |             sys.exit(32)\n 217 |         unrecognized_options: list[str] = []\n 218 |         for opt in parsed_args:\n 219 |             if opt.startswith(\"--\"):\n 220 |                 unrecognized_options.append(opt[2:])\n 221 |         if unrecognized_options:\n 222 |             raise _UnrecognizedOptionError(options=unrecognized_options)\n 223 | \n 224 |     def _parse_command_line_configuration(\n 225 |         self, arguments: Sequence[str] | None = None\n 226 |     ) -> list[str]:\n 227 |         \"\"\"Parse the arguments found on the command line into the namespace.\"\"\"\n 228 |         arguments = sys.argv[1:] if arguments is None else arguments\n 229 | \n 230 |         self.config, parsed_args = self._arg_parser.parse_known_args(\n 231 |             arguments, self.config\n 232 |         )\n 233 | \n 234 |         return parsed_args\n 235 | \n 236 |     def _generate_config(\n 237 |         self, stream: TextIO | None = None, skipsections: tuple[str, ...] = ()\n 238 |     ) -> None:\n 239 |         \"\"\"Write a configuration file according to the current configuration\n 240 |         into the given stream or stdout.\n 241 |         \"\"\"\n 242 |         options_by_section = {}\n 243 |         sections = []\n 244 |         for group in sorted(\n 245 |             self._arg_parser._action_groups,\n 246 |             key=lambda x: (x.title != \"Main\", x.title),\n 247 |         ):\n 248 |             group_name = group.title\n 249 |             assert group_name\n 250 |             if group_name in skipsections:\n 251 |                 continue\n 252 | \n 253 |             options = []\n 254 |             option_actions = [\n 255 |                 i\n 256 |                 for i in group._group_actions\n 257 |                 if not isinstance(i, argparse._SubParsersAction)\n 258 |             ]\n 259 |             for opt in sorted(option_actions, key=lambda x: x.option_strings[0][2:]):\n 260 |                 if \"--help\" in opt.option_strings:\n 261 |                     continue\n 262 | \n 263 |                 optname = opt.option_strings[0][2:]\n 264 | \n 265 |                 try:\n 266 |                     optdict = self._option_dicts[optname]\n 267 |                 except KeyError:\n 268 |                     continue\n 269 | \n 270 |                 options.append(\n---\nFILE: pylint/config/argument.py (python)\nLINES: 121-180\nSCORE: 145.6416\nSOURCE:\n 121 | \n 122 | def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:\n 123 |     \"\"\"Transforms a comma separated list of regular expressions paths.\"\"\"\n 124 |     patterns: list[Pattern[str]] = []\n 125 |     for pattern in _csv_transformer(value):\n 126 |         patterns.append(\n 127 |             re.compile(\n 128 |                 str(pathlib.PureWindowsPath(pattern)).replace(\"\\\\\", \"\\\\\\\\\")\n 129 |                 + \"|\"\n 130 |                 + pathlib.PureWindowsPath(pattern).as_posix()\n 131 |             )\n 132 |         )\n 133 |     return patterns\n 134 | \n 135 | \n 136 | _TYPE_TRANSFORMERS: dict[str, Callable[[str], _ArgumentTypes]] = {\n 137 |     \"choice\": str,\n 138 |     \"csv\": _csv_transformer,\n 139 |     \"float\": float,\n 140 |     \"int\": int,\n 141 |     \"confidence\": _confidence_transformer,\n 142 |     \"non_empty_string\": _non_empty_string_transformer,\n 143 |     \"path\": _path_transformer,\n 144 |     \"glob_paths_csv\": _glob_paths_csv_transformer,\n 145 |     \"py_version\": _py_version_transformer,\n 146 |     \"regexp\": _regex_transformer,\n 147 |     \"regexp_csv\": _regexp_csv_transfomer,\n 148 |     \"regexp_paths_csv\": _regexp_paths_csv_transfomer,\n 149 |     \"string\": pylint_utils._unquote,\n 150 |     \"yn\": _yn_transformer,\n 151 | }\n 152 | \"\"\"Type transformers for all argument types.\n 153 | \n 154 | A transformer should accept a string and return one of the supported\n 155 | Argument types. It will only be called when parsing 1) command-line,\n 156 | 2) configuration files and 3) a string default value.\n 157 | Non-string default values are assumed to be of the correct type.\n 158 | \"\"\"\n 159 | \n 160 | \n 161 | class _Argument:\n 162 |     \"\"\"Class representing an argument to be parsed by an argparse.ArgumentsParser.\n 163 | \n 164 |     This is based on the parameters passed to argparse.ArgumentsParser.add_message.\n 165 |     See:\n 166 |     https://docs.python.org/3/library/argparse.html#argparse.ArgumentParser.add_argument\n 167 |     \"\"\"\n 168 | \n 169 |     def __init__(\n 170 |         self,\n 171 |         *,\n 172 |         flags: list[str],\n 173 |         arg_help: str,\n 174 |         hide_help: bool,\n 175 |         section: str | None,\n 176 |     ) -> None:\n 177 |         self.flags = flags\n 178 |         \"\"\"The name of the argument.\"\"\"\n 179 | \n 180 |         self.hide_help = hide_help\n---\nFILE: tests/config/test_config.py (python)\nLINES: 121-180\nSCORE: 135.3716\nSOURCE:\n 121 |         Run(\n 122 |             [str(EMPTY_MODULE), r\"--function-rgx=[\\p{Han}a-z_][\\p{Han}a-z0-9_]{2,30}$\"],\n 123 |             exit=False,\n 124 |         )\n 125 |     output = capsys.readouterr()\n 126 | \n 127 |     assertString = (\n 128 |         r\"Error in provided regular expression: [\\p{Han}a-z_][\\p{Han}a-z0-9_]{2,30}$ \"\n 129 |         r\"beginning at index 1: bad escape \\p\"\n 130 |     )\n 131 |     assert assertString in output.err\n 132 | \n 133 | \n 134 | def test_csv_regex_error(capsys: CaptureFixture) -> None:\n 135 |     \"\"\"Check that we correctly error when an option is passed and one\n 136 |     of its comma-separated regular expressions values is an invalid regular expression.\n 137 |     \"\"\"\n 138 |     with pytest.raises(SystemExit):\n 139 |         Run(\n 140 |             [str(EMPTY_MODULE), r\"--bad-names-rgx=(foo{1,3})\"],\n 141 |             exit=False,\n 142 |         )\n 143 |     output = capsys.readouterr()\n 144 |     assert (\n 145 |         r\"Error in provided regular expression: (foo{1 beginning at index 0: missing ), unterminated subpattern\"\n 146 |         in output.err\n 147 |     )\n 148 | \n 149 | \n 150 | def test_short_verbose(capsys: CaptureFixture) -> None:\n 151 |     \"\"\"Check that we correctly handle the -v flag.\"\"\"\n 152 |     Run([str(EMPTY_MODULE), \"-v\"], exit=False)\n 153 |     output = capsys.readouterr()\n 154 |     assert \"Using config file\" in output.err\n 155 | \n 156 | \n 157 | def test_argument_separator() -> None:\n 158 |     \"\"\"Check that we support using '--' to separate argument types.\n 159 | \n 160 |     Reported in https://github.com/pylint-dev/pylint/issues/7003.\n 161 |     \"\"\"\n 162 |     runner = Run([\"--\", str(EMPTY_MODULE)], exit=False)\n 163 |     assert not runner.linter.stats.by_msg\n 164 | \n 165 | \n 166 | def test_clear_cache_post_run() -> None:\n 167 |     modname = \"changing.py\"\n 168 |     with TemporaryDirectory() as tmp_dir:\n 169 |         create_files([modname], tmp_dir)\n 170 |         module = tmp_dir + os.sep + modname\n 171 |         # Run class does not produce the wanted failure\n 172 |         # must use LintRun to get pylint.lint.Run\n 173 |         run_before_edit = LintRun([module, \"--clear-cache-post-run=y\"], exit=False)\n 174 |         with open(module, mode=\"a\", encoding=\"utf-8\") as f:\n 175 |             f.write(\"undefined\\n\")\n 176 |         run_after_edit = LintRun([module, \"--clear-cache-post-run=y\"], exit=False)\n 177 | \n 178 |     assert not run_before_edit.linter.stats.by_msg\n 179 |     assert run_after_edit.linter.stats.by_msg\n---\nFILE: pylint/config/arguments_manager.py (python)\nLINES: 361-402\nSCORE: 131.5592\nSOURCE:\n 361 |                 if \"kwargs\" in optdict:\n 362 |                     assert isinstance(optdict[\"kwargs\"], dict)\n 363 |                     if \"new_names\" in optdict[\"kwargs\"]:\n 364 |                         continue\n 365 | \n 366 |                 # Tomlkit doesn't support regular expressions\n 367 |                 if isinstance(value, re.Pattern):\n 368 |                     value = value.pattern\n 369 |                 elif isinstance(value, (list, tuple)) and isinstance(\n 370 |                     value[0], re.Pattern\n 371 |                 ):\n 372 |                     value = [i.pattern for i in value]\n 373 | \n 374 |                 # Handle tuples that should be strings\n 375 |                 if optdict.get(\"type\") == \"py_version\":\n 376 |                     value = \".\".join(str(i) for i in value)\n 377 | \n 378 |                 # Check if it is default value if we are in minimal mode\n 379 |                 if minimal and value == optdict.get(\"default\"):\n 380 |                     continue\n 381 | \n 382 |                 # Add to table\n 383 |                 group_table.add(optname, value)\n 384 |                 group_table.add(tomlkit.nl())\n 385 | \n 386 |             assert group.title\n 387 |             if group_table:\n 388 |                 pylint_tool_table.add(group.title.lower(), group_table)\n 389 | \n 390 |         toml_string = tomlkit.dumps(toml_doc)\n 391 | \n 392 |         # Make sure the string we produce is valid toml and can be parsed\n 393 |         tomllib.loads(toml_string)\n 394 | \n 395 |         return str(toml_string)\n 396 | \n 397 |     def set_option(self, optname: str, value: Any) -> None:\n 398 |         \"\"\"Set an option on the namespace object.\"\"\"\n 399 |         self.config = self._arg_parser.parse_known_args(\n 400 |             [f\"--{optname.replace('_', '-')}\", _parse_rich_type_value(value)],\n 401 |             self.config,\n 402 |         )[0]\n---\nFILE: pylint/lint/utils.py (python)\nLINES: 31-90\nSCORE: 128.6911\nSOURCE:\n  31 | https://github.com/pylint-dev/pylint/issues/new?labels=Crash \ud83d\udca5%2CNeeds triage \ud83d\udce5\n  32 | \n  33 | \n  34 | \"\"\"\n  35 |     template += f\"\"\"\n  36 | Issue title:\n  37 | Crash ``{ex}`` (if possible, be more specific about what made pylint crash)\n  38 | \n  39 | ### Bug description\n  40 | \n  41 | When parsing the following ``a.py``:\n  42 | \n  43 | <!--\n  44 |  If sharing the code is not an option, please state so,\n  45 |  but providing only the stacktrace would still be helpful.\n  46 |  -->\n  47 | \n  48 | ```python\n  49 | {file_content}\n  50 | ```\n  51 | \n  52 | ### Command used\n  53 | \n  54 | ```shell\n  55 | pylint a.py\n  56 | ```\n  57 | \n  58 | ### Pylint output\n  59 | \n  60 | <details open>\n  61 |     <summary>\n  62 |         pylint crashed with a ``{ex.__class__.__name__}`` and with the following stacktrace:\n  63 |     </summary>\n  64 | \n  65 | ```python\n  66 | \"\"\"\n  67 |     template += traceback.format_exc()\n  68 |     template += f\"\"\"\n  69 | ```\n  70 | \n  71 | \n  72 | </details>\n  73 | \n  74 | ### Expected behavior\n  75 | \n  76 | No crash.\n  77 | \n  78 | ### Pylint version\n  79 | \n  80 | ```shell\n  81 | {full_version}\n  82 | ```\n  83 | \n  84 | ### OS / Environment\n  85 | \n  86 | {sys.platform} ({platform.system()})\n  87 | \n  88 | ### Additional dependencies\n  89 | \n  90 | <!--\n---\nFILE: pylint/config/config_initialization.py (python)\nLINES: 61-120\nSCORE: 127.1226\nSOURCE:\n  61 |         linter.load_plugin_modules(utils._splitstrip(config_data[\"load-plugins\"]))\n  62 | \n  63 |     unrecognized_options_message = None\n  64 |     # First we parse any options from a configuration file\n  65 |     try:\n  66 |         linter._parse_configuration_file(config_args)\n  67 |     except _UnrecognizedOptionError as exc:\n  68 |         unrecognized_options_message = \", \".join(exc.options)\n  69 | \n  70 |     # Then, if a custom reporter is provided as argument, it may be overridden\n  71 |     # by file parameters, so we re-set it here. We do this before command line\n  72 |     # parsing, so it's still overridable by command line options\n  73 |     if reporter:\n  74 |         linter.set_reporter(reporter)\n  75 | \n  76 |     # Set the current module to the command line\n  77 |     # to allow raising messages on it\n  78 |     linter.set_current_module(\"Command line\")\n  79 | \n  80 |     # Now we parse any options from the command line, so they can override\n  81 |     # the configuration file\n  82 |     args_list = _order_all_first(args_list, joined=True)\n  83 |     parsed_args_list = linter._parse_command_line_configuration(args_list)\n  84 | \n  85 |     # Remove the positional arguments separator from the list of arguments if it exists\n  86 |     try:\n  87 |         parsed_args_list.remove(\"--\")\n  88 |     except ValueError:\n  89 |         pass\n  90 | \n  91 |     # Check if there are any options that we do not recognize\n  92 |     unrecognized_options: list[str] = []\n  93 |     for opt in parsed_args_list:\n  94 |         if opt.startswith(\"--\"):\n  95 |             unrecognized_options.append(opt[2:])\n  96 |         elif opt.startswith(\"-\"):\n  97 |             unrecognized_options.append(opt[1:])\n  98 |     if unrecognized_options:\n  99 |         msg = \", \".join(unrecognized_options)\n 100 |         try:\n 101 |             linter._arg_parser.error(f\"Unrecognized option found: {msg}\")\n 102 |         except SystemExit:\n 103 |             sys.exit(32)\n 104 | \n 105 |     # Now that config file and command line options have been loaded\n 106 |     # with all disables, it is safe to emit messages\n 107 |     if unrecognized_options_message is not None:\n 108 |         linter.set_current_module(str(config_file) if config_file else \"\")\n 109 |         linter.add_message(\n 110 |             \"unrecognized-option\", args=unrecognized_options_message, line=0\n 111 |         )\n 112 | \n 113 |     # TODO 3.1: Change this to emit unknown-option-value\n 114 |     for exc_name in linter.config.overgeneral_exceptions:\n 115 |         if \".\" not in exc_name:\n 116 |             warnings.warn_explicit(\n 117 |                 f\"'{exc_name}' is not a proper value for the 'overgeneral-exceptions' option. \"\n 118 |                 f\"Use fully qualified name (maybe 'builtins.{exc_name}' ?) instead. \"\n 119 |                 \"This will cease to be checked at runtime in 3.1.0.\",\n 120 |                 category=UserWarning,",
+    "selected_files": [
+      "pylint/config/argument.py",
+      "pylint/config/arguments_manager.py",
+      "pylint/config/config_initialization.py",
+      "pylint/lint/utils.py",
+      "tests/config/test_config.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 270,
+        "file_path": "pylint/config/arguments_manager.py",
+        "qualified_name": "pylint/config/arguments_manager.py:211-270",
+        "score": 161.1057,
+        "start_line": 211
+      },
+      {
+        "end_line": 180,
+        "file_path": "pylint/config/argument.py",
+        "qualified_name": "pylint/config/argument.py:121-180",
+        "score": 145.6416,
+        "start_line": 121
+      },
+      {
+        "end_line": 180,
+        "file_path": "tests/config/test_config.py",
+        "qualified_name": "tests/config/test_config.py:121-180",
+        "score": 135.3716,
+        "start_line": 121
+      },
+      {
+        "end_line": 402,
+        "file_path": "pylint/config/arguments_manager.py",
+        "qualified_name": "pylint/config/arguments_manager.py:361-402",
+        "score": 131.5592,
+        "start_line": 361
+      },
+      {
+        "end_line": 90,
+        "file_path": "pylint/lint/utils.py",
+        "qualified_name": "pylint/lint/utils.py:31-90",
+        "score": 128.6911,
+        "start_line": 31
+      },
+      {
+        "end_line": 120,
+        "file_path": "pylint/config/config_initialization.py",
+        "qualified_name": "pylint/config/config_initialization.py:61-120",
+        "score": 127.1226,
+        "start_line": 61
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3824
+  },
+  "run_id": "pylint-dev__pylint-8898__A_bm25_baseline__b4000",
+  "split": "final_heldout",
+  "task_id": "pylint-dev__pylint-8898",
+  "timestamp_utc": "2026-12-27T20:25:32.135284+00:00",
+  "token_budget": 4000
+}

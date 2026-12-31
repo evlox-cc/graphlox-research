@@ -1,0 +1,112 @@
+# Repository: django/django
+# Task ID: django__django-13344
+
+## Issue Description
+Coroutine passed to the first middleware's process_response() instead of HttpResponse.
+Description
+	
+Like the title says, using ASGI (+ uvicorn in my case), the first middleware (according to the list in settings.py) receives a coroutine as its response parameter, while all other middlewares down the line receive a django.http.response.HttpResponse object.
+This seems to have caused an issue in the django-cors-headers package which is often placed first in order:
+​https://github.com/adamchainz/django-cors-headers/issues/558
+How to reproduce:
+Set up a django 3.1 project with an async server (uvicorn in my case)
+Create a dummy class-based middleware that prints the types of arguments it receives in its process_response method:
+class DummyMiddleware(MiddlewareMixin):
+	def process_response(self, request, response):
+		print(request.__class__, response.__class__)
+Set up the middleware as the first one in settings.py:
+MIDDLEWARE = [
+	'django_uvicorn_test.middleware.DummyMiddleware',
+	'django.middleware.security.SecurityMiddleware',
+ ...
+Launch the server and perform any request, observe console output:
+ <class 'django.core.handlers.asgi.ASGIRequest'> <class 'coroutine'> 
+Move the middleware down on the list, restart the server and perform a request again:
+ <class 'django.core.handlers.asgi.ASGIRequest'> <class 'django.http.response.HttpResponse'>
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_7e10516597256292
+---
+[T2] django/contrib/sites/shortcuts.py | django.contrib.sites.shortcuts.get_current_site
+def get_current_site(request): ...
+---
+[T2] django/core/handlers/asgi.py | django.core.handlers.asgi
+# module: django.core.handlers.asgi
+class ASGIRequest(HttpRequest):
+class ASGIHandler(base.BaseHandler):
+---
+[T3] django/core/handlers/asgi.py L9-L9 | django.core.handlers.asgi.import:from django.core import signals
+from django.core import signals
+---
+[T3] django/core/handlers/asgi.py L12-L15 | django.core.handlers.asgi.import:from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBadRequest,
+    HttpResponseServerError, QueryDict, parse_cookie,
+)
+from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBadRequest,
+    HttpResponseServerError, QueryDict, parse_cookie,
+)
+---
+[T2] django/middleware/clickjacking.py | django.middleware.clickjacking.XFrameOptionsMiddleware.process_response
+class XFrameOptionsMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # Don't set it if it's already in the response: ...
+---
+[T2] django/middleware/gzip.py | django.middleware.gzip.GZipMiddleware.process_response
+class GZipMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's not worth attempting to compress really short responses.: ...
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware.process_response
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's too late to prevent an unsafe request with a 412 response, and
+        # for a HEAD request, the response body is always empty so computing
+        # an accurate ETag isn't possible.: ...
+---
+[T2] django/middleware/locale.py | django.middleware.locale.LocaleMiddleware.process_response
+class LocaleMiddleware(MiddlewareMixin):
+    def process_response(self, request, response): ...
+---
+[T2] django/middleware/security.py | django.middleware.security.import:from django.http import HttpResponsePermanentRedirect
+from django.http import HttpResponsePermanentRedirect
+---
+[T2] django/middleware/security.py | django.middleware.security.SecurityMiddleware
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+    def __init__(self, get_response=None): ...
+    def process_request(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare
+class SimpleMiddleWare(MiddlewareMixin):
+    def process_request(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T3] tests/deprecation/test_middleware_mixin.py L65-L67 | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare.process_response
+def process_response(self, request, response):
+                response.thread_and_connection = request_lifecycle()
+                return response
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.process_response
+class SecurityMiddlewareTest(SimpleTestCase):
+    def process_response(self, *args, secure=False, request=None, **kwargs): ...
+---
+[T1] tests/utils_tests/test_decorators.py L32-L50 | class tests.utils_tests.test_decorators.FullMiddleware: class FullMiddleware:
+---
+[T3] tests/utils_tests/test_decorators.py L46-L50 | tests.utils_tests.test_decorators.FullMiddleware.process_response
+def process_response(self, request, response):
+        # This should never receive unrendered content.
+        request.process_response_content = response.content
+        request.process_response_reached = True
+        return response
+---
+# Preserved Dependencies
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_b7cf3031afb1c3df @L46
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_2f320b469ff26bbf @L12
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_ab425d04041a10c7 @L9
+EDGE sym_f98b6688bb1bf804 --contains[EXTRACTED]--> sym_e23c686eadf2e339 @L65
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

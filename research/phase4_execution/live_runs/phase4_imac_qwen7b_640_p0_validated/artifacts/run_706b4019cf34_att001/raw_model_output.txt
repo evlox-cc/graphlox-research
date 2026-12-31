@@ -1,0 +1,26 @@
+```diff
+diff --git a/django/contrib/auth/base_user.py b/django/contrib/auth/base_user.py
+--- a/django/contrib/auth/base_user.py
++++ b/django/contrib/auth/base_user.py
+@@ -100,7 +100,7 @@ class AbstractBaseUser(models.Model):
+     def get_session_auth_hash(self):
+         """
+         Return an HMAC of the password and some user-specific data.
+-        """
++        return salted_hmac(self._meta.label_lower, self.password, secret=self._meta.label_lower)
+ 
+     def set_password(self, raw_password):
+         """
+diff --git a/django/utils/crypto.py b/django/utils/crypto.py
+--- a/django/utils/crypto.py
++++ b/django/utils/crypto.py
+@@ -100,7 +100,7 @@ def salted_hmac(key_salt, value, secret=None, *, algorithm="sha1"):
+     """
+     Return an HMAC of the given key_salt and value, keying off of secret (which
+     defaults to settings.SECRET_KEY). Use the given algorithm to create the
+-    HMAC.
++    HMAC, or SECRET_KEY_FALLBACKS if secret is None.
+     """
+     if secret is None:
+         secret = settings.SECRET_KEY
+```

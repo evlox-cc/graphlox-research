@@ -1,0 +1,116 @@
+# Repository: django/django
+# Task ID: django__django-16560
+
+## Issue Description
+Allow to customize the code attribute of ValidationError raised by BaseConstraint.validate
+Description
+	
+It is currently possible to customize the violation_error_message of a ValidationError raised by a constraint but not the code.
+I'd like to add a new violation_error_message parameter to BaseConstraint to allow to easily add one.
+Currently, to achieve the same result, you have to subclass the constraint to tweak validate to catch and reraise the ValidationError.
+Since the documentation recommends to Provide a descriptive error code to the constructor: when raising a ValidationError in ​https://docs.djangoproject.com/en/4.1/ref/forms/validation/#raising-validationerror , I think it would make sense to provide this possibility for errors raised by constraints.
+If you think it would be a good idea, I'd be happy to work on a PR.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] django/db/models/constraints.py L19-L81 | django.db.models.constraints.BaseConstraint
+class BaseConstraint:
+    default_violation_error_message = _("Constraint “%(name)s” is violated.")
+    violation_error_message = None
+
+    # RemovedInDjango60Warning: When the deprecation ends, replace with:
+    # def __init__(self, *, name, violation_error_message=None):
+    def __init__(self, *args, name=None, violation_error_message=None):
+        # RemovedInDjango60Warning.
+        if name is None and not args:
+            raise TypeError(
+                f"{self.__class__.__name__}.__init__() missing 1 required keyword-only "
+                f"argument: 'name'"
+            )
+        self.name = name
+        if violation_error_message is not None:
+            self.violation_error_message = violation_error_message
+        else:
+            self.violation_error_message = self.default_violation_error_message
+        # RemovedInDjango60Warning.
+        if args:
+            warnings.warn(
+                f"Passing positional arguments to {self.__class__.__name__} is "
+                f"deprecated.",
+                RemovedInDjango60Warning,
+                stacklevel=2,
+            )
+            for arg, attr in zip(args, ["name", "violation_error_message"]):
+                if arg:
+                    setattr(self, attr, arg)
+
+    @property
+    def contains_expressions(self):
+        return False
+
+    def constraint_sql(self, model, schema_editor):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def create_sql(self, model, schema_editor):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def remove_sql(self, model, schema_editor):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def get_violation_error_message(self):
+        return self.violation_error_message % {"name": self.name}
+
+    def deconstruct(self):
+        path = "%s.%s" % (self.__class__.__module__, self.__class__.__name__)
+        path = path.replace("django.db.models.constraints", "django.db.models")
+        kwargs = {"name": self.name}
+        if (
+            self.violation_error_message is not None
+            and self.violation_error_message != self.default_violation_error_message
+        ):
+            kwargs["violation_error_message"] = self.violation_error_message
+        return (path, (), kwargs)
+
+    def clone(self):
+        _, args, kwargs = self.deconstruct()
+        return self.__class__(*args, **kwargs)
+---
+[T3] tests/constraints/tests.py L64-L68 | tests.constraints.tests.BaseConstraintTests.test_custom_violation_error_message
+def test_custom_violation_error_message(self):
+        c = BaseConstraint(
+            name="base_name", violation_error_message="custom %(name)s message"
+        )
+        self.assertEqual(c.get_violation_error_message(), "custom base_name message")
+---
+[T3] tests/constraints/tests.py L638-L640 | tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint
+class ValidateNoCodeErrorConstraint(UniqueConstraint):
+            def validate(self, model, instance, **kwargs):
+                raise ValidationError({"name": ValidationError("Already exists.")})
+---
+[T3] django/template/backends/django.py L79-L84 | django.template.backends.django.reraise
+def reraise(exc, backend):
+    """
+    Reraise TemplateDoesNotExist while maintaining template debug information.
+    """
+    new = copy_exception(exc, backend)
+    raise new from exc
+---
+[T3] django/db/models/constraints.py L85-L91 | django.db.models.constraints.CheckConstraint.__init__
+def __init__(self, *, check, name, violation_error_message=None):
+        self.check = check
+        if not getattr(check, "conditional", False):
+            raise TypeError(
+                "CheckConstraint.check must be a Q instance or boolean expression."
+            )
+        super().__init__(name=name, violation_error_message=violation_error_message)
+---
+# Preserved Dependencies
+EDGE sym_3bc4751d7c817d5d --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L65
+EDGE sym_3bc4751d7c817d5d --tests[INFERRED]--> sym_04a9a09eb21b092f @L65
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

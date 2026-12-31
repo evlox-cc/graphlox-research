@@ -1,0 +1,103 @@
+# Repository: django/django
+# Task ID: django__django-14315
+
+## Issue Description
+database client runshell doesn't respect os.environ values in some cases
+Description
+	 
+		(last modified by Konstantin Alekseev)
+	 
+postgresql client returns empty dict instead of None for env
+as a result os.environ is not used and empty env passed
+to subprocess.
+Bug introduced in ​https://github.com/django/django/commit/bbe6fbb8768e8fb1aecb96d51c049d7ceaf802d3#diff-e98866ed4d445fbc94bb60bedffd5d8cf07af55dca6e8ffa4945931486efc3eeR23-R26
+PR ​https://github.com/django/django/pull/14315
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_43a91029c2278b47
+---
+[T2] django/db/backends/base/client.py | django.db.backends.base.client.BaseDatabaseClient
+class BaseDatabaseClient:
+    """Encapsulate backend-specific methods for opening a client shell."""
+    executable_name = None
+    def __init__(self, connection):
+            # connection is an instance of BaseDatabaseWrapper.: ...
+---
+[T2] django/db/backends/base/client.py | django.db.backends.base.client.BaseDatabaseClient.settings_to_cmd_args_env
+class BaseDatabaseClient:
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T3] django/db/backends/base/client.py L22-L26 | django.db.backends.base.client.BaseDatabaseClient.runshell
+def runshell(self, parameters):
+        args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)
+        if env:
+            env = {**os.environ, **env}
+        subprocess.run(args, env=env, check=True)
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'psql'
+---
+[T3] django/db/backends/postgresql/client.py L56-L64 | django.db.backends.postgresql.client.DatabaseClient.runshell
+def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T2] django/db/models/functions/text.py | django.db.models.functions.text.Reverse
+class Reverse(Transform):
+    function = 'REVERSE'
+    lookup_name = 'reverse'
+---
+[T3] django/template/defaultfilters.py L552-L558 | django.template.defaultfilters.last
+@register.filter(is_safe=True)
+def last(value):
+    """Return the last item in a list."""
+    try:
+        return value[-1]
+    except IndexError:
+        return ''
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql.import:import subprocess
+import subprocess
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests
+class LookupTests(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.ValuesSubqueryTests
+class ValuesSubqueryTests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L3555-L3567 | tests.queries.tests.ValuesSubqueryTests.test_values_in_subquery
+def test_values_in_subquery(self):
+        # If a values() queryset is used, then the given values
+        # will be used instead of forcing use of the relation's field.
+        o1 = Order.objects.create(id=-2)
+        o2 = Order.objects.create(id=-1)
+        oi1 = OrderItem.objects.create(order=o1, status=0)
+        oi1.status = oi1.pk
+        oi1.save()
+        OrderItem.objects.create(order=o2, status=0)
+
+        # The query below should match o1 as it has related order_item
+        # with id == status.
+        self.assertSequenceEqual(Order.objects.filter(items__in=OrderItem.objects.values_list('status')), [o1])
+---
+# Preserved Dependencies
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_a584b33b1ef32946 @L22
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_fe248adde9b7b8f6 @L15
+EDGE sym_a584b33b1ef32946 --calls[EXTRACTED]--> sym_fe248adde9b7b8f6 @L23
+EDGE sym_aef842ba7b5357c9 --calls[INFERRED]--> sym_a584b33b1ef32946 @L61
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_aef842ba7b5357c9 @L56
+EDGE sym_da8c99ab166438c7 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_e3836ca969917b6c --contains[EXTRACTED]--> sym_69628e6b482366a0 @L3555
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

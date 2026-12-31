@@ -1,0 +1,65 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "pylint/checkers/variables.py",
+      "pylint/constants.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pylint-dev/pylint",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 674.87,
+    "query_ms": 75.8,
+    "rendered_context": "FILE: tests/test_self.py (python)\nLINES: 421-480\nSCORE: 59.3212\nSOURCE:\n 421 |             \"type\": \"fatal\",\n 422 |             \"symbol\": \"fatal\",\n 423 |             \"module\": module,\n 424 |         }\n 425 |         message = output[0]\n 426 |         for key, value in expected.items():\n 427 |             assert key in message\n 428 |             assert message[key] == value\n 429 |         assert message[\"message\"].startswith(\"No module named\")\n 430 | \n 431 |     def test_json_report_does_not_escape_quotes(self):\n 432 |         out = StringIO()\n 433 |         module = join(HERE, \"regrtest_data\", \"unused_variable.py\")\n 434 |         self._runtest([module], code=4, reporter=JSONReporter(out))\n 435 |         output = json.loads(out.getvalue())\n 436 |         assert isinstance(output, list)\n 437 |         assert len(output) == 1\n 438 |         assert isinstance(output[0], dict)\n 439 |         expected = {\n 440 |             \"symbol\": \"unused-variable\",\n 441 |             \"module\": \"unused_variable\",\n 442 |             \"column\": 4,\n 443 |             \"message\": \"Unused variable 'variable'\",\n 444 |             \"message-id\": \"W0612\",\n 445 |             \"line\": 4,\n 446 |             \"type\": \"warning\",\n 447 |         }\n 448 |         message = output[0]\n 449 |         for key, value in expected.items():\n 450 |             assert key in message\n 451 |             assert message[key] == value\n 452 | \n 453 |     def test_information_category_disabled_by_default(self):\n 454 |         expected = \"Your code has been rated at 10.00/10\"\n 455 |         path = join(HERE, \"regrtest_data\", \"meta.py\")\n 456 |         self._test_output([path], expected_output=expected)\n 457 | \n 458 |     def test_error_mode_shows_no_score(self):\n 459 |         module = join(HERE, \"regrtest_data\", \"application_crash.py\")\n 460 |         expected_output = textwrap.dedent(\n 461 |             f\"\"\"\n 462 |         ************* Module application_crash\n 463 |         {module}:1:6: E0602: Undefined variable 'something_undefined' (undefined-variable)\n 464 |         \"\"\"\n 465 |         )\n 466 |         self._test_output([module, \"-E\"], expected_output=expected_output)\n 467 | \n 468 |     def test_evaluation_score_shown_by_default(self):\n 469 |         expected_output = \"Your code has been rated at \"\n 470 |         module = join(HERE, \"regrtest_data\", \"application_crash.py\")\n 471 |         self._test_output([module], expected_output=expected_output)\n 472 | \n 473 |     def test_confidence_levels(self):\n 474 |         expected = \"Your code has been rated at\"\n 475 |         path = join(HERE, \"regrtest_data\", \"meta.py\")\n 476 |         self._test_output(\n 477 |             [path, \"--confidence=HIGH,INFERENCE\"], expected_output=expected\n 478 |         )\n 479 | \n 480 |     def test_bom_marker(self):\n---\nFILE: tests/test_self.py (python)\nLINES: 331-390\nSCORE: 53.6241\nSOURCE:\n 331 |         self._test_output(\n 332 |             [module, \"--disable=all\", \"--enable=all\", \"-rn\"], expected_output=expected\n 333 |         )\n 334 | \n 335 |     def test_wrong_import_position_when_others_disabled(self):\n 336 |         module1 = join(HERE, \"regrtest_data\", \"import_something.py\")\n 337 |         module2 = join(HERE, \"regrtest_data\", \"wrong_import_position.py\")\n 338 |         expected_output = textwrap.dedent(\n 339 |             f\"\"\"\n 340 |         ************* Module wrong_import_position\n 341 |         {module2}:11:0: C0413: Import \"import os\" should be placed at the top of the module (wrong-import-position)\n 342 |         \"\"\"\n 343 |         )\n 344 |         args = [\n 345 |             module2,\n 346 |             module1,\n 347 |             \"--disable=all\",\n 348 |             \"--enable=wrong-import-position\",\n 349 |             \"-rn\",\n 350 |             \"-sn\",\n 351 |         ]\n 352 |         out = StringIO()\n 353 |         self._run_pylint(args, out=out)\n 354 |         actual_output = self._clean_paths(out.getvalue().strip())\n 355 | \n 356 |         to_remove = \"No config file found, using default configuration\"\n 357 |         if to_remove in actual_output:\n 358 |             actual_output = actual_output[len(to_remove) :]\n 359 |         if actual_output.startswith(\"Using config file \"):\n 360 |             # If ~/.pylintrc is present remove the\n 361 |             # Using config file...  line\n 362 |             actual_output = actual_output[actual_output.find(\"\\n\") :]\n 363 |         assert self._clean_paths(expected_output.strip()) == actual_output.strip()\n 364 | \n 365 |     def test_import_itself_not_accounted_for_relative_imports(self):\n 366 |         expected = \"Your code has been rated at 10.00/10\"\n 367 |         package = join(HERE, \"regrtest_data\", \"dummy\")\n 368 |         self._test_output(\n 369 |             [package, \"--disable=locally-disabled\", \"-rn\"], expected_output=expected\n 370 |         )\n 371 | \n 372 |     def test_reject_empty_indent_strings(self):\n 373 |         expected = \"indent string can't be empty\"\n 374 |         module = join(HERE, \"data\", \"clientmodule_test.py\")\n 375 |         self._test_output([module, \"--indent-string=\"], expected_output=expected)\n 376 | \n 377 |     def test_json_report_when_file_has_syntax_error(self):\n 378 |         out = StringIO()\n 379 |         module = join(HERE, \"regrtest_data\", \"syntax_error.py\")\n 380 |         self._runtest([module], code=2, reporter=JSONReporter(out))\n 381 |         output = json.loads(out.getvalue())\n 382 |         assert isinstance(output, list)\n 383 |         assert len(output) == 1\n 384 |         assert isinstance(output[0], dict)\n 385 |         # So each version wants a different column number...\n 386 |         if platform.python_implementation() == \"PyPy\":\n 387 |             column = 9\n 388 |         elif sys.version_info >= (3, 8):\n 389 |             column = 9\n 390 |         else:\n---\nFILE: tests/test_self.py (python)\nLINES: 1171-1201\nSCORE: 46.4809\nSOURCE:\n1171 | \n1172 |     def test_output_file_can_be_combined_with_custom_reporter(self, tmpdir):\n1173 |         path = join(HERE, \"regrtest_data\", \"unused_variable.py\")\n1174 |         output_file = tmpdir / \"output.txt\"\n1175 |         # It does not really have to be a truly custom reporter.\n1176 |         # It is only important that it is being passed explicitly to ``Run``.\n1177 |         myreporter = TextReporter()\n1178 |         self._run_pylint(\n1179 |             [path, f\"--output={output_file}\"],\n1180 |             out=sys.stdout,\n1181 |             reporter=myreporter,\n1182 |         )\n1183 |         assert output_file.exists()\n1184 | \n1185 |     def test_output_file_specified_in_rcfile(self, tmpdir):\n1186 |         output_file = tmpdir / \"output.txt\"\n1187 |         rcfile = tmpdir / \"pylintrc\"\n1188 |         rcfile_contents = textwrap.dedent(\n1189 |             f\"\"\"\n1190 |         [MASTER]\n1191 |         output={output_file}\n1192 |         \"\"\"\n1193 |         )\n1194 |         rcfile.write_text(rcfile_contents, encoding=\"utf-8\")\n1195 |         path = join(HERE, \"regrtest_data\", \"unused_variable.py\")\n1196 |         expected = \"Your code has been rated at 7.50/10\"\n1197 |         self._test_output_file(\n1198 |             [path, f\"--output={output_file}\", f\"--rcfile={rcfile}\"],\n1199 |             output_file,\n1200 |             expected_output=expected,\n1201 |         )",
+    "selected_files": [
+      "tests/test_self.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 480,
+        "file_path": "tests/test_self.py",
+        "qualified_name": "tests/test_self.py:421-480",
+        "score": 59.3212,
+        "start_line": 421
+      },
+      {
+        "end_line": 390,
+        "file_path": "tests/test_self.py",
+        "qualified_name": "tests/test_self.py:331-390",
+        "score": 53.6241,
+        "start_line": 331
+      },
+      {
+        "end_line": 1201,
+        "file_path": "tests/test_self.py",
+        "qualified_name": "tests/test_self.py:1171-1201",
+        "score": 46.4809,
+        "start_line": 1171
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1913
+  },
+  "run_id": "pylint-dev__pylint-4604__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "pylint-dev__pylint-4604",
+  "timestamp_utc": "2026-12-27T20:25:05.248611+00:00",
+  "token_budget": 2000
+}

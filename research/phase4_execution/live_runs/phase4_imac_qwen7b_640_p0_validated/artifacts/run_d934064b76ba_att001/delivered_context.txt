@@ -1,0 +1,330 @@
+# GraphLox Selected Context | repo=repo_cbf5dcc8b2cd1d42
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /opt/venv/lib/python3.11/site-packages/django/core/serializers/__init__.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /opt/venv/lib/python3.11/site-packages/django/core/serializers/base.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /opt/venv/lib/python3.11/site-packages/django/core/serializers/python.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /opt/venv/lib/python3.11/site-packages/django/db/models/query.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /opt/venv/lib/python3.11/site-packages/django/db/models/query_utils.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /opt/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: Test.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: TestTagManager]
+---
+[T3] django/core/exceptions.py L124-L127 | django.core.exceptions.FieldError
+class FieldError(Exception):
+    """Some kind of problem with a model field."""
+
+    pass
+---
+[T2] django/core/serializers/base.py | django.core.serializers.base.import:from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist
+---
+[T3] django/core/serializers/base.py L18-L21 | django.core.serializers.base.SerializationError
+class SerializationError(Exception):
+    """Something bad happened during serialization."""
+
+    pass
+---
+[T3] django/core/serializers/base.py L24-L36 | django.core.serializers.base.DeserializationError
+class DeserializationError(Exception):
+    """Something bad happened during deserialization."""
+
+    @classmethod
+    def WithData(cls, original_exc, model, fk, field_value):
+        """
+        Factory method for creating a deserialization error which has a more
+        explanatory message.
+        """
+        return cls(
+            "%s: (%s:pk=%s) field_value was '%s'"
+            % (original_exc, model, fk, field_value)
+        )
+---
+[T3] django/core/serializers/base.py L39-L44 | django.core.serializers.base.M2MDeserializationError
+class M2MDeserializationError(Exception):
+    """Something bad happened during deserialization of a ManyToManyField."""
+
+    def __init__(self, original_exc, pk):
+        self.original_exc = original_exc
+        self.pk = pk
+---
+[T2] django/core/serializers/base.py | django.core.serializers.base.Serializer
+class Serializer:
+    """Abstract serializer base class."""
+    internal_use_only = False
+---
+[T2] django/core/serializers/base.py | django.core.serializers.base.DeserializedObject
+class DeserializedObject:
+    """A deserialized model."""
+    def __init__(self, obj, m2m_data=None, deferred_fields=None): ...
+---
+[T3] django/core/serializers/base.py L248-L251 | django.core.serializers.base.DeserializedObject.__init__
+def __init__(self, obj, m2m_data=None, deferred_fields=None):
+        self.object = obj
+        self.m2m_data = m2m_data
+        self.deferred_fields = deferred_fields
+---
+[T2] django/core/serializers/base.py | django.core.serializers.base.deserialize_fk_value
+def deserialize_fk_value(field, field_value, using, handle_forward_references): ...
+---
+[T1] django/core/serializers/python.py L1-L191 | module django.core.serializers.python
+---
+[T2] django/db/backends/mysql/compiler.py | django.db.backends.mysql.compiler.SQLDeleteCompiler
+class SQLDeleteCompiler(compiler.SQLDeleteCompiler, SQLCompiler):
+    ...
+---
+[T1] django/db/models/base.py L459-L2479 | class django.db.models.base.Model: class Model(AltersData, metaclass=ModelBase):
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.BaseExpression.__init__
+class BaseExpression:
+    def __init__(self, output_field=None): ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Subquery
+class Subquery(BaseExpression, Combinable):
+    """An explicit subquery. It may contain OuterRef() references to the outer query which will be resolved when it is applied to that query."""
+    template = '(%(subquery)s)'
+    contains_aggregate = False
+    empty_result_set_value = None
+    subquery = True
+    def __init__(self, queryset, output_field=None, **extra):
+            # Allow the usage of both QuerySet and sql.Query objects.: ...
+---
+[T3] django/db/models/expressions.py L1546-L1551 | django.db.models.expressions.Subquery.__init__
+def __init__(self, queryset, output_field=None, **extra):
+        # Allow the usage of both QuerySet and sql.Query objects.
+        self.query = getattr(queryset, "query", queryset).clone()
+        self.query.subquery = True
+        self.extra = extra
+        super().__init__(output_field)
+---
+[T2] django/db/models/fields/related_descriptors.py | django.db.models.fields.related_descriptors.create_reverse_many_to_one_manager.RelatedManager
+class RelatedManager(superclass, AltersData):
+    do_not_call_in_templates = True
+    def __init__(self, instance): ...
+---
+[T3] django/db/models/fields/related_descriptors.py L641-L648 | django.db.models.fields.related_descriptors.create_reverse_many_to_one_manager.RelatedManager.__init__
+def __init__(self, instance):
+            super().__init__()
+
+            self.instance = instance
+            self.model = rel.related_model
+            self.field = rel.field
+
+            self.core_filters = {self.field.name: instance}
+---
+[T2] django/db/models/fields/related_descriptors.py | django.db.models.fields.related_descriptors.create_reverse_many_to_one_manager.RelatedManager._apply_rel_filters
+class RelatedManager(superclass, AltersData):
+    def _apply_rel_filters(self, queryset): ...
+---
+[T3] django/db/models/fields/related_descriptors.py L713-L728 | django.db.models.fields.related_descriptors.create_reverse_many_to_one_manager.RelatedManager.get_queryset
+def get_queryset(self):
+            # Even if this relation is not to pk, we require still pk value.
+            # The wish is that the instance has been already saved to DB,
+            # although having a pk value isn't a guarantee of that.
+            if self.instance.pk is None:
+                raise ValueError(
+                    f"{self.instance.__class__.__name__!r} instance needs to have a "
+                    f"primary key value before this relationship can be used."
+                )
+            try:
+                return self.instance._prefetched_objects_cache[
+                    self.field.remote_field.get_cache_name()
+                ]
+            except (AttributeError, KeyError):
+                queryset = super().get_queryset()
+                return self._apply_rel_filters(queryset)
+---
+[T1] django/db/models/query.py L1-L2643 | module django.db.models.query
+---
+[T2] django/db/models/query_utils.py | django.db.models.query_utils.select_related_descend
+def select_related_descend(field, restricted, requested, select_mask, reverse=False): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.import:from django.db.models.query_utils import select_related_descend
+from django.db.models.query_utils import select_related_descend
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def __init__(self, query, connection, using, elide_empty=True): ...
+---
+[T3] django/db/models/sql/compiler.py L1160-L1169 | django.db.models.sql.compiler.SQLCompiler.get_related_selections._get_field_choices
+def _get_field_choices():
+            direct_choices = (f.name for f in opts.fields if f.is_relation)
+            reverse_choices = (
+                f.field.related_query_name()
+                for f in opts.related_objects
+                if f.field.unique
+            )
+            return chain(
+                direct_choices, reverse_choices, self.query._filtered_relations
+            )
+---
+[T3] django/db/models/sql/compiler.py L1188-L1189 | django.db.models.sql.compiler.SQLCompiler.get_related_selections.get_related_klass_infos
+def get_related_klass_infos(klass_info, related_klass_infos):
+            klass_info["related_klass_infos"] = related_klass_infos
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.get_select_for_update_of_arguments._get_parent_klass_info
+def _get_parent_klass_info(klass_info): ...
+---
+[T3] django/db/models/sql/compiler.py L1402-L1413 | django.db.models.sql.compiler.SQLCompiler.get_select_for_update_of_arguments._get_first_selected_col_from_model
+def _get_first_selected_col_from_model(klass_info):
+            """
+            Find the first selected column from a model. If it doesn't exist,
+            don't lock a model.
+
+            select_fields is filled recursively, so it also contains fields
+            from the parent models.
+            """
+            concrete_model = klass_info["model"]._meta.concrete_model
+            for select_index in klass_info["select_fields"]:
+                if self.select[select_index][0].target.model == concrete_model:
+                    return self.select[select_index][0]
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.get_select_for_update_of_arguments._get_field_choices
+def _get_field_choices(): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLInsertCompiler.pre_save_val
+class SQLInsertCompiler(SQLCompiler):
+    def pre_save_val(self, field, obj): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLInsertCompiler.execute_sql
+class SQLInsertCompiler(SQLCompiler):
+    def execute_sql(self, returning_fields=None): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLDeleteCompiler._as_sql
+class SQLDeleteCompiler(SQLCompiler):
+    def _as_sql(self, query): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLUpdateCompiler.execute_sql
+class SQLUpdateCompiler(SQLCompiler):
+    def execute_sql(self, result_type): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLUpdateCompiler.pre_sql_setup
+class SQLUpdateCompiler(SQLCompiler):
+    def pre_sql_setup(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLAggregateCompiler.as_sql
+class SQLAggregateCompiler(SQLCompiler):
+    def as_sql(self): ...
+---
+[T3] django/db/models/sql/compiler.py L2090-L2099 | django.db.models.sql.compiler.cursor_iter
+def cursor_iter(cursor, sentinel, col_count, itersize):
+    """
+    Yield blocks of rows from a cursor and ensure the cursor is closed when
+    done.
+    """
+    try:
+        for rows in iter((lambda: cursor.fetchmany(itersize)), sentinel):
+            yield rows if col_count is None else [r[:col_count] for r in rows]
+    finally:
+        cursor.close()
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery
+class RawQuery:
+    """A single raw SQL query."""
+    def __init__(self, sql, using, params=()): ...
+---
+[T3] django/db/models/sql/query.py L98-L108 | django.db.models.sql.query.RawQuery.__init__
+def __init__(self, sql, using, params=()):
+        self.params = params
+        self.sql = sql
+        self.using = using
+        self.cursor = None
+
+        # Mirror some properties of a normal query so that
+        # the compiler can be used to process results.
+        self.low_mark, self.high_mark = 0, None  # Used for offset/limit
+        self.extra_select = {}
+        self.annotation_select = {}
+---
+[T3] django/db/models/sql/query.py L110-L111 | django.db.models.sql.query.RawQuery.chain
+def chain(self, using):
+        return self.clone(using)
+---
+[T3] django/db/models/sql/query.py L113-L114 | django.db.models.sql.query.RawQuery.clone
+def clone(self, using):
+        return RawQuery(self.sql, using, params=self.params)
+---
+[T3] django/db/models/sql/query.py L116-L120 | django.db.models.sql.query.RawQuery.get_columns
+def get_columns(self):
+        if self.cursor is None:
+            self._execute_query()
+        converter = connections[self.using].introspection.identifier_converter
+        return [converter(column_meta[0]) for column_meta in self.cursor.description]
+---
+[T3] django/db/models/sql/query.py L122-L132 | django.db.models.sql.query.RawQuery.__iter__
+def __iter__(self):
+        # Always execute a new query for a new iterator.
+        # This could be optimized with a cache at the expense of RAM.
+        self._execute_query()
+        if not connections[self.using].features.can_use_chunked_reads:
+            # If the database can't use chunked reads we need to make sure we
+            # evaluate the entire query up front.
+            result = list(self.cursor)
+        else:
+            result = self.cursor
+        return iter(result)
+---
+[T3] django/db/models/sql/query.py L137-L141 | django.db.models.sql.query.RawQuery.params_type
+@property
+    def params_type(self):
+        if self.params is None:
+            return None
+        return dict if isinstance(self.params, Mapping) else tuple
+---
+[T3] django/db/models/sql/query.py L143-L146 | django.db.models.sql.query.RawQuery.__str__
+def __str__(self):
+        if self.params_type is None:
+            return self.sql
+        return self.sql % self.params_type(self.params)
+---
+[T3] django/db/models/sql/query.py L148-L165 | django.db.models.sql.query.RawQuery._execute_query
+def _execute_query(self):
+        connection = connections[self.using]
+
+        # Adapt parameters to the database, as much as possible considering
+        # that the target type isn't known. See #17755.
+        params_type = self.params_type
+        adapter = connection.ops.adapt_unknown_value
+        if params_type is tuple:
+            params = tuple(adapter(val) for val in self.params)
+        elif params_type is dict:
+            params = {key: adapter(val) for key, val in self.params.items()}
+        elif params_type is None:
+            params = None
+        else:
+            raise RuntimeError("Unexpected params type: %s" % params_type)
+
+        self.cursor = connection.cursor()
+        self.cursor.execute(self.sql, params)
+---
+[T1] django/db/models/sql/query.py L171-L2572 | class django.db.models.sql.query.Query: class Query(BaseExpression):
+---
+# Preserved Dependencies
+EDGE sym_1d614518c4b4633b --contains[EXTRACTED]--> sym_51933bfe0351a9ae @L1546
+EDGE sym_2d9dba87eb867769 --calls[EXTRACTED]--> sym_c6067ee066a36c02 @L728
+EDGE sym_377bae24ca104cd1 --calls[EXTRACTED]--> sym_bb18f6026092ff55 @L347
+EDGE sym_3aebf3c85f62396f --calls[EXTRACTED]--> sym_cf02a637e19b1ba8 @L114
+EDGE sym_47756be44ced7948 --calls[EXTRACTED]--> sym_282d67fae569c1aa @L146
+EDGE sym_51933bfe0351a9ae --calls[INFERRED]--> sym_9d69089363a9488d @L1551
+EDGE sym_b16b799be8e7302f --calls[EXTRACTED]--> sym_495e697f7d42575d @L125
+EDGE sym_b379aa6cd09f01d4 --contains[EXTRACTED]--> sym_74ffa27971c797ae @L248
+EDGE sym_b4dbab3a9da0bdce --calls[EXTRACTED]--> sym_3aebf3c85f62396f @L111
+EDGE sym_be5f4843f755206c --contains[EXTRACTED]--> sym_2d9dba87eb867769 @L713
+EDGE sym_be5f4843f755206c --contains[EXTRACTED]--> sym_8b73d2c0f520b6a2 @L641
+EDGE sym_be5f4843f755206c --contains[EXTRACTED]--> sym_c6067ee066a36c02 @L665
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_282d67fae569c1aa @L137
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_3aebf3c85f62396f @L113
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_47756be44ced7948 @L143
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_495e697f7d42575d @L148
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_b16b799be8e7302f @L122
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_b4dbab3a9da0bdce @L110
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_d9a61efebcf15036 @L98
+EDGE sym_cf02a637e19b1ba8 --contains[EXTRACTED]--> sym_fb4f594bdfe0546d @L116
+EDGE sym_fb4f594bdfe0546d --calls[EXTRACTED]--> sym_495e697f7d42575d @L118

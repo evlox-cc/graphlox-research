@@ -1,0 +1,349 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1142
+
+## Issue Description
+requests.get is ALWAYS sending content length
+Hi,
+
+It seems like that request.get always adds 'content-length' header to the request.
+I think that the right behavior is not to add this header automatically in GET requests or add the possibility to not send it.
+
+For example http://amazon.com returns 503 for every get request that contains 'content-length' header.
+
+Thanks,
+
+Oren
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_2a61fe4a49cca5fc
+---
+[T2] requests/adapters.py | requests.adapters
+# module: requests.adapters
+class BaseAdapter(object):
+class HTTPAdapter(BaseAdapter):
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.build_response
+class HTTPAdapter(BaseAdapter):
+    def build_response(self, req, resp): ...
+---
+[T1] requests/auth.py L1-L173 | module requests.auth
+---
+[T2] requests/cookies.py | requests.cookies
+# module: requests.cookies
+class MockRequest(object):
+class MockResponse(object):
+def extract_cookies_to_jar(jar, request, response): ...
+def get_cookie_header(jar, request): ...
+def remove_cookie_by_name(cookiejar, name, domain=None, path=None): ...
+class CookieConflictError(RuntimeError):
+class RequestsCookieJar(cookielib.CookieJar, collections.MutableMapping):
+def create_cookie(name, value, **kwargs): ...
+def morsel_to_cookie(morsel): ...
+def cookiejar_from_dict(cookie_dict, cookiejar=None): ...
+---
+[T2] requests/cookies.py | requests.cookies.MockRequest
+class MockRequest(object):
+    def __init__(self, request): ...
+    def get_type(self): ...
+    def get_host(self): ...
+    def get_origin_req_host(self): ...
+    def get_full_url(self): ...
+    def is_unverifiable(self): ...
+    def has_header(self, name): ...
+    def get_header(self, name, default=None): ...
+    def add_header(self, key, val): ...
+    def add_unredirected_header(self, name, value): ...
+    def get_new_headers(self): ...
+    @property
+        def unverifiable(self): ...
+---
+[T3] requests/cookies.py L32-L35 | requests.cookies.MockRequest.__init__
+def __init__(self, request):
+        self._r = request
+        self._new_headers = {}
+        self.type = urlparse(self._r.url).scheme
+---
+[T3] requests/cookies.py L37-L38 | requests.cookies.MockRequest.get_type
+def get_type(self):
+        return self.type
+---
+[T3] requests/cookies.py L40-L41 | requests.cookies.MockRequest.get_host
+def get_host(self):
+        return urlparse(self._r.url).netloc
+---
+[T3] requests/cookies.py L43-L44 | requests.cookies.MockRequest.get_origin_req_host
+def get_origin_req_host(self):
+        return self.get_host()
+---
+[T3] requests/cookies.py L46-L47 | requests.cookies.MockRequest.get_full_url
+def get_full_url(self):
+        return self._r.url
+---
+[T3] requests/cookies.py L49-L50 | requests.cookies.MockRequest.is_unverifiable
+def is_unverifiable(self):
+        return True
+---
+[T3] requests/cookies.py L52-L53 | requests.cookies.MockRequest.has_header
+def has_header(self, name):
+        return name in self._r.headers or name in self._new_headers
+---
+[T3] requests/cookies.py L55-L56 | requests.cookies.MockRequest.get_header
+def get_header(self, name, default=None):
+        return self._r.headers.get(name, self._new_headers.get(name, default))
+---
+[T3] requests/cookies.py L58-L60 | requests.cookies.MockRequest.add_header
+def add_header(self, key, val):
+        """cookielib has no legitimate use for this method; add it back if you find one."""
+        raise NotImplementedError("Cookie headers should be added with add_unredirected_header()")
+---
+[T3] requests/cookies.py L62-L63 | requests.cookies.MockRequest.add_unredirected_header
+def add_unredirected_header(self, name, value):
+        self._new_headers[name] = value
+---
+[T3] requests/cookies.py L65-L66 | requests.cookies.MockRequest.get_new_headers
+def get_new_headers(self):
+        return self._new_headers
+---
+[T3] requests/cookies.py L68-L70 | requests.cookies.MockRequest.unverifiable
+@property
+    def unverifiable(self):
+        return self.is_unverifiable()
+---
+[T3] requests/cookies.py L108-L112 | requests.cookies.get_cookie_header
+def get_cookie_header(jar, request):
+    """Produce an appropriate Cookie header string to be sent with `request`, or None."""
+    r = MockRequest(request)
+    jar.add_cookie_header(r)
+    return r.get_new_headers().get('Cookie')
+---
+[T2] requests/models.py | requests.models
+# module: requests.models
+class RequestEncodingMixin(object):
+class RequestHooksMixin(object):
+class Request(RequestHooksMixin):
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+class Response(object):
+---
+[T3] requests/models.py L19-L19 | requests.models.import:from .cookies import cookiejar_from_dict, get_cookie_header
+from .cookies import cookiejar_from_dict, get_cookie_header
+---
+[T3] requests/models.py L21-L21 | requests.models.import:from .exceptions import HTTPError, RequestException, MissingSchema, InvalidURL
+from .exceptions import HTTPError, RequestException, MissingSchema, InvalidURL
+---
+[T2] requests/models.py | requests.models.RequestEncodingMixin._encode_files
+class RequestEncodingMixin(object):
+    @staticmethod
+    def _encode_files(files, data): ...
+---
+[T2] requests/models.py | requests.models.PreparedRequest
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+    def __init__(self):
+            #: HTTP verb to send to the server.: ...
+    def __repr__(self): ...
+    def prepare_method(self, method): ...
+    def prepare_url(self, url, params): ...
+    def prepare_headers(self, headers): ...
+    def prepare_body(self, data, files): ...
+    def prepare_content_length(self, body): ...
+    def prepare_auth(self, auth): ...
+    def prepare_cookies(self, cookies): ...
+    def prepare_hooks(self, hooks): ...
+---
+[T2] requests/models.py | requests.models.PreparedRequest.__init__
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+    def __init__(self):
+        #: HTTP verb to send to the server.: ...
+---
+[T3] requests/models.py L388-L395 | requests.models.PreparedRequest.prepare_content_length
+def prepare_content_length(self, body):
+        self.headers['Content-Length'] = '0'
+        if hasattr(body, 'seek') and hasattr(body, 'tell'):
+            body.seek(0, 2)
+            self.headers['Content-Length'] = str(body.tell())
+            body.seek(0, 0)
+        elif body is not None:
+            self.headers['Content-Length'] = str(len(body))
+---
+[T2] requests/models.py | requests.models.Response
+class Response(object):
+    def __init__(self): ...
+    def __repr__(self): ...
+    def __bool__(self): ...
+    def __nonzero__(self): ...
+    @property
+        def ok(self): ...
+    @property
+        def apparent_encoding(self): ...
+    def iter_content(self, chunk_size=1, decode_unicode=False): ...
+    def iter_lines(self, chunk_size=ITER_CHUNK_SIZE, decode_unicode=None): ...
+    @property
+        def content(self): ...
+    @property
+        def text(self): ...
+    def json(self, **kwargs): ...
+    @property
+        def links(self): ...
+    def raise_for_status(self): ...
+    def close(self): ...
+---
+[T2] requests/models.py | requests.models.Response.iter_content
+class Response(object):
+    def iter_content(self, chunk_size=1, decode_unicode=False): ...
+---
+[T3] requests/models.py L507-L513 | requests.models.Response.iter_content.generate
+def generate():
+            while 1:
+                chunk = self.raw.read(chunk_size)
+                if not chunk:
+                    break
+                yield chunk
+            self._content_consumed = True
+---
+[T3] requests/models.py L549-L571 | requests.models.Response.content
+@property
+    def content(self):
+        """Content of the response, in bytes."""
+
+        if self._content is False:
+            # Read the contents.
+            try:
+                if self._content_consumed:
+                    raise RuntimeError(
+                        'The content for this response was already consumed')
+
+                if self.status_code is 0:
+                    self._content = None
+                else:
+                    self._content = bytes().join(self.iter_content(CONTENT_CHUNK_SIZE)) or bytes()
+
+            except AttributeError:
+                self._content = None
+
+        self._content_consumed = True
+        # don't need to release the connection; that's been handled by urllib3
+        # since we exhausted the data.
+        return self._content
+---
+[T2] requests/models.py | requests.models.Response.raise_for_status
+class Response(object):
+    def raise_for_status(self): ...
+---
+[T2] requests/packages/urllib3/__init__.py | requests.packages.urllib3.add_stderr_logger
+def add_stderr_logger(level=logging.DEBUG): ...
+---
+[T2] requests/packages/urllib3/connectionpool.py | requests.packages.urllib3.connectionpool.import:from .util import get_host, is_connection_dropped, ssl_wrap_socket
+from .util import get_host, is_connection_dropped, ssl_wrap_socket
+---
+[T2] requests/packages/urllib3/filepost.py | requests.packages.urllib3.filepost
+# module: requests.packages.urllib3.filepost
+def choose_boundary(): ...
+def get_content_type(filename): ...
+def iter_fields(fields): ...
+def encode_multipart_formdata(fields, boundary=None): ...
+---
+[T3] requests/packages/urllib3/filepost.py L26-L27 | requests.packages.urllib3.filepost.get_content_type
+def get_content_type(filename):
+    return mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+---
+[T1] requests/packages/urllib3/response.py L1-L215 | module requests.packages.urllib3.response
+---
+[T2] requests/packages/urllib3/response.py | requests.packages.urllib3.response.HTTPResponse.get_redirect_location
+class HTTPResponse(object):
+    def get_redirect_location(self): ...
+---
+[T2] requests/packages/urllib3/response.py | requests.packages.urllib3.response.HTTPResponse.read
+class HTTPResponse(object):
+    def read(self, amt=None, decode_content=None, cache_content=False): ...
+---
+[T2] requests/utils.py | requests.utils
+# module: requests.utils
+def dict_to_sequence(d): ...
+def super_len(o): ...
+def get_netrc_auth(url): ...
+def guess_filename(obj): ...
+def from_key_val_list(value): ...
+def to_key_val_list(value): ...
+def parse_list_header(value): ...
+def parse_dict_header(value): ...
+def unquote_header_value(value, is_filename=False): ...
+def dict_from_cookiejar(cj): ...
+def add_dict_to_cookiejar(cj, cookie_dict): ...
+def get_encodings_from_content(content): ...
+def get_encoding_from_headers(headers): ...
+def stream_decode_response_unicode(iterator, r): ...
+def iter_slices(string, slice_length): ...
+def get_unicode_from_response(r): ...
+def stream_decompress(iterator, mode='gzip'): ...
+def stream_untransfer(gen, resp): ...
+def unquote_unreserved(uri): ...
+def requote_uri(uri): ...
+def get_environ_proxies(url): ...
+def default_user_agent(): ...
+def default_headers(): ...
+def parse_header_links(value): ...
+def guess_json_utf(data):
+    # JSON always starts with two ASCII characters, so detection is as
+    # easy as counting the nulls and from their location and count
+    # determine the encoding. Also detect a BOM, if present.: ...
+def prepend_scheme_if_needed(url, new_scheme): ...
+---
+[T3] requests/utils.py L23-L23 | requests.utils.import:from .compat import parse_http_list as _parse_list_header
+from .compat import parse_http_list as _parse_list_header
+---
+[T2] requests/utils.py | requests.utils.unquote_header_value
+def unquote_header_value(value, is_filename=False): ...
+---
+[T2] requests/utils.py | requests.utils.add_dict_to_cookiejar
+def add_dict_to_cookiejar(cj, cookie_dict): ...
+---
+[T3] requests/utils.py L257-L265 | requests.utils.get_encodings_from_content
+def get_encodings_from_content(content):
+    """Returns encodings from given content string.
+
+    :param content: bytestring to extract encodings from.
+    """
+
+    charset_re = re.compile(r'<meta.*?charset=["\']*(.+?)["\'>]', flags=re.I)
+
+    return charset_re.findall(content)
+---
+# Preserved Dependencies
+EDGE sym_02e1bf81358f5767 --contains[EXTRACTED]--> sym_1a8fdbbd9b14add9 @L507
+EDGE sym_03f4b28ee4ba6436 --contains[EXTRACTED]--> sym_261399da44d65037 @L21
+EDGE sym_03f4b28ee4ba6436 --contains[EXTRACTED]--> sym_4d418ba8463679c3 @L432
+EDGE sym_03f4b28ee4ba6436 --imports[EXTRACTED]--> sym_64919fac0f62b903 @L19
+EDGE sym_03f4b28ee4ba6436 --contains[EXTRACTED]--> sym_aa2485dcdfea2a42 @L19
+EDGE sym_03f4b28ee4ba6436 --contains[EXTRACTED]--> sym_bf69b9f8e1cb064d @L234
+EDGE sym_42bcfc91707c2325 --calls[EXTRACTED]--> sym_02e1bf81358f5767 @L563
+EDGE sym_482d967ee6dcce60 --contains[EXTRACTED]--> sym_6a7f3b2e956af8b7 @L26
+EDGE sym_4d418ba8463679c3 --contains[EXTRACTED]--> sym_02e1bf81358f5767 @L497
+EDGE sym_4d418ba8463679c3 --contains[EXTRACTED]--> sym_42bcfc91707c2325 @L549
+EDGE sym_4d418ba8463679c3 --contains[EXTRACTED]--> sym_f9c7dc72689ca3af @L640
+EDGE sym_61adbcc719d17fff --imports[EXTRACTED]--> sym_4d418ba8463679c3 @L13
+EDGE sym_64919fac0f62b903 --calls[EXTRACTED]--> sym_c72c2c8ec3be51d1 @L110
+EDGE sym_6ac0069d1b44fd2c --contains[EXTRACTED]--> sym_12bf5f99bbd529b1 @L244
+EDGE sym_6ac0069d1b44fd2c --contains[EXTRACTED]--> sym_406142c014b54dfc @L23
+EDGE sym_6ac0069d1b44fd2c --contains[EXTRACTED]--> sym_ad04060eba9a8f5d @L206
+EDGE sym_6ac0069d1b44fd2c --contains[EXTRACTED]--> sym_eafa4eb0ce53e3b4 @L257
+EDGE sym_8bf21720efbb2c88 --calls[EXTRACTED]--> sym_4d418ba8463679c3 @L86
+EDGE sym_94bb2da1d01db1f7 --contains[EXTRACTED]--> sym_64919fac0f62b903 @L108
+EDGE sym_94bb2da1d01db1f7 --contains[EXTRACTED]--> sym_c72c2c8ec3be51d1 @L20
+EDGE sym_97fc392a1a3d07fb --calls[EXTRACTED]--> sym_e23af953432c9bc9 @L70
+EDGE sym_bf69b9f8e1cb064d --contains[EXTRACTED]--> sym_2a4cc52646a8ffd7 @L388
+EDGE sym_bf69b9f8e1cb064d --contains[EXTRACTED]--> sym_5b8d62958b16c17e @L253
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_5141d68647d68031 @L52
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_59e352442fbdc01c @L65
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_889feacfdd2715fb @L40
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_92e609654c0f1249 @L46
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_97fc392a1a3d07fb @L68
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_c3f30c0cf797b717 @L62
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_e23af953432c9bc9 @L49
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_e277345fa344fdc6 @L37
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_e61404e99bfde430 @L55
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_f0b7c7b66877a397 @L43
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_f5b8dd1c5d04c5c9 @L32
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_fec4acdc51ccd7a7 @L58
+EDGE sym_f0b7c7b66877a397 --calls[EXTRACTED]--> sym_889feacfdd2715fb @L44
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

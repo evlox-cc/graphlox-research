@@ -1,0 +1,329 @@
+# Repository: django/django
+# Task ID: django__django-15103
+
+## Issue Description
+Make the element_id argument of json_script optional
+Description
+	
+I recently had a use-case where I wanted to use json_script but I didn't need any id for it (I was including the <script> inside a <template> so I didn't need an id to refer to it).
+I can't see any reason (security or otherwise) for the id to be required and making it optional doesn't seem to break any tests.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5afcb75bf22f1e6a
+---
+[T1] django/core/serializers/json.py L1-L106 | module django.core.serializers.json
+---
+[T2] django/core/serializers/json.py | django.core.serializers.json.DjangoJSONEncoder.default
+class DjangoJSONEncoder(json.JSONEncoder):
+    def default(self, o):
+        # See "Date Time String Format" in the ECMA-262 specification.: ...
+---
+[T2] django/core/serializers/python.py | django.core.serializers.python.Serializer.handle_field
+class Serializer(base.Serializer):
+    def handle_field(self, obj, field): ...
+---
+[T2] django/core/serializers/pyyaml.py | django.core.serializers.pyyaml.Serializer
+class Serializer(PythonSerializer):
+    """Convert a queryset to YAML."""
+    internal_use_only = False
+---
+[T3] django/core/serializers/pyyaml.py L46-L56 | django.core.serializers.pyyaml.Serializer.handle_field
+def handle_field(self, obj, field):
+        # A nasty special case: base YAML doesn't support serialization of time
+        # types (as opposed to dates or datetimes, which it does support). Since
+        # we want to use the "safe" serializer for better interoperability, we
+        # need to do something with those pesky times. Converting 'em to strings
+        # isn't perfect, but it's better than a "!!python/time" type which would
+        # halt deserialization under any other language.
+        if isinstance(field, models.TimeField) and getattr(obj, field.name) is not None:
+            self._current[field.name] = str(getattr(obj, field.name))
+        else:
+            super().handle_field(obj, field)
+---
+[T2] django/db/migrations/writer.py | django.db.migrations.writer.MigrationWriter.serialize
+class MigrationWriter:
+    @classmethod
+    def serialize(cls, value): ...
+---
+[T3] django/template/defaultfilters.py L85-L91 | django.template.defaultfilters.json_script
+@register.filter(is_safe=True)
+def json_script(value, element_id):
+    """
+    Output value JSON-encoded, wrapped in a <script type="application/json">
+    tag.
+    """
+    return _json_script(value, element_id)
+---
+[T2] django/utils/functional.py | django.utils.functional.lazystr
+def lazystr(text): ...
+---
+[T2] django/utils/html.py | django.utils.html.import:import json
+import json
+---
+[T3] django/utils/html.py L64-L75 | django.utils.html.json_script
+def json_script(value, element_id):
+    """
+    Escape all the HTML/XML special characters with their unicode escapes, so
+    value is safe to be output anywhere except for inside a tag attribute. Wrap
+    the escaped JSON in a script tag.
+    """
+    from django.core.serializers.json import DjangoJSONEncoder
+    json_str = json.dumps(value, cls=DjangoJSONEncoder).translate(_json_script_escapes)
+    return format_html(
+        '<script id="{}" type="application/json">{}</script>',
+        element_id, mark_safe(json_str)
+    )
+---
+[T2] django/utils/html.py | django.utils.html.format_html
+def format_html(format_string, *args, **kwargs): ...
+---
+[T2] django/utils/safestring.py | django.utils.safestring.mark_safe
+def mark_safe(s): ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L34-L37 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.PersonNew
+class PersonNew(Form):
+    first_name = CharField(widget=TextInput(attrs={'id': 'first_name_id'}))
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    def test_optional_data(self):
+        # cleaned_data will include a key and value for *all* fields defined in the Form,
+        # even if the Form's data didn't include a value for fields that are not
+        # required. In this example, the data dictionary doesn't include a value for the
+        # "nick_name" field, but cleaned_data includes it. For CharFields, it's set to the
+        # empty string.: ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L326-L329 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+---
+[T3] tests/forms_tests/tests/test_forms.py L339-L342 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+---
+[T3] tests/forms_tests/tests/test_forms.py L385-L397 | tests.forms_tests.tests.test_forms.FormsTestCase.test_auto_id_true
+def test_auto_id_true(self):
+        # If auto_id is any True value whose str() does not contain '%s', the "id"
+        # attribute will be the name of the field.
+        p = Person(auto_id=True)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="first_name">First name:</label>
+<input type="text" name="first_name" id="first_name" required></li>
+<li><label for="last_name">Last name:</label>
+<input type="text" name="last_name" id="last_name" required></li>
+<li><label for="birthday">Birthday:</label>
+<input type="text" name="birthday" id="birthday" required></li>"""
+        )
+---
+[T3] tests/forms_tests/tests/test_forms.py L410-L420 | tests.forms_tests.tests.test_forms.FormsTestCase.test_id_on_field
+def test_id_on_field(self):
+        # In this example, auto_id is False, but the "id" attribute for the "first_name"
+        # field is given. Also note that field gets a <label>, while the others don't.
+        p = PersonNew(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="first_name_id">First name:</label>
+<input type="text" id="first_name_id" name="first_name" required></li>
+<li>Last name: <input type="text" name="last_name" required></li>
+<li>Birthday: <input type="text" name="birthday" required></li>"""
+        )
+---
+[T3] tests/forms_tests/tests/test_forms.py L1729-L1732 | tests.forms_tests.tests.test_forms.FormsTestCase.test_label_suffix.FavoriteForm
+class FavoriteForm(Form):
+            color = CharField(label='Favorite color?')
+            animal = CharField(label='Favorite animal')
+            answer = CharField(label='Secret answer', label_suffix=' =')
+---
+[T3] tests/forms_tests/tests/test_forms.py L1763-L1765 | tests.forms_tests.tests.test_forms.FormsTestCase.test_initial_data.UserRegistration
+class UserRegistration(Form):
+            username = CharField(max_length=10, initial='django')
+            password = CharField(widget=PasswordInput)
+---
+[T3] tests/forms_tests/tests/test_forms.py L2431-L2441 | tests.forms_tests.tests.test_forms.FormsTestCase.test_class_prefix
+def test_class_prefix(self):
+        # Prefix can be also specified at the class level.
+        class Person(Form):
+            first_name = CharField()
+            prefix = 'foo'
+
+        p = Person()
+        self.assertEqual(p.prefix, 'foo')
+
+        p = Person(prefix='bar')
+        self.assertEqual(p.prefix, 'bar')
+---
+[T3] tests/forms_tests/tests/test_forms.py L2668-L2672 | tests.forms_tests.tests.test_forms.FormsTestCase.test_error_html_required_html_classes.Person
+class Person(Form):
+            name = CharField()
+            is_cool = NullBooleanField()
+            email = EmailField(required=False)
+            age = IntegerField()
+---
+[T3] tests/forms_tests/tests/test_forms.py L3031-L3033 | tests.forms_tests.tests.test_forms.FormsTestCase.test_boundfield_id_for_label_override_by_attrs.SomeForm
+class SomeForm(Form):
+            field = CharField(widget=TextInput(attrs={'id': 'myCustomID'}))
+            field_none = CharField(widget=TextInput(attrs={'id': None}))
+---
+[T2] tests/migrations/test_writer.py | tests.migrations.test_writer.WriterTests
+class WriterTests(SimpleTestCase):
+    """Tests the migration writer (makes migration files from Migration instances)"""
+    class NestedEnum: ...
+    class NestedChoices: ...
+---
+[T3] tests/migrations/test_writer.py L823-L828 | tests.migrations.test_writer.WriterTests.test_deconstruct_class_arguments
+def test_deconstruct_class_arguments(self):
+        # Yes, it doesn't make sense to use a class as a default for a
+        # CharField. It does make sense for custom fields though, for example
+        # an enumfield that takes the enum class as an argument.
+        string = MigrationWriter.serialize(models.CharField(default=DeconstructibleInstances))[0]
+        self.assertEqual(string, "models.CharField(default=migrations.test_writer.DeconstructibleInstances)")
+---
+[T2] tests/modeladmin/tests.py | tests.modeladmin.tests.ModelAdminTests
+class ModelAdminTests(TestCase):
+    ...
+---
+[T3] tests/modeladmin/tests.py L133-L144 | tests.modeladmin.tests.ModelAdminTests.test_field_arguments
+def test_field_arguments(self):
+        # If fields is specified, fieldsets_add and fieldsets_change should
+        # just stick the fields into a formsets structure and return it.
+        class BandAdmin(ModelAdmin):
+            fields = ['name']
+
+        ma = BandAdmin(Band, self.site)
+
+        self.assertEqual(list(ma.get_fields(request)), ['name'])
+        self.assertEqual(list(ma.get_fields(request, self.band)), ['name'])
+        self.assertEqual(ma.get_fieldsets(request), [(None, {'fields': ['name']})])
+        self.assertEqual(ma.get_fieldsets(request, self.band), [(None, {'fields': ['name']})])
+---
+[T3] tests/modeladmin/tests.py L146-L189 | tests.modeladmin.tests.ModelAdminTests.test_field_arguments_restricted_on_form
+def test_field_arguments_restricted_on_form(self):
+        # If fields or fieldsets is specified, it should exclude fields on the
+        # Form class to the fields specified. This may cause errors to be
+        # raised in the db layer if required model fields aren't in fields/
+        # fieldsets, but that's preferable to ghost errors where a field in the
+        # Form class isn't being displayed because it's not in fields/fieldsets.
+
+        # Using `fields`.
+        class BandAdmin(ModelAdmin):
+            fields = ['name']
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name'])
+        self.assertEqual(list(ma.get_form(request, self.band).base_fields), ['name'])
+
+        # Using `fieldsets`.
+        class BandAdmin(ModelAdmin):
+            fieldsets = [(None, {'fields': ['name']})]
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name'])
+        self.assertEqual(list(ma.get_form(request, self.band).base_fields), ['name'])
+
+        # Using `exclude`.
+        class BandAdmin(ModelAdmin):
+            exclude = ['bio']
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name', 'sign_date'])
+
+        # You can also pass a tuple to `exclude`.
+        class BandAdmin(ModelAdmin):
+            exclude = ('bio',)
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name', 'sign_date'])
+
+        # Using `fields` and `exclude`.
+        class BandAdmin(ModelAdmin):
+            fields = ['name', 'bio']
+            exclude = ['bio']
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name'])
+---
+[T3] tests/modeladmin/tests.py L334-L345 | tests.modeladmin.tests.ModelAdminTests.test_custom_form_validation
+def test_custom_form_validation(self):
+        # If a form is specified, it should use it allowing custom validation
+        # to work properly. This won't break any of the admin widgets or media.
+        class AdminBandForm(forms.ModelForm):
+            delete = forms.BooleanField()
+
+        class BandAdmin(ModelAdmin):
+            form = AdminBandForm
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name', 'bio', 'sign_date', 'delete'])
+        self.assertEqual(type(ma.get_form(request).base_fields['sign_date'].widget), AdminDateWidget)
+---
+[T2] tests/prefetch_related/tests.py | tests.prefetch_related.tests.NullableTest
+class NullableTest(TestCase):
+    ...
+---
+[T3] tests/prefetch_related/tests.py L1219-L1230 | tests.prefetch_related.tests.NullableTest.test_traverse_nullable
+def test_traverse_nullable(self):
+        # Because we use select_related() for 'boss', it doesn't need to be
+        # prefetched, but we can still traverse it although it contains some nulls
+        with self.assertNumQueries(2):
+            qs = Employee.objects.select_related('boss').prefetch_related('boss__serfs')
+            co_serfs = [list(e.boss.serfs.all()) if e.boss is not None else []
+                        for e in qs]
+
+        qs2 = Employee.objects.select_related('boss')
+        co_serfs2 = [list(e.boss.serfs.all()) if e.boss is not None else [] for e in qs2]
+
+        self.assertEqual(co_serfs, co_serfs2)
+---
+[T2] tests/utils_tests/test_html.py | tests.utils_tests.test_html.TestUtilsHtml
+class TestUtilsHtml(SimpleTestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_09495c95d85f1b73 --calls[EXTRACTED]--> sym_4a63629f6eda48bb @L413
+EDGE sym_0bbb14192d960ff0 --calls[EXTRACTED]--> sym_dd0acf38e10620bf @L2437
+EDGE sym_0f95d6a658d61fa3 --calls[EXTRACTED]--> sym_dd0acf38e10620bf @L388
+EDGE sym_3082d19c2577f56d --contains[EXTRACTED]--> sym_176dc2bb91ac01d9 @L334
+EDGE sym_3082d19c2577f56d --contains[EXTRACTED]--> sym_1c659c55528458bf @L133
+EDGE sym_3082d19c2577f56d --contains[EXTRACTED]--> sym_747968a226a4e49b @L146
+EDGE sym_340b19736fec988e --calls[EXTRACTED]--> sym_aa6630c577d815ff @L101
+EDGE sym_36edff629dd5f354 --calls[INFERRED]--> sym_42cdbddee820e8fb @L827
+EDGE sym_36edff629dd5f354 --tests[INFERRED]--> sym_42cdbddee820e8fb @L827
+EDGE sym_3a9ccd6818dff4df --contains[EXTRACTED]--> sym_e2708b93f51bb128 @L1219
+EDGE sym_45d69540d17dabcc --contains[EXTRACTED]--> sym_09495c95d85f1b73 @L410
+EDGE sym_45d69540d17dabcc --contains[EXTRACTED]--> sym_0bbb14192d960ff0 @L2431
+EDGE sym_45d69540d17dabcc --contains[EXTRACTED]--> sym_0f95d6a658d61fa3 @L385
+EDGE sym_45d69540d17dabcc --contains[EXTRACTED]--> sym_f735872e95fcf67f @L320
+EDGE sym_8bb311063a5a439a --contains[EXTRACTED]--> sym_c23b87ca54d234a6 @L46
+EDGE sym_ae9d818631ed6fb3 --contains[EXTRACTED]--> sym_36edff629dd5f354 @L823
+EDGE sym_c23b87ca54d234a6 --calls[INFERRED]--> sym_1bff7c7061a2e1db @L56
+EDGE sym_e0976290dc56dd3e --calls[EXTRACTED]--> sym_e46eeb910f28ddae @L91
+EDGE sym_e46eeb910f28ddae --calls[EXTRACTED]--> sym_340b19736fec988e @L72
+EDGE sym_e46eeb910f28ddae --calls[EXTRACTED]--> sym_aa6630c577d815ff @L74
+EDGE sym_f735872e95fcf67f --contains[EXTRACTED]--> sym_0fcab094244600ca @L339
+EDGE sym_f735872e95fcf67f --contains[EXTRACTED]--> sym_bfcd02c9706cb8be @L326
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

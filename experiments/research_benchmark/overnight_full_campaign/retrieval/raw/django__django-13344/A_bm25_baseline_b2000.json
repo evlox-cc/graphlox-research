@@ -1,0 +1,69 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.3333,
+    "file_precision": 0.3333,
+    "file_recall": 0.3333,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/contrib/sessions/middleware.py",
+      "django/middleware/security.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/middleware/cache.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.2222,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 0.1667
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3866.72,
+    "query_ms": 259.8,
+    "rendered_context": "FILE: django/test/client.py (python)\nLINES: 481-540\nSCORE: 100.9665\nSOURCE:\n 481 |     rf = AsyncRequestFactory()\n 482 |     get_request = await rf.get('/hello/')\n 483 |     post_request = await rf.post('/submit/', {'foo': 'bar'})\n 484 | \n 485 |     Once you have a request object you can pass it to any view function,\n 486 |     including synchronous ones. The reason we have a separate class here is:\n 487 |     a) this makes ASGIRequest subclasses, and\n 488 |     b) AsyncTestClient can subclass it.\n 489 |     \"\"\"\n 490 |     def _base_scope(self, **request):\n 491 |         \"\"\"The base scope for a request.\"\"\"\n 492 |         # This is a minimal valid ASGI scope, plus:\n 493 |         # - headers['cookie'] for cookie support,\n 494 |         # - 'client' often useful, see #8551.\n 495 |         scope = {\n 496 |             'asgi': {'version': '3.0'},\n 497 |             'type': 'http',\n 498 |             'http_version': '1.1',\n 499 |             'client': ['127.0.0.1', 0],\n 500 |             'server': ('testserver', '80'),\n 501 |             'scheme': 'http',\n 502 |             'method': 'GET',\n 503 |             'headers': [],\n 504 |             **self.defaults,\n 505 |             **request,\n 506 |         }\n 507 |         scope['headers'].append((\n 508 |             b'cookie',\n 509 |             b'; '.join(sorted(\n 510 |                 ('%s=%s' % (morsel.key, morsel.coded_value)).encode('ascii')\n 511 |                 for morsel in self.cookies.values()\n 512 |             )),\n 513 |         ))\n 514 |         return scope\n 515 | \n 516 |     def request(self, **request):\n 517 |         \"\"\"Construct a generic request object.\"\"\"\n 518 |         # This is synchronous, which means all methods on this class are.\n 519 |         # AsyncClient, however, has an async request function, which makes all\n 520 |         # its methods async.\n 521 |         if '_body_file' in request:\n 522 |             body_file = request.pop('_body_file')\n 523 |         else:\n 524 |             body_file = FakePayload('')\n 525 |         return ASGIRequest(self._base_scope(**request), body_file)\n 526 | \n 527 |     def generic(\n 528 |         self, method, path, data='', content_type='application/octet-stream',\n 529 |         secure=False, **extra,\n 530 |     ):\n 531 |         \"\"\"Construct an arbitrary HTTP request.\"\"\"\n 532 |         parsed = urlparse(str(path))  # path can be lazy.\n 533 |         data = force_bytes(data, settings.DEFAULT_CHARSET)\n 534 |         s = {\n 535 |             'method': method,\n 536 |             'path': self._get_path(parsed),\n 537 |             'server': ('127.0.0.1', '443' if secure else '80'),\n 538 |             'scheme': 'https' if secure else 'http',\n 539 |             'headers': [(b'host', b'testserver')],\n 540 |         }\n---\nFILE: django/middleware/cache.py (python)\nLINES: 1-60\nSCORE: 100.0188\nSOURCE:\n   1 | \"\"\"\n   2 | Cache middleware. If enabled, each Django-powered page will be cached based on\n   3 | URL. The canonical way to enable cache middleware is to set\n   4 | ``UpdateCacheMiddleware`` as your first piece of middleware, and\n   5 | ``FetchFromCacheMiddleware`` as the last::\n   6 | \n   7 |     MIDDLEWARE = [\n   8 |         'django.middleware.cache.UpdateCacheMiddleware',\n   9 |         ...\n  10 |         'django.middleware.cache.FetchFromCacheMiddleware'\n  11 |     ]\n  12 | \n  13 | This is counter-intuitive, but correct: ``UpdateCacheMiddleware`` needs to run\n  14 | last during the response phase, which processes middleware bottom-up;\n  15 | ``FetchFromCacheMiddleware`` needs to run last during the request phase, which\n  16 | processes middleware top-down.\n  17 | \n  18 | The single-class ``CacheMiddleware`` can be used for some simple sites.\n  19 | However, if any other piece of middleware needs to affect the cache key, you'll\n  20 | need to use the two-part ``UpdateCacheMiddleware`` and\n  21 | ``FetchFromCacheMiddleware``. This'll most often happen when you're using\n  22 | Django's ``LocaleMiddleware``.\n  23 | \n  24 | More details about how the caching works:\n  25 | \n  26 | * Only GET or HEAD-requests with status code 200 are cached.\n  27 | \n  28 | * The number of seconds each page is stored for is set by the \"max-age\" section\n  29 |   of the response's \"Cache-Control\" header, falling back to the\n  30 |   CACHE_MIDDLEWARE_SECONDS setting if the section was not found.\n  31 | \n  32 | * This middleware expects that a HEAD request is answered with the same response\n  33 |   headers exactly like the corresponding GET request.\n  34 | \n  35 | * When a hit occurs, a shallow copy of the original response object is returned\n  36 |   from process_request.\n  37 | \n  38 | * Pages will be cached based on the contents of the request headers listed in\n  39 |   the response's \"Vary\" header.\n  40 | \n  41 | * This middleware also sets ETag, Last-Modified, Expires and Cache-Control\n  42 |   headers on the response object.\n  43 | \n  44 | \"\"\"\n  45 | \n  46 | from django.conf import settings\n  47 | from django.core.cache import DEFAULT_CACHE_ALIAS, caches\n  48 | from django.utils.cache import (\n  49 |     get_cache_key, get_max_age, has_vary_header, learn_cache_key,\n  50 |     patch_response_headers,\n  51 | )\n  52 | from django.utils.deprecation import MiddlewareMixin\n  53 | \n  54 | \n  55 | class UpdateCacheMiddleware(MiddlewareMixin):\n  56 |     \"\"\"\n  57 |     Response-phase cache middleware that updates the cache if the response is\n  58 |     cacheable.\n  59 | \n  60 |     Must be used as part of the two-part update/fetch cache middleware.\n---\nFILE: tests/handlers/tests.py (python)\nLINES: 241-278\nSCORE: 75.8081\nSOURCE:\n 241 |         self.assertEqual(script_name, '/mst')\n 242 | \n 243 | \n 244 | @override_settings(ROOT_URLCONF='handlers.urls')\n 245 | class AsyncHandlerRequestTests(SimpleTestCase):\n 246 |     \"\"\"Async variants of the normal handler request tests.\"\"\"\n 247 | \n 248 |     async def test_sync_view(self):\n 249 |         \"\"\"Calling a sync view down the asynchronous path.\"\"\"\n 250 |         response = await self.async_client.get('/regular/')\n 251 |         self.assertEqual(response.status_code, 200)\n 252 | \n 253 |     async def test_async_view(self):\n 254 |         \"\"\"Calling an async view down the asynchronous path.\"\"\"\n 255 |         response = await self.async_client.get('/async_regular/')\n 256 |         self.assertEqual(response.status_code, 200)\n 257 | \n 258 |     async def test_suspiciousop_in_view_returns_400(self):\n 259 |         response = await self.async_client.get('/suspicious/')\n 260 |         self.assertEqual(response.status_code, 400)\n 261 | \n 262 |     async def test_no_response(self):\n 263 |         msg = (\n 264 |             \"The view handlers.views.no_response didn't return an \"\n 265 |             \"HttpResponse object. It returned None instead.\"\n 266 |         )\n 267 |         with self.assertRaisesMessage(ValueError, msg):\n 268 |             await self.async_client.get('/no_response_fbv/')\n 269 | \n 270 |     async def test_unawaited_response(self):\n 271 |         msg = (\n 272 |             \"The view handlers.views.CoroutineClearingView.__call__ didn't\"\n 273 |             \" return an HttpResponse object. It returned an unawaited\"\n 274 |             \" coroutine instead. You may need to add an 'await'\"\n 275 |             \" into your view.\"\n 276 |         )\n 277 |         with self.assertRaisesMessage(ValueError, msg):\n 278 |             await self.async_client.get('/unawaited/')",
+    "selected_files": [
+      "django/middleware/cache.py",
+      "django/test/client.py",
+      "tests/handlers/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 540,
+        "file_path": "django/test/client.py",
+        "qualified_name": "django/test/client.py:481-540",
+        "score": 100.9665,
+        "start_line": 481
+      },
+      {
+        "end_line": 60,
+        "file_path": "django/middleware/cache.py",
+        "qualified_name": "django/middleware/cache.py:1-60",
+        "score": 100.0188,
+        "start_line": 1
+      },
+      {
+        "end_line": 278,
+        "file_path": "tests/handlers/tests.py",
+        "qualified_name": "tests/handlers/tests.py:241-278",
+        "score": 75.8081,
+        "start_line": 241
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1952
+  },
+  "run_id": "django__django-13344__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "django__django-13344",
+  "timestamp_utc": "2026-12-27T20:12:46.286625+00:00",
+  "token_budget": 2000
+}

@@ -1,0 +1,21 @@
+diff --git a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+index ea91c6848cd3..b8f2c3d4e5f6 100644
+--- a/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
++++ b/astropy/coordinates/builtin_frames/intermediate_rotation_transforms.py
+@@ -17,6 +17,7 @@
+ from .cirs import CIRS
+ from .itrs import ITRS
+ from .equatorial import TEME, TETE
++from .altaz import AltAz
+ from .hadec import HADec
+ from .utils import get_polar_motion, get_jd12, EARTH_CENTER
+ 
+@@ -25,6 +26,7 @@ def teme_to_itrs_mat(time):
+     # Sidereal time, rotates from ITRS to mean equinox
+     # Use 1982 model for consistency with Vallado et al (2006)
+     # http://www.celestrak.com/publications/aiaa/2006-6753/AIAA-2006-6753.pdf
++    if isinstance(time, AltAz):
++        time = time.obstime
+     gst = erfa.gmst82(*get_jd12(time, 'ut1'))
+ 
+     # Polar Motion

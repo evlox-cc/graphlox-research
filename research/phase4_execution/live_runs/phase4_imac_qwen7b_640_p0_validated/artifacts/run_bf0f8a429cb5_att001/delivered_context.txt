@@ -1,0 +1,96 @@
+# Repository: django/django
+# Task ID: django__django-13212
+
+## Issue Description
+Make validators include the provided value in ValidationError
+Description
+	
+It is sometimes desirable to include the provide value in a custom error message. For example:
+“blah” is not a valid email.
+By making built-in validators provide value to ValidationError, one can override an error message and use a %(value)s placeholder.
+This placeholder value matches an example already in the docs:
+​https://docs.djangoproject.com/en/3.0/ref/validators/#writing-validators
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ada6bdd56061327d
+---
+[UNRESOLVED_SYMBOL_MENTION: docs.djangoproject]
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None): ...
+---
+[T2] django/db/migrations/writer.py | django.db.migrations.writer.MigrationWriter.serialize
+class MigrationWriter:
+    @classmethod
+    def serialize(cls, value): ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Ref
+class Ref(Expression):
+    """Reference to column alias of the query. For example, Ref('sum_cost') in qs.annotate(sum_cost=Sum('cost')) query."""
+    def __init__(self, refs, source): ...
+---
+[T3] django/db/models/expressions.py L878-L881 | django.db.models.expressions.Ref.resolve_expression
+def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False):
+        # The sub-expression `source` has already been resolved, as this is
+        # just a reference to the name of `source`.
+        return self
+---
+[T3] django/db/models/expressions.py L889-L890 | django.db.models.expressions.Ref.get_group_by_cols
+def get_group_by_cols(self, alias=None):
+        return [self]
+---
+[T1] django/db/models/expressions.py L938-L1002 | class django.db.models.expressions.When: class When(Expression):
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests
+class BasicExpressionsTests(TestCase):
+    ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.IterableLookupInnerExpressionsTests
+class IterableLookupInnerExpressionsTests(TestCase):
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L3137-L3139 | tests.forms_tests.tests.test_forms.FormsTestCase.test_boundfield_id_for_label_override_by_attrs.SomeForm
+class SomeForm(Form):
+            field = CharField(widget=TextInput(attrs={'id': 'myCustomID'}))
+            field_none = CharField(widget=TextInput(attrs={'id': None}))
+---
+[T2] tests/migrations/test_writer.py | tests.migrations.test_writer.WriterTests
+class WriterTests(SimpleTestCase):
+    """Tests the migration writer (makes migration files from Migration instances)"""
+    class NestedEnum: ...
+    class NestedChoices: ...
+---
+[T3] tests/migrations/test_writer.py L787-L792 | tests.migrations.test_writer.WriterTests.test_deconstruct_class_arguments
+def test_deconstruct_class_arguments(self):
+        # Yes, it doesn't make sense to use a class as a default for a
+        # CharField. It does make sense for custom fields though, for example
+        # an enumfield that takes the enum class as an argument.
+        string = MigrationWriter.serialize(models.CharField(default=DeconstructibleInstances))[0]
+        self.assertEqual(string, "models.CharField(default=migrations.test_writer.DeconstructibleInstances)")
+---
+# Preserved Dependencies
+EDGE sym_3936484edc0e7a09 --calls[INFERRED]--> sym_9218013af411cba4 @L791
+EDGE sym_3936484edc0e7a09 --tests[INFERRED]--> sym_9218013af411cba4 @L791
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_03b9115a7323254b @L878
+EDGE sym_92f8766f4e693728 --contains[EXTRACTED]--> sym_5f4566746de8ff79 @L889
+EDGE sym_d26643c106a67862 --contains[EXTRACTED]--> sym_3936484edc0e7a09 @L787
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

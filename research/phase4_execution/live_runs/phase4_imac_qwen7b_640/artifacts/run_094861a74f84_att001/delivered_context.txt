@@ -1,0 +1,326 @@
+# GraphLox Selected Context | repo=repo_174a0071bcedc008
+---
+[UNRESOLVED_SYMBOL_MENTION: mod.A]
+---
+[UNRESOLVED_SYMBOL_MENTION: mod.submod]
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTDeclaration
+class ASTDeclaration(ASTBaseBase):
+    def __init__(self, objectType: str, directiveType: str,
+                     declaration: Union[DeclarationType, ASTFunctionParameter],
+                     semicolon: bool = False) -> None: ...
+---
+[T3] sphinx/domains/c.py L1444-L1449 | sphinx.domains.c.SymbolLookupResult
+class SymbolLookupResult:
+    def __init__(self, symbols: Iterator["Symbol"], parentSymbol: "Symbol",
+                 ident: ASTIdentifier) -> None:
+        self.symbols = symbols
+        self.parentSymbol = parentSymbol
+        self.ident = ident
+---
+[T3] sphinx/domains/c.py L1452-L1458 | sphinx.domains.c.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTIdentifier, str]]) -> None:
+        self.data = data
+
+    def __str__(self) -> str:
+        return '[{}]'.format(', '.join("({}, {})".format(
+            ident, id_) for ident, id_ in self.data))
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.Symbol
+class Symbol:
+    debug_indent = 0
+    debug_indent_string = '  '
+    debug_lookup = False
+    debug_show_tree = False
+    def __init__(self, parent: "Symbol", ident: ASTIdentifier,
+                     declaration: ASTDeclaration, docname: str, line: int) -> None: ...
+---
+[T3] sphinx/domains/c.py L1477-L1480 | sphinx.domains.c.Symbol.debug_print
+@staticmethod
+    def debug_print(*args: Any) -> None:
+        print(Symbol.debug_indent_string * Symbol.debug_indent, end="")
+        print(*args)
+---
+[T3] sphinx/domains/c.py L1599-L1617 | sphinx.domains.c.Symbol.get_lookup_key
+def get_lookup_key(self) -> "LookupKey":
+        # The pickle files for the environment and for each document are distinct.
+        # The environment has all the symbols, but the documents has xrefs that
+        # must know their scope. A lookup key is essentially a specification of
+        # how to find a specific symbol.
+        symbols = []
+        s = self
+        while s.parent:
+            symbols.append(s)
+            s = s.parent
+        symbols.reverse()
+        key = []
+        for s in symbols:
+            if s.declaration is not None:
+                # TODO: do we need the ID?
+                key.append((s.ident, s.declaration.get_newest_id()))
+            else:
+                key.append((s.ident, None))
+        return LookupKey(key)
+---
+[T3] sphinx/domains/c.py L2050-L2052 | sphinx.domains.c.Symbol.find_declaration.onMissingQualifiedSymbol
+def onMissingQualifiedSymbol(parentSymbol: "Symbol",
+                                     ident: ASTIdentifier) -> "Symbol":
+            return None
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.CObject
+class CObject(ObjectDescription):
+    """Description of a C language object."""
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTNestedNameElement
+class ASTNestedNameElement(ASTBase):
+    def __init__(self, identOrOp: Union[ASTIdentifier, "ASTOperator"],
+                     templateArgs: "ASTTemplateArgs") -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3775-L3780 | sphinx.domains.cpp.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTNestedNameElement,
+                                        Union[ASTTemplateParams,
+                                              ASTTemplateIntroduction],
+                                        str]]) -> None:
+        self.data = data
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.Symbol
+class Symbol:
+    debug_indent = 0
+    debug_indent_string = '  '
+    debug_lookup = False
+    debug_show_tree = False
+    def __init__(self, parent: "Symbol", identOrOp: Union[ASTIdentifier, ASTOperator],
+                     templateParams: Union[ASTTemplateParams, ASTTemplateIntroduction],
+                     templateArgs: Any, declaration: ASTDeclaration,
+                     docname: str, line: int) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3941-L3959 | sphinx.domains.cpp.Symbol.get_lookup_key
+def get_lookup_key(self) -> "LookupKey":
+        # The pickle files for the environment and for each document are distinct.
+        # The environment has all the symbols, but the documents has xrefs that
+        # must know their scope. A lookup key is essentially a specification of
+        # how to find a specific symbol.
+        symbols = []
+        s = self
+        while s.parent:
+            symbols.append(s)
+            s = s.parent
+        symbols.reverse()
+        key = []
+        for s in symbols:
+            nne = ASTNestedNameElement(s.identOrOp, s.templateArgs)
+            if s.declaration is not None:
+                key.append((nne, s.templateParams, s.declaration.get_newest_id()))
+            else:
+                key.append((nne, s.templateParams, None))
+        return LookupKey(key)
+---
+[T2] sphinx/domains/javascript.py | sphinx.domains.javascript.JSObject.add_target_and_index
+class JSObject(ObjectDescription):
+    def add_target_and_index(self, name_obj: Tuple[str, str], sig: str,
+                             signode: desc_signature) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyObject.add_target_and_index
+class PyObject(ObjectDescription):
+    def add_target_and_index(self, name_cls: Tuple[str, str], sig: str,
+                             signode: desc_signature) -> None: ...
+---
+[T2] sphinx/domains/rst.py | sphinx.domains.rst.ReSTMarkup.add_target_and_index
+class ReSTMarkup(ObjectDescription):
+    def add_target_and_index(self, name: str, sig: str, signode: desc_signature) -> None: ...
+---
+[T2] sphinx/domains/rst.py | sphinx.domains.rst.ReSTDirectiveOption.add_target_and_index
+class ReSTDirectiveOption(ReSTMarkup):
+    def add_target_and_index(self, name: str, sig: str, signode: desc_signature) -> None: ...
+---
+[T2] sphinx/domains/std.py | sphinx.domains.std.GenericObject.add_target_and_index
+class GenericObject(ObjectDescription):
+    def add_target_and_index(self, name: str, sig: str, signode: desc_signature) -> None: ...
+---
+[T2] sphinx/domains/std.py | sphinx.domains.std.Target.run
+class Target(SphinxDirective):
+    def run(self) -> List[Node]:
+        # normalize whitespace in fullname like XRefRole does: ...
+---
+[T2] sphinx/domains/std.py | sphinx.domains.std.Cmdoption.add_target_and_index
+class Cmdoption(ObjectDescription):
+    def add_target_and_index(self, firstname: str, sig: str, signode: desc_signature) -> None: ...
+---
+[T3] sphinx/domains/std.py L288-L291 | sphinx.domains.std.split_term_classifiers
+def split_term_classifiers(line: str) -> List[Optional[str]]:
+    # split line into a term and classifiers. if no classifier, None is used..
+    parts = re.split(' +: +', line) + [None]
+    return parts
+---
+[T2] sphinx/domains/std.py | sphinx.domains.std.make_glossary_term
+def make_glossary_term(env: "BuildEnvironment", textnodes: Iterable[Node], index_key: str,
+                       source: str, lineno: int, node_id: str = None,
+                       document: nodes.document = None) -> nodes.term:
+    # get a text-only representation of the term and register it
+    # as a cross-reference target: ...
+---
+[T2] sphinx/domains/std.py | sphinx.domains.std.StandardDomain
+class StandardDomain(Domain):
+    """Domain for all objects that don't fit into another domain or are added via the application interface."""
+    name = 'std'
+    label = 'Default'
+    def __init__(self, env: "BuildEnvironment") -> None: ...
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.Documenter.generate
+class Documenter:
+    def generate(self, more_content: Optional[StringList] = None, real_modname: str = None,
+                 check_module: bool = False, all_members: bool = False) -> None: ...
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.ClassDocumenter
+class ClassDocumenter(DocstringSignatureMixin, ModuleLevelDocumenter):  # type: ignore:
+    """Specialized Documenter subclass for classes."""
+    objtype = 'class'
+    member_order = 20
+    _signature_class = None
+    _signature_method_name = None
+    def __init__(self, *args: Any) -> None: ...
+---
+[T3] sphinx/ext/autodoc/__init__.py L1672-L1681 | sphinx.ext.autodoc.ClassDocumenter.generate
+def generate(self, more_content: Optional[StringList] = None, real_modname: str = None,
+                 check_module: bool = False, all_members: bool = False) -> None:
+        # Do not pass real_modname and use the name from the __module__
+        # attribute of the class.
+        # If a class gets imported into the module real_modname
+        # the analyzer won't find the source of the class, if
+        # it looks in real_modname.
+        return super().generate(more_content=more_content,
+                                check_module=check_module,
+                                all_members=all_members)
+---
+[T2] sphinx/roles.py | sphinx.roles.Index.run
+class Index(ReferenceRole):
+    def run(self) -> Tuple[List[Node], List[system_message]]: ...
+---
+[T2] sphinx/util/__init__.py | sphinx.util.split_index_msg
+def split_index_msg(type: str, value: str) -> List[str]:
+    # new entry types must be listed in directives/other.py!: ...
+---
+[T1] sphinx/util/nodes.py L1-L628 | module sphinx.util.nodes
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L1-L2 | tests.roots.test-ext-autodoc.target.autoclass_content.A
+class A:
+    """A class having no __init__, no __new__"""
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L5-L8 | tests.roots.test-ext-autodoc.target.autoclass_content.B
+class B:
+    """A class having __init__(no docstring), no __new__"""
+    def __init__(self):
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L11-L14 | tests.roots.test-ext-autodoc.target.autoclass_content.C
+class C:
+    """A class having __init__, no __new__"""
+    def __init__(self):
+        """__init__ docstring"""
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L17-L20 | tests.roots.test-ext-autodoc.target.autoclass_content.D
+class D:
+    """A class having no __init__, __new__(no docstring)"""
+    def __new__(cls):
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L23-L26 | tests.roots.test-ext-autodoc.target.autoclass_content.E
+class E:
+    """A class having no __init__, __new__"""
+    def __new__(cls):
+        """__new__ docstring"""
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L29-L35 | tests.roots.test-ext-autodoc.target.autoclass_content.F
+class F:
+    """A class having both __init__ and __new__"""
+    def __init__(self):
+        """__init__ docstring"""
+
+    def __new__(cls):
+        """__new__ docstring"""
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L38-L41 | tests.roots.test-ext-autodoc.target.autoclass_content.G
+class G(C):
+    """A class inherits __init__ without docstring."""
+    def __init__(self):
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L44-L47 | tests.roots.test-ext-autodoc.target.autoclass_content.H
+class H(E):
+    """A class inherits __new__ without docstring."""
+    def __init__(self):
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L1-L2 | tests.roots.test-ext-autodoc.target.docstring_signature.A
+class A:
+    """A(foo, bar)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L5-L8 | tests.roots.test-ext-autodoc.target.docstring_signature.B
+class B:
+    """B(foo, bar)"""
+    def __init__(self):
+        """B(foo, bar, baz)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L11-L14 | tests.roots.test-ext-autodoc.target.docstring_signature.C
+class C:
+    """C(foo, bar)"""
+    def __new__(cls):
+        """C(foo, bar, baz)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L17-L19 | tests.roots.test-ext-autodoc.target.docstring_signature.D
+class D:
+    def __init__(self):
+        """D(foo, bar, baz)"""
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L22-L25 | tests.roots.test-ext-autodoc.target.docstring_signature.E
+class E:
+    def __init__(self):
+        """E(foo: int, bar: int, baz: int) -> None \\
+        E(foo: str, bar: str, baz: str) -> None"""
+---
+[T2] tests/roots/test-ext-autodoc/target/generic_class.py | tests.roots.test-ext-autodoc.target.generic_class.import:from typing import Generic, TypeVar
+from typing import Generic, TypeVar
+---
+[T3] tests/roots/test-ext-autodoc/target/generic_class.py L8-L11 | tests.roots.test-ext-autodoc.target.generic_class.A
+class A(Generic[T]):
+    """docstring for A"""
+    def __init__(self, a, b=None):
+        pass
+---
+[T2] tests/roots/test-ext-autodoc/target/generic_class.py | tests.roots.test-ext-autodoc.target.generic_class.A.__init__
+class A(Generic[T]):
+    def __init__(self, a, b=None): ...
+---
+[T3] tests/roots/test-inheritance/dummy/test_nested.py L6-L8 | tests.roots.test-inheritance.dummy.test_nested.A
+class A(object):
+    class B(object):
+        pass
+---
+[T2] tests/roots/test-inheritance/dummy/test_nested.py | tests.roots.test-inheritance.dummy.test_nested.A.B
+class B(object):
+    ...
+---
+[T3] tests/roots/test-inheritance/dummy/test_nested.py L11-L12 | tests.roots.test-inheritance.dummy.test_nested.C
+class C(A.B):
+    pass
+---
+[T2] tests/test_domain_c.py | tests.test_domain_c.check
+def check(name, input, idDict, output=None, key=None, asTextOutput=None): ...
+---
+[T1] tests/test_util_nodes.py L1-L230 | module tests.test_util_nodes
+---
+# Preserved Dependencies
+EDGE sym_1f7e40b5ad954b65 --contains[EXTRACTED]--> sym_fd5fc6253ba8d6a5 @L10
+EDGE sym_54e82a389b4f4531 --inherits[EXTRACTED]--> sym_1b48c2731faba8cc @L44
+EDGE sym_677ac70eaf1f9c95 --contains[EXTRACTED]--> sym_da2ca55fcb2bef00 @L1672
+EDGE sym_940667b43055b7d6 --inherits[EXTRACTED]--> sym_e9fd8f997eda1180 @L38
+EDGE sym_9714a9f1cb9ac7f0 --calls[EXTRACTED]--> sym_78684f830810a564 @L3954
+EDGE sym_9714a9f1cb9ac7f0 --calls[EXTRACTED]--> sym_f65eaa737970b417 @L3959
+EDGE sym_b4cb0caaf95639d1 --contains[EXTRACTED]--> sym_9714a9f1cb9ac7f0 @L3941
+EDGE sym_b7c3e156bd3edc26 --calls[EXTRACTED]--> sym_b0e5284eb7fc7464 @L1617
+EDGE sym_bf4ba1aadab7ae75 --contains[EXTRACTED]--> sym_da6736aaa51d863d @L7
+EDGE sym_d5cd1752851644e7 --contains[EXTRACTED]--> sym_b7c3e156bd3edc26 @L1599
+EDGE sym_d5cd1752851644e7 --contains[EXTRACTED]--> sym_ec66a0a7a305a843 @L1477
+EDGE sym_da2ca55fcb2bef00 --calls[INFERRED]--> sym_4d0c338c2c0d42bd @L1679

@@ -1,0 +1,412 @@
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: "^\." (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore-paths (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore-patterns (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --recursive=y (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: .a/foo.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: bar.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: foo.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ignore-patterns (not found in graph)]
+---
+[T3] pylint/checkers/imports.py L540-L568 | pylint.checkers.imports.ImportsChecker.compute_first_non_import_node
+def compute_first_non_import_node(self, node):
+        # if the node does not contain an import instruction, and if it is the
+        # first node of the module, keep a track of it (all the import positions
+        # of the module will be compared to the position of this first
+        # instruction)
+        if self._first_non_import_node:
+            return
+        if not isinstance(node.parent, nodes.Module):
+            return
+        nested_allowed = [nodes.TryExcept, nodes.TryFinally]
+        is_nested_allowed = [
+            allowed for allowed in nested_allowed if isinstance(node, allowed)
+        ]
+        if is_nested_allowed and any(
+            node.nodes_of_class((nodes.Import, nodes.ImportFrom))
+        ):
+            return
+        if isinstance(node, nodes.Assign):
+            # Add compatibility for module level dunder names
+            # https://www.python.org/dev/peps/pep-0008/#module-level-dunder-names
+            valid_targets = [
+                isinstance(target, nodes.AssignName)
+                and target.name.startswith("__")
+                and target.name.endswith("__")
+                for target in node.targets
+            ]
+            if all(valid_targets):
+                return
+        self._first_non_import_node = node
+---
+[T3] tests/functional/u/useless/useless_super_delegation.py L165-L167 | tests.functional.u.useless.useless_super_delegation.NotUselessSuper.with_default_argument_int
+def with_default_argument_int(self, first, default_arg="42"):
+        # Not useless because the default_arg is a string whereas in the base class it's an int
+        super(NotUselessSuper, self).with_default_argument_int(first, default_arg)
+---
+[T3] tests/functional/u/useless/useless_super_delegation.py L173-L175 | tests.functional.u.useless.useless_super_delegation.NotUselessSuper.with_default_argument_dict
+def with_default_argument_dict(self, first, default_arg={'foo': 'bar'}):
+        # Not useless because the default_arg is different from the one in the base class
+        super(NotUselessSuper, self).with_default_argument_dict(first, default_arg)
+---
+[T3] tests/lint/test_caching.py L16-L16 | tests.lint.test_caching.import:from pylint.utils.linterstats import BadNames
+from pylint.utils.linterstats import BadNames
+---
+[T3] tests/functional/u/unpacking/unpacking_non_sequence.py L125-L133 | tests.functional.u.unpacking.unpacking_non_sequence.flow_control_false_positive
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L1-L147 | tests.functional.s.simplifiable.simplifiable_if_statement
+"""Test that some if statement tests can be simplified."""
+
+# pylint: disable=missing-docstring, invalid-name, no-else-return, arguments-out-of-order
+
+
+def test_simplifiable_1(arg):
+    # Simple test that can be replaced by bool(arg)
+    if arg: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+
+
+def test_simplifiable_2(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+
+
+def test_simplifiable_3(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        var = True
+    else:
+        var = False
+    return var
+
+
+def test_simplifiable_4(arg):
+    if arg:
+        var = True
+    else:
+        if arg == "arg1": # [simplifiable-if-statement]
+            return True
+        else:
+            return False
+    return var
+
+
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.
+    if arg or arg2:
+        var = False
+    else:
+        var = True
+    return var
+
+
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+
+
+def test_not_simplifiable_3(arg):
+    if arg:
+        test_not_necessarily_simplifiabile_2(arg)
+        test_not_necessarily_simplifiable_1(arg, arg)
+        return False
+    else:
+        if arg < 3:
+            test_simplifiable_3(arg, 42)
+        return True
+
+
+def test_not_simplifiable_4(arg):
+    # Not interested in multiple elifs
+    if arg == "any":
+        return True
+    elif test_not_simplifiable_3(arg) == arg:
+        return True
+    else:
+        return False
+
+
+def test_not_simplifiable_5(arg):
+    # Different actions in each branch
+    if arg == "any":
+        return True
+    else:
+        var = 42
+    return var
+
+
+def test_not_simplifiable_6(arg):
+    # Different actions in each branch
+    if arg == "any":
+        var = 42
+    else:
+        return True
+    return var
+
+def test_not_simplifiable_7(arg):
+    # Returning something different
+    if arg == "any":
+        return 4
+    else:
+        return 5
+
+
+def test_not_simplifiable_8(arg):
+    # Only one of the branch returns something boolean
+    if arg == "any":
+        return True
+    else:
+        return 0
+
+
+def test_not_simplifiable_9():
+    # Not the same targets
+    first = True
+    second = 1
+    third = [1]
+    fourth = False
+    fifth = False
+
+    if first and second in third:
+        fourth = True
+    else:
+        fifth = True
+    return fourth + fifth
+
+
+def test_not_simplifiable_10():
+    # Subscripts are not considered
+    object_type = 'read'
+    filter_kwargs = {}
+    if object_type == 'read':
+        filter_kwargs['a'] = True
+    else:
+        filter_kwargs['b'] = True
+    return filter_kwargs
+
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L42-L50 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiable_1
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.
+    if arg or arg2:
+        var = False
+    else:
+        var = True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L53-L66 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiabile_2
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+---
+[T3] tests/functional/u/useless/useless_super_delegation.py L68-L209 | tests.functional.u.useless.useless_super_delegation.NotUselessSuper
+class NotUselessSuper(Base):
+
+    def multiple_statements(self):
+        first = 42 * 24
+        return super().multiple_statements() + first
+
+    def not_a_call(self):
+        return 1 + 2
+
+    def not_super_call(self):
+        return type(self).__class__
+
+    def not_super_attribute_access(self):
+        return super()
+
+    def invalid_super_call(self):
+        return super(NotUselessSuper, 1).invalid_super_call()
+
+    def other_invalid_super_call(self):
+        return super(2, 3, 4, 5).other_invalid_super_call()
+
+    def different_name(self):
+        return super().something()
+
+    def different_super_mro_pointer(self):
+        return super(Base, self).different_super_mro_pointer()
+
+    def different_super_type(self):
+        return super(NotUselessSuper, NotUselessSuper).different_super_type()
+
+    def other_different_super_type(self):
+        return super(NotUselessSuper, 1).other_different_super_type()
+
+    def not_passing_param(self, first):
+        return super(NotUselessSuper, self).not_passing_param()
+
+    def modifying_param(self, first):
+        return super(NotUselessSuper, self).modifying_param(first + 1)
+
+    def transforming_param(self, first):
+        return super(NotUselessSuper, self).transforming_param(type(first))
+
+    def modifying_variadic(self, *args):
+        return super(NotUselessSuper, self).modifying_variadic(tuple(args))
+
+    def not_passing_keyword_variadics(self, *args, **kwargs):
+        return super(NotUselessSuper, self).not_passing_keyword_variadics(*args)
+
+    def not_passing_default(self, first, second=None):
+        return super(NotUselessSuper, self).not_passing_default(first)
+
+    def passing_only_a_handful(self, first, second, third, fourth):
+        return super(NotUselessSuper, self).passing_only_a_handful(
+            first, second)
+
+    def not_the_same_order(self, first, second, third):
+        return super(NotUselessSuper, self).not_the_same_order(third, first, second)
+
+    def no_kwargs_in_signature(self, key=None):
+        values = {'key': 'something'}
+        return super(NotUselessSuper, self).no_kwargs_in_signature(**values)
+
+    def no_args_in_signature(self, first, second):
+        values = (first + 1, second + 2)
+        return super(NotUselessSuper, self).no_args_in_signature(*values)
+
+    def variadics_with_multiple_keyword_arguments(self, **kwargs):
+        return super(NotUselessSuper, self).variadics_with_multiple_keyword_arguments(
+            first=None,
+            second=None,
+            **kwargs)
+
+    def extraneous_keyword_params(self, none_ok=False):
+        super(NotUselessSuper, self).extraneous_keyword_params(
+            none_ok,
+            valid_values=[23, 42])
+
+    def extraneous_positional_args(self, **args):
+        super(NotUselessSuper, self).extraneous_positional_args(
+            1, 2, **args)
+
+    def with_default_argument(self, first, default_arg="other"):
+        # Not useless because the default_arg is different from the one in the base class
+        super(NotUselessSuper, self).with_default_argument(first, default_arg)
+
+    def without_default_argument(self, first, second=True):
+        # Not useless because in the base class there is not default value for second argument
+        super(NotUselessSuper, self).without_default_argument(first, second)
+
+    def with_default_argument_none(self, first, default_arg='NotNone'):
+        # Not useless because the default_arg is different from the one in the base class
+        super(NotUselessSuper, self).with_default_argument_none(first, default_arg)
+
+    def without_default_argument2(self, first, second=None):
+        # Not useless because in the base class there is not default value for second argument
+        super(NotUselessSuper, self).without_default_argument2(first, second)
+
+    def with_default_argument_int(self, first, default_arg="42"):
+        # Not useless because the default_arg is a string whereas in the base class it's an int
+        super(NotUselessSuper, self).with_default_argument_int(first, default_arg)
+
+    def with_default_argument_tuple(self, first, default_arg=("42", "a")):
+        # Not useless because the default_arg is different from the one in the base class
+        super(NotUselessSuper, self).with_default_argument_tuple(first, default_arg)
+
+    def with_default_argument_dict(self, first, default_arg={'foo': 'bar'}):
+        # Not useless because the default_arg is different from the one in the base class
+        super(NotUselessSuper, self).with_default_argument_dict(first, default_arg)
+
+    default_var = 2
+    def with_default_argument_var(self, first, default_arg=default_var):
+        # Not useless because the default_arg refers to a different variable from the one in the base class
+        super(NotUselessSuper, self).with_default_argument_var(first, default_arg)
+
+    def with_default_argument_bis(self, first, default_arg="default"):
+        # Although the default_arg is the same as in the base class, the call signature
+        # differs. Thus it is not useless.
+        super(NotUselessSuper, self).with_default_argument_bis(default_arg + "_argument")
+
+    def fake_method(self, param2="other"):
+        super(NotUselessSuper, self).fake_method(param2)
+
+    def with_default_arg(self, first, default_arg="only_in_super_base"):
+        # Not useless because the call of this method is different from the function signature
+        super(NotUselessSuper, self).with_default_arg(first, default_arg + "_and_here")
+
+    def with_default_arg_bis(self, first, default_arg="default_changed"):
+        # Not useless because the default value is different from the SuperBase one
+        super(NotUselessSuper, self).with_default_arg_bis(first, default_arg)
+
+    def with_default_arg_ter(self, first, default_arg="has_been_changed_again"):
+        # Not useless because the default value is different from the Base one
+        super(NotUselessSuper, self).with_default_arg_ter(first, default_arg)
+
+    def with_default_arg_quad(self, first, default_arg="has_been_changed"):
+        # Not useless because the default value is the same as in the base but the
+        # call is different from the signature
+        super(NotUselessSuper, self).with_default_arg_quad(first, default_arg + "_and_modified")
+
+    def with_default_unhandled(self, first, default_arg=lambda: True):
+        # Not useless because the default value type is not explicitly handled (Lambda), so assume they are different
+        super(NotUselessSuper, self).with_default_unhandled(first, default_arg)
+---
+[T3] pylint/lint/caching.py L16-L25 | pylint.lint.caching._get_pdata_path
+def _get_pdata_path(
+    base_name: Path, recurs: int, pylint_home: Path = Path(PYLINT_HOME)
+) -> Path:
+    # We strip all characters that can't be used in a filename
+    # Also strip '/' and '\\' because we want to create a single file, not sub-directories
+    underscored_name = "_".join(
+        str(p.replace(":", "_").replace("/", "_").replace("\\", "_"))
+        for p in base_name.parts
+    )
+    return pylint_home / f"{underscored_name}_{recurs}.stats"
+---
+# Preserved Dependencies
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_b746ec69eca8c0d8 @L42
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_c58840b468e0cbfb @L53
+EDGE sym_fdeae6bb813d298c --contains[EXTRACTED]--> sym_403e03b2cd762b39 @L165
+EDGE sym_fdeae6bb813d298c --contains[EXTRACTED]--> sym_5831bcab49ff4052 @L173

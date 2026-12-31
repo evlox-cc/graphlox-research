@@ -1,0 +1,22 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1234,6 +1234,10 @@ class QuerySet(models.QuerySet):
+         """
+         return self.aggregate(**kwargs)
+ 
++    def _strip_unused_annotations(self):
++        # Remove annotations that are not used in filters, other annotations, or ordering
++        self._annotations = {k: v for k, v in self._annotations.items() if k in self._fields}
++
+     def count(self):
+         """
+         Return the number of objects in the queryset.
+@@ -1242,6 +1246,7 @@ class QuerySet(models.QuerySet):
+         """
+         if self._fields:
+             return self.aggregate(count=Count('*'))['count']
++        self._strip_unused_annotations()
+         return self.query.get_count(using=self.db)
+ 
+     def distinct(self, *fields):

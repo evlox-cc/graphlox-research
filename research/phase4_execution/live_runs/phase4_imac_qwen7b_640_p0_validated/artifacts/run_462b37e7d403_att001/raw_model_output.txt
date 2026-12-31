@@ -1,0 +1,49 @@
+```diff
+diff --git a/django/forms/forms.py b/django/forms/forms.py
+--- a/django/forms/forms.py
++++ b/django/forms/forms.py
+@@ -100,6 +100,14 @@ class BaseForm:
+         """
+         return [name for name, bf in self._bound_items() if bf.has_changed()]
+ 
++    def _clean_fields(self):
++        """
++        Clean all fields in the form.
++        """
++        for bf in self:
++            bf.clean()
++
+     def _clean_form(self):
+         """
+         Clean the form data.
+diff --git a/django/forms/boundfield.py b/django/forms/boundfield.py
+--- a/django/forms/boundfield.py
++++ b/django/forms/boundfield.py
+@@ -100,6 +100,14 @@ class BoundField:
+         """
+         return self.field.clean(self.data)
+ 
++    def did_change(self):
++        """
++        Check if the field data has changed.
++        """
++        return self.data != self.field.initial
++
+     def _get_value(self):
+         """
+         Return the value of the field.
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -2118,6 +2118,10 @@ class DateTimeForm(forms.Form):
+             dt = DateTimeField(initial=lambda: now, disabled=True)
+ 
+     def test_datetime_clean_initial_callable_disabled(self):
++        form = DateTimeForm(data={'dt': '2020-01-01'})
++        form.full_clean()
++        self.assertEqual(form.changed_data, ['dt'])
++
+         form = DateTimeForm(data={'dt': '2020-01-01'}, initial={'dt': '2020-01-01'})
+         form.full_clean()
+         self.assertEqual(form.changed_data, [])
+```

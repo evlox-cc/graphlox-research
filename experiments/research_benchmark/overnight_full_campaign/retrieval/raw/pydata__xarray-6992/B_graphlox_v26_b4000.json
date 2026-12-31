@@ -1,0 +1,105 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "xarray/core/dataset.py",
+      "xarray/core/indexes.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 4156.07,
+    "query_ms": 224.4,
+    "rendered_context": "FILE: xarray/core/_reductions.py (python)\nSYMBOL: xarray.core._reductions.DataArrayGroupByReductions.all\nTYPE: method\nLINES: 4399-4474 (context: 4396-4477)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e\nREASON: Matched terms: all, core, data, xarray\nSOURCE:\n4396 |                 **kwargs,\n4397 |             )\n4398 | \n4399 |     def all(\n4400 |         self,\n4401 |         dim: None | Hashable | Sequence[Hashable] = None,\n4402 |         *,\n4403 |         keep_attrs: bool | None = None,\n4404 |         **kwargs: Any,\n4405 |     ) -> DataArray:\n4406 |         \"\"\"\n4407 |         Reduce this DataArray's data by applying ``all`` along some dimension(s).\n4408 | \n4409 |         Parameters\n4410 |         ----------\n4411 |         dim : hashable or iterable of hashable, default: None\n4412 |             Name of dimension[s] along which to apply ``all``. For e.g. ``dim=\"x\"``\n4413 |             or ``dim=[\"x\", \"y\"]``. If None, will reduce over all dimensions.\n4414 |         keep_attrs : bool or None, optional\n4415 |             If True, ``attrs`` will be copied from the original\n4416 |             object to the new one.  If False, the new object will be\n4417 |             returned without attributes.\n4418 |         **kwargs : Any\n4419 |             Additional keyword arguments passed on to the appropriate array\n4420 |             function for calculating ``all`` on this object's data.\n4421 |             These could include dask-specific kwargs like ``split_every``.\n4422 | \n4423 |         Returns\n4424 |         -------\n4425 |         reduced : DataArray\n4426 |             New DataArray with ``all`` applied to its data and the\n4427 |             indicated dimension(s) removed\n4428 | \n4429 |         See Also\n4430 |         --------\n4431 |         numpy.all\n4432 |         dask.array.all\n4433 |         DataArray.all\n4434 |         :ref:`groupby`\n4435 |             User guide on groupby operations.\n4436 | \n4437 |         Examples\n4438 |         --------\n4439 |         >>> da = xr.DataArray(\n4440 |         ...     np.array([True, True, True, True, True, False], dtype=bool),\n4441 |         ...     dims=\"time\",\n4442 |         ...     coords=dict(\n4443 |         ...         time=(\"time\", pd.date_range(\"01-01-2001\", freq=\"M\", periods=6)),\n4444 |         ...         labels=(\"time\", np.array([\"a\", \"b\", \"c\", \"c\", \"b\", \"a\"])),\n4445 |         ...     ),\n4446 |         ... )\n4447 |         >>> da\n4448 |         <xarray.DataArray (time: 6)>\n4449 |         array([ True,  True,  True,  True,  True, False])\n4450 |         Coordinates:\n4451 |           * time     (time) datetime64[ns] 2001-01-31 2001-02-28 ... 2001-06-30\n4452 |             labels   (time) <U1 'a' 'b' 'c' 'c' 'b' 'a'\n4453 | \n4454 |         >>> da.groupby(\"labels\").all()\n4455 |         <xarray.DataArray (labels: 3)>\n4456 |         array([False,  True,  True])\n4457 |         Coordinates:\n4458 |           * labels   (labels) object 'a' 'b' 'c'\n4459 |         \"\"\"\n4460 |         if flox and OPTIONS[\"use_flox\"] and contains_only_dask_or_numpy(self._obj):\n4461 |             return self._flox_reduce(\n4462 |                 func=\"all\",\n4463 |                 dim=dim,\n4464 |                 # fill_value=fill_value,\n4465 |                 keep_attrs=keep_attrs,\n4466 |                 **kwargs,\n4467 |             )\n4468 |         else:\n4469 |             return self.reduce(\n4470 |                 duck_array_ops.array_all,\n4471 |                 dim=dim,\n4472 |                 keep_attrs=keep_attrs,\n4473 |                 **kwargs,\n4474 |             )\n4475 | \n4476 |     def any(\n4477 |         self,\n---\nFILE: xarray/core/_reductions.py (python)\nSYMBOL: xarray.core._reductions.DataArrayGroupByReductions.any\nTYPE: method\nLINES: 4476-4551 (context: 4473-4554)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e\nREASON: Matched terms: any, core, data, xarray\nSOURCE:\n4473 |                 **kwargs,\n4474 |             )\n4475 | \n4476 |     def any(\n4477 |         self,\n4478 |         dim: None | Hashable | Sequence[Hashable] = None,\n4479 |         *,\n4480 |         keep_attrs: bool | None = None,\n4481 |         **kwargs: Any,\n4482 |     ) -> DataArray:\n4483 |         \"\"\"\n4484 |         Reduce this DataArray's data by applying ``any`` along some dimension(s).\n4485 | \n4486 |         Parameters\n4487 |         ----------\n4488 |         dim : hashable or iterable of hashable, default: None\n4489 |             Name of dimension[s] along which to apply ``any``. For e.g. ``dim=\"x\"``\n4490 |             or ``dim=[\"x\", \"y\"]``. If None, will reduce over all dimensions.\n4491 |         keep_attrs : bool or None, optional\n4492 |             If True, ``attrs`` will be copied from the original\n4493 |             object to the new one.  If False, the new object will be\n4494 |             returned without attributes.\n4495 |         **kwargs : Any\n4496 |             Additional keyword arguments passed on to the appropriate array\n4497 |             function for calculating ``any`` on this object's data.\n4498 |             These could include dask-specific kwargs like ``split_every``.\n4499 | \n4500 |         Returns\n4501 |         -------\n4502 |         reduced : DataArray\n4503 |             New DataArray with ``any`` applied to its data and the\n4504 |             indicated dimension(s) removed\n4505 | \n4506 |         See Also\n4507 |         --------\n4508 |         numpy.any\n4509 |         dask.array.any\n4510 |         DataArray.any\n4511 |         :ref:`groupby`\n4512 |             User guide on groupby operations.\n4513 | \n4514 |         Examples\n4515 |         --------\n4516 |         >>> da = xr.DataArray(\n4517 |         ...     np.array([True, True, True, True, True, False], dtype=bool),\n4518 |         ...     dims=\"time\",\n4519 |         ...     coords=dict(\n4520 |         ...         time=(\"time\", pd.date_range(\"01-01-2001\", freq=\"M\", periods=6)),\n4521 |         ...         labels=(\"time\", np.array([\"a\", \"b\", \"c\", \"c\", \"b\", \"a\"])),\n4522 |         ...     ),\n4523 |         ... )\n4524 |         >>> da\n4525 |         <xarray.DataArray (time: 6)>\n4526 |         array([ True,  True,  True,  True,  True, False])\n4527 |         Coordinates:\n4528 |           * time     (time) datetime64[ns] 2001-01-31 2001-02-28 ... 2001-06-30\n4529 |             labels   (time) <U1 'a' 'b' 'c' 'c' 'b' 'a'\n4530 | \n4531 |         >>> da.groupby(\"labels\").any()\n4532 |         <xarray.DataArray (labels: 3)>\n4533 |         array([ True,  True,  True])\n4534 |         Coordinates:\n4535 |           * labels   (labels) object 'a' 'b' 'c'\n4536 |         \"\"\"\n4537 |         if flox and OPTIONS[\"use_flox\"] and contains_only_dask_or_numpy(self._obj):\n4538 |             return self._flox_reduce(\n4539 |                 func=\"any\",\n4540 |                 dim=dim,\n4541 |                 # fill_value=fill_value,\n4542 |                 keep_attrs=keep_attrs,\n4543 |                 **kwargs,\n4544 |             )\n4545 |         else:\n4546 |             return self.reduce(\n4547 |                 duck_array_ops.array_any,\n4548 |                 dim=dim,\n4549 |                 keep_attrs=keep_attrs,\n4550 |                 **kwargs,\n4551 |             )\n4552 | \n4553 |     def max(\n4554 |         self,\n---\nFILE: xarray/core/_reductions.py (python)\nSYMBOL: xarray.core._reductions.DataArrayReductions.all\nTYPE: method\nLINES: 1113-1177 (context: 1110-1180)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e\nREASON: Matched terms: all, core, data, xarray\nSOURCE:\n1110 |             **kwargs,\n1111 |         )\n1112 | \n1113 |     def all(\n1114 |         self,\n1115 |         dim: None | Hashable | Sequence[Hashable] = None,\n1116 |         *,\n1117 |         keep_attrs: bool | None = None,\n1118 |         **kwargs: Any,\n1119 |     ) -> DataArray:\n1120 |         \"\"\"\n1121 |         Reduce this DataArray's data by applying ``all`` along some dimension(s).\n1122 | \n1123 |         Parameters\n1124 |         ----------\n1125 |         dim : hashable or iterable of hashable, default: None\n1126 |             Name of dimension[s] along which to apply ``all``. For e.g. ``dim=\"x\"``\n1127 |             or ``dim=[\"x\", \"y\"]``. If None, will reduce over all dimensions.\n1128 |         keep_attrs : bool or None, optional\n1129 |             If True, ``attrs`` will be copied from the original\n1130 |             object to the new one.  If False, the new object will be\n1131 |             returned without attributes.\n1132 |         **kwargs : Any\n1133 |             Additional keyword arguments passed on to the appropriate array\n1134 |             function for calculating ``all`` on this object's data.\n1135 |             These could include dask-specific kwargs like ``split_every``.\n1136 | \n1137 |         Returns\n1138 |         -------\n1139 |         reduced : DataArray\n1140 |             New DataArray with ``all`` applied to its data and the\n1141 |             indicated dimension(s) removed\n1142 | \n1143 |         See Also\n1144 |         --------\n1145 |         numpy.all\n1146 |         dask.array.all\n1147 |         Dataset.all\n1148 |         :ref:`agg`\n1149 |             User guide on reduction or aggregation operations.\n1150 | \n1151 |         Examples\n1152 |         --------\n1153 |         >>> da = xr.DataArray(\n1154 |         ...     np.array([True, True, True, True, True, False], dtype=bool),\n1155 |         ...     dims=\"time\",\n1156 |         ...     coords=dict(\n1157 |         ...         time=(\"time\", pd.date_range(\"01-01-2001\", freq=\"M\", periods=6)),\n1158 |         ...         labels=(\"time\", np.array([\"a\", \"b\", \"c\", \"c\", \"b\", \"a\"])),\n1159 |         ...     ),\n1160 |         ... )\n1161 |         >>> da\n1162 |         <xarray.DataArray (time: 6)>\n1163 |         array([ True,  True,  True,  True,  True, False])\n1164 |         Coordinates:\n1165 |           * time     (time) datetime64[ns] 2001-01-31 2001-02-28 ... 2001-06-30\n1166 |             labels   (time) <U1 'a' 'b' 'c' 'c' 'b' 'a'\n1167 | \n1168 |         >>> da.all()\n1169 |         <xarray.DataArray ()>\n1170 |         array(False)\n1171 |         \"\"\"\n1172 |         return self.reduce(\n1173 |             duck_array_ops.array_all,\n1174 |             dim=dim,\n1175 |             keep_attrs=keep_attrs,\n1176 |             **kwargs,\n1177 |         )\n1178 | \n1179 |     def any(\n1180 |         self,\n---\nFILE: xarray/core/_reductions.py (python)\nSYMBOL: xarray.core._reductions.DataArrayReductions.any\nTYPE: method\nLINES: 1179-1243 (context: 1176-1246)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e\nREASON: Matched terms: any, core, data, xarray\nSOURCE:\n1176 |             **kwargs,\n1177 |         )\n1178 | \n1179 |     def any(\n1180 |         self,\n1181 |         dim: None | Hashable | Sequence[Hashable] = None,\n1182 |         *,\n1183 |         keep_attrs: bool | None = None,\n1184 |         **kwargs: Any,\n1185 |     ) -> DataArray:\n1186 |         \"\"\"\n1187 |         Reduce this DataArray's data by applying ``any`` along some dimension(s).\n1188 | \n1189 |         Parameters\n1190 |         ----------\n1191 |         dim : hashable or iterable of hashable, default: None\n1192 |             Name of dimension[s] along which to apply ``any``. For e.g. ``dim=\"x\"``\n1193 |             or ``dim=[\"x\", \"y\"]``. If None, will reduce over all dimensions.\n1194 |         keep_attrs : bool or None, optional\n1195 |             If True, ``attrs`` will be copied from the original\n1196 |             object to the new one.  If False, the new object will be\n1197 |             returned without attributes.\n1198 |         **kwargs : Any\n1199 |             Additional keyword arguments passed on to the appropriate array\n1200 |             function for calculating ``any`` on this object's data.\n1201 |             These could include dask-specific kwargs like ``split_every``.\n1202 | \n1203 |         Returns\n1204 |         -------\n1205 |         reduced : DataArray\n1206 |             New DataArray with ``any`` applied to its data and the\n1207 |             indicated dimension(s) removed\n1208 | \n1209 |         See Also\n1210 |         --------\n1211 |         numpy.any\n1212 |         dask.array.any\n1213 |         Dataset.any\n1214 |         :ref:`agg`\n1215 |             User guide on reduction or aggregation operations.\n1216 | \n1217 |         Examples\n1218 |         --------\n1219 |         >>> da = xr.DataArray(\n1220 |         ...     np.array([True, True, True, True, True, False], dtype=bool),\n1221 |         ...     dims=\"time\",\n1222 |         ...     coords=dict(\n1223 |         ...         time=(\"time\", pd.date_range(\"01-01-2001\", freq=\"M\", periods=6)),\n1224 |         ...         labels=(\"time\", np.array([\"a\", \"b\", \"c\", \"c\", \"b\", \"a\"])),\n1225 |         ...     ),\n1226 |         ... )\n1227 |         >>> da\n1228 |         <xarray.DataArray (time: 6)>\n1229 |         array([ True,  True,  True,  True,  True, False])\n1230 |         Coordinates:\n1231 |           * time     (time) datetime64[ns] 2001-01-31 2001-02-28 ... 2001-06-30\n1232 |             labels   (time) <U1 'a' 'b' 'c' 'c' 'b' 'a'\n1233 | \n1234 |         >>> da.any()\n1235 |         <xarray.DataArray ()>\n1236 |         array(True)\n1237 |         \"\"\"\n1238 |         return self.reduce(\n1239 |             duck_array_ops.array_any,\n1240 |             dim=dim,\n1241 |             keep_attrs=keep_attrs,\n1242 |             **kwargs,\n1243 |         )\n1244 | \n1245 |     def max(\n1246 |         self,",
+    "selected_files": [
+      "xarray/core/_reductions.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 4477,
+        "context_start_line": 4396,
+        "end_line": 4474,
+        "file_path": "xarray/core/_reductions.py",
+        "file_sha256": "5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_d3bc855f917d984b",
+        "qualified_name": "xarray.core._reductions.DataArrayGroupByReductions.all",
+        "reason": "Matched terms: all, core, data, xarray",
+        "score": 1.08,
+        "start_line": 4399
+      },
+      {
+        "context_end_line": 4554,
+        "context_start_line": 4473,
+        "end_line": 4551,
+        "file_path": "xarray/core/_reductions.py",
+        "file_sha256": "5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_b2e9d6ed8700e5cf",
+        "qualified_name": "xarray.core._reductions.DataArrayGroupByReductions.any",
+        "reason": "Matched terms: any, core, data, xarray",
+        "score": 1.08,
+        "start_line": 4476
+      },
+      {
+        "context_end_line": 1180,
+        "context_start_line": 1110,
+        "end_line": 1177,
+        "file_path": "xarray/core/_reductions.py",
+        "file_sha256": "5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_07f7940b50af789e",
+        "qualified_name": "xarray.core._reductions.DataArrayReductions.all",
+        "reason": "Matched terms: all, core, data, xarray",
+        "score": 1.08,
+        "start_line": 1113
+      },
+      {
+        "context_end_line": 1246,
+        "context_start_line": 1176,
+        "end_line": 1243,
+        "file_path": "xarray/core/_reductions.py",
+        "file_sha256": "5b82994184961c6c5d2e5b6a21501690641ed7e9e822fc0397f4b0fbe6dbd37e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_05036155d56ce3f6",
+        "qualified_name": "xarray.core._reductions.DataArrayReductions.any",
+        "reason": "Matched terms: any, core, data, xarray",
+        "score": 1.08,
+        "start_line": 1179
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3897,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "pydata__xarray-6992__B_graphlox_v26__b4000",
+  "split": "development",
+  "task_id": "pydata__xarray-6992",
+  "timestamp_utc": "2026-12-27T20:24:52.759420+00:00",
+  "token_budget": 4000
+}

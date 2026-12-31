@@ -1,0 +1,59 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 8,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "xarray/core/indexing.py",
+      "xarray/core/variable.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 778.39,
+    "query_ms": 80.62,
+    "rendered_context": "FILE: xarray/tests/test_dataset.py (python)\nLINES: 2041-2100\nSCORE: 61.1235\nSOURCE:\n2041 |         assert_identical(expected, actual)\n2042 | \n2043 |     def test_copy(self):\n2044 |         data = create_test_data()\n2045 |         data.attrs['Test'] = [1, 2, 3]\n2046 | \n2047 |         for copied in [data.copy(deep=False), copy(data)]:\n2048 |             assert_identical(data, copied)\n2049 |             assert data.encoding == copied.encoding\n2050 |             # Note: IndexVariable objects with string dtype are always\n2051 |             # copied because of xarray.core.util.safe_cast_to_index.\n2052 |             # Limiting the test to data variables.\n2053 |             for k in data.data_vars:\n2054 |                 v0 = data.variables[k]\n2055 |                 v1 = copied.variables[k]\n2056 |                 assert source_ndarray(v0.data) is source_ndarray(v1.data)\n2057 |             copied['foo'] = ('z', np.arange(5))\n2058 |             assert 'foo' not in data\n2059 | \n2060 |             copied.attrs['foo'] = 'bar'\n2061 |             assert 'foo' not in data.attrs\n2062 |             assert data.attrs['Test'] is copied.attrs['Test']\n2063 | \n2064 |         for copied in [data.copy(deep=True), deepcopy(data)]:\n2065 |             assert_identical(data, copied)\n2066 |             for k, v0 in data.variables.items():\n2067 |                 v1 = copied.variables[k]\n2068 |                 assert v0 is not v1\n2069 | \n2070 |             assert data.attrs['Test'] is not copied.attrs['Test']\n2071 | \n2072 |     def test_copy_with_data(self):\n2073 |         orig = create_test_data()\n2074 |         new_data = {k: np.random.randn(*v.shape)\n2075 |                     for k, v in orig.data_vars.items()}\n2076 |         actual = orig.copy(data=new_data)\n2077 | \n2078 |         expected = orig.copy()\n2079 |         for k, v in new_data.items():\n2080 |             expected[k].data = v\n2081 |         assert_identical(expected, actual)\n2082 | \n2083 |     @pytest.mark.xfail(raises=AssertionError)\n2084 |     @pytest.mark.parametrize('deep, expected_orig', [\n2085 |         [True,\n2086 |          xr.DataArray(xr.IndexVariable('a', np.array([1, 2])),\n2087 |                       coords={'a': [1, 2]}, dims=['a'])],\n2088 |         [False,\n2089 |          xr.DataArray(xr.IndexVariable('a', np.array([999, 2])),\n2090 |                       coords={'a': [999, 2]}, dims=['a'])]])\n2091 |     def test_copy_coords(self, deep, expected_orig):\n2092 |         \"\"\"The test fails for the shallow copy, and apparently only on Windows\n2093 |         for some reason. In windows coords seem to be immutable unless it's one\n2094 |         dataset deep copied from another.\"\"\"\n2095 |         ds = xr.DataArray(\n2096 |             np.ones([2, 2, 2]),\n2097 |             coords={'a': [1, 2], 'b': ['x', 'y'], 'c': [0, 1]},\n2098 |             dims=['a', 'b', 'c'],\n2099 |             name='value').to_dataset()\n2100 |         ds_cp = ds.copy(deep=deep)\n---\nFILE: xarray/core/dataset.py (python)\nLINES: 901-960\nSCORE: 60.6933\nSOURCE:\n 901 |         Coordinates:\n 902 |         * x        (x) <U3 'one' 'two'\n 903 |         Dimensions without coordinates: dim_0, dim_1\n 904 |         Data variables:\n 905 |             foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003\n 906 |             bar      (x) int64 -1 2\n 907 | \n 908 |         Changing the data using the ``data`` argument maintains the\n 909 |         structure of the original object, but with the new data. Original\n 910 |         object is unaffected.\n 911 | \n 912 |         >>> ds.copy(data={'foo': np.arange(6).reshape(2, 3), 'bar': ['a', 'b']})\n 913 |         <xarray.Dataset>\n 914 |         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)\n 915 |         Coordinates:\n 916 |         * x        (x) <U3 'one' 'two'\n 917 |         Dimensions without coordinates: dim_0, dim_1\n 918 |         Data variables:\n 919 |             foo      (dim_0, dim_1) int64 0 1 2 3 4 5\n 920 |             bar      (x) <U1 'a' 'b'\n 921 |         >>> ds\n 922 |         <xarray.Dataset>\n 923 |         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)\n 924 |         Coordinates:\n 925 |         * x        (x) <U3 'one' 'two'\n 926 |         Dimensions without coordinates: dim_0, dim_1\n 927 |         Data variables:\n 928 |             foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003\n 929 |             bar      (x) int64 -1 2\n 930 | \n 931 |         See Also\n 932 |         --------\n 933 |         pandas.DataFrame.copy\n 934 |         \"\"\"  # noqa\n 935 |         if data is None:\n 936 |             variables = OrderedDict((k, v.copy(deep=deep))\n 937 |                                     for k, v in self._variables.items())\n 938 |         elif not utils.is_dict_like(data):\n 939 |             raise ValueError('Data must be dict-like')\n 940 |         else:\n 941 |             var_keys = set(self.data_vars.keys())\n 942 |             data_keys = set(data.keys())\n 943 |             keys_not_in_vars = data_keys - var_keys\n 944 |             if keys_not_in_vars:\n 945 |                 raise ValueError(\n 946 |                     'Data must only contain variables in original '\n 947 |                     'dataset. Extra variables: {}'\n 948 |                     .format(keys_not_in_vars))\n 949 |             keys_missing_from_data = var_keys - data_keys\n 950 |             if keys_missing_from_data:\n 951 |                 raise ValueError(\n 952 |                     'Data must contain all variables in original '\n 953 |                     'dataset. Data is missing {}'\n 954 |                     .format(keys_missing_from_data))\n 955 |             variables = OrderedDict((k, v.copy(deep=deep, data=data.get(k)))\n 956 |                                     for k, v in self._variables.items())\n 957 | \n 958 |         attrs = copy.deepcopy(self._attrs) if deep else copy.copy(self._attrs)\n 959 | \n 960 |         return self._replace(variables, attrs=attrs)",
+    "selected_files": [
+      "xarray/core/dataset.py",
+      "xarray/tests/test_dataset.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 2100,
+        "file_path": "xarray/tests/test_dataset.py",
+        "qualified_name": "xarray/tests/test_dataset.py:2041-2100",
+        "score": 61.1235,
+        "start_line": 2041
+      },
+      {
+        "end_line": 960,
+        "file_path": "xarray/core/dataset.py",
+        "qualified_name": "xarray/core/dataset.py:901-960",
+        "score": 60.6933,
+        "start_line": 901
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1649
+  },
+  "run_id": "pydata__xarray-3095__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "pydata__xarray-3095",
+  "timestamp_utc": "2026-12-27T20:24:23.650485+00:00",
+  "token_budget": 2000
+}

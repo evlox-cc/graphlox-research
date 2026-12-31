@@ -1,0 +1,296 @@
+# Repository: django/django
+# Task ID: django__django-16263
+
+## Issue Description
+Strip unused annotations from count queries
+Description
+	
+The query below produces a SQL statement that includes the Count('chapters'), despite not not being used in any filter operations.
+Book.objects.annotate(Count('chapters')).count()
+It produces the same results as:
+Book.objects.count()
+Django could be more intelligent about what annotations to include in the query produced by queryset.count(), stripping out any annotations that are not referenced by filters, other annotations or ordering. This should speed up calls to count() with complex annotations.
+There seems to be precedent for this: select_related calls are ignored with count() queries.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5a9646314feb6445
+---
+[T1] django/db/models/query.py L1-L2649 | module django.db.models.query
+---
+[T1] django/db/models/query.py L291-L1993 | class django.db.models.query.QuerySet: class QuerySet(AltersData):
+---
+[T3] django/db/models/query.py L614-L625 | django.db.models.query.QuerySet.count
+def count(self):
+        """
+        Perform a SELECT COUNT() and return the number of records as an
+        integer.
+
+        If the QuerySet is already fully cached, return the length of the
+        cached results set to avoid multiple SELECT COUNT(*) calls.
+        """
+        if self._result_cache is not None:
+            return len(self._result_cache)
+
+        return self.query.get_count(using=self.db)
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.aupdate_or_create
+class QuerySet(AltersData):
+    async def aupdate_or_create(self, defaults=None, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.filter
+class QuerySet(AltersData):
+    def filter(self, *args, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._filter_or_exclude_inplace
+class QuerySet(AltersData):
+    def _filter_or_exclude_inplace(self, negate, args, kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.difference
+class QuerySet(AltersData):
+    def difference(self, *other_qs):
+        # If the query is an EmptyQuerySet, return it.: ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.select_related
+class QuerySet(AltersData):
+    def select_related(self, *fields): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.annotate
+class QuerySet(AltersData):
+    def annotate(self, *args, **kwargs): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._annotate
+class QuerySet(AltersData):
+    def _annotate(self, args, kwargs, select=True): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._chain
+class QuerySet(AltersData):
+    def _chain(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._validate_values_are_expressions
+class QuerySet(AltersData):
+    @staticmethod
+    def _validate_values_are_expressions(values, method_name): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._not_support_combined_queries
+class QuerySet(AltersData):
+    def _not_support_combined_queries(self, operation_name): ...
+---
+[T2] tests/admin_views/admin.py | tests.admin_views.admin.PersonAdmin
+class PersonAdmin(admin.ModelAdmin):
+    def get_changelist_formset(self, request, **kwargs): ...
+    def get_queryset(self, request):
+            # Order by a field that isn't in list display, to be able to test
+            # whether ordering is preserved.: ...
+---
+[T2] tests/admin_views/admin.py | tests.admin_views.admin.ArticleAdmin9
+class ArticleAdmin9(admin.ModelAdmin):
+    def has_change_permission(self, request, obj=None):
+            # Simulate that the user can't change a specific object.: ...
+---
+[T1] tests/admin_views/models.py L1-L1137 | module tests.admin_views.models
+---
+[T3] tests/admin_views/models.py L1028-L1030 | tests.admin_views.models.NotReferenced
+class NotReferenced(models.Model):
+    # Don't point any FK at this model.
+    pass
+---
+[T2] tests/admin_views/models.py | tests.admin_views.models.ReferencedByGenRel
+class ReferencedByGenRel(models.Model):
+    ...
+---
+[T1] tests/aggregation_regress/tests.py L46-L1828 | class tests.aggregation_regress.tests.AggregationTests: class AggregationTests(TestCase):
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_aggregate_annotation
+class AggregationTests(TestCase):
+    def test_aggregate_annotation(self):
+        # Aggregates can be composed over annotations.
+        # The return type is derived from the composed aggregate: ...
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_pickle
+class AggregationTests(TestCase):
+    def test_pickle(self):
+        # Regression for #10197 -- Queries with aggregates can be pickled.
+        # First check that pickling is possible at all. No crash = success: ...
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_more_more_more
+class AggregationTests(TestCase):
+    def test_more_more_more(self):
+        # Regression for #10199 - Aggregate calls clone the original query so
+        # the original query can still be used: ...
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_having_group_by
+class AggregationTests(TestCase):
+    def test_having_group_by(self):
+        # When a field occurs on the LHS of a HAVING clause that it
+        # appears correctly in the GROUP BY clause: ...
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_name_expressions
+class AggregationTests(TestCase):
+    def test_name_expressions(self):
+        # Aggregates are spotted correctly from F objects.
+        # Note that Adrian's age is 34 in the fixtures, and he has one book
+        # so both conditions match one author.: ...
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_annotate_distinct_aggregate
+class AggregationTests(TestCase):
+    def test_annotate_distinct_aggregate(self):
+        # There are three books with rating of 4.0 and two of the books have
+        # the same price. Hence, the distinct removes one rating of 4.0
+        # from the results.: ...
+---
+[T1] tests/expressions/tests.py L91-L966 | class tests.expressions.tests.BasicExpressionsTests: class BasicExpressionsTests(TestCase):
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_filtering_on_annotate_that_uses_q
+class BasicExpressionsTests(TestCase):
+    @skipUnlessDBFeature("supports_boolean_expr_in_select_clause")
+    def test_filtering_on_annotate_that_uses_q(self): ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_object_create_with_aggregate
+class BasicExpressionsTests(TestCase):
+    def test_object_create_with_aggregate(self):
+        # Aggregates are not allowed when inserting new data: ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_object_update_fk
+class BasicExpressionsTests(TestCase):
+    def test_object_update_fk(self):
+        # F expressions cannot be used to update attributes which are foreign
+        # keys, or attributes which involve joins.: ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_annotate_with_annotation_in_value
+class CaseExpressionTests(TestCase):
+    def test_annotate_with_annotation_in_value(self): ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_annotate_values_not_in_order_by
+class CaseExpressionTests(TestCase):
+    def test_annotate_values_not_in_order_by(self): ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_annotate_with_empty_when
+class CaseExpressionTests(TestCase):
+    def test_annotate_with_empty_when(self): ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_annotate_with_full_when
+class CaseExpressionTests(TestCase):
+    def test_annotate_with_full_when(self): ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_filter_with_join_in_predicate
+class CaseExpressionTests(TestCase):
+    def test_filter_with_join_in_predicate(self): ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_filter_with_aggregation_in_condition
+class CaseExpressionTests(TestCase):
+    def test_filter_with_aggregation_in_condition(self): ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_update_with_expression_as_value
+class CaseExpressionTests(TestCase):
+    def test_update_with_expression_as_value(self): ...
+---
+[T2] tests/expressions_case/tests.py | tests.expressions_case.tests.CaseExpressionTests.test_update_with_expression_as_condition
+class CaseExpressionTests(TestCase):
+    def test_update_with_expression_as_condition(self): ...
+---
+[T2] tests/gis_tests/geoapp/test_regress.py | tests.gis_tests.geoapp.test_regress.GeoRegressionTests
+class GeoRegressionTests(TestCase):
+    def test_update(self): ...
+    def test_kmz(self): ...
+    @skipUnlessDBFeature("supports_extent_aggr")
+        def test_extent(self): ...
+    def test_unicode_date(self): ...
+    def test_empty_count(self): ...
+    @skipUnlessDBFeature("allows_group_by_lob")
+        def test_defer_or_only_with_annotate(self): ...
+    def test_boolean_conversion(self): ...
+---
+[T3] tests/gis_tests/geoapp/test_regress.py L79-L87 | tests.gis_tests.geoapp.test_regress.GeoRegressionTests.test_defer_or_only_with_annotate
+@skipUnlessDBFeature("allows_group_by_lob")
+    def test_defer_or_only_with_annotate(self):
+        "Regression for #16409. Make sure defer() and only() work with annotate()"
+        self.assertIsInstance(
+            list(City.objects.annotate(Count("point")).defer("name")), list
+        )
+        self.assertIsInstance(
+            list(City.objects.annotate(Count("point")).only("name")), list
+        )
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.InheritanceSameModelNameTests
+@isolate_apps("model_inheritance", "model_inheritance.tests")
+class InheritanceSameModelNameTests(SimpleTestCase):
+    def test_abstract_fk_related_name(self): ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name
+@isolate_apps("model_inheritance", "model_inheritance.tests")
+class InheritanceSameModelNameTests(SimpleTestCase):
+    def test_abstract_fk_related_name(self): ...
+---
+[T3] tests/model_inheritance/tests.py L579-L581 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referenced
+class Referenced(models.Model):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referenced.Meta
+class Meta:
+    ...
+---
+[T3] tests/model_inheritance/tests.py L583-L590 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.AbstractReferent
+class AbstractReferent(models.Model):
+            reference = models.ForeignKey(
+                Referenced, models.CASCADE, related_name=related_name
+            )
+
+            class Meta:
+                app_label = "model_inheritance"
+                abstract = True
+---
+[T3] tests/model_inheritance/tests.py L592-L594 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T3] tests/model_inheritance/tests.py L598-L600 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "tests"
+---
+[T3] tests/select_related/__init__.py L1-L1 | tests.select_related
+
+---
+# Preserved Dependencies
+EDGE sym_0451744e3677b5ce --calls[EXTRACTED]--> sym_21335b4f0ad91c1c @L1451
+EDGE sym_119e572265f9b9f1 --contains[EXTRACTED]--> sym_2e6927b7ad996d6b @L598
+EDGE sym_119e572265f9b9f1 --contains[EXTRACTED]--> sym_6671f082f3fc45c3 @L592
+EDGE sym_119e572265f9b9f1 --contains[EXTRACTED]--> sym_a032fe5ebcdc40d4 @L583
+EDGE sym_119e572265f9b9f1 --contains[EXTRACTED]--> sym_a7e4c2d25d25ea39 @L579
+EDGE sym_1c50681d785fb9eb --contains[EXTRACTED]--> sym_c8d535bcf335c647 @L291
+EDGE sym_319599ba2cdbb7f8 --calls[EXTRACTED]--> sym_199f3243d9ebd2dd @L1566
+EDGE sym_319599ba2cdbb7f8 --calls[EXTRACTED]--> sym_21335b4f0ad91c1c @L1560
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_0e057269b3927870 @L1021
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_116605364eceaf08 @L1680
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_2304f1aaa503e6cc @L1789
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_23e6090d132d673c @L480
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_2966c9c4e0cbf43a @L1007
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_31119887013bfae6 @L1208
+EDGE sym_697421b7ac6fc2d7 --contains[EXTRACTED]--> sym_0259f160cebf1143 @L1043
+EDGE sym_697421b7ac6fc2d7 --contains[EXTRACTED]--> sym_ba292d33e30e7787 @L1028
+EDGE sym_8211f798e3e6bb44 --contains[EXTRACTED]--> sym_060dc6d22de6c882 @L322
+EDGE sym_8211f798e3e6bb44 --contains[EXTRACTED]--> sym_1be44be9a34baeb7 @L338
+EDGE sym_8211f798e3e6bb44 --contains[EXTRACTED]--> sym_898a576eef6c79a8 @L150
+EDGE sym_9273b19f38f872c6 --calls[EXTRACTED]--> sym_199f3243d9ebd2dd @L1633
+EDGE sym_9273b19f38f872c6 --calls[EXTRACTED]--> sym_fb8d15e3ad77e53c @L1616
+EDGE sym_a7e4c2d25d25ea39 --contains[EXTRACTED]--> sym_74da8b92632a5002 @L580
+EDGE sym_b575d80733c97554 --calls[EXTRACTED]--> sym_21335b4f0ad91c1c @L1605
+EDGE sym_b575d80733c97554 --calls[EXTRACTED]--> sym_9273b19f38f872c6 @L1606
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_0451744e3677b5ce @L1446
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_0f25f53b4ad987af @L1473
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_199f3243d9ebd2dd @L1866
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_1d513f1be084c947 @L1529
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_21335b4f0ad91c1c @L1975
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_2418a1441550c555 @L991
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_319599ba2cdbb7f8 @L1551
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_4908a99bf98ee1cc @L614
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_9273b19f38f872c6 @L1615
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_b575d80733c97554 @L1600
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_fb8d15e3ad77e53c @L1961
+EDGE sym_da586a64a413645d --contains[EXTRACTED]--> sym_30fe4fbf485af498 @L79
+EDGE sym_f9a89cf0c625e8db --contains[EXTRACTED]--> sym_119e572265f9b9f1 @L576
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

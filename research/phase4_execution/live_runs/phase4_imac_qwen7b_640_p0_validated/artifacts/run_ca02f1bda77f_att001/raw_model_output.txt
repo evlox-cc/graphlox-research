@@ -1,0 +1,63 @@
+```diff
+diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py
+index 1234567..89abcde 100644
+--- a/django/db/models/constraints.py
++++ b/django/db/models/constraints.py
+@@ -19,6 +19,7 @@ class BaseConstraint:
+     default_violation_error_message = _("Constraint “%(name)s” is violated.")
+     violation_error_message = None
+ 
++    violation_error_code = None
+     # RemovedInDjango60Warning: When the deprecation ends, replace with:
+     # def __init__(self, *, name, violation_error_message=None):
+     def __init__(self, *args, name=None, violation_error_message=None, violation_error_code=None):
+@@ -30,6 +31,7 @@ class BaseConstraint:
+             raise TypeError(
+                 f"{self.__class__.__name__}.__init__() missing 1 required keyword-only "
+                 f"argument: 'name'"
++                f" or 'violation_error_code'"
+             )
+         self.name = name
+         if violation_error_message is not None:
+@@ -37,6 +39,7 @@ class BaseConstraint:
+         else:
+             self.violation_error_message = self.default_violation_error_message
+         if violation_error_code is not None:
++            self.violation_error_code = violation_error_code
+         else:
+             self.violation_error_code = "constraint_violation"
+         if args:
+diff --git a/tests/constraints/tests.py b/tests/constraints/tests.py
+index abcdefg..hijklmn 100644
+--- a/tests/constraints/tests.py
++++ b/tests/constraints/tests.py
+@@ -64,6 +64,7 @@ class BaseConstraintTests(TestCase):
+         c = BaseConstraint(
+             name="base_name", violation_error_message="custom %(name)s message"
+         )
++        c.violation_error_code = "custom_code"
+         self.assertEqual(c.get_violation_error_message(), "custom base_name message")
+ 
+     def test_custom_violation_error_code(self):
+diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py
+index 89abcde..1234567 100644
+--- a/django/db/models/constraints.py
++++ b/django/db/models/constraints.py
+@@ -85,6 +85,7 @@ class CheckConstraint(BaseConstraint):
+         self.check = check
+         if not getattr(check, "conditional", False):
+             raise TypeError(
++                f"CheckConstraint.check must be a Q instance or boolean expression with a code."
+                 "CheckConstraint.check must be a Q instance or boolean expression."
+             )
+         super().__init__(name=name, violation_error_message=violation_error_message)
+diff --git a/tests/constraints/tests.py b/tests/constraints/tests.py
+index hijklmn..abcdefg 100644
+--- a/tests/constraints/tests.py
++++ b/tests/constraints/tests.py
+@@ -638,6 +638,7 @@ class UniqueConstraintTests(TestCase):
+             def validate(self, model, instance, **kwargs):
+                 raise ValidationError({"name": ValidationError("Already exists.")})
+ 
++            violation_error_code = "unique_violation"
+```

@@ -1,0 +1,66 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "requests/sessions.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 127.04,
+    "query_ms": 66.9,
+    "rendered_context": "FILE: requests/packages/urllib3/contrib/ntlmpool.py (python)\nLINES: 31-90\nSCORE: 43.5641\nSOURCE:\n  31 |     scheme = 'https'\n  32 | \n  33 |     def __init__(self, user, pw, authurl, *args, **kwargs):\n  34 |         \"\"\"\n  35 |         authurl is a random URL on the server that is protected by NTLM.\n  36 |         user is the Windows user, probably in the DOMAIN\\\\username format.\n  37 |         pw is the password for the user.\n  38 |         \"\"\"\n  39 |         super(NTLMConnectionPool, self).__init__(*args, **kwargs)\n  40 |         self.authurl = authurl\n  41 |         self.rawuser = user\n  42 |         user_parts = user.split('\\\\', 1)\n  43 |         self.domain = user_parts[0].upper()\n  44 |         self.user = user_parts[1]\n  45 |         self.pw = pw\n  46 | \n  47 |     def _new_conn(self):\n  48 |         # Performs the NTLM handshake that secures the connection. The socket\n  49 |         # must be kept open while requests are performed.\n  50 |         self.num_connections += 1\n  51 |         log.debug('Starting NTLM HTTPS connection no. %d: https://%s%s' %\n  52 |                   (self.num_connections, self.host, self.authurl))\n  53 | \n  54 |         headers = {}\n  55 |         headers['Connection'] = 'Keep-Alive'\n  56 |         req_header = 'Authorization'\n  57 |         resp_header = 'www-authenticate'\n  58 | \n  59 |         conn = HTTPSConnection(host=self.host, port=self.port)\n  60 | \n  61 |         # Send negotiation message\n  62 |         headers[req_header] = (\n  63 |             'NTLM %s' % ntlm.create_NTLM_NEGOTIATE_MESSAGE(self.rawuser))\n  64 |         log.debug('Request headers: %s' % headers)\n  65 |         conn.request('GET', self.authurl, None, headers)\n  66 |         res = conn.getresponse()\n  67 |         reshdr = dict(res.getheaders())\n  68 |         log.debug('Response status: %s %s' % (res.status, res.reason))\n  69 |         log.debug('Response headers: %s' % reshdr)\n  70 |         log.debug('Response data: %s [...]' % res.read(100))\n  71 | \n  72 |         # Remove the reference to the socket, so that it can not be closed by\n  73 |         # the response object (we want to keep the socket open)\n  74 |         res.fp = None\n  75 | \n  76 |         # Server should respond with a challenge message\n  77 |         auth_header_values = reshdr[resp_header].split(', ')\n  78 |         auth_header_value = None\n  79 |         for s in auth_header_values:\n  80 |             if s[:5] == 'NTLM ':\n  81 |                 auth_header_value = s[5:]\n  82 |         if auth_header_value is None:\n  83 |             raise Exception('Unexpected %s response header: %s' %\n  84 |                             (resp_header, reshdr[resp_header]))\n  85 | \n  86 |         # Send authentication message\n  87 |         ServerChallenge, NegotiateFlags = \\\n  88 |             ntlm.parse_NTLM_CHALLENGE_MESSAGE(auth_header_value)\n  89 |         auth_msg = ntlm.create_NTLM_AUTHENTICATE_MESSAGE(ServerChallenge,\n  90 |                                                          self.user,\n---\nFILE: requests/models.py (python)\nLINES: 241-300\nSCORE: 43.2286\nSOURCE:\n 241 |         p.prepare(\n 242 |             method=self.method,\n 243 |             url=self.url,\n 244 |             headers=self.headers,\n 245 |             files=self.files,\n 246 |             data=self.data,\n 247 |             params=self.params,\n 248 |             auth=self.auth,\n 249 |             cookies=self.cookies,\n 250 |             hooks=self.hooks,\n 251 |         )\n 252 |         return p\n 253 | \n 254 | \n 255 | class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):\n 256 |     \"\"\"The fully mutable :class:`PreparedRequest <PreparedRequest>` object,\n 257 |     containing the exact bytes that will be sent to the server.\n 258 | \n 259 |     Generated from either a :class:`Request <Request>` object or manually.\n 260 | \n 261 |     Usage::\n 262 | \n 263 |       >>> import requests\n 264 |       >>> req = requests.Request('GET', 'http://httpbin.org/get')\n 265 |       >>> r = req.prepare()\n 266 |       <PreparedRequest [GET]>\n 267 | \n 268 |       >>> s = requests.Session()\n 269 |       >>> s.send(r)\n 270 |       <Response [200]>\n 271 | \n 272 |     \"\"\"\n 273 | \n 274 |     def __init__(self):\n 275 |         #: HTTP verb to send to the server.\n 276 |         self.method = None\n 277 |         #: HTTP URL to send the request to.\n 278 |         self.url = None\n 279 |         #: dictionary of HTTP headers.\n 280 |         self.headers = None\n 281 |         # The `CookieJar` used to create the Cookie header will be stored here\n 282 |         # after prepare_cookies is called\n 283 |         self._cookies = None\n 284 |         #: request body to send to the server.\n 285 |         self.body = None\n 286 |         #: dictionary of callback hooks, for internal usage.\n 287 |         self.hooks = default_hooks()\n 288 | \n 289 |     def prepare(self, method=None, url=None, headers=None, files=None,\n 290 |                 data=None, params=None, auth=None, cookies=None, hooks=None):\n 291 |         \"\"\"Prepares the entire request with the given parameters.\"\"\"\n 292 | \n 293 |         self.prepare_method(method)\n 294 |         self.prepare_url(url, params)\n 295 |         self.prepare_headers(headers)\n 296 |         self.prepare_cookies(cookies)\n 297 |         self.prepare_body(data, files)\n 298 |         self.prepare_auth(auth, url)\n 299 |         # Note that prepare_auth must be last to enable authentication schemes\n 300 |         # such as OAuth to work on a fully prepared request.\n---\nFILE: docs/conf.py (python)\nLINES: 211-248\nSCORE: 26.7275\nSOURCE:\n 211 | \n 212 | # Documents to append as an appendix to all manuals.\n 213 | #latex_appendices = []\n 214 | \n 215 | # If false, no module index is generated.\n 216 | #latex_domain_indices = True\n 217 | \n 218 | \n 219 | # -- Options for manual page output --------------------------------------------\n 220 | \n 221 | # One entry per manual page. List of tuples\n 222 | # (source start file, name, description, authors, manual section).\n 223 | man_pages = [\n 224 |     ('index', 'requests', u'Requests Documentation',\n 225 |      [u'Kenneth Reitz'], 1)\n 226 | ]\n 227 | \n 228 | # If true, show URL addresses after external links.\n 229 | #man_show_urls = False\n 230 | \n 231 | # -- Options for Texinfo output ------------------------------------------------\n 232 | \n 233 | # Grouping the document tree into Texinfo files. List of tuples\n 234 | # (source start file, target name, title, author,\n 235 | #  dir menu entry, description, category)\n 236 | texinfo_documents = [\n 237 |   ('index', 'Requests', u'Requests Documentation', u'Kenneth Reitz',\n 238 |    'Requests', 'One line description of project.', 'Miscellaneous'),\n 239 | ]\n 240 | \n 241 | # Documents to append as an appendix to all manuals.\n 242 | texinfo_appendices = []\n 243 | \n 244 | sys.path.append(os.path.abspath('_themes'))\n 245 | html_theme_path = ['_themes']\n 246 | html_theme = 'kr'\n 247 | \n 248 | intersphinx_mapping = {'urllib3': ('http://urllib3.readthedocs.org/en/latest', None)}",
+    "selected_files": [
+      "docs/conf.py",
+      "requests/models.py",
+      "requests/packages/urllib3/contrib/ntlmpool.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 90,
+        "file_path": "requests/packages/urllib3/contrib/ntlmpool.py",
+        "qualified_name": "requests/packages/urllib3/contrib/ntlmpool.py:31-90",
+        "score": 43.5641,
+        "start_line": 31
+      },
+      {
+        "end_line": 300,
+        "file_path": "requests/models.py",
+        "qualified_name": "requests/models.py:241-300",
+        "score": 43.2286,
+        "start_line": 241
+      },
+      {
+        "end_line": 248,
+        "file_path": "docs/conf.py",
+        "qualified_name": "docs/conf.py:211-248",
+        "score": 26.7275,
+        "start_line": 211
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1904
+  },
+  "run_id": "psf__requests-1921__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "psf__requests-1921",
+  "timestamp_utc": "2026-12-27T20:24:19.164879+00:00",
+  "token_budget": 2000
+}

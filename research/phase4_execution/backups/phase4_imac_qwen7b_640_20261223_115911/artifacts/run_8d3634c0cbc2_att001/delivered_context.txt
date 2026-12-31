@@ -1,0 +1,145 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-14248
+
+## Issue Description
+The difference of MatrixSymbols prints as a sum with (-1) coefficient
+Internally, differences like a-b are represented as the sum of a with `(-1)*b`, but they are supposed to print like a-b. This does not happen with MatrixSymbols. I tried three printers: str, pretty, and latex: 
+```
+from sympy import *
+A = MatrixSymbol('A', 2, 2)
+B = MatrixSymbol('B', 2, 2)
+print(A - A*B - B)
+pprint(A - A*B - B)
+latex(A - A*B - B)
+```
+Output:
+```
+(-1)*B + (-1)*A*B + A
+-B + -A⋅B + A
+'-1 B + -1 A B + A'
+```
+
+Based on a [Stack Overflow post](https://stackoverflow.com/q/48826611)
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: (-1)*b (not found in graph)]
+---
+[T3] sympy/matrices/expressions/matexpr.py L634-L690 | sympy.matrices.expressions.matexpr.MatrixSymbol
+class MatrixSymbol(MatrixExpr):
+    """Symbolic representation of a Matrix object
+
+    Creates a SymPy Symbol to represent a Matrix. This matrix has a shape and
+    can be included in Matrix Expressions
+
+    >>> from sympy import MatrixSymbol, Identity
+    >>> A = MatrixSymbol('A', 3, 4) # A 3 by 4 Matrix
+    >>> B = MatrixSymbol('B', 4, 3) # A 4 by 3 Matrix
+    >>> A.shape
+    (3, 4)
+    >>> 2*A*B + Identity(3)
+    I + 2*A*B
+    """
+    is_commutative = False
+    _diff_wrt = True
+
+    def __new__(cls, name, n, m):
+        n, m = sympify(n), sympify(m)
+        obj = Basic.__new__(cls, name, n, m)
+        return obj
+
+    def _hashable_content(self):
+        return(self.name, self.shape)
+
+    @property
+    def shape(self):
+        return self.args[1:3]
+
+    @property
+    def name(self):
+        return self.args[0]
+
+    def _eval_subs(self, old, new):
+        # only do substitutions in shape
+        shape = Tuple(*self.shape)._subs(old, new)
+        return MatrixSymbol(self.name, *shape)
+
+    def __call__(self, *args):
+        raise TypeError( "%s object is not callable" % self.__class__ )
+
+    def _entry(self, i, j, **kwargs):
+        return MatrixElement(self, i, j)
+
+    @property
+    def free_symbols(self):
+        return set((self,))
+
+    def doit(self, **hints):
+        if hints.get('deep', True):
+            return type(self)(self.name, self.args[1].doit(**hints),
+                    self.args[2].doit(**hints))
+        else:
+            return self
+
+    def _eval_simplify(self, **kwargs):
+        return self
+---
+[T3] sympy/printing/pretty/stringpict.py L111-L148 | sympy.printing.pretty.stringpict.stringPict.stack
+@staticmethod
+    def stack(*args):
+        """Put pictures on top of each other,
+        from top to bottom.
+        Returns string, baseline arguments for stringPict.
+        The baseline is the baseline of the second picture.
+        Everything is centered.
+        Baseline is the baseline of the second picture.
+        Strings are allowed.
+        The special value stringPict.LINE is a row of '-' extended to the width.
+        """
+        #convert everything to stringPicts; keep LINE
+        objects = []
+        for arg in args:
+            if arg is not stringPict.LINE and isinstance(arg, string_types):
+                arg = stringPict(arg)
+            objects.append(arg)
+
+        #compute new width
+        newWidth = max(
+            obj.width()
+            for obj in objects
+            if obj is not stringPict.LINE)
+
+        lineObj = stringPict(hobj('-', newWidth))
+
+        #replace LINE with proper lines
+        for i, obj in enumerate(objects):
+            if obj is stringPict.LINE:
+                objects[i] = lineObj
+
+        #stack the pictures, and center the result
+        newPicture = []
+        for obj in objects:
+            newPicture.extend(obj.picture)
+        newPicture = [line.center(newWidth) for line in newPicture]
+        newBaseline = objects[0].height() + objects[1].baseline
+        return '\n'.join(newPicture), newBaseline
+---
+[T3] sympy/assumptions/handlers/matrices.py L397-L402 | sympy.assumptions.handlers.matrices.AskDiagonalHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if AskDiagonalHandler._is_empty_or_1x1(expr):
+            return True
+        if Q.diagonal(expr) in conjuncts(assumptions):
+            return True
+---
+[T3] sympy/assumptions/handlers/matrices.py L151-L156 | sympy.assumptions.handlers.matrices.AskOrthogonalHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if not expr.is_square:
+            return False
+        if Q.orthogonal(expr) in conjuncts(assumptions):
+            return True
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

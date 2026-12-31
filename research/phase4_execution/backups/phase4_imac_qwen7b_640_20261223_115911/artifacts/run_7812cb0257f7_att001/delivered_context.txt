@@ -1,0 +1,402 @@
+# Repository: pydata/xarray
+# Task ID: pydata__xarray-3095
+
+## Issue Description
+REGRESSION: copy(deep=True) casts unicode indices to object
+Dataset.copy(deep=True) and DataArray.copy (deep=True/False) accidentally cast IndexVariable's with dtype='<U*' to object. Same applies to copy.copy() and copy.deepcopy().
+
+This is a regression in xarray >= 0.12.2. xarray 0.12.1 and earlier are unaffected.
+
+```
+
+In [1]: ds = xarray.Dataset(
+   ...:     coords={'x': ['foo'], 'y': ('x', ['bar'])},
+   ...:     data_vars={'z': ('x', ['baz'])})                                                              
+
+In [2]: ds                                                                                                                                                                                                                     
+Out[2]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [3]: ds.copy()                                                                                                                                                                                                              
+Out[3]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [4]: ds.copy(deep=True)                                                                                                                                                                                                     
+Out[4]: 
+<xarray.Dataset>
+Dimensions:  (x: 1)
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+Data variables:
+    z        (x) <U3 'baz'
+
+In [5]: ds.z                                                                                                                                                                                                                   
+Out[5]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) <U3 'foo'
+    y        (x) <U3 'bar'
+
+In [6]: ds.z.copy()                                                                                                                                                                                                            
+Out[6]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+
+In [7]: ds.z.copy(deep=True)                                                                                                                                                                                                   
+Out[7]: 
+<xarray.DataArray 'z' (x: 1)>
+array(['baz'], dtype='<U3')
+Coordinates:
+  * x        (x) object 'foo'
+    y        (x) <U3 'bar'
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_14caab21de350784
+---
+[UNRESOLVED_SYMBOL_MENTION: copy.copy]
+---
+[UNRESOLVED_SYMBOL_MENTION: ds.copy]
+---
+[T2] xarray/conventions.py | xarray.conventions.ensure_dtype_not_object
+def ensure_dtype_not_object(var, name=None):
+    # TODO: move this from conventions to backends? (it's not CF related): ...
+---
+[T2] xarray/core/alignment.py | xarray.core.alignment.reindex_variables.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T1] xarray/core/common.py L1-L1113 | module xarray.core.common
+---
+[T2] xarray/core/common.py | xarray.core.common.DataWithCoords.resample.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/common.py | xarray.core.common.full_like.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T1] xarray/core/computation.py L1-L1118 | module xarray.core.computation
+---
+[T2] xarray/core/computation.py | xarray.core.computation.apply_dataarray_vfunc.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/concat.py | xarray.core.concat._calc_concat_dim_coord.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/coordinates.py | xarray.core.coordinates.assert_coordinate_consistent
+def assert_coordinate_consistent(obj, coords): ...
+---
+[T2] xarray/core/coordinates.py | xarray.core.coordinates.remap_label_indexers.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataarray.py | xarray.core.dataarray.DataArray
+class DataArray(AbstractArray, DataWithCoords):
+    """N-dimensional array with labeled coordinates and dimensions."""
+    __default = ReprObject('<default>')
+    __hash__ = None
+    __default_name = object()
+    def __init__(
+            self,
+            data: Any,
+            coords: Union[
+                Sequence[Tuple],
+                Mapping[Hashable, Any],
+                None,
+            ] = None,
+            dims: Union[Hashable, Sequence[Hashable], None] = None,
+            name: Hashable = None,
+            attrs: Mapping = None,
+            # deprecated parameters
+            encoding=None,
+            # internal parameters
+            indexes=None,
+            fastpath: bool = False,
+        ): ...
+---
+[T3] xarray/core/dataarray.py L299-L311 | xarray.core.dataarray.DataArray._replace
+def _replace(
+        self,
+        variable: Variable = None,
+        coords=None,
+        name: Union[Hashable, None, ReprObject] = __default,
+    ) -> 'DataArray':
+        if variable is None:
+            variable = self.variable
+        if coords is None:
+            coords = self._coords
+        if name is self.__default:
+            name = self.name
+        return type(self)(variable, coords, name=name, fastpath=True)
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.DataVariables
+class DataVariables(Mapping[Hashable, 'Union[DataArray, Dataset]']):
+    def __init__(self, dataset: 'Dataset'): ...
+---
+[T3] xarray/core/dataset.py L294-L298 | xarray.core.dataset.DataVariables.__getitem__
+def __getitem__(self, key) -> 'Union[DataArray, Dataset]':
+        if key not in self._dataset._coord_names:
+            return self._dataset[key]
+        else:
+            raise KeyError(key)
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    """A multi-dimensional, in memory, array database."""
+    __default = object()
+    __hash__ = None
+    def __init__(
+            self,
+            # could make a VariableArgs to use more generally, and refine these
+            # categories
+            data_vars: Mapping[Hashable, Union[
+                'DataArray',
+                Variable,
+                Tuple[Hashable, Any],
+                Tuple[Sequence[Hashable], Any],
+            ]] = None,
+            coords: Mapping[Hashable, Any] = None,
+            attrs: Mapping = None,
+            compat=None,
+        ): ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.copy
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    def copy(self, deep: bool = False, data: Mapping = None) -> 'Dataset': ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._construct_dataarray.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L1040-L1043 | xarray.core.dataset.Dataset.__deepcopy__
+def __deepcopy__(self, memo=None) -> 'Dataset':
+        # memo does nothing but is required for compatibility with
+        # copy.deepcopy
+        return self.copy(deep=True)
+---
+[T3] xarray/core/dataset.py L1213-L1217 | xarray.core.dataset.Dataset.data_vars
+@property
+    def data_vars(self) -> DataVariables:
+        """Dictionary of DataArray objects corresponding to data variables
+        """
+        return DataVariables(self)
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._validate_indexers.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._get_indexers_coords_and_indexes.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/dataset.py L3264-L3270 | xarray.core.dataset.Dataset._assert_all_in_dataset
+def _assert_all_in_dataset(self, names, virtual_okay=False):
+        bad_names = set(names) - set(self._variables)
+        if virtual_okay:
+            bad_names -= self.virtual_variables
+        if bad_names:
+            raise ValueError('One or more of the specified variables '
+                             'cannot be found in this dataset')
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.to_array.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby._dummy_copy.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby.GroupBy.__init__.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T1] xarray/core/merge.py L1-L658 | module xarray.core.merge
+---
+[T2] xarray/core/merge.py | xarray.core.merge.coerce_pandas_values.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/ops.py L203-L217 | xarray.core.ops._func_slash_method_wrapper
+def _func_slash_method_wrapper(f, name=None):
+    # try to wrap a method, but if not found use the function
+    # this is useful when patching in a function as both a DataArray and
+    # Dataset method
+    if name is None:
+        name = f.__name__
+
+    def func(self, *args, **kwargs):
+        try:
+            return getattr(self, name)(*args, **kwargs)
+        except AttributeError:
+            return f(self, *args, **kwargs)
+    func.__name__ = name
+    func.__doc__ = f.__doc__
+    return func
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayRolling.construct.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayRolling._bottleneck_reduce.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayCoarsen._reduce_method.wrapped_func.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/utils.py | xarray.core.utils.safe_cast_to_index
+def safe_cast_to_index(array: Any) -> pd.Index: ...
+---
+[T1] xarray/core/variable.py L409-L411 | method xarray.core.variable.Variable.to_index: def to_index(self): ...
+---
+[T2] xarray/core/variable.py | xarray.core.variable.IndexVariable
+class IndexVariable(Variable):
+    """Wrapper for accommodating a pandas.Index in an xarray.Variable."""
+    def __init__(self, dims, data, attrs=None, encoding=None, fastpath=False): ...
+---
+[T3] xarray/tests/__init__.py L178-L181 | xarray.tests.assert_equal
+def assert_equal(a, b):
+    xarray.testing.assert_equal(a, b)
+    xarray.testing._assert_internal_invariants(a)
+    xarray.testing._assert_internal_invariants(b)
+---
+[T3] xarray/tests/__init__.py L184-L187 | xarray.tests.assert_identical
+def assert_identical(a, b):
+    xarray.testing.assert_identical(a, b)
+    xarray.testing._assert_internal_invariants(a)
+    xarray.testing._assert_internal_invariants(b)
+---
+[T2] xarray/tests/test_dataarray.py | xarray.tests.test_dataarray.TestDataArray
+class TestDataArray:
+    ...
+---
+[T3] xarray/tests/test_dataarray.py L1659-L1672 | xarray.tests.test_dataarray.TestDataArray.test_math_name
+def test_math_name(self):
+        # Verify that name is preserved only when it can be done unambiguously.
+        # The rule (copied from pandas.Series) is keep the current name only if
+        # the other object has the same name or no name attribute and this
+        # object isn't a coordinate; otherwise reset to None.
+        a = self.dv
+        assert (+a).name == 'foo'
+        assert (a + 0).name == 'foo'
+        assert (a + a.rename(None)).name is None
+        assert (a + a.rename('bar')).name is None
+        assert (a + a).name == 'foo'
+        assert (+a['x']).name == 'x'
+        assert (a['x'] + 0).name == 'x'
+        assert (a + a['x']).name is None
+---
+[T3] xarray/tests/test_dataarray.py L3457-L3481 | xarray.tests.test_dataarray.TestDataArray.test_copy_coords
+@pytest.mark.xfail(raises=AssertionError)
+    @pytest.mark.parametrize('deep, expected_orig', [
+        [True,
+         xr.DataArray(xr.IndexVariable('a', np.array([1, 2])),
+                      coords={'a': [1, 2]}, dims=['a'])],
+        [False,
+         xr.DataArray(xr.IndexVariable('a', np.array([999, 2])),
+                      coords={'a': [999, 2]}, dims=['a'])]])
+    def test_copy_coords(self, deep, expected_orig):
+        """The test fails for the shallow copy, and apparently only on Windows
+        for some reason. In windows coords seem to be immutable unless it's one
+        dataarray deep copied from another."""
+        da = xr.DataArray(
+            np.ones([2, 2, 2]),
+            coords={'a': [1, 2], 'b': ['x', 'y'], 'c': [0, 1]},
+            dims=['a', 'b', 'c'])
+        da_cp = da.copy(deep)
+        da_cp['a'].data[0] = 999
+
+        expected_cp = xr.DataArray(
+            xr.IndexVariable('a', np.array([999, 2])),
+            coords={'a': [999, 2]}, dims=['a'])
+        assert_identical(da_cp['a'], expected_cp)
+
+        assert_identical(da['a'], expected_orig)
+---
+[T2] xarray/tests/test_dataset.py | xarray.tests.test_dataset.TestDataset
+class TestDataset:
+    ...
+---
+[T3] xarray/tests/test_dataset.py L2083-L2108 | xarray.tests.test_dataset.TestDataset.test_copy_coords
+@pytest.mark.xfail(raises=AssertionError)
+    @pytest.mark.parametrize('deep, expected_orig', [
+        [True,
+         xr.DataArray(xr.IndexVariable('a', np.array([1, 2])),
+                      coords={'a': [1, 2]}, dims=['a'])],
+        [False,
+         xr.DataArray(xr.IndexVariable('a', np.array([999, 2])),
+                      coords={'a': [999, 2]}, dims=['a'])]])
+    def test_copy_coords(self, deep, expected_orig):
+        """The test fails for the shallow copy, and apparently only on Windows
+        for some reason. In windows coords seem to be immutable unless it's one
+        dataset deep copied from another."""
+        ds = xr.DataArray(
+            np.ones([2, 2, 2]),
+            coords={'a': [1, 2], 'b': ['x', 'y'], 'c': [0, 1]},
+            dims=['a', 'b', 'c'],
+            name='value').to_dataset()
+        ds_cp = ds.copy(deep=deep)
+        ds_cp.coords['a'].data[0] = 999
+
+        expected_cp = xr.DataArray(
+            xr.IndexVariable('a', np.array([999, 2])),
+            coords={'a': [999, 2]}, dims=['a'])
+        assert_identical(ds_cp.coords['a'], expected_cp)
+
+        assert_identical(ds.coords['a'], expected_orig)
+---
+[T3] xarray/tests/test_dataset.py L4811-L4837 | xarray.tests.test_dataset.test_dataset_constructor_aligns_to_explicit_coords
+@pytest.mark.parametrize('unaligned_coords', (
+    {'x': [2, 1, 0]},
+    {'x': (['x'], np.asarray([2, 1, 0]))},
+    {'x': (['x'], np.asarray([1, 2, 0]))},
+    {'x': pd.Index([2, 1, 0])},
+    {'x': Variable(dims='x', data=[0, 2, 1])},
+    {'x': IndexVariable(dims='x', data=[0, 1, 2])},
+    {'y': 42},
+    {'y': ('x', [2, 1, 0])},
+    {'y': ('x', np.asarray([2, 1, 0]))},
+    {'y': (['x'], np.asarray([2, 1, 0]))},
+))
+@pytest.mark.parametrize('coords', (
+    {'x': ('x', [0, 1, 2])},
+    {'x': [0, 1, 2]},
+))
+def test_dataset_constructor_aligns_to_explicit_coords(
+        unaligned_coords, coords):
+
+    a = xr.DataArray([1, 2, 3], dims=['x'], coords=unaligned_coords)
+
+    expected = xr.Dataset(coords=coords)
+    expected['a'] = a
+
+    result = xr.Dataset({'a': a}, coords=coords)
+
+    assert_equal(expected, result)
+---
+# Preserved Dependencies
+EDGE sym_0902c25530789e20 --contains[EXTRACTED]--> sym_0cdc5a10a133490b @L1659
+EDGE sym_0902c25530789e20 --contains[EXTRACTED]--> sym_bb250ea2beca4613 @L3457
+EDGE sym_2f2e4781a54b436c --contains[EXTRACTED]--> sym_df352b1c7d47cf96 @L2083
+EDGE sym_55a8364c26d923b1 --calls[EXTRACTED]--> sym_6bfd30143afc0ab0 @L1043
+EDGE sym_78e8c4d96cbebb2b --contains[EXTRACTED]--> sym_3a7b90d4ba4091d5 @L294
+EDGE sym_9cdc02022cb4e9cf --contains[EXTRACTED]--> sym_55a8364c26d923b1 @L1040
+EDGE sym_9cdc02022cb4e9cf --contains[EXTRACTED]--> sym_6bfd30143afc0ab0 @L842
+EDGE sym_9cdc02022cb4e9cf --contains[EXTRACTED]--> sym_8c08342ad68961ce @L3264
+EDGE sym_9cdc02022cb4e9cf --contains[EXTRACTED]--> sym_f84c9b04b42455cb @L1213
+EDGE sym_a9bcd6650da92a6b --contains[EXTRACTED]--> sym_943014b387de165c @L299
+EDGE sym_bb250ea2beca4613 --calls[EXTRACTED]--> sym_33b996e44c2c2145 @L3479
+EDGE sym_bb250ea2beca4613 --tests[INFERRED]--> sym_33b996e44c2c2145 @L3479
+EDGE sym_d6137085f06fe71e --calls[EXTRACTED]--> sym_9470d77086f6334d @L4837
+EDGE sym_d6137085f06fe71e --tests[INFERRED]--> sym_9470d77086f6334d @L4837
+EDGE sym_df352b1c7d47cf96 --calls[EXTRACTED]--> sym_33b996e44c2c2145 @L2106
+EDGE sym_df352b1c7d47cf96 --tests[INFERRED]--> sym_33b996e44c2c2145 @L2106
+EDGE sym_f84c9b04b42455cb --calls[EXTRACTED]--> sym_78e8c4d96cbebb2b @L1217
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

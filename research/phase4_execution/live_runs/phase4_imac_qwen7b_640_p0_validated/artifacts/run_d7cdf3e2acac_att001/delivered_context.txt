@@ -1,0 +1,141 @@
+# Repository: django/django
+# Task ID: django__django-16032
+
+## Issue Description
+__in doesn't clear selected fields on the RHS when QuerySet.alias() is used after annotate().
+Description
+	
+Here is a test case to reproduce the bug, you can add this in tests/annotations/tests.py
+	def test_annotation_and_alias_filter_in_subquery(self):
+		long_books_qs = (
+			Book.objects.filter(
+				pages__gt=400,
+			)
+			.annotate(book_annotate=Value(1))
+			.alias(book_alias=Value(1))
+		)
+		publisher_books_qs = (
+			Publisher.objects.filter(
+				book__in=long_books_qs
+			)
+			.values("name")
+		)
+		self.assertCountEqual(
+			publisher_books_qs,
+			[
+				{'name': 'Apress'},
+				{'name': 'Sams'},
+				{'name': 'Prentice Hall'},
+				{'name': 'Morgan Kaufmann'}
+			]
+		)
+You should get this error:
+django.db.utils.OperationalError: sub-select returns 10 columns - expected 1
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_d9adb0c9417e181f
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._annotate
+class QuerySet:
+    def _annotate(self, args, kwargs, select=True): ...
+---
+[T2] tests/annotations/models.py | tests.annotations.models.Publisher
+class Publisher(models.Model):
+    ...
+---
+[T2] tests/annotations/models.py | tests.annotations.models.Company
+class Company(models.Model):
+    ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.import:import datetime
+import datetime
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.import:from decimal import Decimal
+from decimal import Decimal
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.import:from django.core.exceptions import FieldDoesNotExist, FieldError
+from django.core.exceptions import FieldDoesNotExist, FieldError
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.import:from django.db.models.expressions import RawSQL
+from django.db.models.expressions import RawSQL
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.import:from django.test import TestCase, skipUnlessDBFeature
+from django.test import TestCase, skipUnlessDBFeature
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.import:from django.test.utils import register_lookup
+from django.test.utils import register_lookup
+---
+[T1] tests/annotations/tests.py L43-L1111 | class tests.annotations.tests.NonAggregateAnnotationTestCase: class NonAggregateAnnotationTestCase(TestCase):
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.setUpTestData
+class AliasTests(TestCase):
+    @classmethod
+    def setUpTestData(cls): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_basic_alias_f_annotation
+class AliasTests(TestCase):
+    def test_basic_alias_f_annotation(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_basic_alias_f_transform_annotation
+class AliasTests(TestCase):
+    def test_basic_alias_f_transform_annotation(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_alias_after_annotation
+class AliasTests(TestCase):
+    def test_alias_after_annotation(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_overwrite_annotation_with_alias
+class AliasTests(TestCase):
+    def test_overwrite_annotation_with_alias(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_overwrite_alias_with_annotation
+class AliasTests(TestCase):
+    def test_overwrite_alias_with_annotation(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_alias_annotation_expression
+class AliasTests(TestCase):
+    def test_alias_annotation_expression(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_alias_default_alias_expression
+class AliasTests(TestCase):
+    def test_alias_default_alias_expression(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_joined_alias_annotation
+class AliasTests(TestCase):
+    def test_joined_alias_annotation(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_filter_alias_with_double_f
+class AliasTests(TestCase):
+    def test_filter_alias_with_double_f(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_filter_alias_agg_with_double_f
+class AliasTests(TestCase):
+    def test_filter_alias_agg_with_double_f(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_update_with_alias
+class AliasTests(TestCase):
+    def test_update_with_alias(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_order_by_alias_aggregate
+class AliasTests(TestCase):
+    def test_order_by_alias_aggregate(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_datetimes_alias
+class AliasTests(TestCase):
+    def test_datetimes_alias(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_defer_only_alias
+class AliasTests(TestCase):
+    def test_defer_only_alias(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_distinct_on_alias
+class AliasTests(TestCase):
+    @skipUnlessDBFeature("can_distinct_on_fields")
+    def test_distinct_on_alias(self): ...
+---
+[T2] tests/annotations/tests.py | tests.annotations.tests.AliasTests.test_values_alias
+class AliasTests(TestCase):
+    def test_values_alias(self): ...
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

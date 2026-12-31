@@ -1,0 +1,97 @@
+# Repository: django/django
+# Task ID: django__django-12741
+
+## Issue Description
+Simplify signature of `DatabaseOperations.execute_sql_flush()`
+Description
+	
+The current signature is:
+def execute_sql_flush(self, using, sql_list):
+The using argument can be dropped and inferred by the calling instance: self.connection.alias.
+def execute_sql_flush(self, sql_list):
+Some internal ises of this method are already doing:
+connection.ops.execute_sql_flush(connection.alias, sql_flush)
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fbbd704b18c3fe66
+---
+[UNRESOLVED_SYMBOL_MENTION: connection.alias]
+---
+[UNRESOLVED_SYMBOL_MENTION: connection.ops]
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations
+class BaseDatabaseOperations:
+    """Encapsulate backend-specific differences, such as the way a backend performs ordering or calculates the ID of a recently-inserted row."""
+    compiler_module = 'django.db.models.sql.compiler'
+    cast_data_types = {}
+    cast_char_field_without_max_length = None
+    PRECEDING = 'PRECEDING'
+    FOLLOWING = 'FOLLOWING'
+    CURRENT_ROW = 'CURRENT ROW'
+    explain_prefix = None
+    def __init__(self, connection): ...
+---
+[T3] django/db/backends/base/operations.py L403-L408 | django.db.backends.base.operations.BaseDatabaseOperations.execute_sql_flush
+def execute_sql_flush(self, using, sql_list):
+        """Execute a list of SQL statements to flush the database."""
+        with transaction.atomic(using=using, savepoint=self.connection.features.can_rollback_ddl):
+            with self.connection.cursor() as cursor:
+                for sql in sql_list:
+                    cursor.execute(sql)
+---
+[T3] django/db/backends/dummy/base.py L29-L30 | django.db.backends.dummy.base.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    quote_name = complain
+---
+[T2] django/db/backends/mysql/operations.py | django.db.backends.mysql.operations.DatabaseOperations.sql_flush
+class DatabaseOperations(BaseDatabaseOperations):
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations
+class DatabaseOperations(BaseDatabaseOperations):
+    cast_char_field_without_max_length = 'varchar'
+    explain_prefix = 'EXPLAIN'
+---
+[T3] django/db/backends/postgresql/operations.py L112-L115 | django.db.backends.postgresql.operations.DatabaseOperations.quote_name
+def quote_name(self, name):
+        if name.startswith('"') and name.endswith('"'):
+            return name  # Quoting once is enough.
+        return '"%s"' % name
+---
+[T3] django/db/backends/postgresql/operations.py L120-L134 | django.db.backends.postgresql.operations.DatabaseOperations.sql_flush
+def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
+        if not tables:
+            return []
+
+        # Perform a single SQL 'TRUNCATE x, y, z...;' statement. It allows us
+        # to truncate tables referenced by a foreign key in any other table.
+        sql_parts = [
+            style.SQL_KEYWORD('TRUNCATE'),
+            ', '.join(style.SQL_FIELD(self.quote_name(table)) for table in tables),
+        ]
+        if reset_sequences:
+            sql_parts.append(style.SQL_KEYWORD('RESTART IDENTITY'))
+        if allow_cascade:
+            sql_parts.append(style.SQL_KEYWORD('CASCADE'))
+        return ['%s;' % ' '.join(sql_parts)]
+---
+[T2] django/db/backends/sqlite3/operations.py | django.db.backends.sqlite3.operations.DatabaseOperations.sql_flush
+class DatabaseOperations(BaseDatabaseOperations):
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T2] django/db/transaction.py | django.db.transaction.atomic
+def atomic(using=None, savepoint=True):
+    # Bare decorator: @atomic -- although the first argument is called
+    # `using`, it's actually the function being decorated.: ...
+---
+# Preserved Dependencies
+EDGE sym_091abecada37527e --contains[EXTRACTED]--> sym_30b265f788263ead @L120
+EDGE sym_091abecada37527e --contains[EXTRACTED]--> sym_b02cd23965e7e666 @L112
+EDGE sym_091abecada37527e --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L7
+EDGE sym_30b265f788263ead --calls[EXTRACTED]--> sym_b02cd23965e7e666 @L128
+EDGE sym_6bd34a1b7188a6bc --inherits[EXTRACTED]--> sym_bd137c5d2b38a289 @L29
+EDGE sym_6e040fdf9e408e62 --calls[EXTRACTED]--> sym_f81bab9571ef27d9 @L405
+EDGE sym_bd137c5d2b38a289 --contains[EXTRACTED]--> sym_6e040fdf9e408e62 @L403
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,309 @@
+# Repository: django/django
+# Task ID: django__django-15561
+
+## Issue Description
+AlterField operation should be noop when adding/changing choices on SQLite.
+Description
+	
+while writing a test case for #33470 i found that for sqlite, even a seemingly db-transparent change like adding choices still generates sql (new table + insert + drop + rename) even though this shouldn't be needed. on e.g. postgres the same migration generates no sql
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_a0a9b8409ba60dd2
+---
+[T2] django/core/files/base.py | django.core.files.base.ContentFile
+class ContentFile(File):
+    def __init__(self, content, name=None): ...
+    def __str__(self): ...
+    def __bool__(self): ...
+    def open(self, mode=None): ...
+    def close(self): ...
+    def write(self, data): ...
+---
+[T2] django/core/management/__init__.py | django.core.management.call_command
+def call_command(command_name, *args, **options): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor.execute
+class BaseDatabaseSchemaEditor:
+    def execute(self, sql, params=()): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor.table_sql
+class BaseDatabaseSchemaEditor:
+    def table_sql(self, model): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor.skip_default_on_alter
+class BaseDatabaseSchemaEditor:
+    def skip_default_on_alter(self, field): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor.alter_db_table
+class BaseDatabaseSchemaEditor:
+    def alter_db_table(self, model, old_db_table, new_db_table): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._alter_column_null_sql
+class BaseDatabaseSchemaEditor:
+    def _alter_column_null_sql(self, model, old_field, new_field): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._alter_column_default_sql
+class BaseDatabaseSchemaEditor:
+    def _alter_column_default_sql(self, model, old_field, new_field, drop=False): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._alter_column_type_sql
+class BaseDatabaseSchemaEditor:
+    def _alter_column_type_sql(self, model, old_field, new_field, new_type): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._alter_column_collation_sql
+class BaseDatabaseSchemaEditor:
+    def _alter_column_collation_sql(self, model, new_field, new_type, new_collation): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._field_should_be_altered
+class BaseDatabaseSchemaEditor:
+    def _field_should_be_altered(self, old_field, new_field): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._field_should_be_indexed
+class BaseDatabaseSchemaEditor:
+    def _field_should_be_indexed(self, model, field): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._unique_should_be_added
+class BaseDatabaseSchemaEditor:
+    def _unique_should_be_added(self, old_field, new_field): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._rename_field_sql
+class BaseDatabaseSchemaEditor:
+    def _rename_field_sql(self, table, old_field, new_field, new_type): ...
+---
+[T2] django/db/backends/ddl_references.py | django.db.backends.ddl_references.Table
+class Table(Reference):
+    def __init__(self, table, quote_name): ...
+    def references_table(self, table): ...
+    def rename_table_references(self, old_table, new_table): ...
+    def __str__(self): ...
+---
+[T3] django/db/backends/ddl_references.py L54-L56 | django.db.backends.ddl_references.Table.rename_table_references
+def rename_table_references(self, old_table, new_table):
+        if self.table == old_table:
+            self.table = new_table
+---
+[T2] django/db/backends/ddl_references.py | django.db.backends.ddl_references.Statement
+class Statement(Reference):
+    def __init__(self, template, **parts): ...
+    def references_table(self, table): ...
+    def references_column(self, table, column): ...
+    def rename_table_references(self, old_table, new_table): ...
+    def rename_column_references(self, table, old_column, new_column): ...
+    def __str__(self): ...
+---
+[T3] django/db/backends/ddl_references.py L209-L212 | django.db.backends.ddl_references.Statement.rename_table_references
+def rename_table_references(self, old_table, new_table):
+        for part in self.parts.values():
+            if hasattr(part, "rename_table_references"):
+                part.rename_table_references(old_table, new_table)
+---
+[T3] django/db/backends/ddl_references.py L214-L217 | django.db.backends.ddl_references.Statement.rename_column_references
+def rename_column_references(self, table, old_column, new_column):
+        for part in self.parts.values():
+            if hasattr(part, "rename_column_references"):
+                part.rename_column_references(table, old_column, new_column)
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor.sql_rename_column
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    @property
+    def sql_rename_column(self):
+        # MariaDB >= 10.5.2 and MySQL >= 8.0.4 support an
+        # "ALTER TABLE ... RENAME COLUMN" statement.: ...
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor.skip_default
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def skip_default(self, field): ...
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor.skip_default_on_alter
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def skip_default_on_alter(self, field): ...
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor._column_default_sql
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def _column_default_sql(self, field): ...
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor._field_should_be_indexed
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def _field_should_be_indexed(self, model, field): ...
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor._set_field_new_type_null_status
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def _set_field_new_type_null_status(self, field, new_type): ...
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor._alter_column_type_sql
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def _alter_column_type_sql(self, model, old_field, new_field, new_type): ...
+---
+[T2] django/db/backends/mysql/schema.py | django.db.backends.mysql.schema.DatabaseSchemaEditor._rename_field_sql
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def _rename_field_sql(self, table, old_field, new_field, new_type): ...
+---
+[T1] django/db/backends/oracle/schema.py L13-L242 | class django.db.backends.oracle.schema.DatabaseSchemaEditor: class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+---
+[T1] django/db/backends/postgresql/schema.py L8-L318 | class django.db.backends.postgresql.schema.DatabaseSchemaEditor: class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+---
+[T1] django/db/backends/sqlite3/schema.py L13-L550 | class django.db.backends.sqlite3.schema.DatabaseSchemaEditor: class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+---
+[T2] django/db/migrations/operations/__init__.py | django.db.migrations.operations.import:from .fields import AddField, AlterField, RemoveField, RenameField
+from .fields import AddField, AlterField, RemoveField, RenameField
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields
+# module: django.db.migrations.operations.fields
+class FieldOperation(Operation):
+class AddField(FieldOperation):
+class RemoveField(FieldOperation):
+class AlterField(FieldOperation):
+class RenameField(FieldOperation):
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields.FieldOperation.is_same_model_operation
+class FieldOperation(Operation):
+    def is_same_model_operation(self, operation): ...
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields.FieldOperation.is_same_field_operation
+class FieldOperation(Operation):
+    def is_same_field_operation(self, operation): ...
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields.AlterField
+class AlterField(FieldOperation):
+    def __init__(self, model_name, name, field, preserve_default=True): ...
+    def deconstruct(self): ...
+    def state_forwards(self, app_label, state): ...
+    def database_forwards(self, app_label, schema_editor, from_state, to_state): ...
+    def database_backwards(self, app_label, schema_editor, from_state, to_state): ...
+    def describe(self): ...
+    @property
+        def migration_name_fragment(self): ...
+    def reduce(self, operation, app_label): ...
+---
+[T3] django/db/migrations/operations/fields.py L204-L206 | django.db.migrations.operations.fields.AlterField.__init__
+def __init__(self, model_name, name, field, preserve_default=True):
+        self.preserve_default = preserve_default
+        super().__init__(model_name, name, field)
+---
+[T3] django/db/migrations/operations/fields.py L218-L225 | django.db.migrations.operations.fields.AlterField.state_forwards
+def state_forwards(self, app_label, state):
+        state.alter_field(
+            app_label,
+            self.model_name_lower,
+            self.name,
+            self.field,
+            self.preserve_default,
+        )
+---
+[T3] django/db/migrations/operations/fields.py L242-L243 | django.db.migrations.operations.fields.AlterField.describe
+def describe(self):
+        return "Alter field %s on %s" % (self.name, self.model_name)
+---
+[T3] django/db/migrations/operations/fields.py L245-L247 | django.db.migrations.operations.fields.AlterField.migration_name_fragment
+@property
+    def migration_name_fragment(self):
+        return "alter_%s_%s" % (self.model_name_lower, self.name_lower)
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields.AlterField.reduce
+class AlterField(FieldOperation):
+    def reduce(self, operation, app_label): ...
+---
+[T2] django/db/migrations/operations/models.py | django.db.migrations.operations.models.import:from .fields import AddField, AlterField, FieldOperation, RemoveField, RenameField
+from .fields import AddField, AlterField, FieldOperation, RemoveField, RenameField
+---
+[T2] django/db/migrations/operations/models.py | django.db.migrations.operations.models.AlterUniqueTogether
+class AlterUniqueTogether(AlterTogetherOptionOperation):
+    def __init__(self, name, unique_together): ...
+---
+[T2] django/db/migrations/operations/models.py | django.db.migrations.operations.models.AlterIndexTogether
+class AlterIndexTogether(AlterTogetherOptionOperation):
+    def __init__(self, name, index_together): ...
+---
+[T2] tests/files/tests.py | tests.files.tests.ContentFileTestCase
+class ContentFileTestCase(unittest.TestCase):
+    def test_content_file_default_name(self): ...
+    def test_content_file_custom_name(self): ...
+    def test_content_file_input_type(self): ...
+    def test_open_resets_file_to_start_and_returns_context_manager(self): ...
+    def test_size_changing_after_writing(self): ...
+---
+[T3] tests/files/tests.py L243-L251 | tests.files.tests.ContentFileTestCase.test_size_changing_after_writing
+def test_size_changing_after_writing(self):
+        """ContentFile.size changes after a write()."""
+        f = ContentFile("")
+        self.assertEqual(f.size, 0)
+        f.write("Test ")
+        f.write("string")
+        self.assertEqual(f.size, 11)
+        with f.open() as fh:
+            self.assertEqual(fh.read(), "Test string")
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_rename_model_state_forwards
+class OperationTests(OperationTestBase):
+    def test_rename_model_state_forwards(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_rename_model_with_db_table_noop
+class OperationTests(OperationTestBase):
+    def test_rename_model_with_db_table_noop(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_rename_m2m_through_model
+class OperationTests(OperationTestBase):
+    def test_rename_m2m_through_model(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_alter_model_table
+class OperationTests(OperationTestBase):
+    def test_alter_model_table(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_alter_field_reloads_state_on_fk_with_to_field_target_type_change
+class OperationTests(OperationTestBase):
+    @skipUnlessDBFeature("supports_foreign_keys")
+    def test_alter_field_reloads_state_on_fk_with_to_field_target_type_change(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_rename_field_with_db_column
+class OperationTests(OperationTestBase):
+    def test_rename_field_with_db_column(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_alter_index_together_remove_with_unique_together
+class OperationTests(OperationTestBase):
+    @skipUnlessDBFeature("allows_multiple_constraints_on_same_fields")
+    def test_alter_index_together_remove_with_unique_together(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_run_sql_add_missing_semicolon_on_collect_sql
+class OperationTests(OperationTestBase):
+    def test_run_sql_add_missing_semicolon_on_collect_sql(self): ...
+---
+[T2] tests/migrations/test_operations.py | tests.migrations.test_operations.OperationTests.test_run_python_noop
+class OperationTests(OperationTestBase):
+    def test_run_python_noop(self): ...
+---
+[T2] tests/model_fields/test_textfield.py | tests.model_fields.test_textfield.TextFieldTests
+class TextFieldTests(TestCase):
+    def test_max_length_passed_to_formfield(self): ...
+    def test_choices_generates_select_widget(self): ...
+    def test_to_python(self): ...
+    def test_lookup_integer_in_textfield(self): ...
+    def test_emoji(self): ...
+---
+[T3] tests/model_fields/test_textfield.py L19-L22 | tests.model_fields.test_textfield.TextFieldTests.test_choices_generates_select_widget
+def test_choices_generates_select_widget(self):
+        """A TextField with choices uses a Select widget."""
+        f = models.TextField(choices=[("A", "A"), ("B", "B")])
+        self.assertIsInstance(f.formfield().widget, forms.Select)
+---
+# Preserved Dependencies
+EDGE sym_075b9d3ddefce1be --calls[EXTRACTED]--> sym_fe14a5e4e73c5d1c @L261
+EDGE sym_190c7f7ec2e2a3c1 --contains[EXTRACTED]--> sym_fe14a5e4e73c5d1c @L198
+EDGE sym_593407bd7e741ea7 --contains[EXTRACTED]--> sym_d99282ad9f3f7e47 @L243
+EDGE sym_5a61b24f214ea04c --contains[EXTRACTED]--> sym_10708c798e413a15 @L19
+EDGE sym_5ae171dadbc4d5e8 --calls[EXTRACTED]--> sym_d69025ce6374b85e @L27
+EDGE sym_77266d594e7811a2 --contains[EXTRACTED]--> sym_9feb9ca6b10967ed @L54
+EDGE sym_84612062cdfe4438 --calls[EXTRACTED]--> sym_2d9f5f43ea006d9c @L169
+EDGE sym_8df6c594ff28d1db --contains[EXTRACTED]--> sym_c72136aeee9f5e57 @L209
+EDGE sym_8df6c594ff28d1db --contains[EXTRACTED]--> sym_e9e4bd84a4ad09be @L214
+EDGE sym_c79bb455182080fd --calls[EXTRACTED]--> sym_20c99c95e09814c7 @L567
+EDGE sym_ceab6d5aec6537ba --calls[EXTRACTED]--> sym_2d9f5f43ea006d9c @L173
+EDGE sym_d99282ad9f3f7e47 --calls[EXTRACTED]--> sym_65d5acb2ece1d64b @L245
+EDGE sym_d99282ad9f3f7e47 --tests[INFERRED]--> sym_65d5acb2ece1d64b @L245
+EDGE sym_fe14a5e4e73c5d1c --contains[EXTRACTED]--> sym_075b9d3ddefce1be @L249
+EDGE sym_fe14a5e4e73c5d1c --contains[EXTRACTED]--> sym_1f4690bacf398ab8 @L218
+EDGE sym_fe14a5e4e73c5d1c --contains[EXTRACTED]--> sym_3d6ae1542f58c1cd @L245
+EDGE sym_fe14a5e4e73c5d1c --contains[EXTRACTED]--> sym_5834045ff51efb71 @L204
+EDGE sym_fe14a5e4e73c5d1c --contains[EXTRACTED]--> sym_5846df5b1651dc11 @L242
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

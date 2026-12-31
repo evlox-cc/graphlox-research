@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "src/_pytest/python.py",
+      "src/_pytest/unittest.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.25,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 0.2
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 737.15,
+    "query_ms": 89.29,
+    "rendered_context": "FILE: testing/test_unittest.py (python)\nLINES: 1261-1320\nSCORE: 74.0735\nSOURCE:\n1261 |     \"\"\"Async functions in plain unittest.TestCase subclasses are not supported without plugins.\n1262 | \n1263 |     This test exists here to avoid introducing this support by accident, leading users\n1264 |     to expect that it works, rather than doing so intentionally as a feature.\n1265 | \n1266 |     See https://github.com/pytest-dev/pytest-asyncio/issues/180 for more context.\n1267 |     \"\"\"\n1268 |     pytester.copy_example(\"unittest/test_unittest_plain_async.py\")\n1269 |     result = pytester.runpytest_subprocess()\n1270 |     if hasattr(sys, \"pypy_version_info\"):\n1271 |         # in PyPy we can't reliable get the warning about the coroutine not being awaited,\n1272 |         # because it depends on the coroutine being garbage collected; given that\n1273 |         # we are running in a subprocess, that's difficult to enforce\n1274 |         expected_lines = [\"*1 passed*\"]\n1275 |     else:\n1276 |         expected_lines = [\n1277 |             \"*RuntimeWarning: coroutine * was never awaited\",\n1278 |             \"*1 passed*\",\n1279 |         ]\n1280 |     result.stdout.fnmatch_lines(expected_lines)\n1281 | \n1282 | \n1283 | @pytest.mark.skipif(\n1284 |     sys.version_info < (3, 8), reason=\"Feature introduced in Python 3.8\"\n1285 | )\n1286 | def test_do_class_cleanups_on_success(pytester: Pytester) -> None:\n1287 |     testpath = pytester.makepyfile(\n1288 |         \"\"\"\n1289 |         import unittest\n1290 |         class MyTestCase(unittest.TestCase):\n1291 |             values = []\n1292 |             @classmethod\n1293 |             def setUpClass(cls):\n1294 |                 def cleanup():\n1295 |                     cls.values.append(1)\n1296 |                 cls.addClassCleanup(cleanup)\n1297 |             def test_one(self):\n1298 |                 pass\n1299 |             def test_two(self):\n1300 |                 pass\n1301 |         def test_cleanup_called_exactly_once():\n1302 |             assert MyTestCase.values == [1]\n1303 |     \"\"\"\n1304 |     )\n1305 |     reprec = pytester.inline_run(testpath)\n1306 |     passed, skipped, failed = reprec.countoutcomes()\n1307 |     assert failed == 0\n1308 |     assert passed == 3\n1309 | \n1310 | \n1311 | @pytest.mark.skipif(\n1312 |     sys.version_info < (3, 8), reason=\"Feature introduced in Python 3.8\"\n1313 | )\n1314 | def test_do_class_cleanups_on_setupclass_failure(pytester: Pytester) -> None:\n1315 |     testpath = pytester.makepyfile(\n1316 |         \"\"\"\n1317 |         import unittest\n1318 |         class MyTestCase(unittest.TestCase):\n1319 |             values = []\n1320 |             @classmethod\n---\nFILE: testing/example_scripts/unittest/test_setup_skip_class.py (python)\nLINES: 1-14\nSCORE: 63.0038\nSOURCE:\n   1 | \"\"\"Skipping an entire subclass with unittest.skip() should *not* call setUpClass from a base class.\"\"\"\n   2 | import unittest\n   3 | \n   4 | \n   5 | class Base(unittest.TestCase):\n   6 |     @classmethod\n   7 |     def setUpClass(cls):\n   8 |         assert 0\n   9 | \n  10 | \n  11 | @unittest.skip(\"skip all tests\")\n  12 | class Test(Base):\n  13 |     def test_foo(self):\n  14 |         assert 0\n---\nFILE: bench/unit_test.py (python)\nLINES: 1-13\nSCORE: 55.6249\nSOURCE:\n   1 | from unittest import TestCase  # noqa: F401\n   2 | \n   3 | for i in range(15000):\n   4 |     exec(\n   5 |         f\"\"\"\n   6 | class Test{i}(TestCase):\n   7 |     @classmethod\n   8 |     def setUpClass(cls): pass\n   9 |     def test_1(self): pass\n  10 |     def test_2(self): pass\n  11 |     def test_3(self): pass\n  12 | \"\"\"\n  13 |     )",
+    "selected_files": [
+      "bench/unit_test.py",
+      "testing/example_scripts/unittest/test_setup_skip_class.py",
+      "testing/test_unittest.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1320,
+        "file_path": "testing/test_unittest.py",
+        "qualified_name": "testing/test_unittest.py:1261-1320",
+        "score": 74.0735,
+        "start_line": 1261
+      },
+      {
+        "end_line": 14,
+        "file_path": "testing/example_scripts/unittest/test_setup_skip_class.py",
+        "qualified_name": "testing/example_scripts/unittest/test_setup_skip_class.py:1-14",
+        "score": 63.0038,
+        "start_line": 1
+      },
+      {
+        "end_line": 13,
+        "file_path": "bench/unit_test.py",
+        "qualified_name": "bench/unit_test.py:1-13",
+        "score": 55.6249,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 990
+  },
+  "run_id": "pytest-dev__pytest-8399__A_bm25_baseline__b1000",
+  "split": "development",
+  "task_id": "pytest-dev__pytest-8399",
+  "timestamp_utc": "2026-12-27T20:25:52.940902+00:00",
+  "token_budget": 1000
+}

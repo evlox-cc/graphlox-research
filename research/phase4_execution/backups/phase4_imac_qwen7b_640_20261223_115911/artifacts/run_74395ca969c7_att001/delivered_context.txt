@@ -1,0 +1,300 @@
+# GraphLox Selected Context | repo=repo_3e6ad604e43cb188
+---
+[T2] sklearn/compose/_column_transformer.py | sklearn.compose._column_transformer.import:from ..utils._set_output import _get_output_config, _safe_set_output
+from ..utils._set_output import _get_output_config, _safe_set_output
+---
+[T1] sklearn/compose/_column_transformer.py L41-L899 | class sklearn.compose._column_transformer.ColumnTransformer: class ColumnTransformer(TransformerMixin, _BaseComposition):
+---
+[T2] sklearn/compose/_column_transformer.py | sklearn.compose._column_transformer.ColumnTransformer.set_output
+class ColumnTransformer(TransformerMixin, _BaseComposition):
+    def set_output(self, *, transform=None): ...
+---
+[T2] sklearn/compose/_column_transformer.py | sklearn.compose._column_transformer.ColumnTransformer.fit_transform
+class ColumnTransformer(TransformerMixin, _BaseComposition):
+    def fit_transform(self, X, y=None): ...
+---
+[T2] sklearn/compose/_column_transformer.py | sklearn.compose._column_transformer.make_column_selector
+class make_column_selector:
+    def __init__(self, pattern=None, *, dtype_include=None, dtype_exclude=None): ...
+    def __call__(self, df): ...
+---
+[T2] sklearn/compose/tests/test_column_transformer.py | sklearn.compose.tests.test_column_transformer.Trans
+class Trans(TransformerMixin, BaseEstimator):
+    def fit(self, X, y=None): ...
+    def transform(self, X, y=None):
+            # 1D Series -> 2D DataFrame: ...
+---
+[T2] sklearn/compose/tests/test_column_transformer.py | sklearn.compose.tests.test_column_transformer.PandasOutTransformer
+class PandasOutTransformer(BaseEstimator):
+    def __init__(self, offset=1.0): ...
+    def fit(self, X, y=None): ...
+    def transform(self, X, y=None): ...
+    def set_output(self, transform=None):
+            # This transformer will always output a DataFrame regardless of the
+            # configuration.: ...
+---
+[T3] sklearn/compose/tests/test_column_transformer.py L2060-L2061 | sklearn.compose.tests.test_column_transformer.PandasOutTransformer.__init__
+def __init__(self, offset=1.0):
+        self.offset = offset
+---
+[T3] sklearn/compose/tests/test_column_transformer.py L2063-L2066 | sklearn.compose.tests.test_column_transformer.PandasOutTransformer.fit
+def fit(self, X, y=None):
+        pd = pytest.importorskip("pandas")
+        assert isinstance(X, pd.DataFrame)
+        return self
+---
+[T3] sklearn/compose/tests/test_column_transformer.py L2068-L2071 | sklearn.compose.tests.test_column_transformer.PandasOutTransformer.transform
+def transform(self, X, y=None):
+        pd = pytest.importorskip("pandas")
+        assert isinstance(X, pd.DataFrame)
+        return X - self.offset
+---
+[T3] sklearn/compose/tests/test_column_transformer.py L2073-L2076 | sklearn.compose.tests.test_column_transformer.PandasOutTransformer.set_output
+def set_output(self, transform=None):
+        # This transformer will always output a DataFrame regardless of the
+        # configuration.
+        return self
+---
+[T2] sklearn/datasets/__init__.py | sklearn.datasets
+# module: sklearn.datasets
+def __getattr__(name): ...
+---
+[T1] sklearn/datasets/_arff_parser.py L1-L501 | module sklearn.datasets._arff_parser
+---
+[T2] sklearn/datasets/_base.py | sklearn.datasets._base.load_wine
+def load_wine(*, return_X_y=False, as_frame=False): ...
+---
+[T2] sklearn/datasets/_base.py | sklearn.datasets._base.load_iris
+def load_iris(*, return_X_y=False, as_frame=False): ...
+---
+[T2] sklearn/datasets/_base.py | sklearn.datasets._base.load_diabetes
+def load_diabetes(*, return_X_y=False, as_frame=False, scaled=True): ...
+---
+[T1] sklearn/datasets/_california_housing.py L1-L214 | module sklearn.datasets._california_housing
+---
+[T2] sklearn/datasets/_covtype.py | sklearn.datasets._covtype
+# module: sklearn.datasets._covtype
+def fetch_covtype(
+    *,
+    data_home=None,
+    download_if_missing=True,
+    random_state=None,
+    shuffle=False,
+    return_X_y=False,
+    as_frame=False,
+): ...
+---
+[T1] sklearn/datasets/_openml.py L1-L1073 | module sklearn.datasets._openml
+---
+[T1] sklearn/datasets/tests/test_base.py L1-L352 | module sklearn.datasets.tests.test_base
+---
+[T1] sklearn/datasets/tests/test_openml.py L1-L1632 | module sklearn.datasets.tests.test_openml
+---
+[T2] sklearn/feature_extraction/tests/test_dict_vectorizer.py | sklearn.feature_extraction.tests.test_dict_vectorizer
+# module: sklearn.feature_extraction.tests.test_dict_vectorizer
+@pytest.mark.parametrize("sparse", (True, False))
+@pytest.mark.parametrize("dtype", (int, np.float32, np.int16))
+@pytest.mark.parametrize("sort", (True, False))
+@pytest.mark.parametrize("iterable", (True, False))
+def test_dictvectorizer(sparse, dtype, sort, iterable): ...
+def test_feature_selection():
+    # make two feature dicts with two useful features and a bunch of useless
+    # ones, in terms of chi2: ...
+def test_one_of_k(): ...
+def test_iterable_value(): ...
+def test_iterable_not_string_error(): ...
+def test_mapping_error(): ...
+def test_unseen_or_no_features(): ...
+def test_deterministic_vocabulary():
+    # Generate equal dictionaries with different memory layouts: ...
+def test_n_features_in():
+    # For vectorizers, n_features_in_ does not make sense and does not exist.: ...
+def test_dictvectorizer_dense_sparse_equivalence(): ...
+def test_dict_vectorizer_unsupported_value_type(): ...
+def test_dict_vectorizer_get_feature_names_out(): ...
+---
+[T3] sklearn/feature_extraction/tests/test_dict_vectorizer.py L14-L14 | sklearn.feature_extraction.tests.test_dict_vectorizer.import:from sklearn.feature_selection import SelectKBest, chi2
+from sklearn.feature_selection import SelectKBest, chi2
+---
+[T2] sklearn/feature_selection/tests/test_chi2.py | sklearn.feature_selection.tests.test_chi2
+# module: sklearn.feature_selection.tests.test_chi2
+def mkchi2(k): ...
+def test_chi2():
+    # Test Chi2 feature extraction: ...
+def test_chi2_coo():
+    # Check that chi2 works with a COO matrix
+    # (as returned by CountVectorizer, DictVectorizer): ...
+def test_chi2_negative():
+    # Check for proper error on negative numbers in the input X.: ...
+def test_chi2_unused_feature():
+    # Unused feature should evaluate to NaN
+    # and should issue no runtime warning: ...
+def test_chisquare():
+    # Test replacement for scipy.stats.chisquare against the original.: ...
+---
+[T3] sklearn/feature_selection/tests/test_chi2.py L8-L8 | sklearn.feature_selection.tests.test_chi2.import:import numpy as np
+import numpy as np
+---
+[T3] sklearn/feature_selection/tests/test_chi2.py L13-L13 | sklearn.feature_selection.tests.test_chi2.import:from sklearn.feature_selection import SelectKBest, chi2
+from sklearn.feature_selection import SelectKBest, chi2
+---
+[T3] sklearn/feature_selection/tests/test_chi2.py L25-L27 | sklearn.feature_selection.tests.test_chi2.mkchi2
+def mkchi2(k):
+    """Make k-best chi2 selector"""
+    return SelectKBest(chi2, k=k)
+---
+[T3] sklearn/feature_selection/tests/test_chi2.py L61-L66 | sklearn.feature_selection.tests.test_chi2.test_chi2_negative
+def test_chi2_negative():
+    # Check for proper error on negative numbers in the input X.
+    X, y = [[0, 1], [-1e-20, 1]], [0, 1]
+    for X in (X, np.array(X), csr_matrix(X)):
+        with pytest.raises(ValueError):
+            chi2(X, y)
+---
+[T2] sklearn/feature_selection/tests/test_chi2.py | sklearn.feature_selection.tests.test_chi2.test_chisquare
+def test_chisquare():
+    # Test replacement for scipy.stats.chisquare against the original.: ...
+---
+[T1] sklearn/pipeline.py L53-L821 | class sklearn.pipeline.Pipeline: class Pipeline(_BaseComposition):
+---
+[T1] sklearn/pipeline.py L931-L1325 | class sklearn.pipeline.FeatureUnion: class FeatureUnion(TransformerMixin, _BaseComposition):
+---
+[T1] sklearn/utils/__init__.py L1-L1188 | module sklearn.utils
+---
+[T2] sklearn/utils/_array_api.py | sklearn.utils._array_api._NumPyApiWrapper
+class _NumPyApiWrapper:
+    def __getattr__(self, name): ...
+    def astype(self, x, dtype, *, copy=True, casting="unsafe"):
+            # astype is not defined in the top level NumPy namespace: ...
+    def asarray(self, x, *, dtype=None, device=None, copy=None):
+            # Support copy in NumPy namespace: ...
+    def unique_inverse(self, x): ...
+    def unique_counts(self, x): ...
+    def unique_values(self, x): ...
+    def concat(self, arrays, *, axis=None): ...
+---
+[T3] sklearn/utils/_array_api.py L66-L68 | sklearn.utils._array_api._NumPyApiWrapper.astype
+def astype(self, x, dtype, *, copy=True, casting="unsafe"):
+        # astype is not defined in the top level NumPy namespace
+        return x.astype(dtype, copy=copy, casting=casting)
+---
+[T2] sklearn/utils/_set_output.py | sklearn.utils._set_output._wrap_in_pandas_container
+def _wrap_in_pandas_container(
+    data_to_wrap,
+    *,
+    columns,
+    index=None,
+): ...
+---
+[T2] sklearn/utils/_set_output.py | sklearn.utils._set_output._wrap_data_with_container
+def _wrap_data_with_container(method, data_to_wrap, original_input, estimator): ...
+---
+[T2] sklearn/utils/_set_output.py | sklearn.utils._set_output._wrap_method_output
+def _wrap_method_output(f, method): ...
+---
+[T2] sklearn/utils/_set_output.py | sklearn.utils._set_output._auto_wrap_is_configured
+def _auto_wrap_is_configured(estimator): ...
+---
+[T2] sklearn/utils/_set_output.py | sklearn.utils._set_output._SetOutputMixin
+class _SetOutputMixin:
+    def __init_subclass__(cls, auto_wrap_output_keys=("transform",), **kwargs): ...
+    @available_if(_auto_wrap_is_configured)
+        def set_output(self, *, transform=None): ...
+---
+[T3] sklearn/utils/_set_output.py L210-L238 | sklearn.utils._set_output._SetOutputMixin.set_output
+@available_if(_auto_wrap_is_configured)
+    def set_output(self, *, transform=None):
+        """Set output container.
+
+        See :ref:`sphx_glr_auto_examples_miscellaneous_plot_set_output.py`
+        for an example on how to use the API.
+
+        Parameters
+        ----------
+        transform : {"default", "pandas"}, default=None
+            Configure output of `transform` and `fit_transform`.
+
+            - `"default"`: Default output format of a transformer
+            - `"pandas"`: DataFrame output
+            - `None`: Transform configuration is unchanged
+
+        Returns
+        -------
+        self : estimator instance
+            Estimator instance.
+        """
+        if transform is None:
+            return self
+
+        if not hasattr(self, "_sklearn_output_config"):
+            self._sklearn_output_config = {}
+
+        self._sklearn_output_config["transform"] = transform
+        return self
+---
+[T2] sklearn/utils/_set_output.py | sklearn.utils._set_output._safe_set_output
+def _safe_set_output(estimator, *, transform=None): ...
+---
+[T1] sklearn/utils/tests/test_pprint.py L1-L681 | module sklearn.utils.tests.test_pprint
+---
+[T2] sklearn/utils/tests/test_pprint.py | sklearn.utils.tests.test_pprint.import:from sklearn.feature_selection import SelectKBest, chi2
+from sklearn.feature_selection import SelectKBest, chi2
+---
+[T2] sklearn/utils/tests/test_set_output.py | sklearn.utils.tests.test_set_output.test__wrap_in_pandas_container_dense_update_columns_and_index
+def test__wrap_in_pandas_container_dense_update_columns_and_index(): ...
+---
+[T2] sklearn/utils/tests/test_set_output.py | sklearn.utils.tests.test_set_output.EstimatorNoSetOutputWithTransformNoFeatureNamesOut
+class EstimatorNoSetOutputWithTransformNoFeatureNamesOut(_SetOutputMixin):
+    def transform(self, X, y=None): ...
+---
+[T2] sklearn/utils/tests/test_set_output.py | sklearn.utils.tests.test_set_output.test__get_output_config
+def test__get_output_config(): ...
+---
+[T2] sklearn/utils/tests/test_set_output.py | sklearn.utils.tests.test_set_output.EstimatorWithSetOutputNoAutoWrap
+class EstimatorWithSetOutputNoAutoWrap(_SetOutputMixin, auto_wrap_output_keys=None):
+    def transform(self, X, y=None): ...
+---
+[T2] sklearn/utils/tests/test_set_output.py | sklearn.utils.tests.test_set_output.AnotherMixin
+class AnotherMixin:
+    def __init_subclass__(cls, custom_parameter, **kwargs): ...
+---
+[T3] sklearn/utils/tests/test_set_output.py L213-L218 | sklearn.utils.tests.test_set_output.test_set_output_mixin_custom_mixin.BothMixinEstimator
+class BothMixinEstimator(_SetOutputMixin, AnotherMixin, custom_parameter=123):
+        def transform(self, X, y=None):
+            return X
+
+        def get_feature_names_out(self, input_features=None):
+            return input_features
+---
+[T3] sklearn/utils/tests/test_set_output.py L229-L230 | sklearn.utils.tests.test_set_output.test__wrap_in_pandas_container_column_errors.get_columns
+def get_columns():
+        raise ValueError("No feature names defined")
+---
+# Preserved Dependencies
+EDGE sym_0a159885771a4f78 --calls[EXTRACTED]--> sym_7fae812786b92c64 @L126
+EDGE sym_0a159885771a4f78 --calls[EXTRACTED]--> sym_8d6e11cfc53c4ca7 @L130
+EDGE sym_18f0990c5d48a12a --imports[EXTRACTED]--> sym_16630a17265f0abd @L9
+EDGE sym_18f0990c5d48a12a --imports[EXTRACTED]--> sym_98a362af24da2217 @L16
+EDGE sym_18f0990c5d48a12a --imports[EXTRACTED]--> sym_b3ef5ee7885cf1ff @L12
+EDGE sym_30a9202345aea23f --calls[EXTRACTED]--> sym_8d6e11cfc53c4ca7 @L34
+EDGE sym_30a9202345aea23f --tests[INFERRED]--> sym_8d6e11cfc53c4ca7 @L34
+EDGE sym_3ba1b879440c7439 --contains[EXTRACTED]--> sym_08919e565d9a8475 @L8
+EDGE sym_3ba1b879440c7439 --contains[EXTRACTED]--> sym_1b0cf9a20373ce8e @L13
+EDGE sym_3ba1b879440c7439 --contains[EXTRACTED]--> sym_33ce448f9da2d772 @L82
+EDGE sym_3ba1b879440c7439 --contains[EXTRACTED]--> sym_82cc5f30fcb41c29 @L61
+EDGE sym_3ba1b879440c7439 --contains[EXTRACTED]--> sym_8fc8b8bd1cb702b9 @L25
+EDGE sym_46371fc47de26722 --calls[EXTRACTED]--> sym_80dea104083629ad @L303
+EDGE sym_7419ff052374f5b1 --contains[EXTRACTED]--> sym_39fac7124464e198 @L2060
+EDGE sym_7419ff052374f5b1 --contains[EXTRACTED]--> sym_77884fae809ce511 @L2068
+EDGE sym_7419ff052374f5b1 --contains[EXTRACTED]--> sym_8a55d205429825ef @L2073
+EDGE sym_7419ff052374f5b1 --contains[EXTRACTED]--> sym_b34c1906bd88280f @L2063
+EDGE sym_76c9cb46cc347746 --contains[EXTRACTED]--> sym_d1e3e803d300cd75 @L210
+EDGE sym_7828c20e17cb6ffc --contains[EXTRACTED]--> sym_3d64e63373610108 @L705
+EDGE sym_7828c20e17cb6ffc --contains[EXTRACTED]--> sym_46371fc47de26722 @L274
+EDGE sym_b6cfa721fe4a3758 --inherits[EXTRACTED]--> sym_76c9cb46cc347746 @L96
+EDGE sym_c22245a788e011fc --inherits[EXTRACTED]--> sym_76c9cb46cc347746 @L182
+EDGE sym_ca7c2752ba0d00a6 --contains[EXTRACTED]--> sym_6f441a54dd604c8e @L14
+EDGE sym_e380bde3798b75a8 --inherits[EXTRACTED]--> sym_76c9cb46cc347746 @L213
+EDGE sym_e380bde3798b75a8 --inherits[EXTRACTED]--> sym_f3a5438dd28b2d1c @L213
+EDGE sym_e734ca0c5caf97c0 --contains[EXTRACTED]--> sym_8581ce0091e52e6d @L66
+EDGE sym_f1a9ba6feba12c1d --contains[EXTRACTED]--> sym_a37fdedf6a342976 @L10

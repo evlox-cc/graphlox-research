@@ -1,0 +1,133 @@
+# Repository: django/django
+# Task ID: django__django-15561
+
+## Issue Description
+AlterField operation should be noop when adding/changing choices on SQLite.
+Description
+	
+while writing a test case for #33470 i found that for sqlite, even a seemingly db-transparent change like adding choices still generates sql (new table + insert + drop + rename) even though this shouldn't be needed. on e.g. postgres the same migration generates no sql
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] django/db/migrations/operations/models.py L8-L8 | django.db.migrations.operations.models.import:from .fields import AddField, AlterField, FieldOperation, RemoveField, RenameField
+from .fields import AddField, AlterField, FieldOperation, RemoveField, RenameField
+---
+[T3] django/db/backends/mysql/schema.py L172-L174 | django.db.backends.mysql.schema.DatabaseSchemaEditor._rename_field_sql
+def _rename_field_sql(self, table, old_field, new_field, new_type):
+        new_type = self._set_field_new_type_null_status(old_field, new_type)
+        return super()._rename_field_sql(table, old_field, new_field, new_type)
+---
+[T3] tests/migrations/test_operations.py L953-L989 | tests.migrations.test_operations.OperationTests.test_rename_model_with_db_table_noop
+def test_rename_model_with_db_table_noop(self):
+        app_label = "test_rmwdbtn"
+        project_state = self.apply_operations(
+            app_label,
+            ProjectState(),
+            operations=[
+                migrations.CreateModel(
+                    "Rider",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                    ],
+                    options={"db_table": "rider"},
+                ),
+                migrations.CreateModel(
+                    "Pony",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        (
+                            "rider",
+                            models.ForeignKey("%s.Rider" % app_label, models.CASCADE),
+                        ),
+                    ],
+                ),
+            ],
+        )
+        new_state = project_state.clone()
+        operation = migrations.RenameModel("Rider", "Runner")
+        operation.state_forwards(app_label, new_state)
+
+        with connection.schema_editor() as editor:
+            with self.assertNumQueries(0):
+                operation.database_forwards(app_label, editor, project_state, new_state)
+        with connection.schema_editor() as editor:
+            with self.assertNumQueries(0):
+                operation.database_backwards(
+                    app_label, editor, new_state, project_state
+                )
+---
+[T3] django/db/migrations/operations/fields.py L198-L267 | django.db.migrations.operations.fields.AlterField
+class AlterField(FieldOperation):
+    """
+    Alter a field's database column (e.g. null, max_length) to the provided
+    new field.
+    """
+
+    def __init__(self, model_name, name, field, preserve_default=True):
+        self.preserve_default = preserve_default
+        super().__init__(model_name, name, field)
+
+    def deconstruct(self):
+        kwargs = {
+            "model_name": self.model_name,
+            "name": self.name,
+            "field": self.field,
+        }
+        if self.preserve_default is not True:
+            kwargs["preserve_default"] = self.preserve_default
+        return (self.__class__.__name__, [], kwargs)
+
+    def state_forwards(self, app_label, state):
+        state.alter_field(
+            app_label,
+            self.model_name_lower,
+            self.name,
+            self.field,
+            self.preserve_default,
+        )
+
+    def database_forwards(self, app_label, schema_editor, from_state, to_state):
+        to_model = to_state.apps.get_model(app_label, self.model_name)
+        if self.allow_migrate_model(schema_editor.connection.alias, to_model):
+            from_model = from_state.apps.get_model(app_label, self.model_name)
+            from_field = from_model._meta.get_field(self.name)
+            to_field = to_model._meta.get_field(self.name)
+            if not self.preserve_default:
+                to_field.default = self.field.default
+            schema_editor.alter_field(from_model, from_field, to_field)
+            if not self.preserve_default:
+                to_field.default = NOT_PROVIDED
+
+    def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        self.database_forwards(app_label, schema_editor, from_state, to_state)
+
+    def describe(self):
+        return "Alter field %s on %s" % (self.name, self.model_name)
+
+    @property
+    def migration_name_fragment(self):
+        return "alter_%s_%s" % (self.model_name_lower, self.name_lower)
+
+    def reduce(self, operation, app_label):
+        if isinstance(operation, RemoveField) and self.is_same_field_operation(
+            operation
+        ):
+            return [operation]
+        elif (
+            isinstance(operation, RenameField)
+            and self.is_same_field_operation(operation)
+            and self.field.db_column is None
+        ):
+            return [
+                operation,
+                AlterField(
+                    model_name=self.model_name,
+                    name=operation.new_name,
+                    field=self.field,
+                ),
+            ]
+        return super().reduce(operation, app_label)
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

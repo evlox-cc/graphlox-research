@@ -1,0 +1,469 @@
+# Repository: django/django
+# Task ID: django__django-15561
+
+## Issue Description
+AlterField operation should be noop when adding/changing choices on SQLite.
+Description
+	
+while writing a test case for #33470 i found that for sqlite, even a seemingly db-transparent change like adding choices still generates sql (new table + insert + drop + rename) even though this shouldn't be needed. on e.g. postgres the same migration generates no sql
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] django/db/backends/base/schema.py L1116-L1152 | django.db.backends.base.schema.BaseDatabaseSchemaEditor._alter_column_default_sql
+def _alter_column_default_sql(self, model, old_field, new_field, drop=False):
+        """
+        Hook to specialize column default alteration.
+
+        Return a (sql, params) fragment to add or drop (depending on the drop
+        argument) a default to new_field's column.
+        """
+        new_default = self.effective_default(new_field)
+        default = self._column_default_sql(new_field)
+        params = [new_default]
+
+        if drop:
+            params = []
+        elif self.connection.features.requires_literal_defaults:
+            # Some databases (Oracle) can't take defaults as a parameter
+            # If this is the case, the SchemaEditor for that database should
+            # implement prepare_default().
+            default = self.prepare_default(new_default)
+            params = []
+
+        new_db_params = new_field.db_parameters(connection=self.connection)
+        if drop:
+            if new_field.null:
+                sql = self.sql_alter_column_no_default_null
+            else:
+                sql = self.sql_alter_column_no_default
+        else:
+            sql = self.sql_alter_column_default
+        return (
+            sql
+            % {
+                "column": self.quote_name(new_field.column),
+                "type": new_db_params["type"],
+                "default": default,
+            },
+            params,
+        )
+---
+[T3] tests/migrations/test_operations.py L2081-L2126 | tests.migrations.test_operations.OperationTests.test_alter_field_reloads_state_on_fk_with_to_field_target_type_change
+@skipUnlessDBFeature("supports_foreign_keys")
+    def test_alter_field_reloads_state_on_fk_with_to_field_target_type_change(self):
+        app_label = "test_alflrsfkwtflttc"
+        project_state = self.apply_operations(
+            app_label,
+            ProjectState(),
+            operations=[
+                migrations.CreateModel(
+                    "Rider",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        ("code", models.IntegerField(unique=True)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    "Pony",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        (
+                            "rider",
+                            models.ForeignKey(
+                                "%s.Rider" % app_label, models.CASCADE, to_field="code"
+                            ),
+                        ),
+                    ],
+                ),
+            ],
+        )
+        operation = migrations.AlterField(
+            "Rider",
+            "code",
+            models.CharField(max_length=100, unique=True),
+        )
+        self.apply_operations(app_label, project_state, operations=[operation])
+        id_type, id_null = [
+            (c.type_code, c.null_ok)
+            for c in self.get_table_description("%s_rider" % app_label)
+            if c.name == "code"
+        ][0]
+        fk_type, fk_null = [
+            (c.type_code, c.null_ok)
+            for c in self.get_table_description("%s_pony" % app_label)
+            if c.name == "rider_id"
+        ][0]
+        self.assertEqual(id_type, fk_type)
+        self.assertEqual(id_null, fk_null)
+---
+[T3] django/db/backends/base/schema.py L1413-L1419 | django.db.backends.base.schema.BaseDatabaseSchemaEditor._rename_field_sql
+def _rename_field_sql(self, table, old_field, new_field, new_type):
+        return self.sql_rename_column % {
+            "table": self.quote_name(table),
+            "old_column": self.quote_name(old_field.column),
+            "new_column": self.quote_name(new_field.column),
+            "type": new_type,
+        }
+---
+[T3] django/db/backends/mysql/schema.py L172-L174 | django.db.backends.mysql.schema.DatabaseSchemaEditor._rename_field_sql
+def _rename_field_sql(self, table, old_field, new_field, new_type):
+        new_type = self._set_field_new_type_null_status(old_field, new_type)
+        return super()._rename_field_sql(table, old_field, new_field, new_type)
+---
+[T3] tests/files/tests.py L243-L251 | tests.files.tests.ContentFileTestCase.test_size_changing_after_writing
+def test_size_changing_after_writing(self):
+        """ContentFile.size changes after a write()."""
+        f = ContentFile("")
+        self.assertEqual(f.size, 0)
+        f.write("Test ")
+        f.write("string")
+        self.assertEqual(f.size, 11)
+        with f.open() as fh:
+            self.assertEqual(fh.read(), "Test string")
+---
+[T3] tests/migrations/test_operations.py L953-L989 | tests.migrations.test_operations.OperationTests.test_rename_model_with_db_table_noop
+def test_rename_model_with_db_table_noop(self):
+        app_label = "test_rmwdbtn"
+        project_state = self.apply_operations(
+            app_label,
+            ProjectState(),
+            operations=[
+                migrations.CreateModel(
+                    "Rider",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                    ],
+                    options={"db_table": "rider"},
+                ),
+                migrations.CreateModel(
+                    "Pony",
+                    fields=[
+                        ("id", models.AutoField(primary_key=True)),
+                        (
+                            "rider",
+                            models.ForeignKey("%s.Rider" % app_label, models.CASCADE),
+                        ),
+                    ],
+                ),
+            ],
+        )
+        new_state = project_state.clone()
+        operation = migrations.RenameModel("Rider", "Runner")
+        operation.state_forwards(app_label, new_state)
+
+        with connection.schema_editor() as editor:
+            with self.assertNumQueries(0):
+                operation.database_forwards(app_label, editor, project_state, new_state)
+        with connection.schema_editor() as editor:
+            with self.assertNumQueries(0):
+                operation.database_backwards(
+                    app_label, editor, new_state, project_state
+                )
+---
+[T3] django/db/backends/oracle/schema.py L13-L242 | django.db.backends.oracle.schema.DatabaseSchemaEditor
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+
+    sql_create_column = "ALTER TABLE %(table)s ADD %(column)s %(definition)s"
+    sql_alter_column_type = "MODIFY %(column)s %(type)s"
+    sql_alter_column_null = "MODIFY %(column)s NULL"
+    sql_alter_column_not_null = "MODIFY %(column)s NOT NULL"
+    sql_alter_column_default = "MODIFY %(column)s DEFAULT %(default)s"
+    sql_alter_column_no_default = "MODIFY %(column)s DEFAULT NULL"
+    sql_alter_column_no_default_null = sql_alter_column_no_default
+    sql_alter_column_collate = "MODIFY %(column)s %(type)s%(collation)s"
+
+    sql_delete_column = "ALTER TABLE %(table)s DROP COLUMN %(column)s"
+    sql_create_column_inline_fk = (
+        "CONSTRAINT %(name)s REFERENCES %(to_table)s(%(to_column)s)%(deferrable)s"
+    )
+    sql_delete_table = "DROP TABLE %(table)s CASCADE CONSTRAINTS"
+    sql_create_index = "CREATE INDEX %(name)s ON %(table)s (%(columns)s)%(extra)s"
+
+    def quote_value(self, value):
+        if isinstance(value, (datetime.date, datetime.time, datetime.datetime)):
+            return "'%s'" % value
+        elif isinstance(value, datetime.timedelta):
+            return "'%s'" % duration_iso_string(value)
+        elif isinstance(value, str):
+            return "'%s'" % value.replace("'", "''").replace("%", "%%")
+        elif isinstance(value, (bytes, bytearray, memoryview)):
+            return "'%s'" % value.hex()
+        elif isinstance(value, bool):
+            return "1" if value else "0"
+        else:
+            return str(value)
+
+    def remove_field(self, model, field):
+        # If the column is an identity column, drop the identity before
+        # removing the field.
+        if self._is_identity_column(model._meta.db_table, field.column):
+            self._drop_identity(model._meta.db_table, field.column)
+        super().remove_field(model, field)
+
+    def delete_model(self, model):
+        # Run superclass action
+        super().delete_model(model)
+        # Clean up manually created sequence.
+        self.execute(
+            """
+            DECLARE
+                i INTEGER;
+            BEGIN
+                SELECT COUNT(1) INTO i FROM USER_SEQUENCES
+                    WHERE SEQUENCE_NAME = '%(sq_name)s';
+                IF i = 1 THEN
+                    EXECUTE IMMEDIATE 'DROP SEQUENCE "%(sq_name)s"';
+                END IF;
+            END;
+        /"""
+            % {
+                "sq_name": self.connection.ops._get_no_autofield_sequence_name(
+                    model._meta.db_table
+                )
+            }
+        )
+
+    def alter_field(self, model, old_field, new_field, strict=False):
+        try:
+            super().alter_field(model, old_field, new_field, strict)
+        except DatabaseError as e:
+            description = str(e)
+            # If we're changing type to an unsupported type we need a
+            # SQLite-ish workaround
+            if "ORA-22858" in description or "ORA-22859" in description:
+                self._alter_field_type_workaround(model, old_field, new_field)
+            # If an identity column is changing to a non-numeric type, drop the
+            # identity first.
+            elif "ORA-30675" in description:
+                self._drop_identity(model._meta.db_table, old_field.column)
+                self.alter_field(model, old_field, new_field, strict)
+            # If a primary key column is changing to an identity column, drop
+            # the primary key first.
+            elif "ORA-30673" in description and old_field.primary_key:
+                self._delete_primary_key(model, strict=True)
+                self._alter_field_type_workaround(model, old_field, new_field)
+            else:
+                raise
+
+    def _alter_field_type_workaround(self, model, old_field, new_field):
+        """
+        Oracle refuses to change from some type to other type.
+        What we need to do instead is:
+        - Add a nullable version of the desired field with a temporary name. If
+          the new column is an auto field, then the temporary column can't be
+          nullable.
+        - Update the table to transfer values from old to new
+        - Drop old column
+        - Rename the new column and possibly drop the nullable property
+        """
+        # Make a new field that's like the new one but with a temporary
+        # column name.
+        new_temp_field = copy.deepcopy(new_field)
+        new_temp_field.null = new_field.get_internal_type() not in (
+            "AutoField",
+            "BigAutoField",
+            "SmallAutoField",
+        )
+        new_temp_field.column = self._generate_temp_name(new_field.column)
+        # Add it
+        self.add_field(model, new_temp_field)
+        # Explicit data type conversion
+        # https://docs.oracle.com/en/database/oracle/oracle-database/21/sqlrf
+        # /Data-Type-Comparison-Rules.html#GUID-D0C5A47E-6F93-4C2D-9E49-4F2B86B359DD
+        new_value = self.quote_name(old_field.column)
+        old_type = old_field.db_type(self.connection)
+        if re.match("^N?CLOB", old_type):
+            new_value = "TO_CHAR(%s)" % new_value
+            old_type = "VARCHAR2"
+        if re.match("^N?VARCHAR2", old_type):
+            new_internal_type = new_field.get_internal_type()
+            if new_internal_type == "DateField":
+                new_value = "TO_DATE(%s, 'YYYY-MM-DD')" % new_value
+            elif new_internal_type == "DateTimeField":
+                new_value = "TO_TIMESTAMP(%s, 'YYYY-MM-DD HH24:MI:SS.FF')" % new_value
+            elif new_internal_type == "TimeField":
+                # TimeField are stored as TIMESTAMP with a 1900-01-01 date part.
+                new_value = "CONCAT('1900-01-01 ', %s)" % new_value
+                new_value = "TO_TIMESTAMP(%s, 'YYYY-MM-DD HH24:MI:SS.FF')" % new_value
+        # Transfer values across
+        self.execute(
+            "UPDATE %s set %s=%s"
+            % (
+                self.quote_name(model._meta.db_table),
+                self.quote_name(new_temp_field.column),
+                new_value,
+            )
+        )
+        # Drop the old field
+        self.remove_field(model, old_field)
+        # Rename and possibly make the new field NOT NULL
+        super().alter_field(model, new_temp_field, new_field)
+        # Recreate foreign key (if necessary) because the old field is not
+        # passed to the alter_field() and data types of new_temp_field and
+        # new_field always match.
+        new_type = new_field.db_type(self.connection)
+        if (
+            (old_field.primary_key and new_field.primary_key)
+            or (old_field.unique and new_field.unique)
+        ) and old_type != new_type:
+            for _, rel in _related_non_m2m_objects(new_temp_field, new_field):
+                if rel.field.db_constraint:
+                    self.execute(
+                        self._create_fk_sql(rel.related_model, rel.field, "_fk")
+                    )
+
+    def _alter_column_type_sql(self, model, old_field, new_field, new_type):
+        auto_field_types = {"AutoField", "BigAutoField", "SmallAutoField"}
+        # Drop the identity if migrating away from AutoField.
+        if (
+            old_field.get_internal_type() in auto_field_types
+            and new_field.get_internal_type() not in auto_field_types
+            and self._is_identity_column(model._meta.db_table, new_field.column)
+        ):
+            self._drop_identity(model._meta.db_table, new_field.column)
+        return super()._alter_column_type_sql(model, old_field, new_field, new_type)
+
+    def normalize_name(self, name):
+        """
+        Get the properly shortened and uppercased identifier as returned by
+        quote_name() but without the quotes.
+        """
+        nn = self.quote_name(name)
+        if nn[0] == '"' and nn[-1] == '"':
+            nn = nn[1:-1]
+        return nn
+
+    def _generate_temp_name(self, for_name):
+        """Generate temporary names for workarounds that need temp columns."""
+        suffix = hex(hash(for_name)).upper()[1:]
+        return self.normalize_name(for_name + "_" + suffix)
+
+    def prepare_default(self, value):
+        return self.quote_value(value)
+
+    def _field_should_be_indexed(self, model, field):
+        create_index = super()._field_should_be_indexed(model, field)
+        db_type = field.db_type(self.connection)
+        if (
+            db_type is not None
+            and db_type.lower() in self.connection._limited_data_types
+        ):
+            return False
+        return create_index
+
+    def _is_identity_column(self, table_name, column_name):
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    CASE WHEN identity_column = 'YES' THEN 1 ELSE 0 END
+                FROM user_tab_cols
+                WHERE table_name = %s AND
+                      column_name = %s
+                """,
+                [self.normalize_name(table_name), self.normalize_name(column_name)],
+            )
+            row = cursor.fetchone()
+            return row[0] if row else False
+
+    def _drop_identity(self, table_name, column_name):
+        self.execute(
+            "ALTER TABLE %(table)s MODIFY %(column)s DROP IDENTITY"
+            % {
+                "table": self.quote_name(table_name),
+                "column": self.quote_name(column_name),
+            }
+        )
+
+    def _get_default_collation(self, table_name):
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT default_collation FROM user_tables WHERE table_name = %s
+                """,
+                [self.normalize_name(table_name)],
+            )
+            return cursor.fetchone()[0]
+
+    def _alter_column_collation_sql(self, model, new_field, new_type, new_collation):
+        if new_collation is None:
+            new_collation = self._get_default_collation(model._meta.db_table)
+        return super()._alter_column_collation_sql(
+            model, new_field, new_type, new_collation
+        )
+---
+[T3] django/db/migrations/operations/fields.py L198-L267 | django.db.migrations.operations.fields.AlterField
+class AlterField(FieldOperation):
+    """
+    Alter a field's database column (e.g. null, max_length) to the provided
+    new field.
+    """
+
+    def __init__(self, model_name, name, field, preserve_default=True):
+        self.preserve_default = preserve_default
+        super().__init__(model_name, name, field)
+
+    def deconstruct(self):
+        kwargs = {
+            "model_name": self.model_name,
+            "name": self.name,
+            "field": self.field,
+        }
+        if self.preserve_default is not True:
+            kwargs["preserve_default"] = self.preserve_default
+        return (self.__class__.__name__, [], kwargs)
+
+    def state_forwards(self, app_label, state):
+        state.alter_field(
+            app_label,
+            self.model_name_lower,
+            self.name,
+            self.field,
+            self.preserve_default,
+        )
+
+    def database_forwards(self, app_label, schema_editor, from_state, to_state):
+        to_model = to_state.apps.get_model(app_label, self.model_name)
+        if self.allow_migrate_model(schema_editor.connection.alias, to_model):
+            from_model = from_state.apps.get_model(app_label, self.model_name)
+            from_field = from_model._meta.get_field(self.name)
+            to_field = to_model._meta.get_field(self.name)
+            if not self.preserve_default:
+                to_field.default = self.field.default
+            schema_editor.alter_field(from_model, from_field, to_field)
+            if not self.preserve_default:
+                to_field.default = NOT_PROVIDED
+
+    def database_backwards(self, app_label, schema_editor, from_state, to_state):
+        self.database_forwards(app_label, schema_editor, from_state, to_state)
+
+    def describe(self):
+        return "Alter field %s on %s" % (self.name, self.model_name)
+
+    @property
+    def migration_name_fragment(self):
+        return "alter_%s_%s" % (self.model_name_lower, self.name_lower)
+
+    def reduce(self, operation, app_label):
+        if isinstance(operation, RemoveField) and self.is_same_field_operation(
+            operation
+        ):
+            return [operation]
+        elif (
+            isinstance(operation, RenameField)
+            and self.is_same_field_operation(operation)
+            and self.field.db_column is None
+        ):
+            return [
+                operation,
+                AlterField(
+                    model_name=self.model_name,
+                    name=operation.new_name,
+                    field=self.field,
+                ),
+            ]
+        return super().reduce(operation, app_label)
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

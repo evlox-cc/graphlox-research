@@ -1,0 +1,115 @@
+# Repository: django/django
+# Task ID: django__django-12406
+
+## Issue Description
+ModelForm RadioSelect widget for foreign keys should not present a blank option if blank=False on the model
+Description
+	
+Unlike the select widget, where a blank option is idiomatic even for required fields, radioselect has an inherent unfilled state that makes the "-------" option look suspiciously like a valid choice.
+class TestRun(models.Model):
+	data_file = models.ForeignKey(BatchData, on_delete=models.SET_NULL, null=True, blank=False)
+class TestRunForm(ModelForm):
+	class Meta:
+		model = TestRun
+		fields = ['data_file']
+		widgets = {'data_file': RadioSelect()}
+renders {{test_run_form.data_file}} as
+<ul id="id_data_file">
+ <li><label for="id_data_file_0">
+	<input checked="checked" id="id_data_file_0" name="data_file" type="radio" value=""> ---------
+ </label></li>
+ <li><label for="id_data_file_1">
+	<input id="id_data_file_1" name="data_file" type="radio" value="1"> First Data File
+ </label></li>
+</ul>
+Instead, there should be no checked option for RadioSelect's <input> tags when rendering a new form from a model if blank is not a valid selection.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0a87bb9843d173b1
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.SET_NULL
+def SET_NULL(collector, field, sub_objs, using): ...
+---
+[T2] django/forms/models.py | django.forms.models.ModelForm
+class ModelForm(BaseModelForm, metaclass=ModelFormMetaclass):
+    ...
+---
+[T1] django/forms/widgets.py L1-L1075 | module django.forms.widgets
+---
+[T1] django/forms/widgets.py L546-L666 | class django.forms.widgets.ChoiceWidget: class ChoiceWidget(Widget):
+---
+[T3] django/forms/widgets.py L757-L760 | django.forms.widgets.RadioSelect
+class RadioSelect(ChoiceWidget):
+    input_type = 'radio'
+    template_name = 'django/forms/widgets/radio.html'
+    option_template_name = 'django/forms/widgets/radio_option.html'
+---
+[T2] tests/basic/models.py | tests.basic.models.Article
+class Article(models.Model):
+    class Meta:
+    def __str__(self): ...
+---
+[T1] tests/basic/tests.py L421-L522 | class tests.basic.tests.ModelLookupTest: class ModelLookupTest(TestCase):
+---
+[T2] tests/forms_tests/widget_tests/test_clearablefileinput.py | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest.test_clear_input_renders_only_if_not_required
+class ClearableFileInputTest(WidgetTest):
+    def test_clear_input_renders_only_if_not_required(self): ...
+---
+[T2] tests/forms_tests/widget_tests/test_radioselect.py | tests.forms_tests.widget_tests.test_radioselect.RadioSelectTest
+class RadioSelectTest(WidgetTest):
+    def test_render(self): ...
+    def test_nested_choices(self): ...
+    def test_constructor_attrs(self): ...
+    def test_render_attrs(self): ...
+    def test_class_attrs(self): ...
+    @override_settings(USE_L10N=True, USE_THOUSAND_SEPARATOR=True)
+        def test_doesnt_localize_input_value(self): ...
+    def test_render_as_subwidget(self): ...
+---
+[T2] tests/i18n/test_percents.py | tests.i18n.test_percents.RenderingTemplatesWithPercentSigns.test_translates_with_string_that_look_like_fmt_spec_with_trans
+class RenderingTemplatesWithPercentSigns(FrenchTestCase):
+    def test_translates_with_string_that_look_like_fmt_spec_with_trans(self):
+        # tests "%s": ...
+---
+[T3] tests/model_forms/tests.py L2622-L2623 | tests.model_forms.tests.ModelFormInheritanceTests.test_form_subclass_inheritance.Form
+class Form(forms.Form):
+            age = forms.IntegerField()
+---
+[T3] tests/model_forms/tests.py L2625-L2628 | tests.model_forms.tests.ModelFormInheritanceTests.test_form_subclass_inheritance.ModelForm
+class ModelForm(forms.ModelForm, Form):
+            class Meta:
+                model = Writer
+                fields = '__all__'
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.ModelFormInheritanceTests.test_field_removal
+class ModelFormInheritanceTests(SimpleTestCase):
+    def test_field_removal(self): ...
+---
+[T3] tests/model_forms/tests.py L2633-L2636 | tests.model_forms.tests.ModelFormInheritanceTests.test_field_removal.ModelForm
+class ModelForm(forms.ModelForm):
+            class Meta:
+                model = Writer
+                fields = '__all__'
+---
+[T3] tests/modeladmin/tests.py L601-L604 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.AdminConcertForm
+class AdminConcertForm(forms.ModelForm):
+            class Meta:
+                model = Concert
+                exclude = ('transport',)
+---
+[T3] tests/modeladmin/tests.py L612-L617 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.AdminConcertForm
+class AdminConcertForm(forms.ModelForm):
+            extra = forms.CharField()
+
+            class Meta:
+                model = Concert
+                fields = ['extra', 'transport']
+---
+# Preserved Dependencies
+EDGE sym_30e4b3ef61591e2e --contains[EXTRACTED]--> sym_05e0a0f4004c313e @L546
+EDGE sym_30e4b3ef61591e2e --contains[EXTRACTED]--> sym_8ba756bde1566653 @L757
+EDGE sym_8ba756bde1566653 --inherits[EXTRACTED]--> sym_05e0a0f4004c313e @L757
+EDGE sym_f22b92243516b56f --contains[EXTRACTED]--> sym_cfa69909b26cf564 @L2633
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

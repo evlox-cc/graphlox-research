@@ -1,0 +1,344 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: xarray/core/dataset.py (lines 1003-1029)
+    @classmethod
+    def _construct_direct(
+        cls,
+        variables,
+        coord_names,
+        dims=None,
+        attrs=None,
+        indexes=None,
+        encoding=None,
+        close=None,
+    ):
+        """Shortcut around __init__ for internal use when we want to skip
+        costly validation
+        """
+        if dims is None:
+            dims = calculate_dimensions(variables)
+        obj = object.__new__(cls)
+        obj._variables = variables
+        obj._coord_names = coord_names
+        obj._dims = dims
+        obj._indexes = indexes
+        obj._attrs = attrs
+        obj._close = close
+        obj._encoding = encoding
+        return obj
+
+    def _replace(
+FILE: xarray/core/dataset.py (lines 3980-3993)
+
+    def _assert_all_in_dataset(
+        self, names: Iterable[Hashable], virtual_okay: bool = False
+    ) -> None:
+        bad_names = set(names) - set(self._variables)
+        if virtual_okay:
+            bad_names -= self.virtual_variables
+        if bad_names:
+            raise ValueError(
+                "One or more of the specified variables "
+                "cannot be found in this dataset"
+            )
+
+    def drop_vars(
+FILE: xarray/core/dataset.py (lines 5906-5909)
+
+    def differentiate(self, coord, edge_order=1, datetime_unit=None):
+        """ Differentiate with the second order accurate central
+        differences.
+FILE: xarray/core/dataset.py (lines 5933-5968)
+        from .variable import Variable
+
+        if coord not in self.variables and coord not in self.dims:
+            raise ValueError(f"Coordinate {coord} does not exist.")
+
+        coord_var = self[coord].variable
+        if coord_var.ndim != 1:
+            raise ValueError(
+                "Coordinate {} must be 1 dimensional but is {}"
+                " dimensional".format(coord, coord_var.ndim)
+            )
+
+        dim = coord_var.dims[0]
+        if _contains_datetime_like_objects(coord_var):
+            if coord_var.dtype.kind in "mM" and datetime_unit is None:
+                datetime_unit, _ = np.datetime_data(coord_var.dtype)
+            elif datetime_unit is None:
+                datetime_unit = "s"  # Default to seconds for cftime objects
+            coord_var = coord_var._to_numeric(datetime_unit=datetime_unit)
+
+        variables = {}
+        for k, v in self.variables.items():
+            if k in self.data_vars and dim in v.dims and k not in self.coords:
+                if _contains_datetime_like_objects(v):
+                    v = v._to_numeric(datetime_unit=datetime_unit)
+                grad = duck_array_ops.gradient(
+                    v.data, coord_var, edge_order=edge_order, axis=v.get_axis_num(dim)
+                )
+                variables[k] = Variable(v.dims, grad)
+            else:
+                variables[k] = v
+        return self._replace(variables)
+
+    def integrate(self, coord, datetime_unit=None):
+        """ integrate the array with the trapezoidal rule.
+---
+FILE: xarray/core/common.py (lines 379-390)
+
+    def get_index(self, key: Hashable) -> pd.Index:
+        """Get an index for a dimension, with fall-back to a default RangeIndex"""
+        if key not in self.dims:
+            raise KeyError(key)
+
+        try:
+            return self.indexes[key]
+        except KeyError:
+            return pd.Index(range(self.sizes[key]), name=key)
+
+    def _calc_assign_results(
+FILE: xarray/core/common.py (lines 644-647)
+
+    def groupby(self, group, squeeze: bool = True, restore_coord_dims: bool = None):
+        """Returns a GroupBy object for performing grouped operations.
+
+FILE: xarray/core/common.py (lines 694-709)
+        # While we don't generally check the type of every arg, passing
+        # multiple dimensions as multiple arguments is common enough, and the
+        # consequences hidden enough (strings evaluate as true) to warrant
+        # checking here.
+        # A future version could make squeeze kwarg only, but would face
+        # backward-compat issues.
+        if not isinstance(squeeze, bool):
+            raise TypeError(
+                f"`squeeze` must be True or False, but {squeeze} was supplied"
+            )
+
+        return self._groupby_cls(
+            self, group, squeeze=squeeze, restore_coord_dims=restore_coord_dims
+        )
+
+    def groupby_bins(
+---
+FILE: xarray/core/dataarray.py (lines 3423-3428)
+
+    def differentiate(
+        self, coord: Hashable, edge_order: int = 1, datetime_unit: str = None
+    ) -> "DataArray":
+        """ Differentiate the array with the second order accurate central
+        differences.
+FILE: xarray/core/dataarray.py (lines 3480-3487)
+        ds = self._to_temp_dataset().differentiate(coord, edge_order, datetime_unit)
+        return self._from_temp_dataset(ds)
+
+    def integrate(
+        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None
+    ) -> "DataArray":
+        """ integrate the array with the trapezoidal rule.
+
+FILE: xarray/core/dataarray.py (lines 3531-3534)
+        ds = self._to_temp_dataset().integrate(dim, datetime_unit)
+        return self._from_temp_dataset(ds)
+
+    def unify_chunks(self) -> "DataArray":
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: xarray/core/dataset.py (imports)
+import copy
+import datetime
+import functools
+import sys
+import warnings
+from collections import defaultdict
+from distutils.version import LooseVersion
+from html import escape
+from numbers import Number
+from operator import methodcaller
+FILE: xarray/core/dataset.py (lines 512-514)
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    """A multi-dimensional, in memory, array database.
+---
+FILE: xarray/core/common.py (imports)
+import warnings
+from contextlib import suppress
+from html import escape
+from textwrap import dedent
+import numpy as np
+import pandas as pd
+from . import dtypes, duck_array_ops, formatting, formatting_html, ops
+from .arithmetic import SupportsArithmetic
+from .npcompat import DTypeLike
+FILE: xarray/core/common.py (lines 338-340)
+class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
+    """Shared base class for Dataset and DataArray."""
+---
+FILE: xarray/core/dataarray.py (imports)
+import datetime
+import functools
+import warnings
+from numbers import Number
+import numpy as np
+import pandas as pd
+from ..plot.plot import _PlotMethods
+from . import (
+from .accessor_dt import CombinedDatetimelikeAccessor
+FILE: xarray/core/dataarray.py (lines 221-223)
+class DataArray(AbstractArray, DataWithCoords):
+    """N-dimensional array with labeled coordinates and dimensions.
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: xarray/core/parallel.py (python) | LINES: L160-173 | PROVENANCE: disk_verified | FRESH: True | SHA256: 30eb2e4b042b | SCORE: 0.740 (lex=0.85, graph=0.45)
+SYMBOLS: xarray.core.parallel.map_blocks | REASON: BM25F[arg, array, coord, coords, da] + RESOLVED imports_from (xarray/core/dataarray.py)
+SOURCE (lines 160-173):
+    return slice(None)
+
+
+def map_blocks(
+    func: Callable[..., T_DSorDA],
+    obj: Union[DataArray, Dataset],
+    args: Sequence[Any] = (),
+    kwargs: Mapping[str, Any] = None,
+    template: Union[DataArray, Dataset] = None,
+) -> T_DSorDA:
+    """Apply a function to each block of a DataArray or Dataset.
+
+    .. warning::
+        This function is experimental and its signature may change.
+---
+FILE: xarray/core/coordinates.py (python) | LINES: L55-63 | PROVENANCE: disk_verified | FRESH: True | SHA256: 427c4d38b5ff | SCORE: 0.668 (lex=0.75, graph=0.45)
+SYMBOLS: xarray.core.coordinates.DatasetCoordinates._update_coords | ENCLOSING: L33: class Coordinates(Mapping[Hashable, "DataArray"]): | REASON: BM25F[coord, coords, data, dataset, dim] + RESOLVED imports_from (xarray/core/dataarray.py)
+SOURCE (lines 55-63):
+    def variables(self):
+        raise NotImplementedError()
+
+    def _update_coords(self, coords, indexes):
+        raise NotImplementedError()
+
+    def __iter__(self) -> Iterator["Hashable"]:
+        # needs to be in the same order as the dataset variables
+        for k in self.variables:
+---
+FILE: xarray/core/dataset.py (python) | LINES: L999-1033, L3976-3997 | PROVENANCE: disk_verified | FRESH: True | SHA256: 8eff1a3c84d5 | SCORE: 0.816 (lex=0.98, graph=0.39)
+SYMBOLS: xarray.core.dataset.Dataset._integrate_one | REASON: BM25F[array, coord, coords, data, dataset] + RESOLVED imports_from (xarray/core/dataarray.py)
+SOURCE (lines 999-1033):
+        """
+        new = self.copy(deep=False)
+        return new._persist_inplace(**kwargs)
+
+    @classmethod
+    def _construct_direct(
+        cls,
+        variables,
+        coord_names,
+        dims=None,
+        attrs=None,
+        indexes=None,
+        encoding=None,
+        close=None,
+    ):
+        """Shortcut around __init__ for internal use when we want to skip
+        costly validation
+        """
+        if dims is None:
+            dims = calculate_dimensions(variables)
+        obj = object.__new__(cls)
+        obj._variables = variables
+        obj._coord_names = coord_names
+        obj._dims = dims
+        obj._indexes = indexes
+        obj._attrs = attrs
+        obj._close = close
+        obj._encoding = encoding
+        return obj
+
+    def _replace(
+        self,
+        variables: Dict[Hashable, Variable] = None,
+        coord_names: Set[Hashable] = None,
+        dims: Dict[Any, int] = None,
+SOURCE (lines 3976-3997):
+            join=join,
+            fill_value=fill_value,
+        )
+        return self._replace(**merge_result._asdict())
+
+    def _assert_all_in_dataset(
+        self, names: Iterable[Hashable], virtual_okay: bool = False
+    ) -> None:
+        bad_names = set(names) - set(self._variables)
+        if virtual_okay:
+            bad_names -= self.virtual_variables
+        if bad_names:
+            raise ValueError(
+                "One or more of the specified variables "
+                "cannot be found in this dataset"
+            )
+
+    def drop_vars(
+        self, names: Union[Hashable, Iterable[Hashable]], *, errors: str = "raise"
+    ) -> "Dataset":
+        """Drop variables from this dataset.
+---
+FILE: xarray/core/common.py (python) | LINES: L375-394, L640-651 | PROVENANCE: disk_verified | FRESH: True | SHA256: 7b96a4c42214 | SCORE: 0.811 (lex=0.74, graph=0.45)
+SYMBOLS: xarray.core.common.DataWithCoords.groupby | ENCLOSING: L338: class DataWithCoords(SupportsArithmetic, AttrAccessMixin): | REASON: BM25F[arg, array, coord, coords, da] + RESOLVED imports_from (xarray/core/dataarray.py) + AST_COMPANION(+0.15)
+SOURCE (lines 375-394):
+        numpy.squeeze
+        """
+        dims = get_squeeze_dims(self, dim, axis)
+        return self.isel(drop=drop, **{d: 0 for d in dims})
+
+    def get_index(self, key: Hashable) -> pd.Index:
+        """Get an index for a dimension, with fall-back to a default RangeIndex"""
+        if key not in self.dims:
+            raise KeyError(key)
+
+        try:
+            return self.indexes[key]
+        except KeyError:
+            return pd.Index(range(self.sizes[key]), name=key)
+
+    def _calc_assign_results(
+        self: C, kwargs: Mapping[Hashable, Union[T, Callable[[C], T]]]
+    ) -> Dict[Hashable, T]:
+        return {k: v(self) if callable(v) else v for k, v in kwargs.items()}
+
+SOURCE (lines 640-651):
+            kwargs[target] = self
+            return func(*args, **kwargs)
+        else:
+            return func(self, *args, **kwargs)
+
+    def groupby(self, group, squeeze: bool = True, restore_coord_dims: bool = None):
+        """Returns a GroupBy object for performing grouped operations.
+
+        Parameters
+        ----------
+        group : str, DataArray or IndexVariable
+            Array whose unique values should be used to group this array. If a
+---
+FILE: xarray/core/dataarray.py (python) | LINES: L3421-3430, L3478-3489 | PROVENANCE: disk_verified | FRESH: True | SHA256: 135d4214681f | SCORE: 0.778 (lex=1.00, graph=0.21)
+SYMBOLS: xarray.core.dataarray.DataArray.differentiate, xarray.core.dataarray.DataArray.integrate | REASON: BM25F[array, coord, coords, da, data] + RESOLVED imports (xarray/core/dataset.py)
+SOURCE (lines 3421-3430):
+        ds = self._to_temp_dataset().rank(dim, pct=pct, keep_attrs=keep_attrs)
+        return self._from_temp_dataset(ds)
+
+    def differentiate(
+        self, coord: Hashable, edge_order: int = 1, datetime_unit: str = None
+    ) -> "DataArray":
+        """ Differentiate the array with the second order accurate central
+        differences.
+
+        .. note::
+SOURCE (lines 3478-3489):
+        Dimensions without coordinates: y
+        """
+        ds = self._to_temp_dataset().differentiate(coord, edge_order, datetime_unit)
+        return self._from_temp_dataset(ds)
+
+    def integrate(
+        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None
+    ) -> "DataArray":
+        """ integrate the array with the trapezoidal rule.
+
+        .. note::
+            This feature is limited to simple cartesian geometry, i.e. dim

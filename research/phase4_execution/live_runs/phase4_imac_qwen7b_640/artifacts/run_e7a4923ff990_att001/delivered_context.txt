@@ -1,0 +1,112 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3069
+
+## Issue Description
+Nominal scale should be drawn the same way as categorical scales
+Three distinctive things happen on the categorical axis in seaborn's categorical plots:
+
+1. The scale is drawn to +/- 0.5 from the first and last tick, rather than using the normal margin logic
+2. A grid is not shown, even when it otherwise would be with the active style
+3. If on the y axis, the axis is inverted
+
+It probably makes sense to have `so.Nominal` scales (including inferred ones) do this too. Some comments on implementation:
+
+1. This is actually trickier than you'd think; I may have posted an issue over in matplotlib about this at one point, or just discussed on their gitter. I believe the suggested approach is to add an invisible artist with sticky edges and set the margin to 0. Feels like a hack! I might have looked into setting the sticky edges _on the spine artist_ at one point?
+
+2. Probably straightforward to do in `Plotter._finalize_figure`. Always a good idea? How do we defer to the theme if the user wants to force a grid? Should the grid be something that is set in the scale object itself
+
+3. Probably straightforward to implement but I am not exactly sure where would be best.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0f596800188a28b7
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: so.Nominal (not found in graph)]
+---
+[T1] seaborn/_compat.py L1-L165 | module seaborn._compat
+---
+[T3] seaborn/_compat.py L147-L155 | seaborn._compat.set_layout_engine
+def set_layout_engine(fig, engine):
+    """Handle changes to auto layout engine interface in 3.6"""
+    if hasattr(fig, "set_layout_engine"):
+        fig.set_layout_engine(engine)
+    else:
+        if engine == "tight":
+            fig.set_tight_layout(True)
+        elif engine == "constrained":
+            fig.set_constrained_layout(True)
+---
+[T1] seaborn/_core/plot.py L148-L856 | class seaborn._core.plot.Plot: @build_plot_signature
+class Plot:
+---
+[T1] seaborn/_core/plot.py L862-L1649 | class seaborn._core.plot.Plotter: class Plotter:
+---
+[T3] seaborn/_core/plot.py L1628-L1649 | seaborn._core.plot.Plotter._finalize_figure
+def _finalize_figure(self, p: Plot) -> None:
+
+        for sub in self._subplots:
+            ax = sub["ax"]
+            for axis in "xy":
+                axis_key = sub[axis]
+
+                # Axis limits
+                if axis_key in p._limits:
+                    convert_units = getattr(ax, f"{axis}axis").convert_units
+                    a, b = p._limits[axis_key]
+                    lo = a if a is None else convert_units(a)
+                    hi = b if b is None else convert_units(b)
+                    if isinstance(a, str):
+                        lo = cast(float, lo) - 0.5
+                    if isinstance(b, str):
+                        hi = cast(float, hi) + 0.5
+                    ax.set(**{f"{axis}lim": (lo, hi)})
+
+        engine_default = None if p._target is not None else "tight"
+        layout_engine = p._layout_spec.get("engine", engine_default)
+        set_layout_engine(self._figure, layout_engine)
+---
+[T2] seaborn/_core/rules.py | seaborn._core.rules.categorical_order
+def categorical_order(vector: Series, order: list | None = None) -> list: ...
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.MockMark
+class MockMark(Mark):
+    def __init__(self, *args, **kwargs): ...
+    def _plot(self, split_gen, scales, orient): ...
+    def _legend_artist(self, variables, value, scales): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_normal_axes
+class TestFacetGrid:
+    def test_normal_axes(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_set_titles_margin_titles
+class TestFacetGrid:
+    def test_set_titles_margin_titles(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_margin_grid_axis_labels
+class TestJointGrid:
+    def test_margin_grid_axis_labels(self): ...
+---
+[T2] tests/test_distributions.py | tests.test_distributions.TestKDEPlotUnivariate.test_sticky_edges
+class TestKDEPlotUnivariate(SharedAxesLevelTests):
+    def test_sticky_edges(self, long_df): ...
+---
+[T2] tests/test_distributions.py | tests.test_distributions.TestHistPlotBivariate.test_mesh_sticky_edges
+class TestHistPlotBivariate:
+    def test_mesh_sticky_edges(self, long_df): ...
+---
+[T2] tests/test_regression.py | tests.test_regression.TestRegressionPlots.test_three_point_colors
+class TestRegressionPlots:
+    def test_three_point_colors(self): ...
+---
+[T1] tests/test_utils.py L1-L576 | module tests.test_utils
+---
+[T2] tests/test_utils.py | tests.test_utils.TestSpineUtils.test_despine_trim_inverted
+class TestSpineUtils:
+    def test_despine_trim_inverted(self): ...
+---
+# Preserved Dependencies
+EDGE sym_337c0a40f8d8df86 --contains[EXTRACTED]--> sym_e49ead8032928bb3 @L147
+EDGE sym_75a2073644ce90e7 --calls[EXTRACTED]--> sym_e49ead8032928bb3 @L1649
+EDGE sym_f55fab149f763a9c --contains[EXTRACTED]--> sym_75a2073644ce90e7 @L1628
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

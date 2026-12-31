@@ -1,0 +1,69 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.3333,
+    "file_precision": 0.3333,
+    "file_recall": 0.3333,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 9,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sphinx/domains/python.py",
+      "sphinx/util/inspect.py"
+    ],
+    "relevant_files_retrieved": [
+      "sphinx/ext/autodoc/__init__.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sphinx-doc/sphinx",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 1063.02,
+    "query_ms": 119.14,
+    "rendered_context": "FILE: doc/usage/extensions/example_numpy.py (python)\nLINES: 271-330\nSCORE: 97.0861\nSOURCE:\n 271 |         self.attr3 = param3  #: Doc comment *inline* with attribute\n 272 | \n 273 |         #: list(str): Doc comment *before* attribute, with type specified\n 274 |         self.attr4 = [\"attr4\"]\n 275 | \n 276 |         self.attr5 = None\n 277 |         \"\"\"str: Docstring *after* attribute, with type specified.\"\"\"\n 278 | \n 279 |     @property\n 280 |     def readonly_property(self):\n 281 |         \"\"\"str: Properties should be documented in their getter method.\"\"\"\n 282 |         return \"readonly_property\"\n 283 | \n 284 |     @property\n 285 |     def readwrite_property(self):\n 286 |         \"\"\"list(str): Properties with both a getter and setter\n 287 |         should only be documented in their getter method.\n 288 | \n 289 |         If the setter method contains notable behavior, it should be\n 290 |         mentioned here.\n 291 |         \"\"\"\n 292 |         return [\"readwrite_property\"]\n 293 | \n 294 |     @readwrite_property.setter\n 295 |     def readwrite_property(self, value):\n 296 |         value\n 297 | \n 298 |     def example_method(self, param1, param2):\n 299 |         \"\"\"Class methods are similar to regular functions.\n 300 | \n 301 |         Note\n 302 |         ----\n 303 |         Do not include the `self` parameter in the ``Parameters`` section.\n 304 | \n 305 |         Parameters\n 306 |         ----------\n 307 |         param1\n 308 |             The first parameter.\n 309 |         param2\n 310 |             The second parameter.\n 311 | \n 312 |         Returns\n 313 |         -------\n 314 |         bool\n 315 |             True if successful, False otherwise.\n 316 | \n 317 |         \"\"\"\n 318 |         return True\n 319 | \n 320 |     def __special__(self):\n 321 |         \"\"\"By default special members with docstrings are not included.\n 322 | \n 323 |         Special members are any methods or attributes that start with and\n 324 |         end with a double underscore. Any special member with a docstring\n 325 |         will be included in the output, if\n 326 |         ``napoleon_include_special_with_doc`` is set to True.\n 327 | \n 328 |         This behavior can be enabled by changing the following setting in\n 329 |         Sphinx's conf.py::\n---\nFILE: sphinx/ext/autodoc/__init__.py (python)\nLINES: 2491-2550\nSCORE: 96.8728\nSOURCE:\n2491 |     # some non-data descriptors as methods\n2492 |     priority = 10\n2493 | \n2494 |     @staticmethod\n2495 |     def is_function_or_method(obj: Any) -> bool:\n2496 |         return inspect.isfunction(obj) or inspect.isbuiltin(obj) or inspect.ismethod(obj)\n2497 | \n2498 |     @classmethod\n2499 |     def can_document_member(cls, member: Any, membername: str, isattr: bool, parent: Any\n2500 |                             ) -> bool:\n2501 |         if inspect.isattributedescriptor(member):\n2502 |             return True\n2503 |         elif (not isinstance(parent, ModuleDocumenter) and\n2504 |               not inspect.isroutine(member) and\n2505 |               not isinstance(member, type)):\n2506 |             return True\n2507 |         else:\n2508 |             return False\n2509 | \n2510 |     def document_members(self, all_members: bool = False) -> None:\n2511 |         pass\n2512 | \n2513 |     def isinstanceattribute(self) -> bool:\n2514 |         \"\"\"Check the subject is an instance attribute.\"\"\"\n2515 |         warnings.warn('AttributeDocumenter.isinstanceattribute() is deprecated.',\n2516 |                       RemovedInSphinx50Warning)\n2517 |         # uninitialized instance variable (PEP-526)\n2518 |         with mock(self.config.autodoc_mock_imports):\n2519 |             try:\n2520 |                 ret = import_object(self.modname, self.objpath[:-1], 'class',\n2521 |                                     attrgetter=self.get_attr,\n2522 |                                     warningiserror=self.config.autodoc_warningiserror)\n2523 |                 self.parent = ret[3]\n2524 |                 annotations = get_type_hints(self.parent, None,\n2525 |                                              self.config.autodoc_type_aliases)\n2526 |                 if self.objpath[-1] in annotations:\n2527 |                     self.object = UNINITIALIZED_ATTR\n2528 |                     return True\n2529 |             except ImportError:\n2530 |                 pass\n2531 | \n2532 |         return False\n2533 | \n2534 |     def update_annotations(self, parent: Any) -> None:\n2535 |         \"\"\"Update __annotations__ to support type_comment and so on.\"\"\"\n2536 |         try:\n2537 |             annotations = dict(inspect.getannotations(parent))\n2538 |             parent.__annotations__ = annotations\n2539 | \n2540 |             for cls in inspect.getmro(parent):\n2541 |                 try:\n2542 |                     module = safe_getattr(cls, '__module__')\n2543 |                     qualname = safe_getattr(cls, '__qualname__')\n2544 | \n2545 |                     analyzer = ModuleAnalyzer.for_module(module)\n2546 |                     analyzer.analyze()\n2547 |                     for (classname, attrname), annotation in analyzer.annotations.items():\n2548 |                         if classname == qualname and attrname not in annotations:\n2549 |                             annotations[attrname] = annotation\n2550 |                 except (AttributeError, PycodeError):\n---\nFILE: doc/usage/extensions/example_google.py (python)\nLINES: 211-270\nSCORE: 96.0123\nSOURCE:\n 211 |             param2 (:obj:`int`, optional): Description of `param2`. Multiple\n 212 |                 lines are supported.\n 213 |             param3 (list(str)): Description of `param3`.\n 214 | \n 215 |         \"\"\"\n 216 |         self.attr1 = param1\n 217 |         self.attr2 = param2\n 218 |         self.attr3 = param3  #: Doc comment *inline* with attribute\n 219 | \n 220 |         #: list(str): Doc comment *before* attribute, with type specified\n 221 |         self.attr4 = ['attr4']\n 222 | \n 223 |         self.attr5 = None\n 224 |         \"\"\"str: Docstring *after* attribute, with type specified.\"\"\"\n 225 | \n 226 |     @property\n 227 |     def readonly_property(self):\n 228 |         \"\"\"str: Properties should be documented in their getter method.\"\"\"\n 229 |         return 'readonly_property'\n 230 | \n 231 |     @property\n 232 |     def readwrite_property(self):\n 233 |         \"\"\"list(str): Properties with both a getter and setter\n 234 |         should only be documented in their getter method.\n 235 | \n 236 |         If the setter method contains notable behavior, it should be\n 237 |         mentioned here.\n 238 |         \"\"\"\n 239 |         return ['readwrite_property']\n 240 | \n 241 |     @readwrite_property.setter\n 242 |     def readwrite_property(self, value):\n 243 |         value\n 244 | \n 245 |     def example_method(self, param1, param2):\n 246 |         \"\"\"Class methods are similar to regular functions.\n 247 | \n 248 |         Note:\n 249 |             Do not include the `self` parameter in the ``Args`` section.\n 250 | \n 251 |         Args:\n 252 |             param1: The first parameter.\n 253 |             param2: The second parameter.\n 254 | \n 255 |         Returns:\n 256 |             True if successful, False otherwise.\n 257 | \n 258 |         \"\"\"\n 259 |         return True\n 260 | \n 261 |     def __special__(self):\n 262 |         \"\"\"By default special members with docstrings are not included.\n 263 | \n 264 |         Special members are any methods or attributes that start with and\n 265 |         end with a double underscore. Any special member with a docstring\n 266 |         will be included in the output, if\n 267 |         ``napoleon_include_special_with_doc`` is set to True.\n 268 | \n 269 |         This behavior can be enabled by changing the following setting in\n 270 |         Sphinx's conf.py::",
+    "selected_files": [
+      "doc/usage/extensions/example_google.py",
+      "doc/usage/extensions/example_numpy.py",
+      "sphinx/ext/autodoc/__init__.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 330,
+        "file_path": "doc/usage/extensions/example_numpy.py",
+        "qualified_name": "doc/usage/extensions/example_numpy.py:271-330",
+        "score": 97.0861,
+        "start_line": 271
+      },
+      {
+        "end_line": 2550,
+        "file_path": "sphinx/ext/autodoc/__init__.py",
+        "qualified_name": "sphinx/ext/autodoc/__init__.py:2491-2550",
+        "score": 96.8728,
+        "start_line": 2491
+      },
+      {
+        "end_line": 270,
+        "file_path": "doc/usage/extensions/example_google.py",
+        "qualified_name": "doc/usage/extensions/example_google.py:211-270",
+        "score": 96.0123,
+        "start_line": 211
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1891
+  },
+  "run_id": "sphinx-doc__sphinx-9461__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "sphinx-doc__sphinx-9461",
+  "timestamp_utc": "2026-12-27T20:27:58.952446+00:00",
+  "token_budget": 2000
+}

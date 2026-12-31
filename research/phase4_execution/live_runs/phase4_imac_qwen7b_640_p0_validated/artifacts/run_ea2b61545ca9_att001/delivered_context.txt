@@ -1,0 +1,113 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-7590
+
+## Issue Description
+C++ User Defined Literals not supported
+The code as below
+
+```cpp
+namespace units::si {
+
+inline constexpr auto planck_constant = 6.62607015e-34q_J * 1q_s;
+
+}
+```
+
+causes the following error:
+
+```
+WARNING: Invalid definition: Expected end of definition. [error at 58]
+[build]   constexpr auto units::si::planck_constant = 6.62607015e-34q_J * 1q_s
+[build]   ----------------------------------------------------------^
+```
+
+According to <https://github.com/sphinx-doc/sphinx/blob/3.x/sphinx/domains/cpp.py#L4770> Sphinx seems to not have features for UDLs. Could you please add those?
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] sphinx/domains/cpp.py L28-L28 | sphinx.domains.cpp.import:from sphinx.locale import _, __
+from sphinx.locale import _, __
+---
+[T3] sphinx/domains/cpp.py L6623-L6624 | sphinx.domains.cpp.CPPMemberObject
+class CPPMemberObject(CPPObject):
+    object_type = 'member'
+---
+[T3] sphinx/domains/cpp.py L3609-L3620 | sphinx.domains.cpp.ASTNamespace
+class ASTNamespace(ASTBase):
+    def __init__(self, nestedName: ASTNestedName,
+                 templatePrefix: ASTTemplateDeclarationPrefix) -> None:
+        self.nestedName = nestedName
+        self.templatePrefix = templatePrefix
+
+    def _stringify(self, transform: StringifyTransform) -> str:
+        res = []
+        if self.templatePrefix:
+            res.append(transform(self.templatePrefix))
+        res.append(transform(self.nestedName))
+        return ''.join(res)
+---
+[T3] sphinx/domains/cpp.py L5206-L5218 | sphinx.domains.cpp.DefinitionParser._parse_expression
+def _parse_expression(self) -> ASTExpression:
+        # -> assignment-expression
+        #  | expression "," assignment-expresion
+        exprs = [self._parse_assignment_expression(inTemplate=False)]
+        while True:
+            self.skip_ws()
+            if not self.skip_string(','):
+                break
+            exprs.append(self._parse_assignment_expression(inTemplate=False))
+        if len(exprs) == 1:
+            return exprs[0]
+        else:
+            return ASTCommaExpr(exprs)
+---
+[T3] sphinx/domains/cpp.py L1731-L1733 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto.describe_signature
+def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        signode.append(nodes.Text(str(self)))
+---
+[T3] sphinx/domains/cpp.py L1723-L1724 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto._stringify
+def _stringify(self, transform: StringifyTransform) -> str:
+        return 'decltype(auto)'
+---
+[T3] sphinx/domains/cpp.py L1722-L1733 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto
+class ASTTrailingTypeSpecDecltypeAuto(ASTTrailingTypeSpec):
+    def _stringify(self, transform: StringifyTransform) -> str:
+        return 'decltype(auto)'
+
+    def get_id(self, version: int) -> str:
+        if version == 1:
+            raise NoOldIdError()
+        return 'Dc'
+
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        signode.append(nodes.Text(str(self)))
+---
+[T3] sphinx/domains/cpp.py L1726-L1729 | sphinx.domains.cpp.ASTTrailingTypeSpecDecltypeAuto.get_id
+def get_id(self, version: int) -> str:
+        if version == 1:
+            raise NoOldIdError()
+        return 'Dc'
+---
+[T3] tests/test_ext_githubpages.py L21-L26 | tests.test_ext_githubpages.test_no_cname_for_github_io_domain
+@pytest.mark.sphinx('html', testroot='ext-githubpages',
+                    confoverrides={'html_baseurl': 'https://sphinx-doc.github.io'})
+def test_no_cname_for_github_io_domain(app, status, warning):
+    app.builder.build_all()
+    assert (app.outdir / '.nojekyll').exists()
+    assert not (app.outdir / 'CNAME').exists()
+---
+[T3] sphinx/domains/cpp.py L1688-L1690 | sphinx.domains.cpp.ASTTrailingTypeSpec.describe_signature
+def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None:
+        raise NotImplementedError(repr(self))
+---
+# Preserved Dependencies
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_423b45bfa1019786 @L1731
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_5ad84add8bac91e1 @L1723
+EDGE sym_5dc7e62fa47e4fc3 --contains[EXTRACTED]--> sym_770faade720644d6 @L1726
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

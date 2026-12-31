@@ -1,0 +1,14 @@
+```diff
+diff --git a/django/core/serializers/python.py b/django/core/serializers/python.py
+--- a/django/core/serializers/python.py
++++ b/django/core/serializers/python.py
+@@ -85,7 +85,7 @@ def serialize(self, queryset, **options):
+                 m2m_value = self._current[field.name].get(related.pk, None)
+                 if m2m_value is None:
+                     m2m_value = self._current[field.name].get(related.id, None)
+-                self._current[field.name] = [m2m_value(related) for related in m2m_iter]
++                self._current[field.name] = [m2m_value(related) for related in m2m_iter if related is not None]
+                 self._current[field.name].sort(key=lambda x: x.pk)
+             else:
+                 self._current[field.name] = [m2m_value(related) for related in m2m_iter]
+```

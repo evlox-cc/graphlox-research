@@ -1,0 +1,51 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 7,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/core/servers/basehttp.py",
+      "django/db/backends/sqlite3/features.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.25,
+    "symbol_hits": 1,
+    "symbol_precision": 1.0,
+    "symbol_recall": 0.1429
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4106.77,
+    "query_ms": 283.62,
+    "rendered_context": "FILE: django/test/testcases.py (python)\nLINES: 1471-1530\nSCORE: 195.7693\nSOURCE:\n1471 | \n1472 |     def get_base_url(self):\n1473 |         return settings.MEDIA_URL\n1474 | \n1475 | \n1476 | class LiveServerThread(threading.Thread):\n1477 |     \"\"\"Thread for running a live http server while the tests are running.\"\"\"\n1478 | \n1479 |     server_class = ThreadedWSGIServer\n1480 | \n1481 |     def __init__(self, host, static_handler, connections_override=None, port=0):\n1482 |         self.host = host\n1483 |         self.port = port\n1484 |         self.is_ready = threading.Event()\n1485 |         self.error = None\n1486 |         self.static_handler = static_handler\n1487 |         self.connections_override = connections_override\n1488 |         super().__init__()\n1489 | \n1490 |     def run(self):\n1491 |         \"\"\"\n1492 |         Set up the live server and databases, and then loop over handling\n1493 |         HTTP requests.\n1494 |         \"\"\"\n1495 |         if self.connections_override:\n1496 |             # Override this thread's database connections with the ones\n1497 |             # provided by the main thread.\n1498 |             for alias, conn in self.connections_override.items():\n1499 |                 connections[alias] = conn\n1500 |         try:\n1501 |             # Create the handler for serving static and media files\n1502 |             handler = self.static_handler(_MediaFilesHandler(WSGIHandler()))\n1503 |             self.httpd = self._create_server()\n1504 |             # If binding to port zero, assign the port allocated by the OS.\n1505 |             if self.port == 0:\n1506 |                 self.port = self.httpd.server_address[1]\n1507 |             self.httpd.set_app(handler)\n1508 |             self.is_ready.set()\n1509 |             self.httpd.serve_forever()\n1510 |         except Exception as e:\n1511 |             self.error = e\n1512 |             self.is_ready.set()\n1513 |         finally:\n1514 |             connections.close_all()\n1515 | \n1516 |     def _create_server(self):\n1517 |         return self.server_class(\n1518 |             (self.host, self.port),\n1519 |             QuietWSGIRequestHandler,\n1520 |             allow_reuse_address=False,\n1521 |         )\n1522 | \n1523 |     def terminate(self):\n1524 |         if hasattr(self, 'httpd'):\n1525 |             # Stop the WSGI server\n1526 |             self.httpd.shutdown()\n1527 |             self.httpd.server_close()\n1528 |         self.join()\n1529 | ",
+    "selected_files": [
+      "django/test/testcases.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1530,
+        "file_path": "django/test/testcases.py",
+        "qualified_name": "django/test/testcases.py:1471-1530",
+        "score": 195.7693,
+        "start_line": 1471
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 604
+  },
+  "run_id": "django__django-14011__A_bm25_baseline__b1000",
+  "split": "development",
+  "task_id": "django__django-14011",
+  "timestamp_utc": "2026-12-27T20:13:51.594256+00:00",
+  "token_budget": 1000
+}

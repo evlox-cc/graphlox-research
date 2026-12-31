@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/contrib/auth/__init__.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/contrib/auth/base_user.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.2857,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 0.25
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4588.15,
+    "query_ms": 226.86,
+    "rendered_context": "FILE: django/contrib/auth/tokens.py (python)\nLINES: 1-60\nSCORE: 117.6240\nSOURCE:\n   1 | from datetime import datetime\n   2 | \n   3 | from django.conf import settings\n   4 | from django.utils.crypto import constant_time_compare, salted_hmac\n   5 | from django.utils.http import base36_to_int, int_to_base36\n   6 | \n   7 | \n   8 | class PasswordResetTokenGenerator:\n   9 |     \"\"\"\n  10 |     Strategy object used to generate and check tokens for the password\n  11 |     reset mechanism.\n  12 |     \"\"\"\n  13 | \n  14 |     key_salt = \"django.contrib.auth.tokens.PasswordResetTokenGenerator\"\n  15 |     algorithm = None\n  16 |     _secret = None\n  17 |     _secret_fallbacks = None\n  18 | \n  19 |     def __init__(self):\n  20 |         self.algorithm = self.algorithm or \"sha256\"\n  21 | \n  22 |     def _get_secret(self):\n  23 |         return self._secret or settings.SECRET_KEY\n  24 | \n  25 |     def _set_secret(self, secret):\n  26 |         self._secret = secret\n  27 | \n  28 |     secret = property(_get_secret, _set_secret)\n  29 | \n  30 |     def _get_fallbacks(self):\n  31 |         if self._secret_fallbacks is None:\n  32 |             return settings.SECRET_KEY_FALLBACKS\n  33 |         return self._secret_fallbacks\n  34 | \n  35 |     def _set_fallbacks(self, fallbacks):\n  36 |         self._secret_fallbacks = fallbacks\n  37 | \n  38 |     secret_fallbacks = property(_get_fallbacks, _set_fallbacks)\n  39 | \n  40 |     def make_token(self, user):\n  41 |         \"\"\"\n  42 |         Return a token that can be used once to do a password reset\n  43 |         for the given user.\n  44 |         \"\"\"\n  45 |         return self._make_token_with_timestamp(\n  46 |             user,\n  47 |             self._num_seconds(self._now()),\n  48 |             self.secret,\n  49 |         )\n  50 | \n  51 |     def check_token(self, user, token):\n  52 |         \"\"\"\n  53 |         Check that a password reset token is correct for a given user.\n  54 |         \"\"\"\n  55 |         if not (user and token):\n  56 |             return False\n  57 |         # Parse the token\n  58 |         try:\n  59 |             ts_b36, _ = token.split(\"-\")\n  60 |         except ValueError:\n---\nFILE: django/contrib/auth/tokens.py (python)\nLINES: 61-120\nSCORE: 116.7504\nSOURCE:\n  61 |             return False\n  62 | \n  63 |         try:\n  64 |             ts = base36_to_int(ts_b36)\n  65 |         except ValueError:\n  66 |             return False\n  67 | \n  68 |         # Check that the timestamp/uid has not been tampered with\n  69 |         for secret in [self.secret, *self.secret_fallbacks]:\n  70 |             if constant_time_compare(\n  71 |                 self._make_token_with_timestamp(user, ts, secret),\n  72 |                 token,\n  73 |             ):\n  74 |                 break\n  75 |         else:\n  76 |             return False\n  77 | \n  78 |         # Check the timestamp is within limit.\n  79 |         if (self._num_seconds(self._now()) - ts) > settings.PASSWORD_RESET_TIMEOUT:\n  80 |             return False\n  81 | \n  82 |         return True\n  83 | \n  84 |     def _make_token_with_timestamp(self, user, timestamp, secret):\n  85 |         # timestamp is number of seconds since 2001-1-1. Converted to base 36,\n  86 |         # this gives us a 6 digit string until about 2069.\n  87 |         ts_b36 = int_to_base36(timestamp)\n  88 |         hash_string = salted_hmac(\n  89 |             self.key_salt,\n  90 |             self._make_hash_value(user, timestamp),\n  91 |             secret=secret,\n  92 |             algorithm=self.algorithm,\n  93 |         ).hexdigest()[\n  94 |             ::2\n  95 |         ]  # Limit to shorten the URL.\n  96 |         return \"%s-%s\" % (ts_b36, hash_string)\n  97 | \n  98 |     def _make_hash_value(self, user, timestamp):\n  99 |         \"\"\"\n 100 |         Hash the user's primary key, email (if available), and some user state\n 101 |         that's sure to change after a password reset to produce a token that is\n 102 |         invalidated when it's used:\n 103 |         1. The password field will change upon a password reset (even if the\n 104 |            same password is chosen, due to password salting).\n 105 |         2. The last_login field will usually be updated very shortly after\n 106 |            a password reset.\n 107 |         Failing those things, settings.PASSWORD_RESET_TIMEOUT eventually\n 108 |         invalidates the token.\n 109 | \n 110 |         Running this data through salted_hmac() prevents password cracking\n 111 |         attempts using the reset token, provided the secret isn't compromised.\n 112 |         \"\"\"\n 113 |         # Truncate microseconds so that tokens are consistent even if the\n 114 |         # database doesn't support microseconds.\n 115 |         login_timestamp = (\n 116 |             \"\"\n 117 |             if user.last_login is None\n 118 |             else user.last_login.replace(microsecond=0, tzinfo=None)\n 119 |         )\n 120 |         email_field = user.get_email_field_name()\n---\nFILE: django/contrib/auth/base_user.py (python)\nLINES: 121-158\nSCORE: 105.7760\nSOURCE:\n 121 | \n 122 |         return check_password(raw_password, self.password, setter)\n 123 | \n 124 |     def set_unusable_password(self):\n 125 |         # Set a value that will never be a valid hash\n 126 |         self.password = make_password(None)\n 127 | \n 128 |     def has_usable_password(self):\n 129 |         \"\"\"\n 130 |         Return False if set_unusable_password() has been called for this user.\n 131 |         \"\"\"\n 132 |         return is_password_usable(self.password)\n 133 | \n 134 |     def get_session_auth_hash(self):\n 135 |         \"\"\"\n 136 |         Return an HMAC of the password field.\n 137 |         \"\"\"\n 138 |         key_salt = \"django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash\"\n 139 |         return salted_hmac(\n 140 |             key_salt,\n 141 |             self.password,\n 142 |             algorithm=\"sha256\",\n 143 |         ).hexdigest()\n 144 | \n 145 |     @classmethod\n 146 |     def get_email_field_name(cls):\n 147 |         try:\n 148 |             return cls.EMAIL_FIELD\n 149 |         except AttributeError:\n 150 |             return \"email\"\n 151 | \n 152 |     @classmethod\n 153 |     def normalize_username(cls, username):\n 154 |         return (\n 155 |             unicodedata.normalize(\"NFKC\", username)\n 156 |             if isinstance(username, str)\n 157 |             else username\n 158 |         )",
+    "selected_files": [
+      "django/contrib/auth/base_user.py",
+      "django/contrib/auth/tokens.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 60,
+        "file_path": "django/contrib/auth/tokens.py",
+        "qualified_name": "django/contrib/auth/tokens.py:1-60",
+        "score": 117.624,
+        "start_line": 1
+      },
+      {
+        "end_line": 120,
+        "file_path": "django/contrib/auth/tokens.py",
+        "qualified_name": "django/contrib/auth/tokens.py:61-120",
+        "score": 116.7504,
+        "start_line": 61
+      },
+      {
+        "end_line": 158,
+        "file_path": "django/contrib/auth/base_user.py",
+        "qualified_name": "django/contrib/auth/base_user.py:121-158",
+        "score": 105.776,
+        "start_line": 121
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1756
+  },
+  "run_id": "django__django-16631__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-16631",
+  "timestamp_utc": "2026-12-27T20:22:07.914858+00:00",
+  "token_budget": 2000
+}

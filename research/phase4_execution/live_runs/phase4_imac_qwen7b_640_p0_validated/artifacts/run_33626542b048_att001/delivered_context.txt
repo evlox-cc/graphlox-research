@@ -1,0 +1,118 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-16597
+
+## Issue Description
+a.is_even does not imply a.is_finite
+I'm not sure what the right answer is here:
+```julia
+In [1]: m = Symbol('m', even=True)                                                                                                             
+
+In [2]: m.is_finite                                                                                                                            
+
+In [3]: print(m.is_finite)                                                                                                                     
+None
+```
+I would expect that a number should be finite before it can be even.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_db8426176dfe602c
+---
+[UNRESOLVED_SYMBOL_MENTION: a.is_even]
+---
+[UNRESOLVED_SYMBOL_MENTION: a.is_finite]
+---
+[T2] sympy/assumptions/ask.py | sympy.assumptions.ask.AssumptionKeys.even
+class AssumptionKeys(object):
+    @predicate_memo
+    def even(self): ...
+---
+[T2] sympy/assumptions/sathandlers.py | sympy.assumptions.sathandlers._old_assump_replacer
+def _old_assump_replacer(obj):
+    # Things to be careful of:
+    # - real means real or infinite in the old assumptions.
+    # - nonzero does not imply real in the old assumptions.
+    # - finite means finite and not zero in the old assumptions.: ...
+---
+[T2] sympy/combinatorics/permutations.py | sympy.combinatorics.permutations.Permutation
+class Permutation(Basic):
+    """A permutation, alternatively known as an 'arrangement number' or 'ordering' is an arrangement of the elements of an ordered list into a one-to-one mapping with itself. The permutation of a given ar..."""
+    is_Permutation = True
+    _array_form = None
+    _cyclic_form = None
+    _cycle_structure = None
+    _size = None
+    _rank = None
+    print_cyclic = True
+---
+[T3] sympy/combinatorics/permutations.py L1840-L1861 | sympy.combinatorics.permutations.Permutation.is_even
+@property
+    def is_even(self):
+        """
+        Checks if a permutation is even.
+
+        Examples
+        ========
+
+        >>> from sympy.combinatorics.permutations import Permutation
+        >>> p = Permutation([0, 1, 2, 3])
+        >>> p.is_even
+        True
+        >>> p = Permutation([3, 2, 1, 0])
+        >>> p.is_even
+        True
+
+        See Also
+        ========
+
+        is_odd
+        """
+        return not self.is_odd
+---
+[T1] sympy/core/tests/test_singleton.py L1-L88 | module sympy.core.tests.test_singleton
+---
+[T2] sympy/ntheory/factor_.py | sympy.ntheory.factor_.perfect_power
+def perfect_power(n, candidates=None, big=True, factor=True): ...
+---
+[T3] sympy/simplify/fu.py L496-L522 | sympy.simplify.fu._TR56._f
+def _f(rv):
+        # I'm not sure if this transformation should target all even powers
+        # or only those expressible as powers of 2. Also, should it only
+        # make the changes in powers that appear in sums -- making an isolated
+        # change is not going to allow a simplification as far as I can tell.
+        if not (rv.is_Pow and rv.base.func == f):
+            return rv
+
+        if (rv.exp < 0) == True:
+            return rv
+        if (rv.exp > max) == True:
+            return rv
+        if rv.exp == 2:
+            return h(g(rv.base.args[0])**2)
+        else:
+            if rv.exp == 4:
+                e = 2
+            elif not pow:
+                if rv.exp % 2:
+                    return rv
+                e = rv.exp//2
+            else:
+                p = perfect_power(rv.exp)
+                if not p:
+                    return rv
+                e = rv.exp//2
+            return h(g(rv.base.args[0])**2)**e
+---
+[T2] sympy/utilities/tests/test_codegen_julia.py | sympy.utilities.tests.test_codegen_julia.test_jl_loops
+def test_jl_loops():
+    # Note: an Julia programmer would probably vectorize this across one or
+    # more dimensions.  Also, size(A) would be used rather than passing in m
+    # and n.  Perhaps users would expect us to vectorize automatically here?
+    # Or is it possible to represent such things using IndexedBase?: ...
+---
+# Preserved Dependencies
+EDGE sym_02281bc6c95689d4 --calls[EXTRACTED]--> sym_9fb6c74659b9f727 @L518
+EDGE sym_9fb6c74659b9f727 --calls[EXTRACTED]--> sym_9fb6c74659b9f727 @L348
+EDGE sym_f349c4e45ad47390 --contains[EXTRACTED]--> sym_b8a2a8e3cebf4c90 @L1840
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

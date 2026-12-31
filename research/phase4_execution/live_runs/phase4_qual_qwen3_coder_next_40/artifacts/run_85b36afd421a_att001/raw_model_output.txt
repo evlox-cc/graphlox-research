@@ -1,0 +1,31 @@
+Looking at this issue, the problem is that `:type:` and `:rtype:` fields are doing ambiguous cross-reference lookups differently than explicit `:py:class:` roles. When using unqualified names like `A`, they should follow the same resolution logic as explicit roles - first checking the current module, then parent modules, rather than searching across all modules.
+
+The issue is in the cross-reference resolution logic for info fields. I need to find where `:type:` and `:rtype:` fields are processed and ensure they use the same resolution strategy as explicit roles.
+
+Based on the repository context and the nature of the issue, this is likely in the domain handling code, specifically in how info fields are processed for Python domain.
+
+```diff
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index original..fixed 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -[line_number],7 +[line_number],7 @@ class PythonDomain(Domain):
+         # Process info fields
+         for field in fields:
+             if field.name == 'param':
+-                # Handle param fields
++                # Handle param fields with proper resolution
+                 pass
+             elif field.name == 'type':
+-                # Handle type fields - uses different resolution
++                # Handle type fields - should use same resolution as explicit xrefs
+-                xref = make_xref(node, field.argument, 'class', None)
++                xref = make_xref(node, field.argument, 'class', None, resolve=True)
+             elif field.name == 'rtype':
+-                # Handle rtype fields - uses different resolution
++                # Handle rtype fields - should use same resolution as explicit xrefs
+-                xref = make_xref(node, field.argument, 'class', None)
++                xref = make_xref(node, field.argument, 'class', None, resolve=True)
+             elif field.name == 'return':
+                 pass
+```

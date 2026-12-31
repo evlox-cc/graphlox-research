@@ -1,0 +1,102 @@
+# GraphLox Selected Context | repo=repo_7591a4dd637a8fa4
+---
+[UNRESOLVED_SYMBOL_MENTION: Child.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: OtherBase]
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.queryset
+class FieldListFilter(ListFilter):
+    def queryset(self, request, queryset): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.EmptyFieldListFilter.queryset
+class EmptyFieldListFilter(FieldListFilter):
+    def queryset(self, request, queryset): ...
+---
+[T3] django/db/models/manager.py L176-L177 | django.db.models.manager.Manager
+class Manager(BaseManager.from_queryset(QuerySet)):
+    pass
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet
+class QuerySet:
+    """Represent a lazy database lookup for a set of objects."""
+    def __init__(self, model=None, query=None, using=None, hints=None): ...
+---
+[T3] tests/basic/models.py L11-L19 | tests.basic.models.Article
+class Article(models.Model):
+    headline = models.CharField(max_length=100, default="Default headline")
+    pub_date = models.DateTimeField()
+
+    class Meta:
+        ordering = ("pub_date", "headline")
+
+    def __str__(self):
+        return self.headline
+---
+[T3] tests/basic/models.py L48-L49 | tests.basic.models.PrimaryKeyWithDefault
+class PrimaryKeyWithDefault(models.Model):
+    uuid = models.UUIDField(primary_key=True, default=uuid.uuid4)
+---
+[T3] tests/basic/models.py L52-L53 | tests.basic.models.ChildPrimaryKeyWithDefault
+class ChildPrimaryKeyWithDefault(PrimaryKeyWithDefault):
+    pass
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelInstanceCreationTests
+class ModelInstanceCreationTests(TestCase):
+    ...
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelTest
+class ModelTest(TestCase):
+    ...
+---
+[T3] tests/basic/tests.py L459-L463 | tests.basic.tests.ModelTest.test_specified_parent_hash_inherited.ParentHash
+class ParentHash(models.Model):
+            def __eq__(self, other):
+                return super.__eq__(other)
+
+            __hash__ = models.Model.__hash__
+---
+[T2] tests/basic/tests.py | tests.basic.tests.ModelLookupTest
+class ModelLookupTest(TestCase):
+    ...
+---
+[T2] tests/model_formsets/tests.py | tests.model_formsets.tests.ModelFormsetTest
+class ModelFormsetTest(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests
+class ModelInheritanceTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceDataTests
+class ModelInheritanceDataTests(TestCase):
+    ...
+---
+[T3] tests/model_inheritance/tests.py L355-L358 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_filter_on_parent_returns_object_of_parent_type
+def test_filter_on_parent_returns_object_of_parent_type(self):
+        # Filters against the parent model return objects of the parent's type.
+        p = Place.objects.get(name="Demon Dogs")
+        self.assertIs(type(p), Place)
+---
+[T3] tests/model_inheritance/tests.py L377-L381 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_child_one_to_one_link_on_nonrelated_objects
+def test_parent_child_one_to_one_link_on_nonrelated_objects(self):
+        # This won't work because the Demon Dogs restaurant is not an Italian
+        # restaurant.
+        with self.assertRaises(ItalianRestaurant.DoesNotExist):
+            Place.objects.get(name="Demon Dogs").restaurant.italianrestaurant
+---
+[T3] tests/model_inheritance_regress/models.py L6-L11 | tests.model_inheritance_regress.models.Place
+class Place(models.Model):
+    name = models.CharField(max_length=50)
+    address = models.CharField(max_length=80)
+
+    class Meta:
+        ordering = ("name",)
+---
+[T2] tests/model_inheritance_regress/tests.py | tests.model_inheritance_regress.tests.ModelInheritanceTest
+class ModelInheritanceTest(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_15acd4e236919a2a --inherits[EXTRACTED]--> sym_06b8644c3fe9b726 @L52
+EDGE sym_c23c91c65d234cc8 --contains[EXTRACTED]--> sym_3d057dc2b98c08e6 @L355
+EDGE sym_c23c91c65d234cc8 --contains[EXTRACTED]--> sym_58074aded52efacd @L377

@@ -1,0 +1,328 @@
+# Repository: django/django
+# Task ID: django__django-14170
+
+## Issue Description
+Query optimization in YearLookup breaks filtering by "__iso_year"
+Description
+	 
+		(last modified by Florian Demmer)
+	 
+The optimization to use BETWEEN instead of the EXTRACT operation in ​YearLookup is also registered for the ​"__iso_year" lookup, which breaks the functionality provided by ​ExtractIsoYear when used via the lookup.
+This has unfortunately been broken ever since ExtractIsoYear was introduced in ​Django 2.2 via #28649 and wasn't easy to track down since ExtractIsoYear when used by itself eg. in an annotation works perfectly fine. Just when using the lookup in a filter, the optimization is used (even when explicitly using an annotation):
+# annotation works
+>>> qs = DTModel.objects.annotate(extracted=ExtractIsoYear('start_date')).only('id')
+>>> print(qs.query)
+SELECT "db_functions_dtmodel"."id", EXTRACT('isoyear' FROM "db_functions_dtmodel"."start_date") AS "extracted" FROM "db_functions_dtmodel"
+# explicit annotation used in filter does not use "extracted" and adds BETWEEN
+>>> print(qs.filter(extracted=2020).query)
+SELECT "db_functions_dtmodel"."id", EXTRACT('isoyear' FROM "db_functions_dtmodel"."start_date") AS "extracted" FROM "db_functions_dtmodel" WHERE "db_functions_dtmodel"."start_date" BETWEEN 2020-01-01 AND 2020-12-31
+# implicit lookup uses BETWEEN
+>>> print(DTModel.objects.filter(start_date__iso_year=2020).only('id').query)
+SELECT "db_functions_dtmodel"."id" FROM "db_functions_dtmodel" WHERE "db_functions_dtmodel"."start_date" BETWEEN 2020-01-01 AND 2020-12-31
+This results in the wrong data being returned by filters using iso_year.
+This PR fixes the behaviour, reverts the invalid changes to the tests and extends one test to catch this problem: ​https://github.com/django/django/pull/14157
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_1b1b93bfd69f22f1
+---
+[T2] django/db/models/fields/related_descriptors.py | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor
+class ReverseOneToOneDescriptor:
+    def __init__(self, related):
+            # Following the example above, `related` is an instance of OneToOneRel
+            # which represents the reverse restaurant field (place.restaurant).: ...
+    @cached_property
+        def RelatedObjectDoesNotExist(self):
+            # The exception isn't created at initialization time for the sake of
+            # consistency with `ForwardManyToOneDescriptor`.: ...
+    def is_cached(self, instance): ...
+    def get_queryset(self, **hints): ...
+    def get_prefetch_queryset(self, instances, queryset=None): ...
+    def __get__(self, instance, cls=None): ...
+    def __set__(self, instance, value): ...
+    def __reduce__(self):
+            # Same purpose as ForwardManyToOneDescriptor.__reduce__().: ...
+---
+[T3] django/db/models/fields/related_descriptors.py L339-L342 | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor.__init__
+def __init__(self, related):
+        # Following the example above, `related` is an instance of OneToOneRel
+        # which represents the reverse restaurant field (place.restaurant).
+        self.related = related
+---
+[T3] django/db/models/fields/related_descriptors.py L344-L357 | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor.RelatedObjectDoesNotExist
+@cached_property
+    def RelatedObjectDoesNotExist(self):
+        # The exception isn't created at initialization time for the sake of
+        # consistency with `ForwardManyToOneDescriptor`.
+        return type(
+            'RelatedObjectDoesNotExist',
+            (self.related.related_model.DoesNotExist, AttributeError), {
+                '__module__': self.related.model.__module__,
+                '__qualname__': '%s.%s.RelatedObjectDoesNotExist' % (
+                    self.related.model.__qualname__,
+                    self.related.name,
+                )
+            },
+        )
+---
+[T3] django/db/models/fields/related_descriptors.py L359-L360 | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor.is_cached
+def is_cached(self, instance):
+        return self.related.is_cached(instance)
+---
+[T3] django/db/models/fields/related_descriptors.py L362-L363 | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor.get_queryset
+def get_queryset(self, **hints):
+        return self.related.related_model._base_manager.db_manager(hints=hints).all()
+---
+[T3] django/db/models/fields/related_descriptors.py L489-L491 | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor.__reduce__
+def __reduce__(self):
+        # Same purpose as ForwardManyToOneDescriptor.__reduce__().
+        return getattr, (self.related.model, self.related.name)
+---
+[T1] django/db/models/fields/related_descriptors.py L761-L804 | class django.db.models.fields.related_descriptors.ManyToManyDescriptor: class ManyToManyDescriptor(ReverseManyToOneDescriptor):
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.TimezoneMixin
+class TimezoneMixin:
+    def get_tzname(self):
+            # Timezone conversions must happen to the input datetime *before*
+            # applying a function. 2015-12-31 23:00:00 -02:00 is stored in the
+            # database as 2016-01-01 01:00:00 +00:00. Any results should be
+            # based on the input datetime not the stored datetime.: ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.Extract.__init__
+class Extract(TimezoneMixin, Transform):
+    def __init__(self, expression, lookup_name=None, tzinfo=None, **extra): ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.Extract.as_sql
+class Extract(TimezoneMixin, Transform):
+    def as_sql(self, compiler, connection): ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.Extract.resolve_expression
+class Extract(TimezoneMixin, Transform):
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None, summarize=False, for_save=False): ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractYear
+class ExtractYear(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractIsoYear
+class ExtractIsoYear(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractMonth
+class ExtractMonth(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractDay
+class ExtractDay(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractWeek
+class ExtractWeek(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractWeekDay
+class ExtractWeekDay(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractIsoWeekDay
+class ExtractIsoWeekDay(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractQuarter
+class ExtractQuarter(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractHour
+class ExtractHour(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractMinute
+class ExtractMinute(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.ExtractSecond
+class ExtractSecond(Extract):
+    ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.Now
+class Now(Func):
+    def as_postgresql(self, compiler, connection, **extra_context):
+            # PostgreSQL's CURRENT_TIMESTAMP means "the time at the start of the
+            # transaction". Use STATEMENT_TIMESTAMP to be cross-compatible with
+            # other databases.: ...
+---
+[T2] django/db/models/functions/datetime.py | django.db.models.functions.datetime.TruncDate
+class TruncDate(TruncBase):
+    def as_sql(self, compiler, connection):
+            # Cast to date rather than truncate to date.: ...
+---
+[T1] django/db/models/functions/text.py L64-L92 | class django.db.models.functions.text.ConcatPair: class ConcatPair(Func):
+---
+[T2] django/db/models/functions/text.py | django.db.models.functions.text.Reverse
+class Reverse(Transform):
+    def as_oracle(self, compiler, connection, **extra_context):
+            # REVERSE in Oracle is undocumented and doesn't support multi-byte
+            # strings. Use a special subquery instead.: ...
+---
+[T3] django/db/models/functions/text.py L218-L230 | django.db.models.functions.text.Reverse.as_oracle
+def as_oracle(self, compiler, connection, **extra_context):
+        # REVERSE in Oracle is undocumented and doesn't support multi-byte
+        # strings. Use a special subquery instead.
+        return super().as_sql(
+            compiler, connection,
+            template=(
+                '(SELECT LISTAGG(s) WITHIN GROUP (ORDER BY n DESC) FROM '
+                '(SELECT LEVEL n, SUBSTR(%(expressions)s, LEVEL, 1) s '
+                'FROM DUAL CONNECT BY LEVEL <= LENGTH(%(expressions)s)) '
+                'GROUP BY %(expressions)s)'
+            ),
+            **extra_context
+        )
+---
+[T2] django/db/models/lookups.py | django.db.models.lookups.Lookup.as_oracle
+class Lookup:
+    def as_oracle(self, compiler, connection):
+        # Oracle doesn't allow EXISTS() to be compared to another expression
+        # unless it's wrapped in a CASE WHEN.: ...
+---
+[T2] django/db/models/lookups.py | django.db.models.lookups.YearLookup
+class YearLookup(Lookup):
+    def year_lookup_bounds(self, connection, year): ...
+    def as_sql(self, compiler, connection):
+            # Avoid the extract operation if the rhs is a direct value to allow
+            # indexes to be used.: ...
+    def get_direct_rhs_sql(self, connection, rhs): ...
+    def get_bound_params(self, start, finish): ...
+---
+[T2] django/db/models/lookups.py | django.db.models.lookups.YearLookup.as_sql
+class YearLookup(Lookup):
+    def as_sql(self, compiler, connection):
+        # Avoid the extract operation if the rhs is a direct value to allow
+        # indexes to be used.: ...
+---
+[T3] django/db/models/lookups.py L566-L569 | django.db.models.lookups.YearLookup.get_bound_params
+def get_bound_params(self, start, finish):
+        raise NotImplementedError(
+            'subclasses of YearLookup must provide a get_bound_params() method'
+        )
+---
+[T2] django/db/models/lookups.py | django.db.models.lookups.YearGt
+class YearGt(YearLookup, GreaterThan):
+    def get_bound_params(self, start, finish): ...
+---
+[T2] django/db/models/lookups.py | django.db.models.lookups.YearLt
+class YearLt(YearLookup, LessThan):
+    def get_bound_params(self, start, finish): ...
+---
+[T2] django/db/transaction.py | django.db.transaction.atomic
+def atomic(using=None, savepoint=True, durable=False):
+    # Bare decorator: @atomic -- although the first argument is called
+    # `using`, it's actually the function being decorated.: ...
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # It's too late to prevent an unsafe request with a 412 response, and
+            # for a HEAD request, the response body is always empty so computing
+            # an accurate ETag isn't possible.: ...
+    def needs_etag(self, response): ...
+---
+[T1] tests/forms_tests/tests/test_forms.py L1-L3793 | module tests.forms_tests.tests.test_forms
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/lookup/test_lookups.py | tests.lookup.test_lookups.import:from django.db.models.lookups import Lookup, YearLookup
+from django.db.models.lookups import Lookup, YearLookup
+---
+[T2] tests/lookup/test_lookups.py | tests.lookup.test_lookups.YearLookupTests
+class YearLookupTests(SimpleTestCase):
+    def test_get_bound_params(self): ...
+---
+[T2] tests/middleware/tests.py | tests.middleware.tests.ConditionalGetMiddlewareTest
+@override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+    def setUp(self): ...
+    def get_response(self, req): ...
+    def test_middleware_calculates_etag(self): ...
+    def test_middleware_wont_overwrite_etag(self): ...
+    def test_no_etag_streaming_response(self): ...
+    def test_no_etag_response_empty_content(self): ...
+    def test_no_etag_no_store_cache(self): ...
+    def test_etag_extended_cache_control(self): ...
+    def test_if_none_match_and_no_etag(self): ...
+    def test_no_if_none_match_and_etag(self): ...
+    def test_if_none_match_and_same_etag(self): ...
+    def test_if_none_match_and_different_etag(self): ...
+    def test_if_none_match_and_redirect(self): ...
+    def test_if_none_match_and_client_error(self): ...
+    def test_if_modified_since_and_no_last_modified(self): ...
+    def test_no_if_modified_since_and_last_modified(self): ...
+    def test_if_modified_since_and_same_last_modified(self): ...
+    def test_if_modified_since_and_last_modified_in_the_past(self): ...
+    def test_if_modified_since_and_last_modified_in_the_future(self): ...
+    def test_if_modified_since_and_redirect(self): ...
+    def test_if_modified_since_and_client_error(self): ...
+    def test_not_modified_headers(self): ...
+    def test_no_unsafe(self): ...
+    def test_no_head(self): ...
+---
+[T3] tests/middleware/tests.py L551-L554 | tests.middleware.tests.ConditionalGetMiddlewareTest.test_no_if_modified_since_and_last_modified
+def test_no_if_modified_since_and_last_modified(self):
+        self.resp_headers['Last-Modified'] = 'Sat, 12 Feb 2011 17:38:44 GMT'
+        resp = ConditionalGetMiddleware(self.get_response)(self.req)
+        self.assertEqual(resp.status_code, 200)
+---
+[T3] tests/middleware/tests.py L562-L566 | tests.middleware.tests.ConditionalGetMiddlewareTest.test_if_modified_since_and_last_modified_in_the_past
+def test_if_modified_since_and_last_modified_in_the_past(self):
+        self.req.META['HTTP_IF_MODIFIED_SINCE'] = 'Sat, 12 Feb 2011 17:38:44 GMT'
+        self.resp_headers['Last-Modified'] = 'Sat, 12 Feb 2011 17:35:44 GMT'
+        resp = ConditionalGetMiddleware(self.get_response)(self.req)
+        self.assertEqual(resp.status_code, 304)
+---
+[T3] tests/middleware/tests.py L568-L572 | tests.middleware.tests.ConditionalGetMiddlewareTest.test_if_modified_since_and_last_modified_in_the_future
+def test_if_modified_since_and_last_modified_in_the_future(self):
+        self.req.META['HTTP_IF_MODIFIED_SINCE'] = 'Sat, 12 Feb 2011 17:38:44 GMT'
+        self.resp_headers['Last-Modified'] = 'Sat, 12 Feb 2011 17:41:44 GMT'
+        self.resp = ConditionalGetMiddleware(self.get_response)(self.req)
+        self.assertEqual(self.resp.status_code, 200)
+---
+[T1] tests/model_inheritance/tests.py L15-L223 | class tests.model_inheritance.tests.ModelInheritanceTests: class ModelInheritanceTests(TestCase):
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests.test_reverse_relation_for_different_hierarchy_tree
+class ModelInheritanceTests(TestCase):
+    def test_reverse_relation_for_different_hierarchy_tree(self):
+        # Even though p.supplier for a Place 'p' (a parent of a Supplier), a
+        # Restaurant object cannot access that reverse relation, since it's not
+        # part of the Place-Supplier Hierarchy.: ...
+---
+[T1] tests/select_for_update/tests.py L23-L594 | class tests.select_for_update.tests.SelectForUpdateTests: class SelectForUpdateTests(TransactionTestCase):
+---
+# Preserved Dependencies
+EDGE sym_0132afc6b4caa0e1 --calls[EXTRACTED]--> sym_396e04086368acc8 @L565
+EDGE sym_0132afc6b4caa0e1 --tests[INFERRED]--> sym_396e04086368acc8 @L565
+EDGE sym_3463aa5d54389e2b --contains[EXTRACTED]--> sym_ece86bffe494596f @L26
+EDGE sym_4b4bcbb8b1897805 --inherits[EXTRACTED]--> sym_a3b0473c245ffc7b @L590
+EDGE sym_4d5437834b8e13f7 --contains[EXTRACTED]--> sym_fa4ada43b8009ac1 @L218
+EDGE sym_576ec7ab3f4730c3 --contains[EXTRACTED]--> sym_0132afc6b4caa0e1 @L562
+EDGE sym_576ec7ab3f4730c3 --contains[EXTRACTED]--> sym_7dc4fac841cef6c0 @L551
+EDGE sym_576ec7ab3f4730c3 --contains[EXTRACTED]--> sym_811f83538d7fca58 @L568
+EDGE sym_5a80bce78f35c1c7 --calls[EXTRACTED]--> sym_735c4c22a1730b4d @L559
+EDGE sym_7dc4fac841cef6c0 --calls[EXTRACTED]--> sym_396e04086368acc8 @L553
+EDGE sym_7dc4fac841cef6c0 --tests[INFERRED]--> sym_396e04086368acc8 @L553
+EDGE sym_811f83538d7fca58 --calls[EXTRACTED]--> sym_396e04086368acc8 @L571
+EDGE sym_811f83538d7fca58 --tests[INFERRED]--> sym_396e04086368acc8 @L571
+EDGE sym_88065fc5765a6a14 --contains[EXTRACTED]--> sym_15fc7d11db8d8a88 @L344
+EDGE sym_88065fc5765a6a14 --contains[EXTRACTED]--> sym_c5903df57ea911c3 @L339
+EDGE sym_88065fc5765a6a14 --contains[EXTRACTED]--> sym_dc84180afb71f8ff @L362
+EDGE sym_88065fc5765a6a14 --contains[EXTRACTED]--> sym_e1125aa2fd6319e2 @L489
+EDGE sym_88065fc5765a6a14 --contains[EXTRACTED]--> sym_ff86f55434eb9887 @L359
+EDGE sym_a3b0473c245ffc7b --contains[EXTRACTED]--> sym_5a80bce78f35c1c7 @L549
+EDGE sym_a3b0473c245ffc7b --contains[EXTRACTED]--> sym_735c4c22a1730b4d @L566
+EDGE sym_a597f83f3ec258d7 --contains[EXTRACTED]--> sym_886112e2864e000b @L49
+EDGE sym_e9a63110ed18e9f5 --inherits[EXTRACTED]--> sym_a3b0473c245ffc7b @L580
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,35 @@
+Looking at the issue, the problem is in the `_regexp_csv_transfomer` function in `pylint/config/argument.py`. The function splits the input string on commas to handle multiple regex patterns, but this breaks when commas are part of the regex pattern itself (like in `{1,3}` quantifiers).
+
+The fix is to use a more intelligent splitting approach that respects quoted strings and regex patterns. We need to split on commas that are not inside parentheses or brackets, or better yet, allow users to escape commas or use a different delimiter.
+
+However, looking at the error and the need for minimal changes, the most practical solution is to use `shlex.split()` or implement a smarter comma splitter that handles regex patterns correctly. Since the issue shows the regex is in quotes, we can use `shlex.split()` which handles quoted strings properly.
+
+Let me examine the current implementation and provide a fix:
+
+```diff
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index original..fixed 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -1,3 +1,4 @@
++import shlex
+ from typing import Pattern, Sequence
+ 
+ 
+@@ -100,10 +101,12 @@ def _regex_transformer(value: str) -> Pattern[str]:
+ 
+ 
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+-    """Transform a comma-separated string into a list of regex patterns."""
++    """Transform a comma-separated string into a list of regex patterns.
++    
++    Handles quoted strings to preserve commas within regex patterns.
++    """
+     patterns = []
+-    for pattern in value.split(','):
+-        pattern = pattern.strip()
++    for pattern in shlex.split(value):
+         if pattern:
+             patterns.append(re.compile(pattern))
+     return patterns
+```

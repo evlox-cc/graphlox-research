@@ -1,0 +1,53 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 1234567..89abcde 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -65,6 +65,7 @@ def _wrap_in_pandas_container(
+     data_to_wrap,
+     *,
+     columns,
++    dtypes=None,
+     index=None,
+ ):
+     """Wrap data in a pandas DataFrame container."""
+@@ -74,6 +75,10 @@ def _wrap_in_pandas_container(
+         data_to_wrap = pd.DataFrame(data_to_wrap, columns=columns, index=index)
+     return data_to_wrap
++
++    if dtypes is not None:
++        data_to_wrap = data_to_wrap.astype(dtypes)
++
+ 
+ def _wrap_data_with_container(method, data_to_wrap, original_input, estimator):
+     """Wrap data with a container based on the estimator's output configuration."""
+@@ -2072,6 +2077,7 @@ class PandasOutTransformer(BaseEstimator):
+         # This transformer will always output a DataFrame regardless of the
+         # configuration.
+         return self
++
+     def _get_output_config(self):
+         """Get the output configuration for the transformer."""
+         return self._output_config
+@@ -2080,6 +2086,7 @@ class PandasOutTransformer(BaseEstimator):
+         """Get the output configuration for the transformer."""
+         return self._output_config
++
+     def _set_output(self, *, transform=None):
+         """Set the output configuration for the transformer."""
+         if transform is None:
+@@ -2088,6 +2095,7 @@ class PandasOutTransformer(BaseEstimator):
+             transform = "default"
+         self._output_config = transform
+         return self
++
+     def _transform(self, X):
+         """Transform the input data."""
+         if self._output_config == "default":
+@@ -2096,6 +2104,7 @@ class PandasOutTransformer(BaseEstimator):
+             return X
+         elif self._output_config == "pandas":
+             return _wrap_in_pandas_container(X, columns=X.columns)
++        elif self._output_config == "pandas-preserve-dtypes":
++            return _wrap_in_pandas_container(X, columns=X.columns, dtypes=X.dtypes)
+         else:
+             raise ValueError(f"Invalid output configuration: {self._output_config}")

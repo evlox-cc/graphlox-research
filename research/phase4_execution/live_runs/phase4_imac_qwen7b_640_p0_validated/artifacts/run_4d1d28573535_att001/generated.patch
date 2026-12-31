@@ -1,0 +1,23 @@
+diff --git a/pylint/checkers/base/name_checker/checker.py b/pylint/checkers/base/name_checker/checker.py
+index 1234567..89abcde 100644
+--- a/pylint/checkers/base/name_checker/checker.py
++++ b/pylint/checkers/base/name_checker/checker.py
+@@ -495,6 +495,10 @@ def _name_disallowed_by_regex(self, name: str) -> bool:
+         return name in self.linter.config.bad_names or any(
+             pattern.match(name) for pattern in self._bad_names_rgxs_compiled
+         )
++
++    def _should_ignore_node(self, node):
++        return node.path in self.linter.config.ignore or any(pattern.match(node.path) for pattern in self.linter.config.ignore_patterns)
++
+     def _check_name(self, node):
+         if isinstance(node, nodes.Module):
+             self._recursive_check_names(node)
+@@ -502,6 +506,7 @@ def _check_name(self, node):
+             self._check_name(node)
+ 
+         if not self._name_allowed_by_regex(node.name):
++            if self._should_ignore_node(node):
+             return
+             self.add_message('disallowed-name', node=node, args=node.name)
+             self.add_message('missing-module-docstring', node=node)

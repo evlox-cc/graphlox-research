@@ -1,0 +1,410 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: astropy/io/fits/header.py (lines 329-332)
+    @classmethod
+    def fromstring(cls, data, sep=''):
+        """
+        Creates an HDU header from a byte string containing the entire header
+FILE: astropy/io/fits/header.py (lines 350-402)
+
+        cards = []
+
+        # If the card separator contains characters that may validly appear in
+        # a card, the only way to unambiguously distinguish between cards is to
+        # require that they be Card.length long.  However, if the separator
+        # contains non-valid characters (namely \n) the cards may be split
+        # immediately at the separator
+        require_full_cardlength = set(sep).issubset(VALID_HEADER_CHARS)
+
+        # Split the header into individual cards
+        idx = 0
+        image = []
+
+        while idx < len(data):
+            if require_full_cardlength:
+                end_idx = idx + Card.length
+            else:
+                try:
+                    end_idx = data.index(sep, idx)
+                except ValueError:
+                    end_idx = len(data)
+
+            next_image = data[idx:end_idx]
+            idx = end_idx + len(sep)
+
+            if image:
+                if next_image[:8] == 'CONTINUE':
+                    image.append(next_image)
+                    continue
+                cards.append(Card.fromstring(''.join(image)))
+
+            if require_full_cardlength:
+                if next_image == END_CARD:
+                    image = []
+                    break
+            else:
+                if next_image.split(sep)[0].rstrip() == 'END':
+                    image = []
+                    break
+
+            image = [next_image]
+
+        # Add the last image that was found before the end, if any
+        if image:
+            cards.append(Card.fromstring(''.join(image)))
+
+        return cls._fromcards(cards)
+
+    @classmethod
+    def fromfile(cls, fileobj, sep='', endcard=True, padding=True):
+        """
+        Similar to :meth:`Header.fromstring`, but reads the header string from
+FILE: astropy/io/fits/header.py (lines 432-459)
+
+        close_file = False
+        if isinstance(fileobj, str):
+            # Open in text mode by default to support newline handling; if a
+            # binary-mode file object is passed in, the user is on their own
+            # with respect to newline handling
+            fileobj = open(fileobj, 'r')
+            close_file = True
+
+        try:
+            is_binary = fileobj_is_binary(fileobj)
+
+            def block_iter(nbytes):
+                while True:
+                    data = fileobj.read(nbytes)
+
+                    if data:
+                        yield data
+                    else:
+                        break
+
+            return cls._from_blocks(block_iter, is_binary, sep, endcard,
+                                    padding)[1]
+        finally:
+            if close_file:
+                fileobj.close()
+
+    @classmethod
+FILE: astropy/io/fits/header.py (lines 472-544)
+    @classmethod
+    def _from_blocks(cls, block_iter, is_binary, sep, endcard, padding):
+        """
+        The meat of `Header.fromfile`; in a separate method so that
+        `Header.fromfile` itself is just responsible for wrapping file
+        handling.  Also used by `_BaseHDU.fromstring`.
+
+        ``block_iter`` should be a callable which, given a block size n
+        (typically 2880 bytes as used by the FITS standard) returns an iterator
+        of byte strings of that block size.
+
+        ``is_binary`` specifies whether the returned blocks are bytes or text
+
+        Returns both the entire header *string*, and the `Header` object
+        returned by Header.fromstring on that string.
+        """
+
+        actual_block_size = _block_size(sep)
+        clen = Card.length + len(sep)
+
+        blocks = block_iter(actual_block_size)
+
+        # Read the first header block.
+        try:
+            block = next(blocks)
+        except StopIteration:
+            raise EOFError()
+
+        if not is_binary:
+            # TODO: There needs to be error handling at *this* level for
+            # non-ASCII characters; maybe at this stage decoding latin-1 might
+            # be safer
+            block = encode_ascii(block)
+
+        read_blocks = []
+        is_eof = False
+        end_found = False
+
+        # continue reading header blocks until END card or EOF is reached
+        while True:
+            # find the END card
+            end_found, block = cls._find_end_card(block, clen)
+
+            read_blocks.append(decode_ascii(block))
+
+            if end_found:
+                break
+
+            try:
+                block = next(blocks)
+            except StopIteration:
+                is_eof = True
+                break
+
+            if not block:
+                is_eof = True
+                break
+
+            if not is_binary:
+                block = encode_ascii(block)
+
+        if not end_found and is_eof and endcard:
+            # TODO: Pass this error to validation framework as an ERROR,
+            # rather than raising an exception
+            raise OSError('Header missing END card.')
+
+        header_str = ''.join(read_blocks)
+        _check_padding(header_str, actual_block_size, is_eof,
+                       check_block_size=padding)
+
+        return header_str, cls.fromstring(header_str, sep=sep)
+
+    @classmethod
+---
+FILE: astropy/io/fits/hdu/base.py (lines 247-251)
+    @classmethod
+    def fromstring(cls, data, checksum=False, ignore_missing_end=False,
+                   **kwargs):
+        """
+        Creates a new HDU object of the appropriate type from a string
+FILE: astropy/io/fits/hdu/base.py (lines 281-286)
+
+        return cls._readfrom_internal(data, checksum=checksum,
+                                      ignore_missing_end=ignore_missing_end,
+                                      **kwargs)
+
+    @classmethod
+---
+FILE: astropy/io/fits/hdu/hdulist.py (lines 376-395)
+    @classmethod
+    def fromfile(cls, fileobj, mode=None, memmap=None,
+                 save_backup=False, cache=True, lazy_load_hdus=True,
+                 **kwargs):
+        """
+        Creates an `HDUList` instance from a file-like object.
+
+        The actual implementation of ``fitsopen()``, and generally shouldn't
+        be used directly.  Use :func:`open` instead (and see its
+        documentation for details of the parameters accepted by this method).
+        """
+
+        return cls._readfrom(fileobj=fileobj, mode=mode, memmap=memmap,
+                             save_backup=save_backup, cache=cache,
+                             lazy_load_hdus=lazy_load_hdus, **kwargs)
+
+    @classmethod
+    def fromstring(cls, data, **kwargs):
+        """
+        Creates an `HDUList` instance from a string or other in-memory data
+FILE: astropy/io/fits/hdu/hdulist.py (lines 420-436)
+
+        try:
+            # Test that the given object supports the buffer interface by
+            # ensuring an ndarray can be created from it
+            np.ndarray((), dtype='ubyte', buffer=data)
+        except TypeError:
+            raise TypeError(
+                'The provided object {} does not contain an underlying '
+                'memory buffer.  fromstring() requires an object that '
+                'supports the buffer interface such as bytes, buffer, '
+                'memoryview, ndarray, etc.  This restriction is to ensure '
+                'that efficient access to the array/table data is possible.'
+                ''.format(data))
+
+        return cls._readfrom(data=data, **kwargs)
+
+    def fileinfo(self, index):
+---
+FILE: astropy/io/fits/file.py (lines 370-386)
+
+    def seek(self, offset, whence=0):
+        if not hasattr(self._file, 'seek'):
+            return
+        self._file.seek(offset, whence)
+        pos = self._file.tell()
+        if self.size and pos > self.size:
+            warnings.warn('File may have been truncated: actual file length '
+                          '({}) is smaller than the expected size ({})'
+                          .format(self.size, pos), AstropyUserWarning)
+
+    def tell(self):
+        if not hasattr(self._file, 'tell'):
+            raise EOFError
+        return self._file.tell()
+
+    def truncate(self, size=None):
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: astropy/io/fits/header.py (imports)
+import collections
+import copy
+import itertools
+import re
+import warnings
+from .card import Card, _pad, KEYWORD_LENGTH, UNDEFINED
+from .file import _File
+from .util import encode_ascii, decode_ascii, fileobj_closed, fileobj_is_binary
+from ._utils import parse_header
+from astropy.utils import isiterable
+FILE: astropy/io/fits/header.py (lines 40-42)
+class Header:
+    """
+    FITS header class.  This class exposes both a dict-like interface and a
+FILE: astropy/io/fits/header.py (lines 1961-1963)
+class _BasicHeader(collections.abc.Mapping):
+    """This class provides a fast header parsing, without all the additional
+    features of the Header class. Here only standard keywords are parsed, no
+---
+FILE: astropy/io/fits/hdu/base.py (imports)
+import datetime
+import os
+import sys
+import warnings
+from contextlib import suppress
+from inspect import signature, Parameter
+import numpy as np
+from astropy.io.fits import conf
+from astropy.io.fits.file import _File
+from astropy.io.fits.header import (Header, _BasicHeader, _pad_length,
+FILE: astropy/io/fits/hdu/base.py (lines 124-126)
+class _BaseHDU(metaclass=_BaseHDUMeta):
+    """Base class for all HDU (header data unit) classes."""
+---
+FILE: astropy/io/fits/card.py (imports)
+import re
+import warnings
+import numpy as np
+from .util import _str_to_num, _is_int, translate, _words_group
+from .verify import _Verify, _ErrList, VerifyError, VerifyWarning
+from . import conf
+from astropy.utils.exceptions import AstropyUserWarning
+FILE: astropy/io/fits/card.py (lines 42-44)
+class Card(_Verify):
+
+    length = CARD_LENGTH
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: astropy/io/fits/card.py (python) | LINES: L545-566 | PROVENANCE: disk_verified | FRESH: True | SHA256: 5412cc3d8428 | SCORE: 0.661 (lex=0.55, graph=0.43)
+SYMBOLS: astropy.io.fits.card.Card.fromstring | REASON: BM25F[card, fromstring, raw, string] + RESOLVED imports_from (astropy/io/fits/header.py) + AST_COMPANION(+0.15)
+SOURCE (lines 545-566):
+                not self.comment)
+
+    @classmethod
+    def fromstring(cls, image):
+        """
+        Construct a `Card` object from a (raw) string. It will pad the string
+        if it is not the length of a card image (80 columns).  If the card
+        image is longer than 80 columns, assume it contains ``CONTINUE``
+        card(s).
+        """
+
+        card = cls()
+        card._image = _pad(image)
+        card._verified = False
+        return card
+
+    @classmethod
+    def normalize_keyword(cls, keyword):
+        """
+        `classmethod` to convert a keyword value that may contain a
+        field-specifier to uppercase.  The effect is to raise the key to
+        uppercase and leave the field specifier in its original case.
+---
+FILE: astropy/io/fits/header.py (python) | LINES: L325-336, L395-406, L428-463 | PROVENANCE: disk_verified | FRESH: True | SHA256: cd888a3a4f20 | SCORE: 0.920 (lex=0.90, graph=0.45)
+SYMBOLS: astropy.io.fits.header.Header.fromstring, astropy.io.fits.header.Header.fromfile | ENCLOSING: L40: class Header: | REASON: BM25F[byte, card, containing, creates, data] + RESOLVED imports_from (astropy/io/fits/hdu/base.py) + AST_COMPANION(+0.15)
+SOURCE (lines 325-336):
+    @_modified.setter
+    def _modified(self, val):
+        self.__dict__['_modified'] = val
+
+    @classmethod
+    def fromstring(cls, data, sep=''):
+        """
+        Creates an HDU header from a byte string containing the entire header
+        data.
+
+        Parameters
+        ----------
+SOURCE (lines 395-406):
+            cards.append(Card.fromstring(''.join(image)))
+
+        return cls._fromcards(cards)
+
+    @classmethod
+    def fromfile(cls, fileobj, sep='', endcard=True, padding=True):
+        """
+        Similar to :meth:`Header.fromstring`, but reads the header string from
+        a given file-like object or filename.
+
+        Parameters
+        ----------
+SOURCE (lines 428-463):
+        -------
+        header
+            A new `Header` instance.
+        """
+
+        close_file = False
+        if isinstance(fileobj, str):
+            # Open in text mode by default to support newline handling; if a
+            # binary-mode file object is passed in, the user is on their own
+            # with respect to newline handling
+            fileobj = open(fileobj, 'r')
+            close_file = True
+
+        try:
+            is_binary = fileobj_is_binary(fileobj)
+
+            def block_iter(nbytes):
+                while True:
+                    data = fileobj.read(nbytes)
+
+                    if data:
+                        yield data
+                    else:
+                        break
+
+            return cls._from_blocks(block_iter, is_binary, sep, endcard,
+                                    padding)[1]
+        finally:
+            if close_file:
+                fileobj.close()
+
+    @classmethod
+    def _fromcards(cls, cards):
+        header = cls()
+        for idx, card in enumerate(cards):
+            header._cards.append(card)
+---
+FILE: astropy/io/fits/hdu/base.py (python) | LINES: L243-255, L277-290 | PROVENANCE: disk_verified | FRESH: True | SHA256: 62e06611ed06 | SCORE: 0.847 (lex=1.00, graph=0.45)
+SYMBOLS: astropy.io.fits.hdu.base._BaseHDU.fromstring | ENCLOSING: L124: class _BaseHDU(metaclass=_BaseHDUMeta): | REASON: BM25F[byte, bytes, card, containing, creates] + RESOLVED imports_from (astropy/io/fits/hdu/hdulist.py)
+SOURCE (lines 243-255):
+    @classmethod
+    def match_header(cls, header):
+        raise NotImplementedError
+
+    @classmethod
+    def fromstring(cls, data, checksum=False, ignore_missing_end=False,
+                   **kwargs):
+        """
+        Creates a new HDU object of the appropriate type from a string
+        containing the HDU's entire header and, optionally, its data.
+
+        Note: When creating a new HDU from a string without a backing file
+        object, the data of that HDU may be read-only.  It depends on whether
+SOURCE (lines 277-290):
+           different HDU classes such as `PrimaryHDU`, `ImageHDU`, or
+           `BinTableHDU`.  Any unrecognized keyword arguments are simply
+           ignored.
+        """
+
+        return cls._readfrom_internal(data, checksum=checksum,
+                                      ignore_missing_end=ignore_missing_end,
+                                      **kwargs)
+
+    @classmethod
+    def readfrom(cls, fileobj, checksum=False, ignore_missing_end=False,
+                 **kwargs):
+        """
+        Read the HDU from a file.  Normally an HDU should be opened with

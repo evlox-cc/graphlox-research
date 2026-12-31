@@ -1,0 +1,89 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.3333,
+    "file_precision": 0.2,
+    "file_recall": 1.0,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 4,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [],
+    "relevant_files_retrieved": [
+      "requests/models.py"
+    ],
+    "retrieved_file_count": 5,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 94.47,
+    "query_ms": 66.4,
+    "rendered_context": "FILE: requests/models.py (python)\nLINES: 421-480\nSCORE: 31.5500\nSOURCE:\n 421 |         if 'cookie' not in self.headers:\n 422 |             cookie_header = get_cookie_header(cookies, self)\n 423 |             if cookie_header is not None:\n 424 |                 self.headers['Cookie'] = cookie_header\n 425 | \n 426 |     def prepare_hooks(self, hooks):\n 427 |         \"\"\"Prepares the given hooks.\"\"\"\n 428 |         for event in hooks:\n 429 |             self.register_hook(event, hooks[event])\n 430 | \n 431 | \n 432 | class Response(object):\n 433 |     \"\"\"The :class:`Response <Response>` object, which contains a\n 434 |     server's response to an HTTP request.\n 435 |     \"\"\"\n 436 | \n 437 |     def __init__(self):\n 438 |         super(Response, self).__init__()\n 439 | \n 440 |         self._content = False\n 441 |         self._content_consumed = False\n 442 | \n 443 |         #: Integer Code of responded HTTP Status.\n 444 |         self.status_code = None\n 445 | \n 446 |         #: Case-insensitive Dictionary of Response Headers.\n 447 |         #: For example, ``headers['content-encoding']`` will return the\n 448 |         #: value of a ``'Content-Encoding'`` response header.\n 449 |         self.headers = CaseInsensitiveDict()\n 450 | \n 451 |         #: File-like object representation of response (for advanced usage).\n 452 |         #: Requires that ``stream=True` on the request.\n 453 |         # This requirement does not apply for use internally to Requests.\n 454 |         self.raw = None\n 455 | \n 456 |         #: Final URL location of Response.\n 457 |         self.url = None\n 458 | \n 459 |         #: Encoding to decode with when accessing r.text.\n 460 |         self.encoding = None\n 461 | \n 462 |         #: A list of :class:`Response <Response>` objects from\n 463 |         #: the history of the Request. Any redirect responses will end\n 464 |         #: up here. The list is sorted from the oldest to the most recent request.\n 465 |         self.history = []\n 466 | \n 467 |         self.reason = None\n 468 | \n 469 |         #: A CookieJar of Cookies the server sent back.\n 470 |         self.cookies = cookiejar_from_dict({})\n 471 | \n 472 |     def __repr__(self):\n 473 |         return '<Response [%s]>' % (self.status_code)\n 474 | \n 475 |     def __bool__(self):\n 476 |         \"\"\"Returns true if :attr:`status_code` is 'OK'.\"\"\"\n 477 |         return self.ok\n 478 | \n 479 |     def __nonzero__(self):\n 480 |         \"\"\"Returns true if :attr:`status_code` is 'OK'.\"\"\"\n---\nFILE: requests/utils.py (python)\nLINES: 211-270\nSCORE: 30.4818\nSOURCE:\n 211 |     :param value: the header value to unquote.\n 212 |     \"\"\"\n 213 |     if value and value[0] == value[-1] == '\"':\n 214 |         # this is not the real unquoting, but fixing this so that the\n 215 |         # RFC is met will result in bugs with internet explorer and\n 216 |         # probably some other browsers as well.  IE for example is\n 217 |         # uploading files with \"C:\\foo\\bar.txt\" as filename\n 218 |         value = value[1:-1]\n 219 | \n 220 |         # if this is a filename and the starting characters look like\n 221 |         # a UNC path, then just return the value without quotes.  Using the\n 222 |         # replace sequence below on a UNC path has the effect of turning\n 223 |         # the leading double slash into a single slash and then\n 224 |         # _fix_ie_filename() doesn't work correctly.  See #458.\n 225 |         if not is_filename or value[:2] != '\\\\\\\\':\n 226 |             return value.replace('\\\\\\\\', '\\\\').replace('\\\\\"', '\"')\n 227 |     return value\n 228 | \n 229 | \n 230 | def dict_from_cookiejar(cj):\n 231 |     \"\"\"Returns a key/value dictionary from a CookieJar.\n 232 | \n 233 |     :param cj: CookieJar object to extract cookies from.\n 234 |     \"\"\"\n 235 | \n 236 |     cookie_dict = {}\n 237 | \n 238 |     for cookie in cj:\n 239 |         cookie_dict[cookie.name] = cookie.value\n 240 | \n 241 |     return cookie_dict\n 242 | \n 243 | \n 244 | def add_dict_to_cookiejar(cj, cookie_dict):\n 245 |     \"\"\"Returns a CookieJar from a key/value dictionary.\n 246 | \n 247 |     :param cj: CookieJar to insert cookies into.\n 248 |     :param cookie_dict: Dict of key/values to insert into CookieJar.\n 249 |     \"\"\"\n 250 | \n 251 |     cj2 = cookiejar_from_dict(cookie_dict)\n 252 |     for cookie in cj2:\n 253 |         cj.set_cookie(cookie)\n 254 |     return cj\n 255 | \n 256 | \n 257 | def get_encodings_from_content(content):\n 258 |     \"\"\"Returns encodings from given content string.\n 259 | \n 260 |     :param content: bytestring to extract encodings from.\n 261 |     \"\"\"\n 262 | \n 263 |     charset_re = re.compile(r'<meta.*?charset=[\"\\']*(.+?)[\"\\'>]', flags=re.I)\n 264 | \n 265 |     return charset_re.findall(content)\n 266 | \n 267 | \n 268 | def get_encoding_from_headers(headers):\n 269 |     \"\"\"Returns encodings from given HTTP Header Dict.\n---\nFILE: requests/adapters.py (python)\nLINES: 151-210\nSCORE: 27.9913\nSOURCE:\n 151 | \n 152 |         conn = self.get_connection(request.url, proxies)\n 153 | \n 154 |         self.cert_verify(conn, request.url, verify, cert)\n 155 |         url = self.request_url(request, proxies)\n 156 | \n 157 |         chunked = not (request.body is None or 'Content-Length' in request.headers)\n 158 | \n 159 |         try:\n 160 |             if not chunked:\n 161 |                 resp = conn.urlopen(\n 162 |                     method=request.method,\n 163 |                     url=url,\n 164 |                     body=request.body,\n 165 |                     headers=request.headers,\n 166 |                     redirect=False,\n 167 |                     assert_same_host=False,\n 168 |                     preload_content=False,\n 169 |                     decode_content=False,\n 170 |                     retries=self.max_retries,\n 171 |                     timeout=timeout\n 172 |                 )\n 173 | \n 174 |             # Send the request.\n 175 |             else:\n 176 |                 if hasattr(conn, 'proxy_pool'):\n 177 |                     conn = conn.proxy_pool\n 178 | \n 179 |                 low_conn = conn._get_conn(timeout=timeout)\n 180 |                 low_conn.putrequest(request.method, url, skip_accept_encoding=True)\n 181 | \n 182 |                 for header, value in request.headers.items():\n 183 |                     low_conn.putheader(header, value)\n 184 | \n 185 |                 low_conn.endheaders()\n 186 | \n 187 |                 for i in request.body:\n 188 |                     low_conn.send(hex(len(i))[2:].encode('utf-8'))\n 189 |                     low_conn.send(b'\\r\\n')\n 190 |                     low_conn.send(i)\n 191 |                     low_conn.send(b'\\r\\n')\n 192 |                 low_conn.send(b'0\\r\\n\\r\\n')\n 193 | \n 194 |                 r = low_conn.getresponse()\n 195 |                 resp = HTTPResponse.from_httplib(r,\n 196 |                     pool=conn,\n 197 |                     connection=low_conn,\n 198 |                     preload_content=False,\n 199 |                     decode_content=False\n 200 |                 )\n 201 | \n 202 |         except socket.error as sockerr:\n 203 |             raise ConnectionError(sockerr)\n 204 | \n 205 |         except MaxRetryError as e:\n 206 |             raise ConnectionError(e)\n 207 | \n 208 |         except (_SSLError, _HTTPError) as e:\n 209 |             if isinstance(e, _SSLError):\n 210 |                 raise SSLError(e)\n---\nFILE: requests/api.py (python)\nLINES: 1-60\nSCORE: 26.9459\nSOURCE:\n   1 | # -*- coding: utf-8 -*-\n   2 | \n   3 | \"\"\"\n   4 | requests.api\n   5 | ~~~~~~~~~~~~\n   6 | \n   7 | This module implements the Requests API.\n   8 | \n   9 | :copyright: (c) 2012 by Kenneth Reitz.\n  10 | :license: Apache2, see LICENSE for more details.\n  11 | \n  12 | \"\"\"\n  13 | \n  14 | from . import sessions\n  15 | \n  16 | \n  17 | def request(method, url, **kwargs):\n  18 |     \"\"\"Constructs and sends a :class:`Request <Request>`.\n  19 |     Returns :class:`Response <Response>` object.\n  20 | \n  21 |     :param method: method for the new :class:`Request` object.\n  22 |     :param url: URL for the new :class:`Request` object.\n  23 |     :param params: (optional) Dictionary or bytes to be sent in the query string for the :class:`Request`.\n  24 |     :param data: (optional) Dictionary, bytes, or file-like object to send in the body of the :class:`Request`.\n  25 |     :param headers: (optional) Dictionary of HTTP Headers to send with the :class:`Request`.\n  26 |     :param cookies: (optional) Dict or CookieJar object to send with the :class:`Request`.\n  27 |     :param files: (optional) Dictionary of 'name': file-like-objects (or {'name': ('filename', fileobj)}) for multipart encoding upload.\n  28 |     :param auth: (optional) Auth tuple to enable Basic/Digest/Custom HTTP Auth.\n  29 |     :param timeout: (optional) Float describing the timeout of the request.\n  30 |     :param allow_redirects: (optional) Boolean. Set to True if POST/PUT/DELETE redirect following is allowed.\n  31 |     :param proxies: (optional) Dictionary mapping protocol to the URL of the proxy.\n  32 |     :param verify: (optional) if ``True``, the SSL cert will be verified. A CA_BUNDLE path can also be provided.\n  33 |     :param stream: (optional) if ``False``, the response content will be immediately downloaded.\n  34 |     :param cert: (optional) if String, path to ssl client cert file (.pem). If Tuple, ('cert', 'key') pair.\n  35 | \n  36 |     Usage::\n  37 | \n  38 |       >>> import requests\n  39 |       >>> req = requests.request('GET', 'http://httpbin.org/get')\n  40 |       <Response [200]>\n  41 |     \"\"\"\n  42 | \n  43 |     session = sessions.Session()\n  44 |     return session.request(method=method, url=url, **kwargs)\n  45 | \n  46 | \n  47 | def get(url, **kwargs):\n  48 |     \"\"\"Sends a GET request. Returns :class:`Response` object.\n  49 | \n  50 |     :param url: URL for the new :class:`Request` object.\n  51 |     :param \\*\\*kwargs: Optional arguments that ``request`` takes.\n  52 |     \"\"\"\n  53 | \n  54 |     kwargs.setdefault('allow_redirects', True)\n  55 |     return request('get', url, **kwargs)\n  56 | \n  57 | \n  58 | def options(url, **kwargs):\n  59 |     \"\"\"Sends a OPTIONS request. Returns :class:`Response` object.\n---\nFILE: requests/packages/urllib3/request.py (python)\nLINES: 91-142\nSCORE: 26.1752\nSOURCE:\n  91 |                             encode_multipart=True, multipart_boundary=None,\n  92 |                             **urlopen_kw):\n  93 |         \"\"\"\n  94 |         Make a request using :meth:`urlopen` with the ``fields`` encoded in\n  95 |         the body. This is useful for request methods like POST, PUT, PATCH, etc.\n  96 | \n  97 |         When ``encode_multipart=True`` (default), then\n  98 |         :meth:`urllib3.filepost.encode_multipart_formdata` is used to encode the\n  99 |         payload with the appropriate content type. Otherwise\n 100 |         :meth:`urllib.urlencode` is used with the\n 101 |         'application/x-www-form-urlencoded' content type.\n 102 | \n 103 |         Multipart encoding must be used when posting files, and it's reasonably\n 104 |         safe to use it in other times too. However, it may break request signing,\n 105 |         such as with OAuth.\n 106 | \n 107 |         Supports an optional ``fields`` parameter of key/value strings AND\n 108 |         key/filetuple. A filetuple is a (filename, data, MIME type) tuple where\n 109 |         the MIME type is optional. For example: ::\n 110 | \n 111 |             fields = {\n 112 |                 'foo': 'bar',\n 113 |                 'fakefile': ('foofile.txt', 'contents of foofile'),\n 114 |                 'realfile': ('barfile.txt', open('realfile').read()),\n 115 |                 'typedfile': ('bazfile.bin', open('bazfile').read(),\n 116 |                               'image/jpeg'),\n 117 |                 'nonamefile': 'contents of nonamefile field',\n 118 |             }\n 119 | \n 120 |         When uploading a file, providing a filename (the first parameter of the\n 121 |         tuple) is optional but recommended to best mimick behavior of browsers.\n 122 | \n 123 |         Note that if ``headers`` are supplied, the 'Content-Type' header will be\n 124 |         overwritten because it depends on the dynamic random boundary string\n 125 |         which is used to compose the body of the request. The random boundary\n 126 |         string can be explicitly set with the ``multipart_boundary`` parameter.\n 127 |         \"\"\"\n 128 |         if encode_multipart:\n 129 |             body, content_type = encode_multipart_formdata(fields or {},\n 130 |                                     boundary=multipart_boundary)\n 131 |         else:\n 132 |             body, content_type = (urlencode(fields or {}),\n 133 |                                     'application/x-www-form-urlencoded')\n 134 | \n 135 |         if headers is None:\n 136 |             headers = self.headers\n 137 | \n 138 |         headers_ = {'Content-Type': content_type}\n 139 |         headers_.update(headers)\n 140 | \n 141 |         return self.urlopen(method, url, body=body, headers=headers_,\n 142 |                             **urlopen_kw)\n---\nFILE: requests/utils.py (python)\nLINES: 271-330\nSCORE: 24.3672\nSOURCE:\n 271 |     :param headers: dictionary to extract encoding from.\n 272 |     \"\"\"\n 273 | \n 274 |     content_type = headers.get('content-type')\n 275 | \n 276 |     if not content_type:\n 277 |         return None\n 278 | \n 279 |     content_type, params = cgi.parse_header(content_type)\n 280 | \n 281 |     if 'charset' in params:\n 282 |         return params['charset'].strip(\"'\\\"\")\n 283 | \n 284 |     if 'text' in content_type:\n 285 |         return 'ISO-8859-1'\n 286 | \n 287 | \n 288 | def stream_decode_response_unicode(iterator, r):\n 289 |     \"\"\"Stream decodes a iterator.\"\"\"\n 290 | \n 291 |     if r.encoding is None:\n 292 |         for item in iterator:\n 293 |             yield item\n 294 |         return\n 295 | \n 296 |     decoder = codecs.getincrementaldecoder(r.encoding)(errors='replace')\n 297 |     for chunk in iterator:\n 298 |         rv = decoder.decode(chunk)\n 299 |         if rv:\n 300 |             yield rv\n 301 |     rv = decoder.decode('', final=True)\n 302 |     if rv:\n 303 |         yield rv\n 304 | \n 305 | \n 306 | def iter_slices(string, slice_length):\n 307 |     \"\"\"Iterate over slices of a string.\"\"\"\n 308 |     pos = 0\n 309 |     while pos < len(string):\n 310 |         yield string[pos:pos + slice_length]\n 311 |         pos += slice_length\n 312 | \n 313 | \n 314 | def get_unicode_from_response(r):\n 315 |     \"\"\"Returns the requested content back in unicode.\n 316 | \n 317 |     :param r: Response object to get unicode content from.\n 318 | \n 319 |     Tried:\n 320 | \n 321 |     1. charset from content-type\n 322 | \n 323 |     2. every encodings from ``<meta ... charset=XXX>``\n 324 | \n 325 |     3. fall back and replace all unicode characters\n 326 | \n 327 |     \"\"\"\n 328 | \n 329 |     tried_encodings = []",
+    "selected_files": [
+      "requests/adapters.py",
+      "requests/api.py",
+      "requests/models.py",
+      "requests/packages/urllib3/request.py",
+      "requests/utils.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 480,
+        "file_path": "requests/models.py",
+        "qualified_name": "requests/models.py:421-480",
+        "score": 31.55,
+        "start_line": 421
+      },
+      {
+        "end_line": 270,
+        "file_path": "requests/utils.py",
+        "qualified_name": "requests/utils.py:211-270",
+        "score": 30.4818,
+        "start_line": 211
+      },
+      {
+        "end_line": 210,
+        "file_path": "requests/adapters.py",
+        "qualified_name": "requests/adapters.py:151-210",
+        "score": 27.9913,
+        "start_line": 151
+      },
+      {
+        "end_line": 60,
+        "file_path": "requests/api.py",
+        "qualified_name": "requests/api.py:1-60",
+        "score": 26.9459,
+        "start_line": 1
+      },
+      {
+        "end_line": 142,
+        "file_path": "requests/packages/urllib3/request.py",
+        "qualified_name": "requests/packages/urllib3/request.py:91-142",
+        "score": 26.1752,
+        "start_line": 91
+      },
+      {
+        "end_line": 330,
+        "file_path": "requests/utils.py",
+        "qualified_name": "requests/utils.py:271-330",
+        "score": 24.3672,
+        "start_line": 271
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3946
+  },
+  "run_id": "psf__requests-1142__A_bm25_baseline__b4000",
+  "split": "final_heldout",
+  "task_id": "psf__requests-1142",
+  "timestamp_utc": "2026-12-27T20:24:14.759848+00:00",
+  "token_budget": 4000
+}

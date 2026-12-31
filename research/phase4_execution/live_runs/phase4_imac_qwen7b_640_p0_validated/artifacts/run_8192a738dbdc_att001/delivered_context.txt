@@ -1,0 +1,95 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-19783
+
+## Issue Description
+Dagger() * IdentityOperator() is not simplified
+As discussed on the mailing list the following does not work.
+```
+from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.operator import Operator
+from sympy.physics.quantum import IdentityOperator
+A = Operators('A')
+Identity = IdentityOperator()
+A * Identity #This gives A, correctly
+B = Dagger(A)
+B * Identity #This returns A^\dagger I 
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_6bec55847c291ec9
+---
+[T2] sympy/physics/__init__.py | sympy.physics
+# module: sympy.physics
+---
+[T2] sympy/physics/quantum/__init__.py | sympy.physics.quantum.import:from .dagger import Dagger
+from .dagger import Dagger
+---
+[T2] sympy/physics/quantum/dagger.py | sympy.physics.quantum.dagger
+# module: sympy.physics.quantum.dagger
+class Dagger(adjoint):
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator
+class IdentityOperator(Operator):
+    """An identity operator I that satisfies op * I == I * op == op for any operator op."""
+    def __init__(self, *args, **hints): ...
+---
+[T3] sympy/physics/quantum/operator.py L267-L269 | sympy.physics.quantum.operator.IdentityOperator.dimension
+@property
+    def dimension(self):
+        return self.N
+---
+[T3] sympy/physics/quantum/operator.py L287-L288 | sympy.physics.quantum.operator.IdentityOperator._eval_inverse
+def _eval_inverse(self):
+        return self
+---
+[T3] sympy/physics/quantum/operator.py L290-L291 | sympy.physics.quantum.operator.IdentityOperator._eval_adjoint
+def _eval_adjoint(self):
+        return self
+---
+[T3] sympy/physics/quantum/operator.py L293-L294 | sympy.physics.quantum.operator.IdentityOperator._apply_operator
+def _apply_operator(self, ket, **options):
+        return ket
+---
+[T3] sympy/physics/quantum/operator.py L296-L297 | sympy.physics.quantum.operator.IdentityOperator._eval_power
+def _eval_power(self, exp):
+        return self
+---
+[T2] sympy/physics/quantum/operatorset.py | sympy.physics.quantum.operatorset.state_to_operators
+def state_to_operators(state, **options): ...
+---
+[T2] sympy/physics/quantum/state.py | sympy.physics.quantum.state.StateBase
+class StateBase(QExpr):
+    """Abstract base class for general abstract states in quantum mechanics."""
+---
+[T3] sympy/physics/quantum/state.py L95-L99 | sympy.physics.quantum.state.StateBase.operators
+@property
+    def operators(self):
+        """Return the operator(s) that this state is an eigenstate of"""
+        from .operatorset import state_to_operators  # import internally to avoid circular import errors
+        return state_to_operators(self)
+---
+[T3] sympy/physics/quantum/tests/test_dagger.py L32-L35 | sympy.physics.quantum.tests.test_dagger.Foo
+class Foo(Expr):
+
+    def _eval_adjoint(self):
+        return I
+---
+[T2] sympy/physics/secondquant.py | sympy.physics.secondquant.Dagger
+class Dagger(Expr):
+    """Hermitian conjugate of creation/annihilation operators."""
+---
+# Preserved Dependencies
+EDGE sym_8c9ed98ce61701c3 --contains[EXTRACTED]--> sym_8fd4a4d371b92fa0 @L95
+EDGE sym_8fd4a4d371b92fa0 --calls[EXTRACTED]--> sym_38dc88cdd49ed536 @L99
+EDGE sym_8fd4a4d371b92fa0 --imports[EXTRACTED]--> sym_38dc88cdd49ed536 @L98
+EDGE sym_dafcaada485afee5 --contains[EXTRACTED]--> sym_065357603b299f7f @L287
+EDGE sym_dafcaada485afee5 --contains[EXTRACTED]--> sym_589900e253103ad0 @L296
+EDGE sym_dafcaada485afee5 --contains[EXTRACTED]--> sym_75f7368b656f6c0a @L290
+EDGE sym_dafcaada485afee5 --contains[EXTRACTED]--> sym_7b30c0da782a6192 @L267
+EDGE sym_dafcaada485afee5 --contains[EXTRACTED]--> sym_9179189194b52835 @L293
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

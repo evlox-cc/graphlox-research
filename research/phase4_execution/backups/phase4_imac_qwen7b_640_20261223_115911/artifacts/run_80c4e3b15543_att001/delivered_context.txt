@@ -1,0 +1,59 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1921
+
+## Issue Description
+Removing a default header of a session
+[The docs](http://docs.python-requests.org/en/latest/user/advanced/#session-objects) say that you can prevent sending a session header by setting the headers value to None in the method's arguments. You would expect (as [discussed on IRC](https://botbot.me/freenode/python-requests/msg/10788170/)) that this would work for session's default headers, too:
+
+``` python
+session = requests.Session()
+# Do not send Accept-Encoding
+session.headers['Accept-Encoding'] = None
+```
+
+What happens is that "None"  gets sent as the value of header.
+
+```
+Accept-Encoding: None
+```
+
+For the reference, here is a way that works:
+
+``` python
+del session.headers['Accept-Encoding']
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] test_requests.py | test_requests.httpbin
+def httpbin(*suffix): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.send
+class HTTPAdapter(BaseAdapter):
+    def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter
+class HTTPAdapter(BaseAdapter):
+    def __init__(self, pool_connections=DEFAULT_POOLSIZE,
+                     pool_maxsize=DEFAULT_POOLSIZE, max_retries=DEFAULT_RETRIES,
+                     pool_block=DEFAULT_POOLBLOCK): ...
+    def __getstate__(self): ...
+    def __setstate__(self, state):
+            # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+            # because self.poolmanager uses a lambda function, which isn't pickleable.: ...
+    def init_poolmanager(self, connections, maxsize, block=DEFAULT_POOLBLOCK): ...
+    def cert_verify(self, conn, url, verify, cert): ...
+    def build_response(self, req, resp): ...
+    def get_connection(self, url, proxies=None): ...
+    def close(self): ...
+    def request_url(self, request, proxies): ...
+    def add_headers(self, request, **kwargs): ...
+    def proxy_headers(self, proxy): ...
+    def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None): ...
+---
+# Preserved Dependencies
+EDGE sym_f3bd61f5268c533a --contains[EXTRACTED]--> sym_a76d1910171053fd @L294
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

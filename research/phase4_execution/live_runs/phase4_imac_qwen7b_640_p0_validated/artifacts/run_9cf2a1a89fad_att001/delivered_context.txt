@@ -1,0 +1,171 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8551
+
+## Issue Description
+:type: and :rtype: gives false ambiguous class lookup warnings
+**Describe the bug**
+The implicit xrefs created by the info fields ``:type:`` and ``:rtype:`` seems to do lookup differently than explicit xref roles. For unqualified names it seems like they search for the name in every (sub)module instead of in the current module and then parent modules.
+
+**To Reproduce**
+```rst
+.. py:class:: mod.A
+.. py:class:: mod.submod.A
+
+.. py:function:: f()
+
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param mod.A a:
+	:param mod.submod.A b:
+	:rtype: mod.A
+	:rtype: mod.submod.A
+
+.. py:currentmodule:: mod
+
+.. py:function:: f()
+
+	- :py:class:`A`
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param A a:
+	:param mod.A b:
+	:param mod.submod.A c:
+	:rtype: A
+	:rtype: mod.A
+	:rtype: mod.submod.A
+
+.. py:currentmodule:: mod.submod
+
+.. py:function:: f()
+
+	- :py:class:`A`
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param A a: BUG: links to mod.A instead of mod.submod.A
+	:param mod.A b:
+	:param mod.submod.A c:
+	:rtype: A
+	:rtype: mod.A
+	:rtype: mod.submod.A
+```
+gives the warnings
+```
+index.rst:28: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:28: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:43: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:43: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+```
+which refer to the 4 unqualified type names ``A``.
+The ``:param:`` annotated with ``BUG`` as well as the corresponding ``rtype`` gets resolved to ``mod.A``.
+
+**Expected behavior**
+No warnings, and the two mentioned types should resolve to ``mod.submod.A``.
+
+**Environment info**
+- Sphinx version: tested both with v3.3 and with master
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :param: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :rtype: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :type: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mod.A (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mod.submod.A (not found in graph)]
+---
+[T3] tests/roots/test-ext-autodoc/target/generic_class.py L8-L11 | tests.roots.test-ext-autodoc.target.generic_class.A
+class A(Generic[T]):
+    """docstring for A"""
+    def __init__(self, a, b=None):
+        pass
+---
+[T3] tests/roots/test-ext-autodoc/target/autoclass_content.py L1-L2 | tests.roots.test-ext-autodoc.target.autoclass_content.A
+class A:
+    """A class having no __init__, no __new__"""
+---
+[T3] sphinx/writers/texinfo.py L692-L753 | sphinx.writers.texinfo.TexinfoTranslator.visit_reference
+def visit_reference(self, node: Element) -> None:
+        # an xref's target is displayed in Info so we ignore a few
+        # cases for the sake of appearance
+        if isinstance(node.parent, (nodes.title, addnodes.desc_type)):
+            return
+        if isinstance(node[0], nodes.image):
+            return
+        name = node.get('name', node.astext()).strip()
+        uri = node.get('refuri', '')
+        if not uri and node.get('refid'):
+            uri = '%' + self.curfilestack[-1] + '#' + node['refid']
+        if not uri:
+            return
+        if uri.startswith('mailto:'):
+            uri = self.escape_arg(uri[7:])
+            name = self.escape_arg(name)
+            if not name or name == uri:
+                self.body.append('@email{%s}' % uri)
+            else:
+                self.body.append('@email{%s,%s}' % (uri, name))
+        elif uri.startswith('#'):
+            # references to labels in the same document
+            id = self.curfilestack[-1] + ':' + uri[1:]
+            self.add_xref(id, name, node)
+        elif uri.startswith('%'):
+            # references to documents or labels inside documents
+            hashindex = uri.find('#')
+            if hashindex == -1:
+                # reference to the document
+                id = uri[1:] + '::doc'
+            else:
+                # reference to a label
+                id = uri[1:].replace('#', ':')
+            self.add_xref(id, name, node)
+        elif uri.startswith('info:'):
+            # references to an external Info file
+            uri = uri[5:].replace('_', ' ')
+            uri = self.escape_arg(uri)
+            id = 'Top'
+            if '#' in uri:
+                uri, id = uri.split('#', 1)
+            id = self.escape_id(id)
+            name = self.escape_menu(name)
+            if name == id:
+                self.body.append('@ref{%s,,,%s}' % (id, uri))
+            else:
+                self.body.append('@ref{%s,,%s,%s}' % (id, name, uri))
+        else:
+            uri = self.escape_arg(uri)
+            name = self.escape_arg(name)
+            show_urls = self.builder.config.texinfo_show_urls
+            if self.in_footnote:
+                show_urls = 'inline'
+            if not name or uri == name:
+                self.body.append('@indicateurl{%s}' % uri)
+            elif show_urls == 'inline':
+                self.body.append('@uref{%s,%s}' % (uri, name))
+            elif show_urls == 'no':
+                self.body.append('@uref{%s,,%s}' % (uri, name))
+            else:
+                self.body.append('%s@footnote{%s}' % (name, uri))
+        raise nodes.SkipNode
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L1-L2 | tests.roots.test-ext-autodoc.target.docstring_signature.A
+class A:
+    """A(foo, bar)"""
+---
+[T3] tests/roots/test-inheritance/dummy/test_nested.py L6-L8 | tests.roots.test-inheritance.dummy.test_nested.A
+class A(object):
+    class B(object):
+        pass
+---
+[T3] tests/test_config.py L220-L221 | tests.test_config.A
+class A:
+    pass
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

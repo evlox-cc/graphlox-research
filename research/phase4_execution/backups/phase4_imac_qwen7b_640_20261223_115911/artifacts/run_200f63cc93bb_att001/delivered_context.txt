@@ -1,0 +1,118 @@
+# Repository: matplotlib/matplotlib
+# Task ID: matplotlib__matplotlib-25775
+
+## Issue Description
+[ENH]: Add get/set_antialiased to Text objects
+### Problem
+
+Currently, Text objects always retrieve their antialiasing state via the global rcParams["text.antialias"], unlike other artists for which this can be configured on a per-artist basis via `set_antialiased` (and read via `set_antialiased`).
+
+### Proposed solution
+
+Add similar getters/setters on Text objects (also adjusting Annotations accordingly, if needed) and use that info in the drawing stage.
+
+Should be relatively easy to implement, except that the slight fiddling needed with backends requires some understanding of backend code (I think we need to replace the access to `rcParams["text.antialiased"]` by going through the GraphicsContext state).
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: rcParams["text.antialiased"] (not found in graph)]
+---
+[T3] lib/matplotlib/collections.py L697-L708 | lib.matplotlib.collections.Collection.set_antialiased
+def set_antialiased(self, aa):
+        """
+        Set the antialiasing state for rendering.
+
+        Parameters
+        ----------
+        aa : bool or list of bools
+        """
+        if aa is None:
+            aa = self._get_default_antialiased()
+        self._antialiaseds = np.atleast_1d(np.asarray(aa, bool))
+        self.stale = True
+---
+[T3] lib/matplotlib/collections.py L303-L306 | lib.matplotlib.collections.Collection.get_window_extent
+def get_window_extent(self, renderer=None):
+        # TODO: check to ensure that this does not fail for
+        # cases other than scatter plot legend
+        return self.get_datalim(transforms.IdentityTransform())
+---
+[T3] lib/matplotlib/collections.py L767-L769 | lib.matplotlib.collections.Collection._get_default_edgecolor
+def _get_default_edgecolor(self):
+        # This may be overridden in a subclass.
+        return mpl.rcParams['patch.edgecolor']
+---
+[T3] lib/matplotlib/collections.py L565-L567 | lib.matplotlib.collections.Collection._get_default_linewidth
+def _get_default_linewidth(self):
+        # This may be overridden in a subclass.
+        return mpl.rcParams['patch.linewidth']  # validated as float
+---
+[T3] lib/matplotlib/tests/test_text.py L604-L611 | lib.matplotlib.tests.test_text.test_single_artist_usetex
+@needs_usetex
+def test_single_artist_usetex():
+    # Check that a single artist marked with usetex does not get passed through
+    # the mathtext parser at all (for the Agg backend) (the mathtext parser
+    # currently fails to parse \frac12, requiring \frac{1}{2} instead).
+    fig = plt.figure()
+    fig.text(.5, .5, r"$\frac12$", usetex=True)
+    fig.canvas.draw()
+---
+[T3] lib/matplotlib/collections.py L710-L712 | lib.matplotlib.collections.Collection._get_default_antialiased
+def _get_default_antialiased(self):
+        # This may be overridden in a subclass.
+        return mpl.rcParams['patch.antialiased']
+---
+[T3] lib/matplotlib/backend_bases.py L816-L818 | lib.matplotlib.backend_bases.GraphicsContextBase.get_antialiased
+def get_antialiased(self):
+        """Return whether the object should try to do antialiased rendering."""
+        return self._antialiased
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L362-L364 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_linewidth
+def set_linewidth(self, w):
+        self._linewidth = float(w)
+        self.ctx.set_line_width(self.renderer.points_to_pixels(w))
+---
+[T3] lib/matplotlib/backend_bases.py L910-L913 | lib.matplotlib.backend_bases.GraphicsContextBase.set_antialiased
+def set_antialiased(self, b):
+        """Set whether object should be drawn with antialiased rendering."""
+        # Use ints to make life easier on extension code trying to read the gc.
+        self._antialiased = int(bool(b))
+---
+[T3] lib/matplotlib/lines.py L1041-L1051 | lib.matplotlib.lines.Line2D.set_antialiased
+def set_antialiased(self, b):
+        """
+        Set whether to use antialiased rendering.
+
+        Parameters
+        ----------
+        b : bool
+        """
+        if self._antialiased != b:
+            self.stale = True
+        self._antialiased = b
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L311-L313 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_antialiased
+def set_antialiased(self, b):
+        self.ctx.set_antialias(
+            cairo.ANTIALIAS_DEFAULT if b else cairo.ANTIALIAS_NONE)
+---
+[T3] lib/matplotlib/patches.py L302-L313 | lib.matplotlib.patches.Patch.set_antialiased
+def set_antialiased(self, aa):
+        """
+        Set whether to use antialiased rendering.
+
+        Parameters
+        ----------
+        aa : bool or None
+        """
+        if aa is None:
+            aa = mpl.rcParams['patch.antialiased']
+        self._antialiased = aa
+        self.stale = True
+---
+# Preserved Dependencies
+EDGE sym_085db907977802d5 --calls[EXTRACTED]--> sym_5d96561f4fcdfdb3 @L706
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

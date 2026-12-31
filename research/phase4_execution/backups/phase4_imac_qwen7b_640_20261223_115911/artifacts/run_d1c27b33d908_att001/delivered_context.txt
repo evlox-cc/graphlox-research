@@ -1,0 +1,335 @@
+# GraphLox Selected Context | repo=repo_a0a9b8409ba60dd2
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor.execute
+class BaseDatabaseSchemaEditor:
+    def execute(self, sql, params=()): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._alter_field
+class BaseDatabaseSchemaEditor:
+    def _alter_field(
+        self,
+        model,
+        old_field,
+        new_field,
+        old_type,
+        new_type,
+        old_db_params,
+        new_db_params,
+        strict=False,
+    ): ...
+---
+[T2] django/db/backends/base/schema.py | django.db.backends.base.schema.BaseDatabaseSchemaEditor._create_index_name
+class BaseDatabaseSchemaEditor:
+    def _create_index_name(self, table_name, column_names, suffix=""): ...
+---
+[T2] django/db/backends/postgresql/schema.py | django.db.backends.postgresql.schema.DatabaseSchemaEditor
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    sql_create_sequence = 'CREATE SEQUENCE %(sequence)s'
+    sql_delete_sequence = 'DROP SEQUENCE IF EXISTS %(sequence)s CASCADE'
+    sql_delete_index = 'DROP INDEX IF EXISTS %(name)s'
+    sql_delete_index_concurrently = 'DROP INDEX CONCURRENTLY IF EXISTS %(name)s'
+    sql_delete_procedure = 'DROP FUNCTION %(procedure)s(%(param_types)s)'
+---
+[T2] django/db/backends/postgresql/schema.py | django.db.backends.postgresql.schema.DatabaseSchemaEditor._create_like_index_sql
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def _create_like_index_sql(self, model, field): ...
+---
+[T3] django/db/backends/postgresql/schema.py L208-L254 | django.db.backends.postgresql.schema.DatabaseSchemaEditor._alter_field
+def _alter_field(
+        self,
+        model,
+        old_field,
+        new_field,
+        old_type,
+        new_type,
+        old_db_params,
+        new_db_params,
+        strict=False,
+    ):
+        # Drop indexes on varchar/text/citext columns that are changing to a
+        # different type.
+        if (old_field.db_index or old_field.unique) and (
+            (old_type.startswith("varchar") and not new_type.startswith("varchar"))
+            or (old_type.startswith("text") and not new_type.startswith("text"))
+            or (old_type.startswith("citext") and not new_type.startswith("citext"))
+        ):
+            index_name = self._create_index_name(
+                model._meta.db_table, [old_field.column], suffix="_like"
+            )
+            self.execute(self._delete_index_sql(model, index_name))
+
+        super()._alter_field(
+            model,
+            old_field,
+            new_field,
+            old_type,
+            new_type,
+            old_db_params,
+            new_db_params,
+            strict,
+        )
+        # Added an index? Create any PostgreSQL-specific indexes.
+        if (not (old_field.db_index or old_field.unique) and new_field.db_index) or (
+            not old_field.unique and new_field.unique
+        ):
+            like_index_statement = self._create_like_index_sql(model, new_field)
+            if like_index_statement is not None:
+                self.execute(like_index_statement)
+
+        # Removed an index? Drop any PostgreSQL-specific indexes.
+        if old_field.unique and not (new_field.db_index or new_field.unique):
+            index_to_remove = self._create_index_name(
+                model._meta.db_table, [old_field.column], suffix="_like"
+            )
+            self.execute(self._delete_index_sql(model, index_to_remove))
+---
+[T2] django/db/backends/postgresql/schema.py | django.db.backends.postgresql.schema.DatabaseSchemaEditor._delete_index_sql
+class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+    def _delete_index_sql(self, model, name, sql=None, concurrently=False): ...
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields.FieldOperation.is_same_field_operation
+class FieldOperation(Operation):
+    def is_same_field_operation(self, operation): ...
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields.AlterField
+class AlterField(FieldOperation):
+    """Alter a field's database column (e.g. null, max_length) to the provided new field."""
+    def __init__(self, model_name, name, field, preserve_default=True): ...
+---
+[T3] django/db/migrations/operations/fields.py L245-L247 | django.db.migrations.operations.fields.AlterField.migration_name_fragment
+@property
+    def migration_name_fragment(self):
+        return "alter_%s_%s" % (self.model_name_lower, self.name_lower)
+---
+[T2] django/db/migrations/operations/models.py | django.db.migrations.operations.models.RenameModel
+class RenameModel(ModelOperation):
+    """Rename a model."""
+    def __init__(self, old_name, new_name): ...
+---
+[T1] django/forms/fields.py L82-L256 | class django.forms.fields.Field: class Field:
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/autoreload.py L442-L464 | django.utils.autoreload.WatchmanReloader._watch_root
+def _watch_root(self, root):
+        # In practice this shouldn't occur, however, it's possible that a
+        # directory that doesn't exist yet is being watched. If it's outside of
+        # sys.path then this will end up a new root. How to handle this isn't
+        # clear: Not adding the root will likely break when subscribing to the
+        # changes, however, as this is currently an internal API,  no files
+        # will be being watched outside of sys.path. Fixing this by checking
+        # inside watch_glob() and watch_dir() is expensive, instead this could
+        # could fall back to the StatReloader if this case is detected? For
+        # now, watching its parent, if possible, is sufficient.
+        if not root.exists():
+            if not root.parent.exists():
+                logger.warning(
+                    "Unable to watch root dir %s as neither it or its parent exist.",
+                    root,
+                )
+                return
+            root = root.parent
+        result = self.client.query("watch-project", str(root.absolute()))
+        if "warning" in result:
+            logger.warning("Watchman warning: %s", result["warning"])
+        logger.debug("Watchman watch-project result: %s", result)
+        return result["watch"], result.get("relative_path")
+---
+[T3] django/utils/decorators.py L15-L22 | django.utils.decorators._update_method_wrapper
+def _update_method_wrapper(_wrapper, decorator):
+    # _multi_decorate()'s bound_method isn't available in this scope. Cheat by
+    # using it on a dummy function.
+    @decorator
+    def dummy(*args, **kwargs):
+        pass
+
+    update_wrapper(_wrapper, dummy)
+---
+[T3] django/utils/decorators.py L38-L46 | django.utils.decorators._multi_decorate._wrapper
+def _wrapper(self, *args, **kwargs):
+        # bound_method has the signature that 'decorator' expects i.e. no
+        # 'self' argument, but it's a closure over self so it can call
+        # 'func'. Also, wrap method.__get__() in a function because new
+        # attributes can't be set on bound method objects, only on functions.
+        bound_method = wraps(method)(partial(method.__get__(self, type(self))))
+        for dec in decorators:
+            bound_method = dec(bound_method)
+        return bound_method(*args, **kwargs)
+---
+[T2] tests/backends/sqlite/tests.py | tests.backends.sqlite.tests.Tests
+@unittest.skipUnless(connection.vendor == "sqlite", "SQLite tests")
+class Tests(TestCase):
+    longMessage = True
+---
+[T2] tests/backends/sqlite/tests.py | tests.backends.sqlite.tests.SchemaTests
+@unittest.skipUnless(connection.vendor == "sqlite", "SQLite tests")
+@isolate_apps("backends")
+class SchemaTests(TransactionTestCase):
+    available_apps = ['backends']
+---
+[T2] tests/backends/sqlite/tests.py | tests.backends.sqlite.tests.LastExecutedQueryTest
+@unittest.skipUnless(connection.vendor == "sqlite", "Test only for SQLite")
+@override_settings(DEBUG=True)
+class LastExecutedQueryTest(TestCase):
+    ...
+---
+[T3] tests/backends/sqlite/tests.py L208-L213 | tests.backends.sqlite.tests.LastExecutedQueryTest.test_no_interpolation
+def test_no_interpolation(self):
+        # This shouldn't raise an exception (#17158)
+        query = "SELECT strftime('%Y', 'now');"
+        with connection.cursor() as cursor:
+            cursor.execute(query)
+        self.assertEqual(connection.queries[-1]["sql"], query)
+---
+[T3] tests/backends/sqlite/tests.py L215-L224 | tests.backends.sqlite.tests.LastExecutedQueryTest.test_parameter_quoting
+def test_parameter_quoting(self):
+        # The implementation of last_executed_queries isn't optimal. It's
+        # worth testing that parameters are quoted (#14091).
+        query = "SELECT %s"
+        params = ["\"'\\"]
+        with connection.cursor() as cursor:
+            cursor.execute(query, params)
+        # Note that the single quote is repeated
+        substituted = "SELECT '\"''\\'"
+        self.assertEqual(connection.queries[-1]["sql"], substituted)
+---
+[T3] tests/backends/sqlite/tests.py L237-L250 | tests.backends.sqlite.tests.EscapingChecks
+@unittest.skipUnless(connection.vendor == "sqlite", "SQLite tests")
+class EscapingChecks(TestCase):
+    """
+    All tests in this test case are also run with settings.DEBUG=True in
+    EscapingChecksDebug test case, to also test CursorDebugWrapper.
+    """
+
+    def test_parameter_escaping(self):
+        # '%s' escaping support for sqlite3 (#13648).
+        with connection.cursor() as cursor:
+            cursor.execute("select strftime('%s', date('now'))")
+            response = cursor.fetchall()[0][0]
+        # response should be an non-zero integer
+        self.assertTrue(int(response))
+---
+[T3] tests/backends/sqlite/tests.py L259-L271 | tests.backends.sqlite.tests.ThreadSharing
+@unittest.skipUnless(connection.vendor == "sqlite", "SQLite tests")
+class ThreadSharing(TransactionTestCase):
+    available_apps = ["backends"]
+
+    def test_database_sharing_in_threads(self):
+        def create_object():
+            Object.objects.create()
+
+        create_object()
+        thread = threading.Thread(target=create_object)
+        thread.start()
+        thread.join()
+        self.assertEqual(Object.objects.count(), 2)
+---
+[T3] tests/forms_tests/tests/test_forms.py L63-L66 | tests.forms_tests.tests.test_forms.PersonNew
+class PersonNew(Form):
+    first_name = CharField(widget=TextInput(attrs={"id": "first_name_id"}))
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L468-L478 | tests.forms_tests.tests.test_forms.FormsTestCase.test_id_on_field
+def test_id_on_field(self):
+        # In this example, auto_id is False, but the "id" attribute for the "first_name"
+        # field is given. Also note that field gets a <label>, while the others don't.
+        p = PersonNew(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="first_name_id">First name:</label>
+<input type="text" id="first_name_id" name="first_name" required></li>
+<li>Last name: <input type="text" name="last_name" required></li>
+<li>Birthday: <input type="text" name="birthday" required></li>""",
+        )
+---
+[T2] tests/schema/tests.py | tests.schema.tests.SchemaTests
+class SchemaTests(TransactionTestCase):
+    """Tests for the schema-alteration code."""
+    available_apps = []
+---
+[T3] tests/schema/tests.py L934-L944 | tests.schema.tests.SchemaTests.test_alter_text_field
+def test_alter_text_field(self):
+        # Regression for "BLOB/TEXT column 'info' can't have a default value")
+        # on MySQL.
+        # Create the table
+        with connection.schema_editor() as editor:
+            editor.create_model(Note)
+        old_field = Note._meta.get_field("info")
+        new_field = TextField(blank=True)
+        new_field.set_attributes_from_name("info")
+        with connection.schema_editor() as editor:
+            editor.alter_field(Note, old_field, new_field, strict=True)
+---
+[T3] tests/validation/models.py L106-L113 | tests.validation.models.Article
+class Article(models.Model):
+    title = models.CharField(max_length=100)
+    author = models.ForeignKey(Author, models.CASCADE)
+    pub_date = models.DateTimeField(blank=True)
+
+    def clean(self):
+        if self.pub_date is None:
+            self.pub_date = datetime.now()
+---
+[T2] tests/validation/tests.py | tests.validation.tests.BaseModelValidationTests
+class BaseModelValidationTests(ValidationAssertions, TestCase):
+    ...
+---
+[T3] tests/validation/tests.py L95-L98 | tests.validation.tests.ArticleForm
+class ArticleForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        exclude = ["author"]
+---
+[T2] tests/validation/tests.py | tests.validation.tests.ModelFormsTests
+class ModelFormsTests(TestCase):
+    ...
+---
+[T3] tests/validation/tests.py L119-L132 | tests.validation.tests.ModelFormsTests.test_validation_with_empty_blank_field
+def test_validation_with_empty_blank_field(self):
+        # Since a value for pub_date wasn't provided and the field is
+        # blank=True, model-validation should pass.
+        # Also, Article.clean() should be run, so pub_date will be filled after
+        # validation, so the form should save cleanly even though pub_date is
+        # not allowed to be null.
+        data = {
+            "title": "The state of model validation",
+        }
+        article = Article(author_id=self.author.id)
+        form = ArticleForm(data, instance=article)
+        self.assertEqual(list(form.errors), [])
+        self.assertIsNotNone(form.instance.pub_date)
+        article = form.save()
+---
+# Preserved Dependencies
+EDGE sym_4ddfd043c34b5045 --contains[EXTRACTED]--> sym_cef4b35d01f9abd1 @L119
+EDGE sym_6309ca63233dacbd --calls[EXTRACTED]--> sym_20c99c95e09814c7 @L1001
+EDGE sym_6309ca63233dacbd --calls[EXTRACTED]--> sym_465624b17dd0c438 @L1066
+EDGE sym_648b56bf6417d269 --contains[EXTRACTED]--> sym_82e5397b9d9992c6 @L442
+EDGE sym_6aca6fa99d3b540a --contains[EXTRACTED]--> sym_0a2350aaba423ec6 @L73
+EDGE sym_6aca6fa99d3b540a --contains[EXTRACTED]--> sym_c4e6703f8e4a07b3 @L275
+EDGE sym_6aca6fa99d3b540a --contains[EXTRACTED]--> sym_f9b33303eae75a93 @L208
+EDGE sym_b13406101266625e --calls[EXTRACTED]--> sym_5581d9841a1a9084 @L471
+EDGE sym_bda4c2289c61534c --contains[EXTRACTED]--> sym_c8fa16985f208490 @L934
+EDGE sym_cef4b35d01f9abd1 --calls[EXTRACTED]--> sym_6762efcaf1824e8f @L128
+EDGE sym_cef4b35d01f9abd1 --calls[EXTRACTED]--> sym_7a5a4e828b69fb7c @L129
+EDGE sym_cef4b35d01f9abd1 --tests[INFERRED]--> sym_6762efcaf1824e8f @L128
+EDGE sym_cef4b35d01f9abd1 --tests[INFERRED]--> sym_7a5a4e828b69fb7c @L129
+EDGE sym_d8fd3b63d9a14ea5 --contains[EXTRACTED]--> sym_b13406101266625e @L468
+EDGE sym_f179bc905db9bda7 --contains[EXTRACTED]--> sym_6845893ad25ac73d @L208
+EDGE sym_f179bc905db9bda7 --contains[EXTRACTED]--> sym_dd6a2da882cf81b3 @L215
+EDGE sym_f9b33303eae75a93 --calls[EXTRACTED]--> sym_0a2350aaba423ec6 @L245
+EDGE sym_f9b33303eae75a93 --calls[INFERRED]--> sym_20c99c95e09814c7 @L229
+EDGE sym_f9b33303eae75a93 --calls[INFERRED]--> sym_465624b17dd0c438 @L226
+EDGE sym_f9b33303eae75a93 --calls[INFERRED]--> sym_6309ca63233dacbd @L231
+EDGE sym_f9b33303eae75a93 --calls[EXTRACTED]--> sym_c4e6703f8e4a07b3 @L229
+EDGE sym_fe14a5e4e73c5d1c --contains[EXTRACTED]--> sym_3d6ae1542f58c1cd @L245

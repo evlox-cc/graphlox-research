@@ -1,0 +1,73 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 8,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "xarray/core/indexing.py",
+      "xarray/core/variable.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.1667,
+    "symbol_hits": 1,
+    "symbol_precision": 0.25,
+    "symbol_recall": 0.125
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 778.39,
+    "query_ms": 80.71,
+    "rendered_context": "FILE: xarray/tests/test_dataset.py (python)\nLINES: 2041-2100\nSCORE: 61.1235\nSOURCE:\n2041 |         assert_identical(expected, actual)\n2042 | \n2043 |     def test_copy(self):\n2044 |         data = create_test_data()\n2045 |         data.attrs['Test'] = [1, 2, 3]\n2046 | \n2047 |         for copied in [data.copy(deep=False), copy(data)]:\n2048 |             assert_identical(data, copied)\n2049 |             assert data.encoding == copied.encoding\n2050 |             # Note: IndexVariable objects with string dtype are always\n2051 |             # copied because of xarray.core.util.safe_cast_to_index.\n2052 |             # Limiting the test to data variables.\n2053 |             for k in data.data_vars:\n2054 |                 v0 = data.variables[k]\n2055 |                 v1 = copied.variables[k]\n2056 |                 assert source_ndarray(v0.data) is source_ndarray(v1.data)\n2057 |             copied['foo'] = ('z', np.arange(5))\n2058 |             assert 'foo' not in data\n2059 | \n2060 |             copied.attrs['foo'] = 'bar'\n2061 |             assert 'foo' not in data.attrs\n2062 |             assert data.attrs['Test'] is copied.attrs['Test']\n2063 | \n2064 |         for copied in [data.copy(deep=True), deepcopy(data)]:\n2065 |             assert_identical(data, copied)\n2066 |             for k, v0 in data.variables.items():\n2067 |                 v1 = copied.variables[k]\n2068 |                 assert v0 is not v1\n2069 | \n2070 |             assert data.attrs['Test'] is not copied.attrs['Test']\n2071 | \n2072 |     def test_copy_with_data(self):\n2073 |         orig = create_test_data()\n2074 |         new_data = {k: np.random.randn(*v.shape)\n2075 |                     for k, v in orig.data_vars.items()}\n2076 |         actual = orig.copy(data=new_data)\n2077 | \n2078 |         expected = orig.copy()\n2079 |         for k, v in new_data.items():\n2080 |             expected[k].data = v\n2081 |         assert_identical(expected, actual)\n2082 | \n2083 |     @pytest.mark.xfail(raises=AssertionError)\n2084 |     @pytest.mark.parametrize('deep, expected_orig', [\n2085 |         [True,\n2086 |          xr.DataArray(xr.IndexVariable('a', np.array([1, 2])),\n2087 |                       coords={'a': [1, 2]}, dims=['a'])],\n2088 |         [False,\n2089 |          xr.DataArray(xr.IndexVariable('a', np.array([999, 2])),\n2090 |                       coords={'a': [999, 2]}, dims=['a'])]])\n2091 |     def test_copy_coords(self, deep, expected_orig):\n2092 |         \"\"\"The test fails for the shallow copy, and apparently only on Windows\n2093 |         for some reason. In windows coords seem to be immutable unless it's one\n2094 |         dataset deep copied from another.\"\"\"\n2095 |         ds = xr.DataArray(\n2096 |             np.ones([2, 2, 2]),\n2097 |             coords={'a': [1, 2], 'b': ['x', 'y'], 'c': [0, 1]},\n2098 |             dims=['a', 'b', 'c'],\n2099 |             name='value').to_dataset()\n2100 |         ds_cp = ds.copy(deep=deep)\n---\nFILE: xarray/core/dataset.py (python)\nLINES: 901-960\nSCORE: 60.6933\nSOURCE:\n 901 |         Coordinates:\n 902 |         * x        (x) <U3 'one' 'two'\n 903 |         Dimensions without coordinates: dim_0, dim_1\n 904 |         Data variables:\n 905 |             foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003\n 906 |             bar      (x) int64 -1 2\n 907 | \n 908 |         Changing the data using the ``data`` argument maintains the\n 909 |         structure of the original object, but with the new data. Original\n 910 |         object is unaffected.\n 911 | \n 912 |         >>> ds.copy(data={'foo': np.arange(6).reshape(2, 3), 'bar': ['a', 'b']})\n 913 |         <xarray.Dataset>\n 914 |         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)\n 915 |         Coordinates:\n 916 |         * x        (x) <U3 'one' 'two'\n 917 |         Dimensions without coordinates: dim_0, dim_1\n 918 |         Data variables:\n 919 |             foo      (dim_0, dim_1) int64 0 1 2 3 4 5\n 920 |             bar      (x) <U1 'a' 'b'\n 921 |         >>> ds\n 922 |         <xarray.Dataset>\n 923 |         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)\n 924 |         Coordinates:\n 925 |         * x        (x) <U3 'one' 'two'\n 926 |         Dimensions without coordinates: dim_0, dim_1\n 927 |         Data variables:\n 928 |             foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003\n 929 |             bar      (x) int64 -1 2\n 930 | \n 931 |         See Also\n 932 |         --------\n 933 |         pandas.DataFrame.copy\n 934 |         \"\"\"  # noqa\n 935 |         if data is None:\n 936 |             variables = OrderedDict((k, v.copy(deep=deep))\n 937 |                                     for k, v in self._variables.items())\n 938 |         elif not utils.is_dict_like(data):\n 939 |             raise ValueError('Data must be dict-like')\n 940 |         else:\n 941 |             var_keys = set(self.data_vars.keys())\n 942 |             data_keys = set(data.keys())\n 943 |             keys_not_in_vars = data_keys - var_keys\n 944 |             if keys_not_in_vars:\n 945 |                 raise ValueError(\n 946 |                     'Data must only contain variables in original '\n 947 |                     'dataset. Extra variables: {}'\n 948 |                     .format(keys_not_in_vars))\n 949 |             keys_missing_from_data = var_keys - data_keys\n 950 |             if keys_missing_from_data:\n 951 |                 raise ValueError(\n 952 |                     'Data must contain all variables in original '\n 953 |                     'dataset. Data is missing {}'\n 954 |                     .format(keys_missing_from_data))\n 955 |             variables = OrderedDict((k, v.copy(deep=deep, data=data.get(k)))\n 956 |                                     for k, v in self._variables.items())\n 957 | \n 958 |         attrs = copy.deepcopy(self._attrs) if deep else copy.copy(self._attrs)\n 959 | \n 960 |         return self._replace(variables, attrs=attrs)\n---\nFILE: xarray/core/dataset.py (python)\nLINES: 841-900\nSCORE: 58.3270\nSOURCE:\n 841 | \n 842 |     def copy(self, deep: bool = False, data: Mapping = None) -> 'Dataset':\n 843 |         \"\"\"Returns a copy of this dataset.\n 844 | \n 845 |         If `deep=True`, a deep copy is made of each of the component variables.\n 846 |         Otherwise, a shallow copy of each of the component variable is made, so\n 847 |         that the underlying memory region of the new dataset is the same as in\n 848 |         the original dataset.\n 849 | \n 850 |         Use `data` to create a new object with the same structure as\n 851 |         original but entirely new data.\n 852 | \n 853 |         Parameters\n 854 |         ----------\n 855 |         deep : bool, optional\n 856 |             Whether each component variable is loaded into memory and copied onto\n 857 |             the new object. Default is False.\n 858 |         data : dict-like, optional\n 859 |             Data to use in the new object. Each item in `data` must have same\n 860 |             shape as corresponding data variable in original. When `data` is\n 861 |             used, `deep` is ignored for the data variables and only used for\n 862 |             coords.\n 863 | \n 864 |         Returns\n 865 |         -------\n 866 |         object : Dataset\n 867 |             New object with dimensions, attributes, coordinates, name, encoding,\n 868 |             and optionally data copied from original.\n 869 | \n 870 |         Examples\n 871 |         --------\n 872 | \n 873 |         Shallow copy versus deep copy\n 874 | \n 875 |         >>> da = xr.DataArray(np.random.randn(2, 3))\n 876 |         >>> ds = xr.Dataset({'foo': da, 'bar': ('x', [-1, 2])},\n 877 |                             coords={'x': ['one', 'two']})\n 878 |         >>> ds.copy()\n 879 |         <xarray.Dataset>\n 880 |         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)\n 881 |         Coordinates:\n 882 |         * x        (x) <U3 'one' 'two'\n 883 |         Dimensions without coordinates: dim_0, dim_1\n 884 |         Data variables:\n 885 |             foo      (dim_0, dim_1) float64 -0.8079 0.3897 -1.862 -0.6091 -1.051 -0.3003\n 886 |             bar      (x) int64 -1 2\n 887 |         >>> ds_0 = ds.copy(deep=False)\n 888 |         >>> ds_0['foo'][0, 0] = 7\n 889 |         >>> ds_0\n 890 |         <xarray.Dataset>\n 891 |         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)\n 892 |         Coordinates:\n 893 |         * x        (x) <U3 'one' 'two'\n 894 |         Dimensions without coordinates: dim_0, dim_1\n 895 |         Data variables:\n 896 |             foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003\n 897 |             bar      (x) int64 -1 2\n 898 |         >>> ds\n 899 |         <xarray.Dataset>\n 900 |         Dimensions:  (dim_0: 2, dim_1: 3, x: 2)\n---\nFILE: xarray/tests/test_dataset.py (python)\nLINES: 4531-4590\nSCORE: 50.4118\nSOURCE:\n4531 |         missing_0 = xr.Dataset({'x': [1, 2]})\n4532 |         with xr.set_options(arithmetic_join='outer'):\n4533 |             actual = missing_2 + missing_0\n4534 |         expected = xr.Dataset({'x': [0, 1, 2]})\n4535 |         assert_equal(actual, expected)\n4536 | \n4537 |         # arithmetic join also applies to data_vars\n4538 |         ds1 = xr.Dataset({'foo': 1, 'bar': 2})\n4539 |         ds2 = xr.Dataset({'bar': 2, 'baz': 3})\n4540 |         expected = xr.Dataset({'bar': 4})  # default is inner joining\n4541 |         actual = ds1 + ds2\n4542 |         assert_equal(actual, expected)\n4543 | \n4544 |         with xr.set_options(arithmetic_join='outer'):\n4545 |             expected = xr.Dataset({'foo': np.nan, 'bar': 4, 'baz': np.nan})\n4546 |             actual = ds1 + ds2\n4547 |             assert_equal(actual, expected)\n4548 | \n4549 |         with xr.set_options(arithmetic_join='left'):\n4550 |             expected = xr.Dataset({'foo': np.nan, 'bar': 4})\n4551 |             actual = ds1 + ds2\n4552 |             assert_equal(actual, expected)\n4553 | \n4554 |         with xr.set_options(arithmetic_join='right'):\n4555 |             expected = xr.Dataset({'bar': 4, 'baz': np.nan})\n4556 |             actual = ds1 + ds2\n4557 |             assert_equal(actual, expected)\n4558 | \n4559 |     def test_full_like(self):\n4560 |         # For more thorough tests, see test_variable.py\n4561 |         # Note: testing data_vars with mismatched dtypes\n4562 |         ds = Dataset({\n4563 |             'd1': DataArray([1, 2, 3], dims=['x'], coords={'x': [10, 20, 30]}),\n4564 |             'd2': DataArray([1.1, 2.2, 3.3], dims=['y'])\n4565 |         }, attrs={'foo': 'bar'})\n4566 |         actual = full_like(ds, 2)\n4567 | \n4568 |         expect = ds.copy(deep=True)\n4569 |         expect['d1'].values = [2, 2, 2]\n4570 |         expect['d2'].values = [2.0, 2.0, 2.0]\n4571 |         assert expect['d1'].dtype == int\n4572 |         assert expect['d2'].dtype == float\n4573 |         assert_identical(expect, actual)\n4574 | \n4575 |         # override dtype\n4576 |         actual = full_like(ds, fill_value=True, dtype=bool)\n4577 |         expect = ds.copy(deep=True)\n4578 |         expect['d1'].values = [True, True, True]\n4579 |         expect['d2'].values = [True, True, True]\n4580 |         assert expect['d1'].dtype == bool\n4581 |         assert expect['d2'].dtype == bool\n4582 |         assert_identical(expect, actual)\n4583 | \n4584 |     def test_combine_first(self):\n4585 |         dsx0 = DataArray([0, 0], [('x', ['a', 'b'])]).to_dataset(name='dsx0')\n4586 |         dsx1 = DataArray([1, 1], [('x', ['b', 'c'])]).to_dataset(name='dsx1')\n4587 | \n4588 |         actual = dsx0.combine_first(dsx1)\n4589 |         expected = Dataset({'dsx0': ('x', [0, 0, np.nan]),\n4590 |                             'dsx1': ('x', [np.nan, 1, 1])},",
+    "selected_files": [
+      "xarray/core/dataset.py",
+      "xarray/tests/test_dataset.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 2100,
+        "file_path": "xarray/tests/test_dataset.py",
+        "qualified_name": "xarray/tests/test_dataset.py:2041-2100",
+        "score": 61.1235,
+        "start_line": 2041
+      },
+      {
+        "end_line": 960,
+        "file_path": "xarray/core/dataset.py",
+        "qualified_name": "xarray/core/dataset.py:901-960",
+        "score": 60.6933,
+        "start_line": 901
+      },
+      {
+        "end_line": 900,
+        "file_path": "xarray/core/dataset.py",
+        "qualified_name": "xarray/core/dataset.py:841-900",
+        "score": 58.327,
+        "start_line": 841
+      },
+      {
+        "end_line": 4590,
+        "file_path": "xarray/tests/test_dataset.py",
+        "qualified_name": "xarray/tests/test_dataset.py:4531-4590",
+        "score": 50.4118,
+        "start_line": 4531
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3392
+  },
+  "run_id": "pydata__xarray-3095__A_bm25_baseline__b4000",
+  "split": "validation",
+  "task_id": "pydata__xarray-3095",
+  "timestamp_utc": "2026-12-27T20:24:23.907662+00:00",
+  "token_budget": 4000
+}

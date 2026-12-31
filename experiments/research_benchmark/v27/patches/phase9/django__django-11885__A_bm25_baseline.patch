@@ -1,0 +1,24 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -71,6 +71,10 @@ class Collector:
+         self.fast_deletes = []
+ 
+         # Tracks deletion-order dependency for databases without transactions
++        # or ability to defer constraint checks. Only concrete model classes
++        # should be included, as the dependencies exist only between actual
++        # database tables; proxy models are represented here by their concrete
++        # parent.
+         self.dependencies = {}  # {model: {models}}
+ 
+     def add(self, objs, source=None, nullable=False, reverse_dependency=False):
+@@ -88,6 +92,10 @@ class Collector:
+             return []
+ 
+         for obj in objs:
++            if obj._meta.model._meta.proxy:
++                continue
++
+             if obj._state.db is None:
+                 obj._state.db = self.using
+             if obj._state.adding:

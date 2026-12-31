@@ -1,0 +1,356 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-4604
+
+## Issue Description
+unused-import false positive for a module used in a type comment
+### Steps to reproduce
+
+```python
+"""Docstring."""
+
+import abc
+from abc import ABC
+
+X = ...  # type: abc.ABC
+Y = ...  # type: ABC
+```
+
+### Current behavior
+
+```
+************* Module a
+/tmp/a.py:3:0: W0611: Unused import abc (unused-import)
+
+-----------------------------------
+Your code has been rated at 7.50/10
+```
+
+### Expected behavior
+
+`unused-import` should not be emitted.
+
+### pylint --version output
+
+Result of `pylint --version` output:
+
+```
+pylint 2.8.3
+astroid 2.5.6
+Python 3.9.2 (default, Feb 28 2021, 17:03:44) 
+[GCC 10.2.1 20210110]
+```
+
+This is a follow up to #3112.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fa6e03322b783c02
+---
+[T3] pylint/__pkginfo__.py L8-L32 | pylint.__pkginfo__.get_numversion_from_version
+def get_numversion_from_version(v: str) -> Tuple:
+    """Kept for compatibility reason
+
+    See https://github.com/PyCQA/pylint/issues/4399
+    https://github.com/PyCQA/pylint/issues/4420,
+    """
+    v = v.replace("pylint-", "")
+    version = []
+    for n in v.split(".")[0:3]:
+        try:
+            version.append(int(n))
+        except ValueError:
+            num = ""
+            for c in n:
+                if c.isdigit():
+                    num += c
+                else:
+                    break
+            try:
+                version.append(int(num))
+            except ValueError:
+                version.append(0)
+    while len(version) != 3:
+        version.append(0)
+    return tuple(version)
+---
+[T2] pylint/lint/parallel.py | pylint.lint.parallel.check_parallel
+def check_parallel(linter, jobs, files, arguments=None): ...
+---
+[T2] tests/checkers/unittest_classes.py | tests.checkers.unittest_classes.TestVariablesChecker
+class TestVariablesChecker(CheckerTestCase):
+    ...
+---
+[T3] tests/checkers/unittest_classes.py L69-L82 | tests.checkers.unittest_classes.TestVariablesChecker.test_regression_non_parent_init_called_tracemalloc
+def test_regression_non_parent_init_called_tracemalloc(self):
+        # This used to raise a non-parent-init-called on Pylint 1.3
+        # See issue https://bitbucket.org/logilab/pylint/issue/308/
+        # for reference.
+        node = astroid.extract_node(
+            """
+        from tracemalloc import Sequence
+        class _Traces(Sequence):
+            def __init__(self, traces): #@
+                Sequence.__init__(self)
+        """
+        )
+        with self.assertNoMessages():
+            self.checker.visit_functiondef(node)
+---
+[T3] tests/checkers/unittest_classes.py L84-L100 | tests.checkers.unittest_classes.TestVariablesChecker.test_super_init_not_called_regression
+def test_super_init_not_called_regression(self):
+        # This should not emit a super-init-not-called
+        # warning. It previously did this, because
+        # ``next(node.infer())`` was used in that checker's
+        # logic and the first inferred node was an Uninferable object,
+        # leading to this false positive.
+        node = astroid.extract_node(
+            """
+        import ctypes
+
+        class Foo(ctypes.BigEndianStructure):
+            def __init__(self): #@
+                ctypes.BigEndianStructure.__init__(self)
+        """
+        )
+        with self.assertNoMessages():
+            self.checker.visit_functiondef(node)
+---
+[T1] tests/functional/s/simplifiable/simplifiable_if_statement.py L1-L147 | module tests.functional.s.simplifiable.simplifiable_if_statement
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L6-L11 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_1
+def test_simplifiable_1(arg):
+    # Simple test that can be replaced by bool(arg)
+    if arg: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L14-L19 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_2
+def test_simplifiable_2(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L22-L28 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_3
+def test_simplifiable_3(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        var = True
+    else:
+        var = False
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L42-L50 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiable_1
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.
+    if arg or arg2:
+        var = False
+    else:
+        var = True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L53-L66 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiabile_2
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L69-L77 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_3
+def test_not_simplifiable_3(arg):
+    if arg:
+        test_not_necessarily_simplifiabile_2(arg)
+        test_not_necessarily_simplifiable_1(arg, arg)
+        return False
+    else:
+        if arg < 3:
+            test_simplifiable_3(arg, 42)
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L80-L87 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_4
+def test_not_simplifiable_4(arg):
+    # Not interested in multiple elifs
+    if arg == "any":
+        return True
+    elif test_not_simplifiable_3(arg) == arg:
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L90-L96 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_5
+def test_not_simplifiable_5(arg):
+    # Different actions in each branch
+    if arg == "any":
+        return True
+    else:
+        var = 42
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L99-L105 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_6
+def test_not_simplifiable_6(arg):
+    # Different actions in each branch
+    if arg == "any":
+        var = 42
+    else:
+        return True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L107-L112 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_7
+def test_not_simplifiable_7(arg):
+    # Returning something different
+    if arg == "any":
+        return 4
+    else:
+        return 5
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L115-L120 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_8
+def test_not_simplifiable_8(arg):
+    # Only one of the branch returns something boolean
+    if arg == "any":
+        return True
+    else:
+        return 0
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L138-L146 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_10
+def test_not_simplifiable_10():
+    # Subscripts are not considered
+    object_type = 'read'
+    filter_kwargs = {}
+    if object_type == 'read':
+        filter_kwargs['a'] = True
+    else:
+        filter_kwargs['b'] = True
+    return filter_kwargs
+---
+[T1] tests/functional/u/unpacking_non_sequence.py L109-L118 | class tests.functional.u.unpacking_non_sequence.Test: class Test(TestBase):
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L124-L132 | tests.functional.u.unpacking_non_sequence.flow_control_false_positive
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+---
+[T2] tests/test_check_parallel.py | tests.test_check_parallel._gen_file_data
+def _gen_file_data(idx=0): ...
+---
+[T3] tests/test_check_parallel.py L38-L39 | tests.test_check_parallel._gen_file_datas
+def _gen_file_datas(count=1):
+    return [_gen_file_data(idx) for idx in range(count)]
+---
+[T2] tests/test_check_parallel.py | tests.test_check_parallel.TestCheckParallel
+class TestCheckParallel:
+    """Tests the check_parallel() function"""
+---
+[T1] tests/test_numversion.py L1-L27 | module tests.test_numversion
+---
+[T3] tests/test_numversion.py L9-L26 | tests.test_numversion.test_numversion
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion):
+    assert get_numversion_from_version(version) == expected_numversion
+---
+[T2] tests/test_self.py | tests.test_self.TestRunTC
+class TestRunTC:
+    ...
+---
+[T3] tests/test_self.py L132-L145 | tests.test_self.TestRunTC._runtest
+def _runtest(self, args, reporter=None, out=None, code=None):
+        if out is None:
+            out = StringIO()
+        pylint_code = self._run_pylint(args, reporter=reporter, out=out)
+        if reporter:
+            output = reporter.out.getvalue()
+        elif hasattr(out, "getvalue"):
+            output = out.getvalue()
+        else:
+            output = None
+        msg = f"expected output status {code}, got {pylint_code}"
+        if output is not None:
+            msg = f"{msg}. Below pylint output: \n{output}"
+        assert pylint_code == code, msg
+---
+[T2] tests/test_self.py | tests.test_self.TestRunTC._run_pylint
+class TestRunTC:
+    @staticmethod
+    def _run_pylint(args, out, reporter=None): ...
+---
+[T3] tests/test_self.py L157-L161 | tests.test_self.TestRunTC._clean_paths
+@staticmethod
+    def _clean_paths(output):
+        """Normalize path to the tests directory."""
+        output = re.sub(CLEAN_PATH, "", output, flags=re.MULTILINE)
+        return output.replace("\\", "/")
+---
+[T3] tests/test_self.py L163-L168 | tests.test_self.TestRunTC._test_output
+def _test_output(self, args, expected_output):
+        out = StringIO()
+        self._run_pylint(args, out=out)
+        actual_output = self._clean_paths(out.getvalue())
+        expected_output = self._clean_paths(expected_output)
+        assert expected_output.strip() in actual_output.strip()
+---
+# Preserved Dependencies
+EDGE sym_14742753adc2b980 --calls[EXTRACTED]--> sym_59f19f647a5a6e12 @L84
+EDGE sym_4ce13a5b2701beac --contains[EXTRACTED]--> sym_5a1a4d9d22387a0d @L9
+EDGE sym_4ce13a5b2701beac --imports[EXTRACTED]--> sym_de64dc27b4b97b63 @L6
+EDGE sym_59f19f647a5a6e12 --calls[EXTRACTED]--> sym_3b6591954d6d70ef @L71
+EDGE sym_59f19f647a5a6e12 --calls[EXTRACTED]--> sym_83df52eb474f5337 @L76
+EDGE sym_59f19f647a5a6e12 --calls[EXTRACTED]--> sym_8c94b92742240c02 @L72
+EDGE sym_5a1a4d9d22387a0d --calls[EXTRACTED]--> sym_de64dc27b4b97b63 @L26
+EDGE sym_5a1a4d9d22387a0d --tests[INFERRED]--> sym_de64dc27b4b97b63 @L26
+EDGE sym_5dbe00cfdc9d5a66 --contains[EXTRACTED]--> sym_4561dffdf5cdaa33 @L157
+EDGE sym_5dbe00cfdc9d5a66 --contains[EXTRACTED]--> sym_6d2a8acdb86656c7 @L132
+EDGE sym_5dbe00cfdc9d5a66 --contains[EXTRACTED]--> sym_b0c937d2c98ed929 @L147
+EDGE sym_5dbe00cfdc9d5a66 --contains[EXTRACTED]--> sym_e48c08130451a642 @L163
+EDGE sym_6d2a8acdb86656c7 --calls[EXTRACTED]--> sym_b0c937d2c98ed929 @L135
+EDGE sym_b489b9fb2b8aac0f --calls[EXTRACTED]--> sym_8f2383b19975f68f @L39
+EDGE sym_c54f269ed56fa7ea --contains[EXTRACTED]--> sym_46bb5dac7d16c45e @L84
+EDGE sym_c54f269ed56fa7ea --contains[EXTRACTED]--> sym_543a159fbc81ee9c @L69
+EDGE sym_e48c08130451a642 --calls[EXTRACTED]--> sym_4561dffdf5cdaa33 @L166
+EDGE sym_e48c08130451a642 --calls[EXTRACTED]--> sym_b0c937d2c98ed929 @L165
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_037d2865d43325ab @L90
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_14742753adc2b980 @L80
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_3b6591954d6d70ef @L53
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_55d501f52dbd3a26 @L138
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_59f19f647a5a6e12 @L69
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_72969e21fea62809 @L6
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_83df52eb474f5337 @L22
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_8c94b92742240c02 @L42
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_ae23369dc152cec1 @L14
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_b5ed5b2ba3d65d98 @L115
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_be921e6a101c6df9 @L99
+EDGE sym_fd9afa97efe489fd --contains[EXTRACTED]--> sym_fbeafa444f6eb615 @L107
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

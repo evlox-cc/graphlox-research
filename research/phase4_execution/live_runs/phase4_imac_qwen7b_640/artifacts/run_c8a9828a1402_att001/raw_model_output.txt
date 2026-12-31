@@ -1,0 +1,22 @@
+```diff
+diff --git a/django/core/exceptions.py b/django/core/exceptions.py
+--- a/django/core/exceptions.py
++++ b/django/core/exceptions.py
+@@ -100,6 +100,7 @@ class ValidationError(Exception):
+                 message, code, params = message.message, message.code, message.params
+ 
+         if isinstance(message, dict):
++            message = {k: v % params if params else v for k, v in message.items()}
+             self.error_dict = {}
+             for field, messages in message.items():
+                 if not isinstance(messages, ValidationError):
+diff --git a/django/forms/fields.py b/django/forms/fields.py
+--- a/django/forms/fields.py
++++ b/django/forms/fields.py
+@@ -123,6 +123,7 @@ class Field:
+         return value
+ 
+     def widget_attrs(self, widget):
++        widget.attrs.update({'value': self.initial} if self.initial else {})
+         return widget.attrs
+```

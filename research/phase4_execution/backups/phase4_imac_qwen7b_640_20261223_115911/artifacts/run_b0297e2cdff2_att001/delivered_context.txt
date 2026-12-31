@@ -1,0 +1,313 @@
+# Repository: astropy/astropy
+# Task ID: astropy__astropy-8707
+
+## Issue Description
+Header.fromstring does not accept Python 3 bytes
+According to [the docs](http://docs.astropy.org/en/stable/_modules/astropy/io/fits/header.html#Header.fromstring), the method `Header.fromstring` "...creates an HDU header from a byte string containing the entire header data."
+
+By "byte string" here it really means the `str` type which on Python 2 could be raw binary data, but on Python 3 explicitly is not.   In fact it does work on Python 3's unicode `str`s, but here it assumes that the data can be ASCII-encoded.
+
+Its counterpart, `Header.fromfile` will work with files opened in text or binary mode.  So probably the simplest solution for now (as opposed to adding new methods or something like that) is to change `Header.fromstring` to accept unicode or bytes string types.
+
+`Card.fromstring` likely needs a similar treatment.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_81b1349191cc49df
+---
+[UNRESOLVED_SYMBOL_MENTION: docs.astropy]
+---
+[UNRESOLVED_SYMBOL_MENTION: header.html]
+---
+[T2] astropy/io/ascii/core.py | astropy.io.ascii.core.BaseData
+class BaseData:
+    """Base table data reader."""
+    start_line = None
+    end_line = None
+    comment = None
+    write_spacer_lines = ['ASCII_TABLE_WRITE_SPACER_LINE']
+    fill_include_names = None
+    fill_exclude_names = None
+    formats = {}
+    def __init__(self):
+            # Need to make sure fill_values list is instance attribute, not class attribute.
+            # On read, this will be overwritten by the default in the ui.read (thus, in
+            # the current implementation there can be no different default for different
+            # Readers). On write, ui.py does not specify a default, so this line here matters.: ...
+---
+[T3] astropy/io/ascii/core.py L686-L693 | astropy.io.ascii.core.BaseData.__init__
+def __init__(self):
+        # Need to make sure fill_values list is instance attribute, not class attribute.
+        # On read, this will be overwritten by the default in the ui.read (thus, in
+        # the current implementation there can be no different default for different
+        # Readers). On write, ui.py does not specify a default, so this line here matters.
+        self.fill_values = copy.copy(self.fill_values)
+        self.formats = copy.copy(self.formats)
+        self.splitter = self.splitter_class()
+---
+[T3] astropy/io/ascii/sextractor.py L99-L102 | astropy.io.ascii.sextractor.SExtractorData
+class SExtractorData(core.BaseData):
+    start_line = 0
+    delimiter = ' '
+    comment = r'\s*#'
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card.Card
+class Card(_Verify):
+    _digits_FSC = '(\\.\\d+|\\d+(\\.\\d*)?)([DE][+-]?\\d+)?'
+    _digits_NFSC = '(\\.\\d+|\\d+(\\.\\d*)?) *([deDE] *[+-]? *\\d+)?'
+    _ascii_text_re = re.compile('[ -~]*\\Z')
+    _rvkc_identifier = '[a-zA-Z_]\\w*'
+    _commentary_keywords = {'', 'COMMENT', 'HISTORY', 'END'}
+    _special_keywords = _commentary_keywords.union(['CONTINUE'])
+    def __init__(self, keyword=None, value=None, comment=None, **kwargs):
+            # For backwards compatibility, support the 'key' keyword argument: ...
+---
+[T3] astropy/io/fits/card.py L204-L205 | astropy.io.fits.card.Card.__str__
+def __str__(self):
+        return self.image
+---
+[T3] astropy/io/fits/card.py L547-L559 | astropy.io.fits.card.Card.fromstring
+@classmethod
+    def fromstring(cls, image):
+        """
+        Construct a `Card` object from a (raw) string. It will pad the string
+        if it is not the length of a card image (80 columns).  If the card
+        image is longer than 80 columns, assume it contains ``CONTINUE``
+        card(s).
+        """
+
+        card = cls()
+        card._image = _pad(image)
+        card._verified = False
+        return card
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card._pad
+def _pad(input): ...
+---
+[T2] astropy/io/fits/column.py | astropy.io.fits.column.ColDefs
+class ColDefs(NotifierMixin):
+    """Column definitions class."""
+    _padding_byte = '\x00'
+    def __init__(self, input, ascii=False): ...
+---
+[T2] astropy/io/fits/fitsrec.py | astropy.io.fits.fitsrec.FITS_rec
+class FITS_rec(np.recarray):
+    """FITS record array class."""
+    _character_as_bytes = False
+---
+[T3] astropy/io/fits/fitsrec.py L1161-L1201 | astropy.io.fits.fitsrec.FITS_rec._scale_back_strings
+def _scale_back_strings(self, col_idx, input_field, output_field):
+        # There are a few possibilities this has to be able to handle properly
+        # The input_field, which comes from the _converted column is of dtype
+        # 'Un' so that elements read out of the array are normal str
+        # objects (i.e. unicode strings)
+        #
+        # At the other end the *output_field* may also be of type 'S' or of
+        # type 'U'.  It will *usually* be of type 'S' because when reading
+        # an existing FITS table the raw data is just ASCII strings, and
+        # represented in Numpy as an S array.  However, when a user creates
+        # a new table from scratch, they *might* pass in a column containing
+        # unicode strings (dtype 'U').  Therefore the output_field of the
+        # raw array is actually a unicode array.  But we still want to make
+        # sure the data is encodable as ASCII.  Later when we write out the
+        # array we use, in the dtype 'U' case, a different write routine
+        # that writes row by row and encodes any 'U' columns to ASCII.
+
+        # If the output_field is non-ASCII we will worry about ASCII encoding
+        # later when writing; otherwise we can do it right here
+        if input_field.dtype.kind == 'U' and output_field.dtype.kind == 'S':
+            try:
+                _ascii_encode(input_field, out=output_field)
+            except _UnicodeArrayEncodeError as exc:
+                raise ValueError(
+                    "Could not save column '{0}': Contains characters that "
+                    "cannot be encoded as ASCII as required by FITS, starting "
+                    "at the index {1!r} of the column, and the index {2} of "
+                    "the string at that location.".format(
+                        self._coldefs[col_idx].name,
+                        exc.index[0] if len(exc.index) == 1 else exc.index,
+                        exc.start))
+        else:
+            # Otherwise go ahead and do a direct copy into--if both are type
+            # 'U' we'll handle encoding later
+            input_field = input_field.flatten().view(output_field.dtype)
+            output_field.flat[:] = input_field
+
+        # Ensure that blanks at the end of each string are
+        # converted to nulls instead of spaces, see Trac #15
+        # and #111
+        _rstrip_inplace(output_field)
+---
+[T2] astropy/io/fits/fitsrec.py | astropy.io.fits.fitsrec._ascii_encode
+def _ascii_encode(inarray, out=None): ...
+---
+[T2] astropy/io/fits/hdu/compressed.py | astropy.io.fits.hdu.compressed.CompImageHeader
+class CompImageHeader(Header):
+    """Header object for compressed image HDUs designed to keep the compression header and the underlying image header properly synchronized."""
+    _zdef_re = re.compile('(?P<label>^[Zz][a-zA-Z]*)(?P<num>[1-9][0-9 ]*$)?')
+    _indexed_compression_keywords = {'ZNAXIS', 'ZTILE', 'ZNAME', 'ZVAL'}
+    def __init__(self, table_header, image_header=None): ...
+---
+[T3] astropy/io/fits/hdu/compressed.py L333-L351 | astropy.io.fits.hdu.compressed.CompImageHeader._remap_keyword
+@classmethod
+    def _remap_keyword(cls, keyword):
+        # Given a keyword that one might set on an image, remap that keyword to
+        # the name used for it in the COMPRESSED HDU header
+        # This is mostly just a lookup in _keyword_remaps, but needs handling
+        # for NAXISn keywords
+
+        is_naxisn = False
+        if keyword[:5] == 'NAXIS':
+            with suppress(ValueError):
+                index = int(keyword[5:])
+                is_naxisn = index > 0
+
+        if is_naxisn:
+            return 'ZNAXIS{}'.format(index)
+
+        # If the keyword does not need to be remapped then just return the
+        # original keyword
+        return cls._keyword_remaps.get(keyword, keyword)
+---
+[T3] astropy/io/fits/hdu/compressed.py L353-L370 | astropy.io.fits.hdu.compressed.CompImageHeader._remap_index
+def _remap_index(self, idx):
+        # Given an integer index into this header, map that to the index in the
+        # table header for the same card.  If the card doesn't exist in the
+        # table header (generally should *not* be the case) this will just
+        # return the same index
+        # This *does* also accept a keyword or (keyword, repeat) tuple and
+        # obtains the associated numerical index with self._cardindex
+        if not isinstance(idx, int):
+            idx = self._cardindex(idx)
+
+        keyword, repeat = self._keyword_from_index(idx)
+        remapped_insert_keyword = self._remap_keyword(keyword)
+
+        with suppress(IndexError, KeyError):
+            idx = self._table_header._cardindex((remapped_insert_keyword,
+                                                 repeat))
+
+        return idx
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromstring
+class Header:
+    @classmethod
+    def fromstring(cls, data, sep=''): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromfile
+class Header:
+    @classmethod
+    def fromfile(cls, fileobj, sep='', endcard=True, padding=True): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header._cardindex
+class Header:
+    def _cardindex(self, key): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header._keyword_from_index
+class Header:
+    def _keyword_from_index(self, idx): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header._BasicHeaderCards
+class _BasicHeaderCards:
+    """This class allows to access cards with the _BasicHeader.cards attribute."""
+    def __init__(self, header): ...
+---
+[T3] astropy/io/fits/header.py L1946-L1958 | astropy.io.fits.header._BasicHeaderCards.__getitem__
+def __getitem__(self, key):
+        # .cards is a list of cards, so key here is an integer.
+        # get the keyword name from its index.
+        key = self.header._keys[key]
+        # then we get the card from the _BasicHeader._cards list, or parse it
+        # if needed.
+        try:
+            return self.header._cards[key]
+        except KeyError:
+            cardstr = self.header._raw_cards[key]
+            card = Card.fromstring(cardstr)
+            self.header._cards[key] = card
+            return card
+---
+[T1] astropy/io/fits/tests/test_image.py L1-L1957 | module astropy.io.fits.tests.test_image
+---
+[T3] astropy/io/fits/tests/test_image.py L1890-L1896 | astropy.io.fits.tests.test_image.test_scale_implicit_casting
+def test_scale_implicit_casting():
+
+    # Regression test for an issue that occurred because Numpy now does not
+    # allow implicit type casting during inplace operations.
+
+    hdu = fits.ImageHDU(np.array([1], dtype=np.int32))
+    hdu.scale(bzero=1.3)
+---
+[T3] astropy/io/fits/tests/test_image.py L1899-L1912 | astropy.io.fits.tests.test_image.test_bzero_implicit_casting_compressed
+def test_bzero_implicit_casting_compressed():
+
+    # Regression test for an issue that occurred because Numpy now does not
+    # allow implicit type casting during inplace operations. Astropy is
+    # actually not able to produce a file that triggers the failure - the
+    # issue occurs when using unsigned integer types in the FITS file, in which
+    # case BZERO should be 32768. But if the keyword is stored as 32768.0, then
+    # it was possible to trigger the implicit casting error.
+
+    filename = os.path.join(os.path.dirname(__file__),
+                            'data', 'compressed_float_bzero.fits')
+
+    hdu = fits.open(filename)[1]
+    hdu.data
+---
+[T3] astropy/io/fits/tests/test_image.py L1915-L1925 | astropy.io.fits.tests.test_image.test_bzero_mishandled_info
+def test_bzero_mishandled_info(tmpdir):
+    # Regression test for #5507:
+    # Calling HDUList.info() on a dataset which applies a zeropoint
+    # from BZERO but which astropy.io.fits does not think it needs
+    # to resize to a new dtype results in an AttributeError.
+    filename = tmpdir.join('floatimg_with_bzero.fits').strpath
+    hdu = fits.ImageHDU(np.zeros((10, 10)))
+    hdu.header['BZERO'] = 10
+    hdu.writeto(filename, overwrite=True)
+    hdul = fits.open(filename)
+    hdul.info()
+---
+[T2] astropy/io/fits/tests/test_util.py | astropy.io.fits.tests.test_util.TestUtilMode
+class TestUtilMode(FitsTestCase):
+    """The high-level tests are partially covered by test_core.TestConvenienceFunctions.test_fileobj_mode_guessing but added some low-level tests as well."""
+---
+[T3] astropy/io/fits/tests/test_util.py L84-L87 | astropy.io.fits.tests.test_util.TestUtilMode.test_mode_strings
+def test_mode_strings(self):
+        # A string signals that the file should be opened so the function
+        # should return None, because it's simply not opened yet.
+        assert util.fileobj_mode('tmp1.fits') is None
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.encode_ascii
+def encode_ascii(s): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.fileobj_mode
+def fileobj_mode(f): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util._rstrip_inplace
+def _rstrip_inplace(array): ...
+---
+# Preserved Dependencies
+EDGE sym_0bf86ec923b42b3a --contains[EXTRACTED]--> sym_83a498ee9d3603d3 @L333
+EDGE sym_0bf86ec923b42b3a --contains[EXTRACTED]--> sym_c73372f1c26f2989 @L353
+EDGE sym_0c41f8c33ab44a8f --contains[EXTRACTED]--> sym_f43d6698232d2144 @L1946
+EDGE sym_1a3f7c90bf5e3277 --contains[EXTRACTED]--> sym_3fe4cbc80cc929d5 @L1161
+EDGE sym_1c00f9286dd87bd5 --contains[EXTRACTED]--> sym_51b2b9c7cdf894fb @L1890
+EDGE sym_1c00f9286dd87bd5 --contains[EXTRACTED]--> sym_a53d128e6a4ac85a @L1915
+EDGE sym_1c00f9286dd87bd5 --contains[EXTRACTED]--> sym_f320682855236176 @L1899
+EDGE sym_30e59767719362dd --calls[INFERRED]--> sym_9b4a2a6a33b25f3a @L380
+EDGE sym_3fe4cbc80cc929d5 --calls[EXTRACTED]--> sym_98ed38760aac8309 @L1182
+EDGE sym_3fe4cbc80cc929d5 --calls[EXTRACTED]--> sym_c8355d4c113dfc8f @L1201
+EDGE sym_48d8874a6bf8309d --calls[EXTRACTED]--> sym_86c509ce010df0cc @L87
+EDGE sym_48d8874a6bf8309d --tests[INFERRED]--> sym_86c509ce010df0cc @L87
+EDGE sym_625fde40e13da204 --contains[EXTRACTED]--> sym_1070ed6382312d2e @L204
+EDGE sym_625fde40e13da204 --contains[EXTRACTED]--> sym_9b4a2a6a33b25f3a @L547
+EDGE sym_65f853a4057cbcc5 --inherits[EXTRACTED]--> sym_98de41468541e186 @L99
+EDGE sym_6df3d871c10776bb --contains[EXTRACTED]--> sym_48d8874a6bf8309d @L84
+EDGE sym_98de41468541e186 --contains[EXTRACTED]--> sym_4f7c09746218a888 @L686
+EDGE sym_9b4a2a6a33b25f3a --calls[EXTRACTED]--> sym_8163b8069cbb03ec @L557
+EDGE sym_c73372f1c26f2989 --calls[EXTRACTED]--> sym_83a498ee9d3603d3 @L364
+EDGE sym_c73372f1c26f2989 --calls[INFERRED]--> sym_846c339694e885cc @L361
+EDGE sym_c73372f1c26f2989 --calls[INFERRED]--> sym_8f2622231d4593fa @L363
+EDGE sym_f43d6698232d2144 --calls[INFERRED]--> sym_9b4a2a6a33b25f3a @L1956
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

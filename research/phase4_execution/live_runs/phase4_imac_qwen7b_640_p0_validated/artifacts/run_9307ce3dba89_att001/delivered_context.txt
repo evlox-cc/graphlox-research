@@ -1,0 +1,394 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-10051
+
+## Issue Description
+caplog.get_records and caplog.clear conflict
+# Description
+
+`caplog.get_records()` gets decoupled from actual caplog records when `caplog.clear()` is called. As a result, after `caplog.clear()` is called, `caplog.get_records()` is frozen: it does not get cleared, nor does it get new records.
+
+During test set up it is [set to the same list](https://github.com/pytest-dev/pytest/blob/28e8c8582ea947704655a3c3f2d57184831336fd/src/_pytest/logging.py#L699) as `caplog.records`, but the latter gets [replaced rather than cleared](https://github.com/pytest-dev/pytest/blob/28e8c8582ea947704655a3c3f2d57184831336fd/src/_pytest/logging.py#L345) in `caplog.clear()`, which diverges the two objects.
+
+# Reproductive example
+```python
+import logging
+
+def test(caplog) -> None:
+    def verify_consistency() -> None:
+        assert caplog.get_records("call") == caplog.records
+
+    verify_consistency()
+    logging.warning("test")
+    verify_consistency()
+    caplog.clear()
+    verify_consistency()  # fails: assert [<LogRecord: ...y, 8, "test">] == []
+```
+
+# Environment details
+Arch Linux, Python 3.9.10:
+```
+Package    Version
+---------- -------
+attrs      21.4.0
+iniconfig  1.1.1
+packaging  21.3
+pip        22.0.4
+pluggy     1.0.0
+py         1.11.0
+pyparsing  3.0.8
+pytest     7.1.1
+setuptools 60.10.0
+tomli      2.0.1
+wheel      0.37.1
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_7fa3c0e1f36a0c93
+---
+[UNRESOLVED_SYMBOL_MENTION: caplog.clear]
+---
+[UNRESOLVED_SYMBOL_MENTION: caplog.get_records]
+---
+[T3] src/_pytest/deprecated.py L121-L123 | src._pytest.deprecated.check_ispytest
+def check_ispytest(ispytest: bool) -> None:
+    if not ispytest:
+        warn(PRIVATE, stacklevel=3)
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from io import StringIO
+from io import StringIO
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from typing import List
+from typing import List
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from typing import Optional
+from typing import Optional
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from _pytest.capture import CaptureManager
+from _pytest.capture import CaptureManager
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from _pytest.compat import final
+from _pytest.compat import final
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from _pytest.config import create_terminal_writer
+from _pytest.config import create_terminal_writer
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from _pytest.deprecated import check_ispytest
+from _pytest.deprecated import check_ispytest
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from _pytest.fixtures import fixture
+from _pytest.fixtures import fixture
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from _pytest.fixtures import FixtureRequest
+from _pytest.fixtures import FixtureRequest
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.import:from _pytest.terminal import TerminalReporter
+from _pytest.terminal import TerminalReporter
+---
+[T3] src/_pytest/logging.py L51-L52 | src._pytest.logging._remove_ansi_escape_sequences
+def _remove_ansi_escape_sequences(text: str) -> str:
+    return _ANSI_ESCAPE_SEQ.sub("", text)
+---
+[T3] src/_pytest/logging.py L206-L212 | src._pytest.logging.get_option_ini
+def get_option_ini(config: Config, *names: str):
+    for name in names:
+        ret = config.getoption(name)  # 'default' arg won't work as expected
+        if ret is None:
+            ret = config.getini(name)
+        if ret:
+            return ret
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.pytest_addoption
+def pytest_addoption(parser: Parser) -> None: ...
+---
+[T1] src/_pytest/logging.py L305-L328 | class src._pytest.logging.catching_logs: class catching_logs:
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LogCaptureHandler
+class LogCaptureHandler(logging_StreamHandler):
+    """A logging handler that stores log records and the log text."""
+    def __init__(self) -> None: ...
+---
+[T3] src/_pytest/logging.py L334-L337 | src._pytest.logging.LogCaptureHandler.__init__
+def __init__(self) -> None:
+        """Create a new log handler."""
+        super().__init__(StringIO())
+        self.records: List[logging.LogRecord] = []
+---
+[T3] src/_pytest/logging.py L339-L342 | src._pytest.logging.LogCaptureHandler.emit
+def emit(self, record: logging.LogRecord) -> None:
+        """Keep the log records in a list in addition to the log text."""
+        self.records.append(record)
+        super().emit(record)
+---
+[T3] src/_pytest/logging.py L344-L346 | src._pytest.logging.LogCaptureHandler.reset
+def reset(self) -> None:
+        self.records = []
+        self.stream = StringIO()
+---
+[T3] src/_pytest/logging.py L348-L354 | src._pytest.logging.LogCaptureHandler.handleError
+def handleError(self, record: logging.LogRecord) -> None:
+        if logging.raiseExceptions:
+            # Fail the test if the log message is bad (emit failed).
+            # The default behavior of logging is to print "Logging error"
+            # to stderr with the call stack and some extra details.
+            # pytest wants to make such mistakes visible during testing.
+            raise
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LogCaptureFixture
+@final
+class LogCaptureFixture:
+    """Provides access and control of log capturing."""
+    def __init__(self, item: nodes.Node, *, _ispytest: bool = False) -> None: ...
+---
+[T3] src/_pytest/logging.py L361-L366 | src._pytest.logging.LogCaptureFixture.__init__
+def __init__(self, item: nodes.Node, *, _ispytest: bool = False) -> None:
+        check_ispytest(_ispytest)
+        self._item = item
+        self._initial_handler_level: Optional[int] = None
+        # Dict of log name -> log level.
+        self._initial_logger_levels: Dict[Optional[str], int] = {}
+---
+[T3] src/_pytest/logging.py L368-L378 | src._pytest.logging.LogCaptureFixture._finalize
+def _finalize(self) -> None:
+        """Finalize the fixture.
+
+        This restores the log levels changed by :meth:`set_level`.
+        """
+        # Restore log levels.
+        if self._initial_handler_level is not None:
+            self.handler.setLevel(self._initial_handler_level)
+        for logger_name, level in self._initial_logger_levels.items():
+            logger = logging.getLogger(logger_name)
+            logger.setLevel(level)
+---
+[T3] src/_pytest/logging.py L380-L386 | src._pytest.logging.LogCaptureFixture.handler
+@property
+    def handler(self) -> LogCaptureHandler:
+        """Get the logging handler used by the fixture.
+
+        :rtype: LogCaptureHandler
+        """
+        return self._item.stash[caplog_handler_key]
+---
+[T3] src/_pytest/logging.py L388-L399 | src._pytest.logging.LogCaptureFixture.get_records
+def get_records(self, when: str) -> List[logging.LogRecord]:
+        """Get the logging records for one of the possible test phases.
+
+        :param str when:
+            Which test phase to obtain the records from. Valid values are: "setup", "call" and "teardown".
+
+        :returns: The list of captured records at the given stage.
+        :rtype: List[logging.LogRecord]
+
+        .. versionadded:: 3.4
+        """
+        return self._item.stash[caplog_records_key].get(when, [])
+---
+[T3] src/_pytest/logging.py L401-L404 | src._pytest.logging.LogCaptureFixture.text
+@property
+    def text(self) -> str:
+        """The formatted log text."""
+        return _remove_ansi_escape_sequences(self.handler.stream.getvalue())
+---
+[T3] src/_pytest/logging.py L406-L409 | src._pytest.logging.LogCaptureFixture.records
+@property
+    def records(self) -> List[logging.LogRecord]:
+        """The list of log records."""
+        return self.handler.records
+---
+[T3] src/_pytest/logging.py L411-L420 | src._pytest.logging.LogCaptureFixture.record_tuples
+@property
+    def record_tuples(self) -> List[Tuple[str, int, str]]:
+        """A list of a stripped down version of log records intended
+        for use in assertion comparison.
+
+        The format of the tuple is:
+
+            (logger_name, log_level, message)
+        """
+        return [(r.name, r.levelno, r.getMessage()) for r in self.records]
+---
+[T3] src/_pytest/logging.py L422-L439 | src._pytest.logging.LogCaptureFixture.messages
+@property
+    def messages(self) -> List[str]:
+        """A list of format-interpolated log messages.
+
+        Unlike 'records', which contains the format string and parameters for
+        interpolation, log messages in this list are all interpolated.
+
+        Unlike 'text', which contains the output from the handler, log
+        messages in this list are unadorned with levels, timestamps, etc,
+        making exact comparisons more reliable.
+
+        Note that traceback or stack info (from :func:`logging.exception` or
+        the `exc_info` or `stack_info` arguments to the logging functions) is
+        not included, as this is added by the formatter in the handler.
+
+        .. versionadded:: 3.7
+        """
+        return [r.getMessage() for r in self.records]
+---
+[T3] src/_pytest/logging.py L441-L443 | src._pytest.logging.LogCaptureFixture.clear
+def clear(self) -> None:
+        """Reset the list of log records and the captured log text."""
+        self.handler.reset()
+---
+[T3] src/_pytest/logging.py L445-L461 | src._pytest.logging.LogCaptureFixture.set_level
+def set_level(self, level: Union[int, str], logger: Optional[str] = None) -> None:
+        """Set the level of a logger for the duration of a test.
+
+        .. versionchanged:: 3.4
+            The levels of the loggers changed by this function will be
+            restored to their initial values at the end of the test.
+
+        :param int level: The level.
+        :param str logger: The logger to update. If not given, the root logger.
+        """
+        logger_obj = logging.getLogger(logger)
+        # Save the original log-level to restore it during teardown.
+        self._initial_logger_levels.setdefault(logger, logger_obj.level)
+        logger_obj.setLevel(level)
+        if self._initial_handler_level is None:
+            self._initial_handler_level = self.handler.level
+        self.handler.setLevel(level)
+---
+[T3] src/_pytest/logging.py L486-L500 | src._pytest.logging.caplog
+@fixture
+def caplog(request: FixtureRequest) -> Generator[LogCaptureFixture, None, None]:
+    """Access and control log capturing.
+
+    Captured logs are available through the following properties/methods::
+
+    * caplog.messages        -> list of format-interpolated log messages
+    * caplog.text            -> string containing formatted log output
+    * caplog.records         -> list of logging.LogRecord instances
+    * caplog.record_tuples   -> list of (logger_name, level, message) tuples
+    * caplog.clear()         -> clear captured records and formatted log output string
+    """
+    result = LogCaptureFixture(request.node, _ispytest=True)
+    yield result
+    result._finalize()
+---
+[T3] src/_pytest/logging.py L503-L523 | src._pytest.logging.get_log_level_for_setting
+def get_log_level_for_setting(config: Config, *setting_names: str) -> Optional[int]:
+    for setting_name in setting_names:
+        log_level = config.getoption(setting_name)
+        if log_level is None:
+            log_level = config.getini(setting_name)
+        if log_level:
+            break
+    else:
+        return None
+
+    if isinstance(log_level, str):
+        log_level = log_level.upper()
+    try:
+        return int(getattr(logging, log_level, log_level))
+    except ValueError as e:
+        # Python logging does not recognise this as a logging level
+        raise UsageError(
+            "'{}' is not recognized as a logging level name for "
+            "'{}'. Please consider passing the "
+            "logging level num instead.".format(log_level, setting_name)
+        ) from e
+---
+[T3] src/_pytest/logging.py L527-L529 | src._pytest.logging.pytest_configure
+@hookimpl(trylast=True)
+def pytest_configure(config: Config) -> None:
+    config.pluginmanager.register(LoggingPlugin(config), "logging-plugin")
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LoggingPlugin
+class LoggingPlugin:
+    """Attaches to the logging module and captures log messages for each test."""
+    def __init__(self, config: Config) -> None: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging.LoggingPlugin._log_cli_enabled
+class LoggingPlugin:
+    def _log_cli_enabled(self): ...
+---
+[T3] src/_pytest/logging.py L748-L753 | src._pytest.logging._FileHandler
+class _FileHandler(logging.FileHandler):
+    """A logging FileHandler with pytest tweaks."""
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        # Handled by LogCaptureHandler.
+        pass
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingStreamHandler.stream
+stream: TerminalReporter = None
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingStreamHandler.reset
+class _LiveLoggingStreamHandler(logging_StreamHandler):
+    def reset(self) -> None: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingStreamHandler.set_when
+class _LiveLoggingStreamHandler(logging_StreamHandler):
+    def set_when(self, when: Optional[str]) -> None: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingStreamHandler.emit
+class _LiveLoggingStreamHandler(logging_StreamHandler):
+    def emit(self, record: logging.LogRecord) -> None: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingStreamHandler.handleError
+class _LiveLoggingStreamHandler(logging_StreamHandler):
+    def handleError(self, record: logging.LogRecord) -> None:
+        # Handled by LogCaptureHandler.: ...
+---
+[T3] src/_pytest/logging.py L815-L826 | src._pytest.logging._LiveLoggingNullHandler
+class _LiveLoggingNullHandler(logging.NullHandler):
+    """A logging handler used when live logging is disabled."""
+
+    def reset(self) -> None:
+        pass
+
+    def set_when(self, when: str) -> None:
+        pass
+
+    def handleError(self, record: logging.LogRecord) -> None:
+        # Handled by LogCaptureHandler.
+        pass
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingNullHandler.reset
+class _LiveLoggingNullHandler(logging.NullHandler):
+    def reset(self) -> None: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingNullHandler.set_when
+class _LiveLoggingNullHandler(logging.NullHandler):
+    def set_when(self, when: str) -> None: ...
+---
+[T2] src/_pytest/logging.py | src._pytest.logging._LiveLoggingNullHandler.handleError
+class _LiveLoggingNullHandler(logging.NullHandler):
+    def handleError(self, record: logging.LogRecord) -> None:
+        # Handled by LogCaptureHandler.: ...
+---
+[T1] testing/logging/test_reporting.py L1-L1168 | module testing.logging.test_reporting
+---
+[T2] testing/test_doctest.py | testing.test_doctest.TestLiterals
+class TestLiterals:
+    ...
+---
+# Preserved Dependencies
+EDGE sym_1a90386a50431c5c --calls[EXTRACTED]--> sym_c3d79ba775abb843 @L404
+EDGE sym_1ca73c8c3c6bb17d --calls[EXTRACTED]--> sym_38d9c33c2ccc7508 @L529
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_13763a246f696ef8 @L380
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_1a90386a50431c5c @L401
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_220837ca775b9984 @L406
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_7493e0c538629b11 @L368
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_76a695e5f0eeb63c @L422
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_8e674783c24fae54 @L411
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_9a1b9cf71e3dec26 @L361
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_9f85698b6840716d @L441
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_c0039a25062a6885 @L445
+EDGE sym_278f59da3b72bc2b --contains[EXTRACTED]--> sym_dde508a66c6d4045 @L388
+EDGE sym_38d9c33c2ccc7508 --contains[EXTRACTED]--> sym_4d1fd69791405e22 @L634
+EDGE sym_99ca976876115f24 --contains[EXTRACTED]--> sym_05cde946e0d9258a @L824
+EDGE sym_99ca976876115f24 --contains[EXTRACTED]--> sym_c97aa7bc58be963d @L821
+EDGE sym_99ca976876115f24 --contains[EXTRACTED]--> sym_cd2f8634831206cb @L818
+EDGE sym_9a1b9cf71e3dec26 --calls[EXTRACTED]--> sym_a42954f53b477aae @L362
+EDGE sym_a5b0493c52a7e0f2 --calls[EXTRACTED]--> sym_278f59da3b72bc2b @L498
+EDGE sym_bd070ae4a6b52d93 --contains[EXTRACTED]--> sym_0f65e3d2c6f45287 @L334
+EDGE sym_bd070ae4a6b52d93 --contains[EXTRACTED]--> sym_309bec80e25c8142 @L339
+EDGE sym_bd070ae4a6b52d93 --contains[EXTRACTED]--> sym_94fbda9ff9381bb7 @L348
+EDGE sym_bd070ae4a6b52d93 --contains[EXTRACTED]--> sym_c01209ebf483218b @L344
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

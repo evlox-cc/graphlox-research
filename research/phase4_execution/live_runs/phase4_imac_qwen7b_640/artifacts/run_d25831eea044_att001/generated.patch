@@ -1,0 +1,26 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index 04c956bd1e..1cba654f06 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -793,6 +793,10 @@ def create_reverse_many_to_one_manager(superclass, rel):
+     create.alters_data = True
+ 
+     async def acreate(self, **kwargs):
++        if hasattr(self, 'instance'):
++            return await sync_to_async(self.instance.__class__.objects.create)(**kwargs)
++        else:
++            return await sync_to_async(self.create)(**kwargs)
+         return await sync_to_async(self.create)(**kwargs)
+ 
+     acreate.alters_data = True
+@@ -1191,6 +1195,10 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):
+     create.alters_data = True
+ 
+     async def acreate(self, **kwargs):
++        if hasattr(self, 'instance'):
++            return await sync_to_async(self.instance.__class__.objects.create)(**kwargs)
++        else:
++            return await sync_to_async(self.create)(**kwargs)
+         return await sync_to_async(self.create)(**kwargs)
+ 
+     acreate.alters_data = True

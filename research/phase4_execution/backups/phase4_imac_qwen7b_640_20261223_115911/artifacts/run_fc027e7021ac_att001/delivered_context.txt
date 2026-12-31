@@ -1,0 +1,133 @@
+# Repository: django/django
+# Task ID: django__django-11734
+
+## Issue Description
+OuterRef in exclude() or ~Q() uses wrong model.
+Description
+	
+The following test (added to tests/queries/test_qs_combinators) fails when trying to exclude results using OuterRef()
+def test_exists_exclude(self):
+	# filter()
+	qs = Number.objects.annotate(
+		foo=Exists(
+			Item.objects.filter(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # works
+	# exclude()
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.exclude(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+	# filter(~Q())
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+It results in the following error
+ValueError: This queryset contains a reference to an outer query and may only be used in a subquery
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] django/db/models/query.py L1026-L1071 | django.db.models.query.QuerySet.annotate
+def annotate(self, *args, **kwargs):
+        """
+        Return a query set in which the returned objects have been annotated
+        with extra data or aggregations.
+        """
+        self._not_support_combined_queries('annotate')
+        self._validate_values_are_expressions(args + tuple(kwargs.values()), method_name='annotate')
+        annotations = {}
+        for arg in args:
+            # The default_alias property may raise a TypeError.
+            try:
+                if arg.default_alias in kwargs:
+                    raise ValueError("The named annotation '%s' conflicts with the "
+                                     "default name for another annotation."
+                                     % arg.default_alias)
+            except TypeError:
+                raise TypeError("Complex annotations require an alias")
+            annotations[arg.default_alias] = arg
+        annotations.update(kwargs)
+
+        clone = self._chain()
+        names = self._fields
+        if names is None:
+            names = set(chain.from_iterable(
+                (field.name, field.attname) if hasattr(field, 'attname') else (field.name,)
+                for field in self.model._meta.get_fields()
+            ))
+
+        for alias, annotation in annotations.items():
+            if alias in names:
+                raise ValueError("The annotation '%s' conflicts with a field on "
+                                 "the model." % alias)
+            if isinstance(annotation, FilteredRelation):
+                clone.query.add_filtered_relation(annotation, alias)
+            else:
+                clone.query.add_annotation(annotation, alias, is_summary=False)
+
+        for alias, annotation in clone.query.annotations.items():
+            if alias in annotations and annotation.contains_aggregate:
+                if clone._fields is None:
+                    clone.query.group_by = True
+                else:
+                    clone.query.set_group_by()
+                break
+
+        return clone
+---
+[T3] tests/queries/test_qs_combinators.py L18-L19 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.assertNumbersEqual
+def assertNumbersEqual(self, queryset, expected_numbers, ordered=True):
+        self.assertQuerysetEqual(queryset, expected_numbers, self.number_transform, ordered)
+---
+[T3] django/db/models/expressions.py L565-L570 | django.db.models.expressions.OuterRef
+class OuterRef(F):
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None,
+                           summarize=False, for_save=False, simple_col=False):
+        if isinstance(self.name, self.__class__):
+            return self.name
+        return ResolvedOuterRef(self.name)
+---
+[T3] tests/queries/test_qs_combinators.py L142-L147 | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_extra_and_values_list
+def test_union_with_extra_and_values_list(self):
+        qs1 = Number.objects.filter(num=1).extra(
+            select={'count': 0},
+        ).values_list('num', 'count')
+        qs2 = Number.objects.filter(num=2).extra(select={'count': 1})
+        self.assertCountEqual(qs1.union(qs2), [(1, 0), (2, 1)])
+---
+[T3] tests/dispatch/tests.py L173-L174 | tests.dispatch.tests.DispatcherTests.test_send_robust_fail.fails
+def fails(val, **kwargs):
+            raise ValueError('this')
+---
+[T3] tests/foreign_object/tests.py L50-L57 | tests.foreign_object.tests.MultiColumnFKTests.test_get_fails_on_multicolumn_mismatch
+def test_get_fails_on_multicolumn_mismatch(self):
+        # Membership objects returns DoesNotExist error when the there is no
+        # Person with the same id and country_id
+        membership = Membership.objects.create(
+            membership_country_id=self.usa.id, person_id=self.jane.id, group_id=self.cia.id)
+
+        with self.assertRaises(Person.DoesNotExist):
+            getattr(membership, 'person')
+---
+[T3] tests/queries/test_qs_combinators.py L2-L2 | tests.queries.test_qs_combinators.import:from django.db.models import Exists, F, IntegerField, OuterRef, Value
+from django.db.models import Exists, F, IntegerField, OuterRef, Value
+---
+[T3] tests/i18n/patterns/urls/wrong.py L1-L8 | tests.i18n.patterns.urls.wrong
+from django.conf.urls.i18n import i18n_patterns
+from django.urls import include, re_path
+from django.utils.translation import gettext_lazy as _
+
+urlpatterns = i18n_patterns(
+    re_path(_(r'^account/'), include('i18n.patterns.urls.wrong_namespace', namespace='account')),
+)
+
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

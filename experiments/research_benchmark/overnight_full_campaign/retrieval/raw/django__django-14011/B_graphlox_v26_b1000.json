@@ -1,0 +1,92 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 7,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/core/servers/basehttp.py",
+      "django/db/backends/sqlite3/features.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 18351.42,
+    "query_ms": 1452.32,
+    "rendered_context": "FILE: django/db/backends/base/base.py (python)\nSYMBOL: django.db.backends.base.base.BaseDatabaseWrapper.close\nTYPE: method\nLINES: 283-300 (context: 280-303)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 66d6700322015c83526083d97fea408488a896068bf5f999220fcfb8a9825a84\nREASON: Matched terms: close, database, db, django\nSOURCE:\n 280 |         self.run_on_commit = []\n 281 | \n 282 |     @async_unsafe\n 283 |     def close(self):\n 284 |         \"\"\"Close the connection to the database.\"\"\"\n 285 |         self.validate_thread_sharing()\n 286 |         self.run_on_commit = []\n 287 | \n 288 |         # Don't call validate_no_atomic_block() to avoid making it difficult\n 289 |         # to get rid of a connection in an invalid state. The next connect()\n 290 |         # will reset the transaction state anyway.\n 291 |         if self.closed_in_transaction or self.connection is None:\n 292 |             return\n 293 |         try:\n 294 |             self._close()\n 295 |         finally:\n 296 |             if self.in_atomic_block:\n 297 |                 self.closed_in_transaction = True\n 298 |                 self.needs_rollback = True\n 299 |             else:\n 300 |                 self.connection = None\n 301 | \n 302 |     # ##### Backend-specific savepoint management methods #####\n 303 | \n---\nFILE: django/db/backends/sqlite3/base.py (python)\nSYMBOL: django.db.backends.sqlite3.base.DatabaseWrapper.close\nTYPE: method\nLINES: 270-276 (context: 267-279)\nPROVENANCE: disk_verified | FRESH: True | SHA256: be1181c0908bd1dc25dd8ee9485031b6842719f2e160f02eebd9b60a67e8a8e9\nREASON: Matched terms: close, database, db, django\nSOURCE:\n 267 |         return self.connection.cursor(factory=SQLiteCursorWrapper)\n 268 | \n 269 |     @async_unsafe\n 270 |     def close(self):\n 271 |         self.validate_thread_sharing()\n 272 |         # If database is in memory, closing the connection destroys the\n 273 |         # database. To prevent accidental data loss, ignore close requests on\n 274 |         # an in-memory db.\n 275 |         if not self.is_in_memory_db():\n 276 |             BaseDatabaseWrapper.close(self)\n 277 | \n 278 |     def _savepoint_allowed(self):\n 279 |         # When 'isolation_level' is not None, sqlite3 commits before each\n---\nFILE: django/db/models/fields/related_descriptors.py (python)\nSYMBOL: django.db.models.fields.related_descriptors.create_forward_many_to_many_manager.ManyRelatedManager.create\nTYPE: method\nLINES: 1018-1022 (context: 1015-1025)\nPROVENANCE: disk_verified | FRESH: True | SHA256: c80ba94b54aa0987fdd1aca4451b1c1266148d2b48d83ceb5c33ec8048d478d7\nREASON: Matched terms: create, db, django, related, to\nSOURCE:\n1015 |                     self.add(*new_objs, through_defaults=through_defaults)\n1016 |         set.alters_data = True\n1017 | \n1018 |         def create(self, *, through_defaults=None, **kwargs):\n1019 |             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n1020 |             new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n1021 |             self.add(new_obj, through_defaults=through_defaults)\n1022 |             return new_obj\n1023 |         create.alters_data = True\n1024 | \n1025 |         def get_or_create(self, *, through_defaults=None, **kwargs):",
+    "selected_files": [
+      "django/db/backends/base/base.py",
+      "django/db/backends/sqlite3/base.py",
+      "django/db/models/fields/related_descriptors.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 303,
+        "context_start_line": 280,
+        "end_line": 300,
+        "file_path": "django/db/backends/base/base.py",
+        "file_sha256": "66d6700322015c83526083d97fea408488a896068bf5f999220fcfb8a9825a84",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_d191862eb60aec8c",
+        "qualified_name": "django.db.backends.base.base.BaseDatabaseWrapper.close",
+        "reason": "Matched terms: close, database, db, django",
+        "score": 1.08,
+        "start_line": 283
+      },
+      {
+        "context_end_line": 279,
+        "context_start_line": 267,
+        "end_line": 276,
+        "file_path": "django/db/backends/sqlite3/base.py",
+        "file_sha256": "be1181c0908bd1dc25dd8ee9485031b6842719f2e160f02eebd9b60a67e8a8e9",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_4d1ca83408cf78da",
+        "qualified_name": "django.db.backends.sqlite3.base.DatabaseWrapper.close",
+        "reason": "Matched terms: close, database, db, django",
+        "score": 1.08,
+        "start_line": 270
+      },
+      {
+        "context_end_line": 1025,
+        "context_start_line": 1015,
+        "end_line": 1022,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "file_sha256": "c80ba94b54aa0987fdd1aca4451b1c1266148d2b48d83ceb5c33ec8048d478d7",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_889313dde9ee6065",
+        "qualified_name": "django.db.models.fields.related_descriptors.create_forward_many_to_many_manager.ManyRelatedManager.create",
+        "reason": "Matched terms: create, db, django, related, to",
+        "score": 1.08,
+        "start_line": 1018
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 882,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-14011__B_graphlox_v26__b1000",
+  "split": "development",
+  "task_id": "django__django-14011",
+  "timestamp_utc": "2026-12-27T20:13:53.047075+00:00",
+  "token_budget": 1000
+}

@@ -1,0 +1,74 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "requests/models.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 424.86,
+    "query_ms": 35.65,
+    "rendered_context": "FILE: requests/adapters.py (python)\nSYMBOL: requests.adapters.HTTPAdapter.send\nTYPE: method\nLINES: 149-221 (context: 146-221)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e\nREASON: Matched terms: http, requests, send\nSOURCE:\n 146 | \n 147 |         return url\n 148 | \n 149 |     def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):\n 150 |         \"\"\"Sends PreparedRequest object. Returns Response object.\"\"\"\n 151 | \n 152 |         conn = self.get_connection(request.url, proxies)\n 153 | \n 154 |         self.cert_verify(conn, request.url, verify, cert)\n 155 |         url = self.request_url(request, proxies)\n 156 | \n 157 |         chunked = not (request.body is None or 'Content-Length' in request.headers)\n 158 | \n 159 |         try:\n 160 |             if not chunked:\n 161 |                 resp = conn.urlopen(\n 162 |                     method=request.method,\n 163 |                     url=url,\n 164 |                     body=request.body,\n 165 |                     headers=request.headers,\n 166 |                     redirect=False,\n 167 |                     assert_same_host=False,\n 168 |                     preload_content=False,\n 169 |                     decode_content=False,\n 170 |                     retries=self.max_retries,\n 171 |                     timeout=timeout\n 172 |                 )\n 173 | \n 174 |             # Send the request.\n 175 |             else:\n 176 |                 if hasattr(conn, 'proxy_pool'):\n 177 |                     conn = conn.proxy_pool\n 178 | \n 179 |                 low_conn = conn._get_conn(timeout=timeout)\n 180 |                 low_conn.putrequest(request.method, url, skip_accept_encoding=True)\n 181 | \n 182 |                 for header, value in request.headers.items():\n 183 |                     low_conn.putheader(header, value)\n 184 | \n 185 |                 low_conn.endheaders()\n 186 | \n 187 |                 for i in request.body:\n 188 |                     low_conn.send(hex(len(i))[2:].encode('utf-8'))\n 189 |                     low_conn.send(b'\\r\\n')\n 190 |                     low_conn.send(i)\n 191 |                     low_conn.send(b'\\r\\n')\n 192 |                 low_conn.send(b'0\\r\\n\\r\\n')\n 193 | \n 194 |                 r = low_conn.getresponse()\n 195 |                 resp = HTTPResponse.from_httplib(r,\n 196 |                     pool=conn,\n 197 |                     connection=low_conn,\n 198 |                     preload_content=False,\n 199 |                     decode_content=False\n 200 |                 )\n 201 | \n 202 |         except socket.error as sockerr:\n 203 |             raise ConnectionError(sockerr)\n 204 | \n 205 |         except MaxRetryError as e:\n 206 |             raise ConnectionError(e)\n 207 | \n 208 |         except (_SSLError, _HTTPError) as e:\n 209 |             if isinstance(e, _SSLError):\n 210 |                 raise SSLError(e)\n 211 |             elif isinstance(e, TimeoutError):\n 212 |                 raise Timeout(e)\n 213 |             else:\n 214 |                 raise Timeout('Request timed out.')\n 215 | \n 216 |         r = self.build_response(request, resp)\n 217 | \n 218 |         if not stream:\n 219 |             r.content\n 220 | \n 221 |         return r\n---\nFILE: requests/adapters.py (python)\nSYMBOL: requests.adapters.BaseAdapter.send\nTYPE: method\nLINES: 37-38 (context: 34-41)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e\nREASON: Matched terms: requests, send\nSOURCE:\n  34 |     def __init__(self):\n  35 |         super(BaseAdapter, self).__init__()\n  36 | \n  37 |     def send(self):\n  38 |         raise NotImplementedError\n  39 | \n  40 |     def close(self):\n  41 |         raise NotImplementedError",
+    "selected_files": [
+      "requests/adapters.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 221,
+        "context_start_line": 146,
+        "end_line": 221,
+        "file_path": "requests/adapters.py",
+        "file_sha256": "0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_93a96079a6a33d5a",
+        "qualified_name": "requests.adapters.HTTPAdapter.send",
+        "reason": "Matched terms: http, requests, send",
+        "score": 0.9675,
+        "start_line": 149
+      },
+      {
+        "context_end_line": 41,
+        "context_start_line": 34,
+        "end_line": 38,
+        "file_path": "requests/adapters.py",
+        "file_sha256": "0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_b6ea52072a48aa61",
+        "qualified_name": "requests.adapters.BaseAdapter.send",
+        "reason": "Matched terms: requests, send",
+        "score": 0.855,
+        "start_line": 37
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 962,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "psf__requests-1142__B_graphlox_v26__b1000",
+  "split": "final_heldout",
+  "task_id": "psf__requests-1142",
+  "timestamp_utc": "2026-12-27T20:24:14.519190+00:00",
+  "token_budget": 1000
+}

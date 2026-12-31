@@ -1,0 +1,84 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.2857,
+    "file_precision": 0.2,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 4,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/db/backends/postgresql/client.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/backends/base/client.py"
+    ],
+    "retrieved_file_count": 5,
+    "symbol_f1": 0.3333,
+    "symbol_hits": 1,
+    "symbol_precision": 0.2,
+    "symbol_recall": 1.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3925.5,
+    "query_ms": 149.08,
+    "rendered_context": "FILE: django/db/backends/base/client.py (python)\nLINES: 1-26\nSCORE: 66.8607\nSOURCE:\n   1 | import os\n   2 | import subprocess\n   3 | \n   4 | \n   5 | class BaseDatabaseClient:\n   6 |     \"\"\"Encapsulate backend-specific methods for opening a client shell.\"\"\"\n   7 |     # This should be a string representing the name of the executable\n   8 |     # (e.g., \"psql\"). Subclasses must override this.\n   9 |     executable_name = None\n  10 | \n  11 |     def __init__(self, connection):\n  12 |         # connection is an instance of BaseDatabaseWrapper.\n  13 |         self.connection = connection\n  14 | \n  15 |     @classmethod\n  16 |     def settings_to_cmd_args_env(cls, settings_dict, parameters):\n  17 |         raise NotImplementedError(\n  18 |             'subclasses of BaseDatabaseClient must provide a '\n  19 |             'settings_to_cmd_args_env() method or override a runshell().'\n  20 |         )\n  21 | \n  22 |     def runshell(self, parameters):\n  23 |         args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)\n  24 |         if env:\n  25 |             env = {**os.environ, **env}\n  26 |         subprocess.run(args, env=env, check=True)\n---\nFILE: tests/dbshell/test_postgresql.py (python)\nLINES: 121-165\nSCORE: 64.4050\nSOURCE:\n 121 |         self.assertEqual(\n 122 |             self.settings_to_cmd_args_env({\n 123 |                 'NAME': 'dbname',\n 124 |                 'USER': username,\n 125 |                 'PASSWORD': password,\n 126 |                 'HOST': 'somehost',\n 127 |                 'PORT': '444',\n 128 |             }), (\n 129 |                 ['psql', '-U', username, '-h', 'somehost', '-p', '444', 'dbname'],\n 130 |                 {'PGPASSWORD': password},\n 131 |             )\n 132 |         )\n 133 | \n 134 |     def test_parameters(self):\n 135 |         self.assertEqual(\n 136 |             self.settings_to_cmd_args_env({'NAME': 'dbname'}, ['--help']),\n 137 |             (['psql', 'dbname', '--help'], {}),\n 138 |         )\n 139 | \n 140 |     @skipUnless(connection.vendor == 'postgresql', 'Requires a PostgreSQL connection')\n 141 |     def test_sigint_handler(self):\n 142 |         \"\"\"SIGINT is ignored in Python and passed to psql to abort queries.\"\"\"\n 143 |         def _mock_subprocess_run(*args, **kwargs):\n 144 |             handler = signal.getsignal(signal.SIGINT)\n 145 |             self.assertEqual(handler, signal.SIG_IGN)\n 146 | \n 147 |         sigint_handler = signal.getsignal(signal.SIGINT)\n 148 |         # The default handler isn't SIG_IGN.\n 149 |         self.assertNotEqual(sigint_handler, signal.SIG_IGN)\n 150 |         with mock.patch('subprocess.run', new=_mock_subprocess_run):\n 151 |             connection.client.runshell([])\n 152 |         # dbshell restores the original handler.\n 153 |         self.assertEqual(sigint_handler, signal.getsignal(signal.SIGINT))\n 154 | \n 155 |     def test_crash_password_does_not_leak(self):\n 156 |         # The password doesn't leak in an exception that results from a client\n 157 |         # crash.\n 158 |         args, env = self.settings_to_cmd_args_env({'PASSWORD': 'somepassword'}, [])\n 159 |         if env:\n 160 |             env = {**os.environ, **env}\n 161 |         fake_client = Path(__file__).with_name('fake_client.py')\n 162 |         args[0:1] = [sys.executable, str(fake_client)]\n 163 |         with self.assertRaises(subprocess.CalledProcessError) as ctx:\n 164 |             subprocess.run(args, check=True, env=env)\n 165 |         self.assertNotIn('somepassword', str(ctx.exception))\n---\nFILE: tests/dbshell/test_mysql.py (python)\nLINES: 151-200\nSCORE: 49.8535\nSOURCE:\n 151 |                 'HOST': 'somehost',\n 152 |                 'PORT': 444,\n 153 |                 'OPTIONS': {\n 154 |                     'ssl': {\n 155 |                         'ca': 'sslca',\n 156 |                         'cert': 'sslcert',\n 157 |                         'key': 'sslkey',\n 158 |                     },\n 159 |                 },\n 160 |             }),\n 161 |             (expected_args, expected_env),\n 162 |         )\n 163 | \n 164 |     def test_parameters(self):\n 165 |         self.assertEqual(\n 166 |             self.settings_to_cmd_args_env(\n 167 |                 {\n 168 |                     'NAME': 'somedbname',\n 169 |                     'USER': None,\n 170 |                     'PASSWORD': None,\n 171 |                     'HOST': None,\n 172 |                     'PORT': None,\n 173 |                     'OPTIONS': {},\n 174 |                 },\n 175 |                 ['--help'],\n 176 |             ),\n 177 |             (['mysql', 'somedbname', '--help'], None),\n 178 |         )\n 179 | \n 180 |     def test_crash_password_does_not_leak(self):\n 181 |         # The password doesn't leak in an exception that results from a client\n 182 |         # crash.\n 183 |         args, env = DatabaseClient.settings_to_cmd_args_env(\n 184 |             {\n 185 |                 'NAME': 'somedbname',\n 186 |                 'USER': 'someuser',\n 187 |                 'PASSWORD': 'somepassword',\n 188 |                 'HOST': 'somehost',\n 189 |                 'PORT': 444,\n 190 |                 'OPTIONS': {},\n 191 |             },\n 192 |             [],\n 193 |         )\n 194 |         if env:\n 195 |             env = {**os.environ, **env}\n 196 |         fake_client = Path(__file__).with_name('fake_client.py')\n 197 |         args[0:1] = [sys.executable, str(fake_client)]\n 198 |         with self.assertRaises(subprocess.CalledProcessError) as ctx:\n 199 |             subprocess.run(args, check=True, env=env)\n 200 |         self.assertNotIn('somepassword', str(ctx.exception))\n---\nFILE: tests/postgres_tests/test_integration.py (python)\nLINES: 1-22\nSCORE: 42.1365\nSOURCE:\n   1 | import os\n   2 | import subprocess\n   3 | import sys\n   4 | \n   5 | from . import PostgreSQLSimpleTestCase\n   6 | \n   7 | \n   8 | class PostgresIntegrationTests(PostgreSQLSimpleTestCase):\n   9 |     def test_check(self):\n  10 |         test_environ = os.environ.copy()\n  11 |         if 'DJANGO_SETTINGS_MODULE' in test_environ:\n  12 |             del test_environ['DJANGO_SETTINGS_MODULE']\n  13 |         test_environ['PYTHONPATH'] = os.path.join(os.path.dirname(__file__), '../../')\n  14 |         result = subprocess.run(\n  15 |             [sys.executable, '-m', 'django', 'check', '--settings', 'integration_settings'],\n  16 |             stdout=subprocess.DEVNULL,\n  17 |             stderr=subprocess.PIPE,\n  18 |             cwd=os.path.dirname(__file__),\n  19 |             env=test_environ,\n  20 |             encoding='utf-8',\n  21 |         )\n  22 |         self.assertEqual(result.returncode, 0, msg=result.stderr)\n---\nFILE: tests/backends/base/test_client.py (python)\nLINES: 1-16\nSCORE: 37.4961\nSOURCE:\n   1 | from django.db import connection\n   2 | from django.db.backends.base.client import BaseDatabaseClient\n   3 | from django.test import SimpleTestCase\n   4 | \n   5 | \n   6 | class SimpleDatabaseClientTests(SimpleTestCase):\n   7 |     def setUp(self):\n   8 |         self.client = BaseDatabaseClient(connection=connection)\n   9 | \n  10 |     def test_settings_to_cmd_args_env(self):\n  11 |         msg = (\n  12 |             'subclasses of BaseDatabaseClient must provide a '\n  13 |             'settings_to_cmd_args_env() method or override a runshell().'\n  14 |         )\n  15 |         with self.assertRaisesMessage(NotImplementedError, msg):\n  16 |             self.client.settings_to_cmd_args_env(None, None)",
+    "selected_files": [
+      "django/db/backends/base/client.py",
+      "tests/backends/base/test_client.py",
+      "tests/dbshell/test_mysql.py",
+      "tests/dbshell/test_postgresql.py",
+      "tests/postgres_tests/test_integration.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 26,
+        "file_path": "django/db/backends/base/client.py",
+        "qualified_name": "django/db/backends/base/client.py:1-26",
+        "score": 66.8607,
+        "start_line": 1
+      },
+      {
+        "end_line": 165,
+        "file_path": "tests/dbshell/test_postgresql.py",
+        "qualified_name": "tests/dbshell/test_postgresql.py:121-165",
+        "score": 64.405,
+        "start_line": 121
+      },
+      {
+        "end_line": 200,
+        "file_path": "tests/dbshell/test_mysql.py",
+        "qualified_name": "tests/dbshell/test_mysql.py:151-200",
+        "score": 49.8535,
+        "start_line": 151
+      },
+      {
+        "end_line": 22,
+        "file_path": "tests/postgres_tests/test_integration.py",
+        "qualified_name": "tests/postgres_tests/test_integration.py:1-22",
+        "score": 42.1365,
+        "start_line": 1
+      },
+      {
+        "end_line": 16,
+        "file_path": "tests/backends/base/test_client.py",
+        "qualified_name": "tests/backends/base/test_client.py:1-16",
+        "score": 37.4961,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1937
+  },
+  "run_id": "django__django-14315__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-14315",
+  "timestamp_utc": "2026-12-27T20:15:03.045025+00:00",
+  "token_budget": 2000
+}

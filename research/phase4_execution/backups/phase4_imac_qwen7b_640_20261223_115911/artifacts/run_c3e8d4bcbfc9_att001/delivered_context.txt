@@ -1,0 +1,416 @@
+# Repository: django/django
+# Task ID: django__django-16560
+
+## Issue Description
+Allow to customize the code attribute of ValidationError raised by BaseConstraint.validate
+Description
+	
+It is currently possible to customize the violation_error_message of a ValidationError raised by a constraint but not the code.
+I'd like to add a new violation_error_message parameter to BaseConstraint to allow to easily add one.
+Currently, to achieve the same result, you have to subclass the constraint to tweak validate to catch and reraise the ValidationError.
+Since the documentation recommends to Provide a descriptive error code to the constructor: when raising a ValidationError in ​https://docs.djangoproject.com/en/4.1/ref/forms/validation/#raising-validationerror , I think it would make sense to provide this possibility for errors raised by constraints.
+If you think it would be a good idea, I'd be happy to work on a PR.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_url_no_trailing_slash_if_not_auth_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_url_no_trailing_slash_if_not_auth_without_final_catch_all_view(
+        self,
+    ): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.BaseConstraint
+class BaseConstraint:
+    def __init__(self, *args, name=None, violation_error_message=None):
+            # RemovedInDjango60Warning.: ...
+    @property
+        def contains_expressions(self): ...
+    def constraint_sql(self, model, schema_editor): ...
+    def create_sql(self, model, schema_editor): ...
+    def remove_sql(self, model, schema_editor): ...
+    def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS): ...
+    def get_violation_error_message(self): ...
+    def deconstruct(self): ...
+    def clone(self): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests
+# module: tests.admin_views.tests
+def make_aware_datetimes(dt, iana_key): ...
+class AdminFieldExtractionMixin:
+@override_settings(ROOT_URLCONF="admin_views.urls", USE_I18N=True, LANGUAGE_CODE="en")
+class AdminViewBasicTestCase(TestCase):
+class AdminViewBasicTest(AdminViewBasicTestCase):
+@override_settings(
+    AUTH_PASSWORD_VALIDATORS=[
+        {
+            "NAME": (
+                "django.contrib.auth.password_validation."
+                "UserAttributeSimilarityValidator"
+            )
+        },
+        {
+            "NAME": (
+                "django.contrib.auth.password_validation." "NumericPasswordValidator"
+            )
+        },
+    ],
+    TEMPLATES=[
+        {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            # Put this app's and the shared tests templates dirs in DIRS to
+            # take precedence over the admin's templates dir.
+            "DIRS": [
+                os.path.join(os.path.dirname(__file__), "templates"),
+                os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates"),
+            ],
+            "APP_DIRS": True,
+            "OPTIONS": {
+                "context_processors": [
+                    "django.template.context_processors.debug",
+                    "django.template.context_processors.request",
+                    "django.contrib.auth.context_processors.auth",
+                    "django.contrib.messages.context_processors.messages",
+                ],
+            },
+        }
+    ],
+)
+class AdminCustomTemplateTests(AdminViewBasicTestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewFormUrlTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminJavaScriptTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class SaveAsTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class CustomModelAdminTest(AdminViewBasicTestCase):
+def get_perm(Model, codename): ...
+@override_settings(
+    ROOT_URLCONF="admin_views.urls",
+    # Test with the admin's documented list of required context processors.
+    TEMPLATES=[
+        {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "APP_DIRS": True,
+            "OPTIONS": {
+                "context_processors": [
+                    "django.template.context_processors.request",
+                    "django.contrib.auth.context_processors.auth",
+                    "django.contrib.messages.context_processors.messages",
+                ],
+            },
+        }
+    ],
+)
+class AdminViewPermissionsTest(TestCase):
+@override_settings(
+    ROOT_URLCONF="admin_views.urls",
+    TEMPLATES=[
+        {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "APP_DIRS": True,
+            "OPTIONS": {
+                "context_processors": [
+                    "django.template.context_processors.request",
+                    "django.contrib.auth.context_processors.auth",
+                    "django.contrib.messages.context_processors.messages",
+                ],
+            },
+        }
+    ],
+)
+class AdminViewProxyModelPermissionsTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewsNoUrlTest(TestCase):
+@skipUnlessDBFeature("can_defer_constraint_checks")
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewDeletedObjectsTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class TestGenericRelations(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewStringPrimaryKeyTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class SecureViewTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewUnicodeTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewListEditable(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSearchTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminInheritedInlinesTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class TestCustomChangeList(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class TestInlineNotEditable(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminCustomQuerysetTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminInlineFileUploadTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminInlineTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class NeverCacheTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class PrePopulatedTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class SeleniumTests(AdminSeleniumTestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class ReadonlyTest(AdminFieldExtractionMixin, TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class LimitChoicesToInAdminTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class RawIdFieldsTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class UserAdminTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class GroupAdminTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class CSSTest(TestCase):
+@unittest.skipUnless(docutils, "no docutils installed.")
+@override_settings(ROOT_URLCONF="admin_views.urls")
+@modify_settings(
+    INSTALLED_APPS={"append": ["django.contrib.admindocs", "django.contrib.flatpages"]}
+)
+class AdminDocsTest(TestCase):
+@override_settings(
+    ROOT_URLCONF="admin_views.urls",
+    TEMPLATES=[
+        {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "APP_DIRS": True,
+            "OPTIONS": {
+                "context_processors": [
+                    "django.template.context_processors.debug",
+                    "django.template.context_processors.request",
+                    "django.contrib.auth.context_processors.auth",
+                    "django.contrib.messages.context_processors.messages",
+                ],
+            },
+        }
+    ],
+)
+class ValidXHTMLTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls", USE_THOUSAND_SEPARATOR=True)
+class DateHierarchyTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminCustomSaveRelatedTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewLogoutTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminUserMessageTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminKeepChangeListFiltersTests(TestCase):
+class NamespacedAdminKeepChangeListFiltersTests(AdminKeepChangeListFiltersTests):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class TestLabelVisibility(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminViewOnSiteTests(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class InlineAdminViewOnSiteTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class GetFormsetsWithInlinesArgumentTest(TestCase):
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+---
+[T2] tests/logging_tests/tests.py | tests.logging_tests.tests.AdminEmailHandlerTest
+class AdminEmailHandlerTest(SimpleTestCase):
+    def get_admin_email_handler(self, logger):
+            # AdminEmailHandler does not get filtered out
+            # even with DEBUG=True.: ...
+    def test_fail_silently(self): ...
+    @override_settings(
+            ADMINS=[("whatever admin", "admin@example.com")],
+            EMAIL_SUBJECT_PREFIX="-SuperAwesomeSubject-",
+        )
+        def test_accepts_args(self): ...
+    @override_settings(
+            ADMINS=[("whatever admin", "admin@example.com")],
+            EMAIL_SUBJECT_PREFIX="-SuperAwesomeSubject-",
+            INTERNAL_IPS=["127.0.0.1"],
+        )
+        def test_accepts_args_and_request(self): ...
+    @override_settings(
+            ADMINS=[("admin", "admin@example.com")],
+            EMAIL_SUBJECT_PREFIX="",
+            DEBUG=False,
+        )
+        def test_subject_accepts_newlines(self): ...
+    @override_settings(
+            ADMINS=[("admin", "admin@example.com")],
+            DEBUG=False,
+        )
+        def test_uses_custom_email_backend(self): ...
+    @override_settings(
+            ADMINS=[("whatever admin", "admin@example.com")],
+        )
+        def test_emit_non_ascii(self): ...
+    @override_settings(
+            MANAGERS=[("manager", "manager@example.com")],
+            DEBUG=False,
+        )
+        def test_customize_send_mail_method(self): ...
+    @override_settings(ALLOWED_HOSTS="example.com")
+        def test_disallowed_host_doesnt_crash(self): ...
+    def test_default_exception_reporter_class(self): ...
+    @override_settings(ADMINS=[("A.N.Admin", "admin@example.com")])
+        def test_custom_exception_reporter_is_used(self): ...
+    @override_settings(ADMINS=[("admin", "admin@example.com")])
+        def test_emit_no_form_tag(self): ...
+---
+[T2] tests/forms_tests/tests/test_formsets.py | tests.forms_tests.tests.test_formsets.TestIsBoundBehavior
+class TestIsBoundBehavior(SimpleTestCase):
+    def test_no_data_error(self): ...
+    def test_management_form_invalid_data(self): ...
+    def test_customize_management_form_error(self): ...
+    def test_with_management_data_attrs_work_fine(self): ...
+    def test_form_errors_are_caught_by_formset(self): ...
+    def test_empty_forms_are_unbound(self): ...
+---
+[T2] tests/constraints/tests.py | tests.constraints.tests.BaseConstraintTests
+class BaseConstraintTests(SimpleTestCase):
+    def test_constraint_sql(self): ...
+    def test_contains_expressions(self): ...
+    def test_create_sql(self): ...
+    def test_remove_sql(self): ...
+    def test_validate(self): ...
+    def test_default_violation_error_message(self): ...
+    def test_custom_violation_error_message(self): ...
+    def test_custom_violation_error_message_clone(self): ...
+    def test_deconstruction(self): ...
+    def test_deprecation(self): ...
+    def test_name_required(self): ...
+    @ignore_warnings(category=RemovedInDjango60Warning)
+        def test_positional_arguments(self): ...
+---
+[T2] django/template/backends/django.py | django.template.backends.django
+# module: django.template.backends.django
+class DjangoTemplates(BaseEngine):
+class Template:
+def copy_exception(exc, backend=None): ...
+def reraise(exc, backend): ...
+def get_template_tag_modules(): ...
+def get_installed_libraries(): ...
+def get_package_libraries(pkg): ...
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    def __init__(self, message, code=None, params=None): ...
+    @property
+        def message_dict(self):
+            # Trigger an AttributeError if this ValidationError
+            # doesn't have an error_dict.: ...
+    @property
+        def messages(self): ...
+    def update_error_dict(self, error_dict): ...
+    def __iter__(self): ...
+    def __str__(self): ...
+    def __repr__(self): ...
+    def __eq__(self, other): ...
+    def __hash__(self): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_known_url_redirects_login_if_not_auth_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_known_url_redirects_login_if_not_auth_without_final_catch_all_view(
+        self,
+    ): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_known_url_missing_slash_redirects_with_slash_if_not_auth_no_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_known_url_missing_slash_redirects_with_slash_if_not_auth_no_catch_all_view(
+        self,
+    ): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_unknown_url_no_trailing_slash_if_not_auth_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_unknown_url_no_trailing_slash_if_not_auth_without_final_catch_all_view(
+        self,
+    ): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_unknown_url_redirects_login_if_not_authenticated(self): ...
+    def test_unknown_url_404_if_authenticated(self): ...
+    def test_known_url_redirects_login_if_not_authenticated(self): ...
+    def test_known_url_missing_slash_redirects_login_if_not_authenticated(self): ...
+    def test_non_admin_url_shares_url_prefix(self): ...
+    def test_url_without_trailing_slash_if_not_authenticated(self): ...
+    def test_unkown_url_without_trailing_slash_if_not_authenticated(self): ...
+    @override_settings(APPEND_SLASH=True)
+        def test_missing_slash_append_slash_true_unknown_url(self): ...
+    @override_settings(APPEND_SLASH=True)
+        def test_missing_slash_append_slash_true(self): ...
+    @override_settings(APPEND_SLASH=True)
+        def test_missing_slash_append_slash_true_script_name(self): ...
+    @override_settings(APPEND_SLASH=True, FORCE_SCRIPT_NAME="/prefix/")
+        def test_missing_slash_append_slash_true_force_script_name(self): ...
+    @override_settings(APPEND_SLASH=True)
+        def test_missing_slash_append_slash_true_non_staff_user(self): ...
+    @override_settings(APPEND_SLASH=False)
+        def test_missing_slash_append_slash_false(self): ...
+    @override_settings(APPEND_SLASH=True)
+        def test_single_model_no_append_slash(self): ...
+    def test_unknown_url_404_if_not_authenticated_without_final_catch_all_view(self): ...
+    def test_unknown_url_404_if_authenticated_without_final_catch_all_view(self): ...
+    def test_known_url_redirects_login_if_not_auth_without_final_catch_all_view(
+            self,
+        ): ...
+    def test_known_url_missing_slash_redirects_with_slash_if_not_auth_no_catch_all_view(
+            self,
+        ): ...
+    def test_non_admin_url_shares_url_prefix_without_final_catch_all_view(self): ...
+    def test_url_no_trailing_slash_if_not_auth_without_final_catch_all_view(
+            self,
+        ): ...
+    def test_unknown_url_no_trailing_slash_if_not_auth_without_final_catch_all_view(
+            self,
+        ): ...
+    @override_settings(APPEND_SLASH=True)
+        def test_missing_slash_append_slash_true_unknown_url_without_final_catch_all_view(
+            self,
+        ): ...
+    @override_settings(APPEND_SLASH=True)
+        def test_missing_slash_append_slash_true_without_final_catch_all_view(self): ...
+    @override_settings(APPEND_SLASH=False)
+        def test_missing_slash_append_slash_false_without_final_catch_all_view(self): ...
+    def test_non_admin_url_404_if_not_authenticated(self): ...
+---
+[T2] tests/forms_tests/tests/test_formsets.py | tests.forms_tests.tests.test_formsets.TestIsBoundBehavior.test_customize_management_form_error
+class TestIsBoundBehavior(SimpleTestCase):
+    def test_customize_management_form_error(self): ...
+---
+[T2] tests/logging_tests/tests.py | tests.logging_tests.tests.AdminEmailHandlerTest.test_customize_send_mail_method
+class AdminEmailHandlerTest(SimpleTestCase):
+    @override_settings(
+        MANAGERS=[("manager", "manager@example.com")],
+        DEBUG=False,
+    )
+    def test_customize_send_mail_method(self): ...
+---
+[T2] django/template/backends/django.py | django.template.backends.django.reraise
+def reraise(exc, backend): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_unknown_url_404_if_not_authenticated_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_unknown_url_404_if_not_authenticated_without_final_catch_all_view(self): ...
+---
+# Preserved Dependencies
+EDGE sym_14144774d7d62a6e --contains[EXTRACTED]--> sym_dde6adb7a149f5aa @L8377
+EDGE sym_170dfb15904c44fb --contains[EXTRACTED]--> sym_e8a40d6d9d3f02f8 @L394
+EDGE sym_37726846b5e352b3 --contains[EXTRACTED]--> sym_e3529c7c74528c44 @L1759
+EDGE sym_50353acbdd473ddf --contains[EXTRACTED]--> sym_e8fb942a23549c08 @L79
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_02606b7c558eb6b7 @L8585
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_c48606e8ffbe908b @L8562
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_ccd1b33c35626009 @L8571
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_d91de1aa4c778671 @L8592
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_fae3363cddb1ea56 @L8546
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

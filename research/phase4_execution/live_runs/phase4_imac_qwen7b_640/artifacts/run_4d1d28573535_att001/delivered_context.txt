@@ -1,0 +1,376 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-6528
+
+## Issue Description
+Pylint does not respect ignores in `--recursive=y` mode
+### Bug description
+
+Pylint does not respect the `--ignore`, `--ignore-paths`, or `--ignore-patterns` setting when running in recursive mode. This contradicts the documentation and seriously compromises the usefulness of recursive mode.
+
+### Configuration
+
+_No response_
+
+### Command used
+
+```shell
+### .a/foo.py
+# import re
+
+### bar.py
+# import re
+
+pylint --recursive=y .
+pylint --recursive=y --ignore=.a .
+pylint --recursive=y --ignore-paths=.a .
+pylint --recursive=y --ignore-patterns="^\.a" .
+```
+
+
+### Pylint output
+
+All of these commands give the same output:
+
+```
+************* Module bar
+bar.py:1:0: C0104: Disallowed name "bar" (disallowed-name)
+bar.py:1:0: C0114: Missing module docstring (missing-module-docstring)
+bar.py:1:0: W0611: Unused import re (unused-import)
+************* Module foo
+.a/foo.py:1:0: C0104: Disallowed name "foo" (disallowed-name)
+.a/foo.py:1:0: C0114: Missing module docstring (missing-module-docstring)
+.a/foo.py:1:0: W0611: Unused import re (unused-import)
+```
+
+
+### Expected behavior
+
+`foo.py` should be ignored by all of the above commands, because it is in an ignored directory (even the first command with no ignore setting should skip it, since the default value of `ignore-patterns` is `"^\."`.
+
+For reference, the docs for the various ignore settings from `pylint --help`:
+
+```
+    --ignore=<file>[,<file>...]
+                        Files or directories to be skipped. They should be
+                        base names, not paths. [current: CVS]
+    --ignore-patterns=<pattern>[,<pattern>...]
+                        Files or directories matching the regex patterns are
+                        skipped. The regex matches against base names, not
+                        paths. The default value ignores emacs file locks
+                        [current: ^\.#]
+    --ignore-paths=<pattern>[,<pattern>...]
+                        Add files or directories matching the regex patterns
+                        to the ignore-list. The regex matches against paths
+                        and can be in Posix or Windows format. [current: none]
+```
+
+### Pylint version
+
+```shell
+pylint 2.13.7
+python 3.9.12
+```
+
+
+### OS / Environment
+
+_No response_
+
+### Additional dependencies
+
+_No response_
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ad829934c6398aee
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: "^\." (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore-paths (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore-patterns (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --recursive=y (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: .a/foo.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: bar.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: foo.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ignore-patterns (not found in graph)]
+---
+[T1] pylint/checkers/base/name_checker/checker.py L136-L624 | class pylint.checkers.base.name_checker.checker.NameChecker: class NameChecker(_BasicChecker):
+---
+[T2] pylint/checkers/base/name_checker/checker.py | pylint.checkers.base.name_checker.checker.NameChecker._recursive_check_names
+class NameChecker(_BasicChecker):
+    def _recursive_check_names(self, args): ...
+---
+[T2] pylint/checkers/base/name_checker/checker.py | pylint.checkers.base.name_checker.checker.NameChecker._name_allowed_by_regex
+class NameChecker(_BasicChecker):
+    def _name_allowed_by_regex(self, name: str) -> bool: ...
+---
+[T3] pylint/checkers/base/name_checker/checker.py L495-L498 | pylint.checkers.base.name_checker.checker.NameChecker._name_disallowed_by_regex
+def _name_disallowed_by_regex(self, name: str) -> bool:
+        return name in self.linter.config.bad_names or any(
+            pattern.match(name) for pattern in self._bad_names_rgxs_compiled
+        )
+---
+[T2] pylint/checkers/base/name_checker/checker.py | pylint.checkers.base.name_checker.checker.NameChecker._check_name._should_exempt_from_invalid_name
+def _should_exempt_from_invalid_name(node): ...
+---
+[T1] pylint/checkers/imports.py L293-L974 | class pylint.checkers.imports.ImportsChecker: class ImportsChecker(DeprecatedMixin, BaseChecker):
+---
+[T2] pylint/checkers/imports.py | pylint.checkers.imports.ImportsChecker.compute_first_non_import_node
+class ImportsChecker(DeprecatedMixin, BaseChecker):
+    def compute_first_non_import_node(self, node):
+        # if the node does not contain an import instruction, and if it is the
+        # first node of the module, keep a track of it (all the import positions
+        # of the module will be compared to the position of this first
+        # instruction): ...
+---
+[T2] pylint/checkers/utils.py | pylint.checkers.utils.node_ignores_exception
+def node_ignores_exception(node: nodes.NodeNG, exception=Exception) -> bool: ...
+---
+[T2] pylint/checkers/variables.py | pylint.checkers.variables.VariablesChecker._should_node_be_skipped
+class VariablesChecker(BaseChecker):
+    def _should_node_be_skipped(
+        self, node: nodes.Name, consumer: NamesConsumer, is_start_index: bool
+    ) -> bool: ...
+---
+[T2] pylint/checkers/variables.py | pylint.checkers.variables.VariablesChecker._is_name_ignored
+class VariablesChecker(BaseChecker):
+    def _is_name_ignored(self, stmt, name): ...
+---
+[T1] pylint/lint/caching.py L1-L69 | module pylint.lint.caching
+---
+[T2] pylint/lint/caching.py | pylint.lint.caching._get_pdata_path
+def _get_pdata_path(
+    base_name: Path, recurs: int, pylint_home: Path = Path(PYLINT_HOME)
+) -> Path:
+    # We strip all characters that can't be used in a filename
+    # Also strip '/' and '\\' because we want to create a single file, not sub-directories: ...
+---
+[T1] pylint/lint/pylinter.py L1-L1189 | module pylint.lint.pylinter
+---
+[T2] tests/functional/s/simplifiable/simplifiable_if_statement.py | tests.functional.s.simplifiable.simplifiable_if_statement
+# module: tests.functional.s.simplifiable.simplifiable_if_statement
+def test_simplifiable_1(arg):
+    # Simple test that can be replaced by bool(arg): ...
+def test_simplifiable_2(arg, arg2):
+    # Can be reduced to bool(arg and not arg2): ...
+def test_simplifiable_3(arg, arg2):
+    # Can be reduced to bool(arg and not arg2): ...
+def test_simplifiable_4(arg): ...
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.: ...
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.: ...
+def test_not_simplifiable_3(arg): ...
+def test_not_simplifiable_4(arg):
+    # Not interested in multiple elifs: ...
+def test_not_simplifiable_5(arg):
+    # Different actions in each branch: ...
+def test_not_simplifiable_6(arg):
+    # Different actions in each branch: ...
+def test_not_simplifiable_7(arg):
+    # Returning something different: ...
+def test_not_simplifiable_8(arg):
+    # Only one of the branch returns something boolean: ...
+def test_not_simplifiable_9():
+    # Not the same targets: ...
+def test_not_simplifiable_10():
+    # Subscripts are not considered: ...
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L6-L11 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_1
+def test_simplifiable_1(arg):
+    # Simple test that can be replaced by bool(arg)
+    if arg: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L14-L19 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_2
+def test_simplifiable_2(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L22-L28 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_3
+def test_simplifiable_3(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        var = True
+    else:
+        var = False
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L42-L50 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiable_1
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.
+    if arg or arg2:
+        var = False
+    else:
+        var = True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L53-L66 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiabile_2
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L69-L77 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_3
+def test_not_simplifiable_3(arg):
+    if arg:
+        test_not_necessarily_simplifiabile_2(arg)
+        test_not_necessarily_simplifiable_1(arg, arg)
+        return False
+    else:
+        if arg < 3:
+            test_simplifiable_3(arg, 42)
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L123-L135 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_9
+def test_not_simplifiable_9():
+    # Not the same targets
+    first = True
+    second = 1
+    third = [1]
+    fourth = False
+    fifth = False
+
+    if first and second in third:
+        fourth = True
+    else:
+        fifth = True
+    return fourth + fifth
+---
+[T2] tests/functional/u/unpacking/unpacking_non_sequence.py | tests.functional.u.unpacking.unpacking_non_sequence
+# module: tests.functional.u.unpacking.unpacking_non_sequence
+class Seq(object):
+class Iter(object):
+def good_unpacking(): ...
+def good_unpacking2(): ...
+class MetaIter(type):
+class IterClass(metaclass=MetaIter):
+class AbstrClass(object):
+class NonSeq(object):
+class ClassUnpacking(object):
+class TestBase(object):
+class Test(TestBase):
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.: ...
+def flow_control_unpacking(var=None): ...
+class MyClass(NamedTuple):
+---
+[T2] tests/functional/u/unpacking/unpacking_non_sequence.py | tests.functional.u.unpacking.unpacking_non_sequence.Test.__init__
+class Test(TestBase):
+    def __init__(self):
+        # no error should be emitted here as `test` is overridden in this class: ...
+---
+[T3] tests/functional/u/unpacking/unpacking_non_sequence.py L125-L133 | tests.functional.u.unpacking.unpacking_non_sequence.flow_control_false_positive
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+---
+[T2] tests/functional/u/used/used_before_assignment_type_annotations.py | tests.functional.u.used.used_before_assignment_type_annotations
+# module: tests.functional.u.used.used_before_assignment_type_annotations
+def value_and_type_assignment(): ...
+def only_type_assignment(): ...
+def both_type_and_value_assignment(): ...
+def value_assignment_after_access(): ...
+def value_assignment_from_iterator(): ...
+def assignment_in_comprehension(): ...
+def decorator_returning_function(): ...
+def decorator_returning_incorrect_function(): ...
+def typing_and_value_assignment_with_tuple_assignment(): ...
+def nested_class_as_return_annotation(): ...
+---
+[T3] tests/functional/u/used/used_before_assignment_type_annotations.py L58-L62 | tests.functional.u.used.used_before_assignment_type_annotations.decorator_returning_incorrect_function.wrapper_with_type_and_no_value
+def wrapper_with_type_and_no_value():
+        # This emits NameError rather than UnboundLocalError, so
+        # undefined-variable is okay, even though the traceback refers
+        # to "free variable 'var' referenced before assignment"
+        print(var) # [undefined-variable]
+---
+[T1] tests/functional/u/useless/useless_super_delegation.py L68-L209 | class tests.functional.u.useless.useless_super_delegation.NotUselessSuper: class NotUselessSuper(Base):
+---
+[T2] tests/functional/u/useless/useless_super_delegation.py | tests.functional.u.useless.useless_super_delegation.NotUselessSuper.with_default_argument_none
+class NotUselessSuper(Base):
+    def with_default_argument_none(self, first, default_arg='NotNone'):
+        # Not useless because the default_arg is different from the one in the base class: ...
+---
+[T1] tests/functional/u/useless/useless_super_delegation.py L212-L271 | class tests.functional.u.useless.useless_super_delegation.UselessSuper: class UselessSuper(Base):
+---
+[T2] tests/functional/u/useless/useless_super_delegation.py | tests.functional.u.useless.useless_super_delegation.UselessSuper.with_default_argument_none
+class UselessSuper(Base):
+    def with_default_argument_none(self, first, default_arg=None): # [useless-super-delegation]
+        # useless because the default value here is the same as in the base class: ...
+---
+[T2] tests/lint/test_caching.py | tests.lint.test_caching.import:from pylint.utils.linterstats import BadNames
+from pylint.utils.linterstats import BadNames
+---
+[T2] tests/lint/test_caching.py | tests.lint.test_caching.test_save_and_load_not_a_linter_stats
+@pytest.mark.parametrize("path", [".tests", ".tests/a/path/"])
+def test_save_and_load_not_a_linter_stats(path: str) -> None:
+    # type ignore because this is what we're testing: ...
+---
+# Preserved Dependencies
+EDGE sym_211108b0e6371208 --contains[EXTRACTED]--> sym_7198e99e28655fe1 @L490
+EDGE sym_211108b0e6371208 --contains[EXTRACTED]--> sym_9112257be14d2879 @L495
+EDGE sym_211108b0e6371208 --contains[EXTRACTED]--> sym_bcceb045aab23bbe @L452
+EDGE sym_39da40d0f7ac1c95 --contains[EXTRACTED]--> sym_884bea16ea8ba10a @L125
+EDGE sym_67b2557dda34c931 --contains[EXTRACTED]--> sym_364ece4e62f8af4a @L540
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_22624fc3eb217ba1 @L14
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_9f8428f5fcf24f4e @L69
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_b746ec69eca8c0d8 @L42
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_c37e8d69e00992a1 @L123
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_c58840b468e0cbfb @L53
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_ca463f048ce20d00 @L22
+EDGE sym_8baa387264d730a8 --contains[EXTRACTED]--> sym_fbc95c725099fae9 @L6
+EDGE sym_9f8428f5fcf24f4e --calls[EXTRACTED]--> sym_b746ec69eca8c0d8 @L72
+EDGE sym_9f8428f5fcf24f4e --calls[EXTRACTED]--> sym_c58840b468e0cbfb @L71
+EDGE sym_9f8428f5fcf24f4e --calls[EXTRACTED]--> sym_ca463f048ce20d00 @L76
+EDGE sym_a1f5a2f55a457b46 --contains[EXTRACTED]--> sym_a29a0fb9b358b4ce @L242
+EDGE sym_bcceb045aab23bbe --calls[EXTRACTED]--> sym_bcceb045aab23bbe @L458
+EDGE sym_c2e201262981a501 --contains[EXTRACTED]--> sym_fe5518e777414650 @L16
+EDGE sym_fdeae6bb813d298c --contains[EXTRACTED]--> sym_2719c22c97136efe @L157
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

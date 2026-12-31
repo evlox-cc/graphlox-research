@@ -1,0 +1,14 @@
+```diff
+diff --git a/requests/auth.py b/requests/auth.py
+--- a/requests/auth.py
++++ b/requests/auth.py
+@@ -185,7 +185,7 @@ def __call__(self, r):
+         if self.last_nonce:
+             r.headers['Authorization'] = self.build_digest_header(r.method, r.url)
+         try:
+-            self.pos = r.body.tell()
++            self.pos = getattr(r.body, 'tell', lambda: None)()
+         except AttributeError:
+             pass
+         r.register_hook('response', self.handle_401)
+```

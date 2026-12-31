@@ -1,0 +1,942 @@
+[
+  {
+    "arm": "bm25",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -793,6 +795,11 @@\n \n         create.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, **kwargs):\n             self._check_fk_val()\n             kwargs[self.field.name] = self.instance\n@@ -801,6 +808,11 @@\n \n         get_or_create.alters_data = True\n \n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n         def update_or_create(self, **kwargs):\n             self._check_fk_val()\n             kwargs[self.field.name] = self.instance\n@@ -808,6 +820,11 @@\n             return super(RelatedManager, self.db_manager(db)).update_or_create(**kwargs)\n \n         update_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n \n         # remove() and clear() are only provided if the ForeignKey can have a\n         # value of null.\n@@ -1191,6 +1208,13 @@\n \n         create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1203,6 +1227,13 @@\n             return obj, created\n \n         get_or_create.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n \n         def update_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n@@ -1216,6 +1247,13 @@\n             return obj, created\n \n         update_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n \n         def _get_target_ids(self, target_field_name, objs):\n             \"\"\"\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "django/db/models/fields/related_descriptors.py"
+        ],
+        "git_diff_after_apply": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex c5d87f647a..f1c8a73f49 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -63,6 +63,8 @@ and two directions (forward and reverse) for a total of six combinations.\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n \n+from asgiref.sync import sync_to_async\n+\n from django.core.exceptions import FieldError\n from django.db import (\n     DEFAULT_DB_ALIAS,\n@@ -793,6 +795,11 @@ def create_reverse_many_to_one_manager(superclass, rel):\n \n         create.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, **kwargs):\n             self._check_fk_val()\n             kwargs[self.field.name] = self.instance\n@@ -801,6 +808,11 @@ def create_reverse_many_to_one_manager(superclass, rel):\n \n         get_or_create.alters_data = True\n \n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n         def update_or_create(self, **kwargs):\n             self._check_fk_val()\n             kwargs[self.field.name] = self.instance\n@@ -809,6 +821,11 @@ def create_reverse_many_to_one_manager(superclass, rel):\n \n         update_or_create.alters_data = True\n \n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         # remove() and clear() are only provided if the ForeignKey can have a\n         # value of null.\n         if rel.field.null:\n@@ -1191,6 +1208,13 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1204,6 +1228,13 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         get_or_create.alters_data = True\n \n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n         def update_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(\n@@ -1217,6 +1248,13 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         update_or_create.alters_data = True\n \n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def _get_target_ids(self, target_field_name, objs):\n             \"\"\"\n             Return the set of ids of `objs` that the target field references.\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 5814,
+        "parsed_diff": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -793,6 +795,11 @@\n \n         create.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, **kwargs):\n             self._check_fk_val()\n             kwargs[self.field.name] = self.instance\n@@ -801,6 +808,11 @@\n \n         get_or_create.alters_data = True\n \n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n         def update_or_create(self, **kwargs):\n             self._check_fk_val()\n             kwargs[self.field.name] = self.instance\n@@ -808,6 +820,11 @@\n             return super(RelatedManager, self.db_manager(db)).update_or_create(**kwargs)\n \n         update_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n \n         # remove() and clear() are only provided if the ForeignKey can have a\n         # value of null.\n@@ -1191,6 +1208,13 @@\n \n         create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n         def get_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1203,6 +1227,13 @@\n             return obj, created\n \n         get_or_create.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n \n         def update_or_create(self, *, through_defaults=None, **kwargs):\n             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n@@ -1216,6 +1247,13 @@\n             return obj, created\n \n         update_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n \n         def _get_target_ids(self, target_field_name, objs):\n             \"\"\"\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "django/contrib/contenttypes/fields.py",
+          "django/db/models/fields/related_descriptors.py"
+        ],
+        "git_diff_after_apply": "diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\nindex 542368de3b..692c40f236 100644\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -2,6 +2,8 @@ import functools\n import itertools\n from collections import defaultdict\n \n+from asgiref.sync import sync_to_async\n+\n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist\ndiff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex c5d87f647a..d155911b00 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -63,6 +63,8 @@ and two directions (forward and reverse) for a total of six combinations.\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n \n+from asgiref.sync import sync_to_async\n+\n from django.core.exceptions import FieldError\n from django.db import (\n     DEFAULT_DB_ALIAS,\n@@ -809,6 +811,21 @@ def create_reverse_many_to_one_manager(superclass, rel):\n \n         update_or_create.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         # remove() and clear() are only provided if the ForeignKey can have a\n         # value of null.\n         if rel.field.null:\n@@ -1217,6 +1234,27 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n \n         update_or_create.alters_data = True\n \n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def _get_target_ids(self, target_field_name, objs):\n             \"\"\"\n             Return the set of ids of `objs` that the target field references.\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 3517,
+        "parsed_diff": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -809,6 +811,21 @@\n \n         update_or_create.alters_data = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         # remove() and clear() are only provided if the ForeignKey can have a\n         # value of null.\n         if rel.field.null:\n@@ -1216,6 +1233,27 @@\n             return obj, created\n \n         update_or_create.alters_data = True\n+\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n \n         def _get_target_ids(self, target_field_name, objs):\n             \"\"\"\ndiff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -1,6 +1,8 @@\n import functools\n import itertools\n from collections import defaultdict\n+\n+from asgiref.sync import sync_to_async\n \n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "django__django-16256",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -636,6 +638,21 @@\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -947,6 +964,27 @@\n     \"\"\"\n \n     class ManyRelatedManager(superclass, AltersData):\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \ndiff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -1,6 +1,8 @@\n import functools\n import itertools\n from collections import defaultdict\n+\n+from asgiref.sync import sync_to_async\n \n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n@@ -562,6 +564,21 @@\n     \"\"\"\n \n     class GenericRelatedObjectManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "django/contrib/contenttypes/fields.py",
+          "django/db/models/fields/related_descriptors.py"
+        ],
+        "git_diff_after_apply": "diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\nindex 542368de3b..d64316315c 100644\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -2,6 +2,8 @@ import functools\n import itertools\n from collections import defaultdict\n \n+from asgiref.sync import sync_to_async\n+\n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist\n@@ -562,6 +564,21 @@ def create_generic_related_manager(superclass, rel):\n     \"\"\"\n \n     class GenericRelatedObjectManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \ndiff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex c5d87f647a..eca6be8a89 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -63,6 +63,8 @@ and two directions (forward and reverse) for a total of six combinations.\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n \n+from asgiref.sync import sync_to_async\n+\n from django.core.exceptions import FieldError\n from django.db import (\n     DEFAULT_DB_ALIAS,\n@@ -636,6 +638,21 @@ def create_reverse_many_to_one_manager(superclass, rel):\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -947,6 +964,27 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n     \"\"\"\n \n     class ManyRelatedManager(superclass, AltersData):\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 3529,
+        "parsed_diff": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -636,6 +638,21 @@\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -947,6 +964,27 @@\n     \"\"\"\n \n     class ManyRelatedManager(superclass, AltersData):\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \ndiff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -1,6 +1,8 @@\n import functools\n import itertools\n from collections import defaultdict\n+\n+from asgiref.sync import sync_to_async\n \n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n@@ -562,6 +564,21 @@\n     \"\"\"\n \n     class GenericRelatedObjectManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "django/contrib/contenttypes/fields.py",
+          "django/db/models/fields/related_descriptors.py"
+        ],
+        "git_diff_after_apply": "diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\nindex 542368de3b..efd27556dd 100644\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -2,6 +2,8 @@ import functools\n import itertools\n from collections import defaultdict\n \n+from asgiref.sync import sync_to_async\n+\n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist\n@@ -590,6 +592,21 @@ def create_generic_related_manager(superclass, rel):\n \n         do_not_call_in_templates = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __str__(self):\n             return repr(self)\n \ndiff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex c5d87f647a..eca6be8a89 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -63,6 +63,8 @@ and two directions (forward and reverse) for a total of six combinations.\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n \n+from asgiref.sync import sync_to_async\n+\n from django.core.exceptions import FieldError\n from django.db import (\n     DEFAULT_DB_ALIAS,\n@@ -636,6 +638,21 @@ def create_reverse_many_to_one_manager(superclass, rel):\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -947,6 +964,27 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n     \"\"\"\n \n     class ManyRelatedManager(superclass, AltersData):\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 4476,
+        "parsed_diff": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -636,6 +638,21 @@\n     \"\"\"\n \n     class RelatedManager(superclass, AltersData):\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance):\n             super().__init__()\n \n@@ -947,6 +964,27 @@\n     \"\"\"\n \n     class ManyRelatedManager(superclass, AltersData):\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \ndiff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -1,6 +1,8 @@\n import functools\n import itertools\n from collections import defaultdict\n+\n+from asgiref.sync import sync_to_async\n \n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n@@ -590,6 +592,21 @@\n \n         do_not_call_in_templates = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __str__(self):\n             return repr(self)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "django/contrib/contenttypes/fields.py",
+          "django/db/models/fields/related_descriptors.py"
+        ],
+        "git_diff_after_apply": "diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\nindex 542368de3b..efd27556dd 100644\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -2,6 +2,8 @@ import functools\n import itertools\n from collections import defaultdict\n \n+from asgiref.sync import sync_to_async\n+\n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist\n@@ -590,6 +592,21 @@ def create_generic_related_manager(superclass, rel):\n \n         do_not_call_in_templates = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __str__(self):\n             return repr(self)\n \ndiff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex c5d87f647a..2bb286214f 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -63,6 +63,8 @@ and two directions (forward and reverse) for a total of six combinations.\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n \n+from asgiref.sync import sync_to_async\n+\n from django.core.exceptions import FieldError\n from django.db import (\n     DEFAULT_DB_ALIAS,\n@@ -652,6 +654,21 @@ def create_reverse_many_to_one_manager(superclass, rel):\n \n         do_not_call_in_templates = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def _check_fk_val(self):\n             for field in self.field.foreign_related_fields:\n                 if getattr(self.instance, field.attname) is None:\n@@ -947,6 +964,27 @@ def create_forward_many_to_many_manager(superclass, rel, reverse):\n     \"\"\"\n \n     class ManyRelatedManager(superclass, AltersData):\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 3757,
+        "parsed_diff": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -62,6 +62,8 @@\n    If you're looking for ``ForwardManyToManyDescriptor`` or\n    ``ReverseManyToManyDescriptor``, use ``ManyToManyDescriptor`` instead.\n \"\"\"\n+\n+from asgiref.sync import sync_to_async\n \n from django.core.exceptions import FieldError\n from django.db import (\n@@ -651,6 +653,21 @@\n             return manager_class(self.instance)\n \n         do_not_call_in_templates = True\n+\n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n \n         def _check_fk_val(self):\n             for field in self.field.foreign_related_fields:\n@@ -947,6 +964,27 @@\n     \"\"\"\n \n     class ManyRelatedManager(superclass, AltersData):\n+        async def acreate(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.get_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, *, through_defaults=None, **kwargs):\n+            return await sync_to_async(self.update_or_create)(\n+                through_defaults=through_defaults, **kwargs\n+            )\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __init__(self, instance=None):\n             super().__init__()\n \ndiff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py\n--- a/django/contrib/contenttypes/fields.py\n+++ b/django/contrib/contenttypes/fields.py\n@@ -1,6 +1,8 @@\n import functools\n import itertools\n from collections import defaultdict\n+\n+from asgiref.sync import sync_to_async\n \n from django.contrib.contenttypes.models import ContentType\n from django.core import checks\n@@ -590,6 +592,21 @@\n \n         do_not_call_in_templates = True\n \n+        async def acreate(self, **kwargs):\n+            return await sync_to_async(self.create)(**kwargs)\n+\n+        acreate.alters_data = True\n+\n+        async def aget_or_create(self, **kwargs):\n+            return await sync_to_async(self.get_or_create)(**kwargs)\n+\n+        aget_or_create.alters_data = True\n+\n+        async def aupdate_or_create(self, **kwargs):\n+            return await sync_to_async(self.update_or_create)(**kwargs)\n+\n+        aupdate_or_create.alters_data = True\n+\n         def __str__(self):\n             return repr(self)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "django__django-16256",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 3,
+    "best_attempt_index": null,
+    "best_patch": null,
+    "patch_audits": [],
+    "split": "development",
+    "task_id": "matplotlib__matplotlib-24870",
+    "termination_reason": "bounded_revisions_exhausted_no_applicable_patch"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py\n--- a/lib/matplotlib/contour.py\n+++ b/lib/matplotlib/contour.py\n@@ -1117,15 +1117,17 @@\n \n         return lev[i0:i1]\n \n-    def _process_contour_level_args(self, args):\n+    def _process_contour_level_args(self, args, z_dtype):\n         \"\"\"\n         Determine the contour levels and store in self.levels.\n         \"\"\"\n         if self.levels is None:\n-            if len(args) == 0:\n+            if args:\n+                levels_arg = args[0]\n+            elif np.issubdtype(z_dtype, np.bool_):\n+                levels_arg = [0, 0.5, 1] if self.filled else [0.5]\n+            else:\n                 levels_arg = 7  # Default, hard-wired.\n-            else:\n-                levels_arg = args[0]\n         else:\n             levels_arg = self.levels\n         if isinstance(levels_arg, Integral):\n@@ -1447,10 +1449,12 @@\n             fn = 'contour'\n         nargs = len(args)\n         if nargs <= 2:\n+            z_dtype = ma.asarray(args[0]).dtype\n             z = ma.asarray(args[0], dtype=np.float64)\n             x, y = self._initialize_x_y(z)\n             args = args[1:]\n         elif nargs <= 4:\n+            z_dtype = ma.asarray(args[2]).dtype\n             x, y, z = self._check_xyz(args[:3], kwargs)\n             args = args[3:]\n         else:\n@@ -1462,7 +1466,7 @@\n             z = ma.masked_where(z <= 0, z)\n             _api.warn_external('Log scale: values of z <= 0 have been masked')\n             self.zmin = float(z.min())\n-        self._process_contour_level_args(args)\n+        self._process_contour_level_args(args, z_dtype)\n         return (x, y, z)\n \n     def _check_xyz(self, args, kwargs):\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -74,7 +74,7 @@\n         if self.logscale and self.zmin <= 0:\n             func = 'contourf' if self.filled else 'contour'\n             raise ValueError(f'Cannot {func} log of negative values.')\n-        self._process_contour_level_args(args[1:])\n+        self._process_contour_level_args(args[1:], z.dtype)\n         return (tri, z)\n \n \n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "lib/matplotlib/contour.py",
+          "lib/matplotlib/tri/_tricontour.py"
+        ],
+        "git_diff_after_apply": "diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py\nindex 144eadeae..900ee383c 100644\n--- a/lib/matplotlib/contour.py\n+++ b/lib/matplotlib/contour.py\n@@ -1117,15 +1117,17 @@ class ContourSet(cm.ScalarMappable, ContourLabeler):\n \n         return lev[i0:i1]\n \n-    def _process_contour_level_args(self, args):\n+    def _process_contour_level_args(self, args, z_dtype):\n         \"\"\"\n         Determine the contour levels and store in self.levels.\n         \"\"\"\n         if self.levels is None:\n-            if len(args) == 0:\n-                levels_arg = 7  # Default, hard-wired.\n-            else:\n+            if args:\n                 levels_arg = args[0]\n+            elif np.issubdtype(z_dtype, np.bool_):\n+                levels_arg = [0, 0.5, 1] if self.filled else [0.5]\n+            else:\n+                levels_arg = 7  # Default, hard-wired.\n         else:\n             levels_arg = self.levels\n         if isinstance(levels_arg, Integral):\n@@ -1447,10 +1449,12 @@ class QuadContourSet(ContourSet):\n             fn = 'contour'\n         nargs = len(args)\n         if nargs <= 2:\n+            z_dtype = ma.asarray(args[0]).dtype\n             z = ma.asarray(args[0], dtype=np.float64)\n             x, y = self._initialize_x_y(z)\n             args = args[1:]\n         elif nargs <= 4:\n+            z_dtype = ma.asarray(args[2]).dtype\n             x, y, z = self._check_xyz(args[:3], kwargs)\n             args = args[3:]\n         else:\n@@ -1462,7 +1466,7 @@ class QuadContourSet(ContourSet):\n             z = ma.masked_where(z <= 0, z)\n             _api.warn_external('Log scale: values of z <= 0 have been masked')\n             self.zmin = float(z.min())\n-        self._process_contour_level_args(args)\n+        self._process_contour_level_args(args, z_dtype)\n         return (x, y, z)\n \n     def _check_xyz(self, args, kwargs):\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\nindex c403ebae7..aa1e5a5ba 100644\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -74,7 +74,7 @@ class TriContourSet(ContourSet):\n         if self.logscale and self.zmin <= 0:\n             func = 'contourf' if self.filled else 'contour'\n             raise ValueError(f'Cannot {func} log of negative values.')\n-        self._process_contour_level_args(args[1:])\n+        self._process_contour_level_args(args[1:], z.dtype)\n         return (tri, z)\n \n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2943,
+        "parsed_diff": "diff --git a/lib/matplotlib/contour.py b/lib/matplotlib/contour.py\n--- a/lib/matplotlib/contour.py\n+++ b/lib/matplotlib/contour.py\n@@ -1117,15 +1117,17 @@\n \n         return lev[i0:i1]\n \n-    def _process_contour_level_args(self, args):\n+    def _process_contour_level_args(self, args, z_dtype):\n         \"\"\"\n         Determine the contour levels and store in self.levels.\n         \"\"\"\n         if self.levels is None:\n-            if len(args) == 0:\n+            if args:\n+                levels_arg = args[0]\n+            elif np.issubdtype(z_dtype, np.bool_):\n+                levels_arg = [0, 0.5, 1] if self.filled else [0.5]\n+            else:\n                 levels_arg = 7  # Default, hard-wired.\n-            else:\n-                levels_arg = args[0]\n         else:\n             levels_arg = self.levels\n         if isinstance(levels_arg, Integral):\n@@ -1447,10 +1449,12 @@\n             fn = 'contour'\n         nargs = len(args)\n         if nargs <= 2:\n+            z_dtype = ma.asarray(args[0]).dtype\n             z = ma.asarray(args[0], dtype=np.float64)\n             x, y = self._initialize_x_y(z)\n             args = args[1:]\n         elif nargs <= 4:\n+            z_dtype = ma.asarray(args[2]).dtype\n             x, y, z = self._check_xyz(args[:3], kwargs)\n             args = args[3:]\n         else:\n@@ -1462,7 +1466,7 @@\n             z = ma.masked_where(z <= 0, z)\n             _api.warn_external('Log scale: values of z <= 0 have been masked')\n             self.zmin = float(z.min())\n-        self._process_contour_level_args(args)\n+        self._process_contour_level_args(args, z_dtype)\n         return (x, y, z)\n \n     def _check_xyz(self, args, kwargs):\ndiff --git a/lib/matplotlib/tri/_tricontour.py b/lib/matplotlib/tri/_tricontour.py\n--- a/lib/matplotlib/tri/_tricontour.py\n+++ b/lib/matplotlib/tri/_tricontour.py\n@@ -74,7 +74,7 @@\n         if self.logscale and self.zmin <= 0:\n             func = 'contourf' if self.filled else 'contour'\n             raise ValueError(f'Cannot {func} log of negative values.')\n-        self._process_contour_level_args(args[1:])\n+        self._process_contour_level_args(args[1:], z.dtype)\n         return (tri, z)\n \n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "matplotlib__matplotlib-24870",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,18 +3481,24 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n         .. note::\n-            This feature is limited to simple cartesian geometry, i.e. dim\n-            must be one dimensional.\n-\n-        Parameters\n-        ----------\n-        dim : hashable, or sequence of hashable\n+            This feature is limited to simple cartesian geometry, i.e. each\n+            coordinate must be one dimensional.\n+\n+        Parameters\n+        ----------\n+        coord : hashable, or sequence of hashable\n             Coordinate(s) used for the integration.\n+        dim : hashable, or sequence of hashable, optional\n+            Deprecated alias for ``coord``.\n         datetime_unit : {\"Y\", \"M\", \"W\", \"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\", \\\n                          \"ps\", \"fs\", \"as\"}, optional\n             Can be used to specify the unit if datetime coordinate is used.\n@@ -3528,7 +3534,20 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "xarray/core/dataarray.py"
+        ],
+        "git_diff_after_apply": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\nindex 2fef3edb..2d7392f3 100644\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,18 +3481,24 @@ class DataArray(AbstractArray, DataWithCoords):\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n         .. note::\n-            This feature is limited to simple cartesian geometry, i.e. dim\n-            must be one dimensional.\n+            This feature is limited to simple cartesian geometry, i.e. each\n+            coordinate must be one dimensional.\n \n         Parameters\n         ----------\n-        dim : hashable, or sequence of hashable\n+        coord : hashable, or sequence of hashable\n             Coordinate(s) used for the integration.\n+        dim : hashable, or sequence of hashable, optional\n+            Deprecated alias for ``coord``.\n         datetime_unit : {\"Y\", \"M\", \"W\", \"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\", \\\n                          \"ps\", \"fs\", \"as\"}, optional\n             Can be used to specify the unit if datetime coordinate is used.\n@@ -3528,7 +3534,20 @@ class DataArray(AbstractArray, DataWithCoords):\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2525,
+        "parsed_diff": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,18 +3481,24 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n         .. note::\n-            This feature is limited to simple cartesian geometry, i.e. dim\n-            must be one dimensional.\n-\n-        Parameters\n-        ----------\n-        dim : hashable, or sequence of hashable\n+            This feature is limited to simple cartesian geometry, i.e. each\n+            coordinate must be one dimensional.\n+\n+        Parameters\n+        ----------\n+        coord : hashable, or sequence of hashable\n             Coordinate(s) used for the integration.\n+        dim : hashable, or sequence of hashable, optional\n+            Deprecated alias for ``coord``.\n         datetime_unit : {\"Y\", \"M\", \"W\", \"D\", \"h\", \"m\", \"s\", \"ms\", \"us\", \"ns\", \\\n                          \"ps\", \"fs\", \"as\"}, optional\n             Can be used to specify the unit if datetime coordinate is used.\n@@ -3528,7 +3534,20 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "xarray/core/dataarray.py"
+        ],
+        "git_diff_after_apply": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\nindex 2fef3edb..782a90f9 100644\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,10 +3481,18 @@ class DataArray(AbstractArray, DataWithCoords):\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n+        The ``coord`` argument names the one dimensional coordinate(s) to\n+        integrate along. The ``dim`` keyword is a deprecated alias for\n+        ``coord``.\n+\n         .. note::\n             This feature is limited to simple cartesian geometry, i.e. dim\n             must be one dimensional.\n@@ -3528,7 +3536,20 @@ class DataArray(AbstractArray, DataWithCoords):\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+            warnings.warn(\n+                \"The 'dim' keyword of DataArray.integrate is deprecated; \"\n+                \"use 'coord' instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2068,
+        "parsed_diff": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,9 +3481,17 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n+\n+        The ``coord`` argument names the one dimensional coordinate(s) to\n+        integrate along. The ``dim`` keyword is a deprecated alias for\n+        ``coord``.\n \n         .. note::\n             This feature is limited to simple cartesian geometry, i.e. dim\n@@ -3528,7 +3536,20 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+            warnings.warn(\n+                \"The 'dim' keyword of DataArray.integrate is deprecated; \"\n+                \"use 'coord' instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "pydata__xarray-3993",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,12 +3481,19 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n+        Integration is performed along the coordinate(s) given by ``coord``.\n+        The ``dim`` keyword is a deprecated alias for ``coord``.\n+\n         .. note::\n-            This feature is limited to simple cartesian geometry, i.e. dim\n+            This feature is limited to simple cartesian geometry, i.e. coord\n             must be one dimensional.\n \n         Parameters\n@@ -3528,7 +3535,20 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both `dim` and `coord`.\")\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5964,7 +5964,7 @@\n         return self._replace(variables)\n \n     def integrate(self, coord, datetime_unit=None):\n-        \"\"\" integrate the array with the trapezoidal rule.\n+        \"\"\" Integrate along the given coordinate(s) with the trapezoidal rule.\n \n         .. note::\n             This feature is limited to simple cartesian geometry, i.e. coord\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "xarray/core/dataarray.py",
+          "xarray/core/dataset.py"
+        ],
+        "git_diff_after_apply": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\nindex 2fef3edb..4fd9fe63 100644\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,12 +3481,19 @@ class DataArray(AbstractArray, DataWithCoords):\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n+        Integration is performed along the coordinate(s) given by ``coord``.\n+        The ``dim`` keyword is a deprecated alias for ``coord``.\n+\n         .. note::\n-            This feature is limited to simple cartesian geometry, i.e. dim\n+            This feature is limited to simple cartesian geometry, i.e. coord\n             must be one dimensional.\n \n         Parameters\n@@ -3528,7 +3535,20 @@ class DataArray(AbstractArray, DataWithCoords):\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both `dim` and `coord`.\")\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex a73e299e..a2b121b6 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5964,7 +5964,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):\n         return self._replace(variables)\n \n     def integrate(self, coord, datetime_unit=None):\n-        \"\"\" integrate the array with the trapezoidal rule.\n+        \"\"\" Integrate along the given coordinate(s) with the trapezoidal rule.\n \n         .. note::\n             This feature is limited to simple cartesian geometry, i.e. coord\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2647,
+        "parsed_diff": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,12 +3481,19 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n+        Integration is performed along the coordinate(s) given by ``coord``.\n+        The ``dim`` keyword is a deprecated alias for ``coord``.\n+\n         .. note::\n-            This feature is limited to simple cartesian geometry, i.e. dim\n+            This feature is limited to simple cartesian geometry, i.e. coord\n             must be one dimensional.\n \n         Parameters\n@@ -3528,7 +3535,20 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both `dim` and `coord`.\")\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise TypeError(\"integrate() missing 1 required argument: 'coord'\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5964,7 +5964,7 @@\n         return self._replace(variables)\n \n     def integrate(self, coord, datetime_unit=None):\n-        \"\"\" integrate the array with the trapezoidal rule.\n+        \"\"\" Integrate along the given coordinate(s) with the trapezoidal rule.\n \n         .. note::\n             This feature is limited to simple cartesian geometry, i.e. coord\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "xarray/core/dataarray.py",
+          "xarray/core/dataset.py"
+        ],
+        "git_diff_after_apply": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\nindex 2fef3edb..2abdbe82 100644\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@ class DataArray(AbstractArray, DataWithCoords):\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,23 @@ class DataArray(AbstractArray, DataWithCoords):\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+\n+            import warnings\n+\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise ValueError(\"Must specify 'coord' to integrate over.\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\nindex a73e299e..735ead56 100644\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5964,7 +5964,7 @@ class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):\n         return self._replace(variables)\n \n     def integrate(self, coord, datetime_unit=None):\n-        \"\"\" integrate the array with the trapezoidal rule.\n+        \"\"\"Integrate along the given coordinate using the trapezoidal rule.\n \n         .. note::\n             This feature is limited to simple cartesian geometry, i.e. coord\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2058,
+        "parsed_diff": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,23 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+\n+            import warnings\n+\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise ValueError(\"Must specify 'coord' to integrate over.\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\ndiff --git a/xarray/core/dataset.py b/xarray/core/dataset.py\n--- a/xarray/core/dataset.py\n+++ b/xarray/core/dataset.py\n@@ -5964,7 +5964,7 @@\n         return self._replace(variables)\n \n     def integrate(self, coord, datetime_unit=None):\n-        \"\"\" integrate the array with the trapezoidal rule.\n+        \"\"\"Integrate along the given coordinate using the trapezoidal rule.\n \n         .. note::\n             This feature is limited to simple cartesian geometry, i.e. coord\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "xarray/core/dataarray.py"
+        ],
+        "git_diff_after_apply": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\nindex 2fef3edb..572c16c5 100644\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@ class DataArray(AbstractArray, DataWithCoords):\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,23 @@ class DataArray(AbstractArray, DataWithCoords):\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+\n+            import warnings\n+\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise ValueError(\"Must pass a value for 'coord'.\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2328,
+        "parsed_diff": "diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py\n--- a/xarray/core/dataarray.py\n+++ b/xarray/core/dataarray.py\n@@ -3481,7 +3481,11 @@\n         return self._from_temp_dataset(ds)\n \n     def integrate(\n-        self, dim: Union[Hashable, Sequence[Hashable]], datetime_unit: str = None\n+        self,\n+        coord: Union[Hashable, Sequence[Hashable]] = None,\n+        datetime_unit: str = None,\n+        *,\n+        dim: Union[Hashable, Sequence[Hashable]] = None,\n     ) -> \"DataArray\":\n         \"\"\" integrate the array with the trapezoidal rule.\n \n@@ -3528,7 +3532,23 @@\n         array([5.4, 6.6, 7.8])\n         Dimensions without coordinates: y\n         \"\"\"\n-        ds = self._to_temp_dataset().integrate(dim, datetime_unit)\n+        if dim is not None:\n+            if coord is not None:\n+                raise ValueError(\"Cannot pass both 'dim' and 'coord'.\")\n+\n+            import warnings\n+\n+            warnings.warn(\n+                \"The `dim` keyword argument to `DataArray.integrate` is \"\n+                \"deprecated; use `coord` instead.\",\n+                FutureWarning,\n+                stacklevel=2,\n+            )\n+            coord = dim\n+        elif coord is None:\n+            raise ValueError(\"Must pass a value for 'coord'.\")\n+\n+        ds = self._to_temp_dataset().integrate(coord, datetime_unit)\n         return self._from_temp_dataset(ds)\n \n     def unify_chunks(self) -> \"DataArray\":\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "pydata__xarray-3993",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\ndiff --git a/src/_pytest/python.py b/src/_pytest/python.py\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "src/_pytest/python.py",
+          "src/_pytest/unittest.py"
+        ],
+        "git_diff_after_apply": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 40116ab9c..c19d2ed4f 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\ndiff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\nindex 719eb4e88..3f88d7a9e 100644\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@ def _make_xunit_fixture(\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1475,
+        "parsed_diff": "diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\ndiff --git a/src/_pytest/python.py b/src/_pytest/python.py\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "pytest-dev__pytest-8399",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\ndiff --git a/src/_pytest/python.py b/src/_pytest/python.py\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "src/_pytest/python.py",
+          "src/_pytest/unittest.py"
+        ],
+        "git_diff_after_apply": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 40116ab9c..c19d2ed4f 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@ class Module(nodes.File, PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@ class Class(PyCollector):\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\ndiff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\nindex 719eb4e88..3f88d7a9e 100644\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@ def _make_xunit_fixture(\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1415,
+        "parsed_diff": "diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -144,7 +144,7 @@\n         scope=scope,\n         autouse=True,\n         # Use a unique name to speed up lookup.\n-        name=f\"unittest_{setup_name}_fixture_{obj.__qualname__}\",\n+        name=f\"_unittest_{setup_name}_fixture_{obj.__qualname__}\",\n     )\n     def fixture(self, request: FixtureRequest) -> Generator[None, None, None]:\n         if _is_skipped(self):\ndiff --git a/src/_pytest/python.py b/src/_pytest/python.py\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -528,7 +528,7 @@\n             autouse=True,\n             scope=\"module\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_module_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_module_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_module_fixture(request) -> Generator[None, None, None]:\n             if setup_module is not None:\n@@ -557,7 +557,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_function_fixture_{self.obj.__name__}\",\n+            name=f\"_xunit_setup_function_fixture_{self.obj.__name__}\",\n         )\n         def xunit_setup_function_fixture(request) -> Generator[None, None, None]:\n             if request.instance is not None:\n@@ -809,7 +809,7 @@\n             autouse=True,\n             scope=\"class\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_class_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n             if setup_class is not None:\n@@ -838,7 +838,7 @@\n             autouse=True,\n             scope=\"function\",\n             # Use a unique name to speed up lookup.\n-            name=f\"xunit_setup_method_fixture_{self.obj.__qualname__}\",\n+            name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n         )\n         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n             method = request.function\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "pytest-dev__pytest-8399",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1331,12 +1331,25 @@\n     For multi-class classification, n_class classifiers are trained in\n     a one-versus-all approach. Concretely, this is implemented by taking\n     advantage of the multi-variate response support in Ridge.\n+\n+    The constructor argument ``store_cv_values`` (boolean, default=False)\n+    indicates if the cross-validation values corresponding to each alpha\n+    should be stored in the ``cv_values_`` attribute. This flag is only\n+    compatible with ``cv=None`` (i.e. using Generalized Cross-Validation).\n+\n+    The attribute ``cv_values_``, an array of shape\n+    [n_samples, n_targets, n_alphas], is set by ``fit`` only if\n+    ``store_cv_values=True`` and ``cv=None``. n_targets is 1 for binary\n+    problems and n_classes for multi-class problems. By default it contains\n+    the per-sample squared errors, computed against the targets encoded\n+    as {-1, 1}.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "sklearn/linear_model/ridge.py"
+        ],
+        "git_diff_after_apply": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\nindex 911c74ae3..2d4822f20 100644\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1331,12 +1331,25 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n     For multi-class classification, n_class classifiers are trained in\n     a one-versus-all approach. Concretely, this is implemented by taking\n     advantage of the multi-variate response support in Ridge.\n+\n+    The constructor argument ``store_cv_values`` (boolean, default=False)\n+    indicates if the cross-validation values corresponding to each alpha\n+    should be stored in the ``cv_values_`` attribute. This flag is only\n+    compatible with ``cv=None`` (i.e. using Generalized Cross-Validation).\n+\n+    The attribute ``cv_values_``, an array of shape\n+    [n_samples, n_targets, n_alphas], is set by ``fit`` only if\n+    ``store_cv_values=True`` and ``cv=None``. n_targets is 1 for binary\n+    problems and n_classes for multi-class problems. By default it contains\n+    the per-sample squared errors, computed against the targets encoded\n+    as {-1, 1}.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2413,
+        "parsed_diff": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1331,12 +1331,25 @@\n     For multi-class classification, n_class classifiers are trained in\n     a one-versus-all approach. Concretely, this is implemented by taking\n     advantage of the multi-variate response support in Ridge.\n+\n+    The constructor argument ``store_cv_values`` (boolean, default=False)\n+    indicates if the cross-validation values corresponding to each alpha\n+    should be stored in the ``cv_values_`` attribute. This flag is only\n+    compatible with ``cv=None`` (i.e. using Generalized Cross-Validation).\n+\n+    The attribute ``cv_values_``, an array of shape\n+    [n_samples, n_targets, n_alphas], is set by ``fit`` only if\n+    ``store_cv_values=True`` and ``cv=None``. n_targets is 1 for binary\n+    problems and n_classes for multi-class problems. By default it contains\n+    the per-sample squared errors, computed against the targets encoded\n+    as {-1, 1}.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "scikit-learn__scikit-learn-10297",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1253,6 +1253,14 @@\n \n     Read more in the :ref:`User Guide <ridge_regression>`.\n \n+    If the parameter ``store_cv_values`` (boolean, default False) is True,\n+    the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n+    This is only compatible with ``cv=None``. n_targets is 1 for binary\n+    classification and n_classes for multiclass. The values are computed\n+    against the binarized targets: they are squared errors if ``scoring`` is\n+    None, and otherwise the values used for custom scoring.\n+\n     Parameters\n     ----------\n     alphas : numpy array of shape [n_alphas]\n@@ -1333,10 +1341,11 @@\n     advantage of the multi-variate response support in Ridge.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "sklearn/linear_model/ridge.py"
+        ],
+        "git_diff_after_apply": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\nindex 911c74ae3..653e25a74 100644\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1253,6 +1253,14 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n \n     Read more in the :ref:`User Guide <ridge_regression>`.\n \n+    If the parameter ``store_cv_values`` (boolean, default False) is True,\n+    the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n+    This is only compatible with ``cv=None``. n_targets is 1 for binary\n+    classification and n_classes for multiclass. The values are computed\n+    against the binarized targets: they are squared errors if ``scoring`` is\n+    None, and otherwise the values used for custom scoring.\n+\n     Parameters\n     ----------\n     alphas : numpy array of shape [n_alphas]\n@@ -1333,10 +1341,11 @@ class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):\n     advantage of the multi-variate response support in Ridge.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2506,
+        "parsed_diff": "diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py\n--- a/sklearn/linear_model/ridge.py\n+++ b/sklearn/linear_model/ridge.py\n@@ -1253,6 +1253,14 @@\n \n     Read more in the :ref:`User Guide <ridge_regression>`.\n \n+    If the parameter ``store_cv_values`` (boolean, default False) is True,\n+    the cross-validation values for each alpha are stored in the\n+    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas].\n+    This is only compatible with ``cv=None``. n_targets is 1 for binary\n+    classification and n_classes for multiclass. The values are computed\n+    against the binarized targets: they are squared errors if ``scoring`` is\n+    None, and otherwise the values used for custom scoring.\n+\n     Parameters\n     ----------\n     alphas : numpy array of shape [n_alphas]\n@@ -1333,10 +1341,11 @@\n     advantage of the multi-variate response support in Ridge.\n     \"\"\"\n     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,\n-                 normalize=False, scoring=None, cv=None, class_weight=None):\n+                 normalize=False, scoring=None, cv=None, class_weight=None,\n+                 store_cv_values=False):\n         super(RidgeClassifierCV, self).__init__(\n             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,\n-            scoring=scoring, cv=cv)\n+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)\n         self.class_weight = class_weight\n \n     def fit(self, X, y, sample_weight=None):\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "development",
+    "task_id": "scikit-learn__scikit-learn-10297",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -329,7 +329,8 @@\n     @classmethod\n     def fromstring(cls, data, sep=''):\n         \"\"\"\n-        Creates an HDU header from a byte string containing the entire header\n+        Creates an HDU header from a str or bytes object (both ``data`` and\n+        ``sep`` may be either type) containing the entire header\n         data.\n \n         Parameters\n@@ -347,6 +348,12 @@\n         header\n             A new `Header` instance.\n         \"\"\"\n+\n+        # Work with str internally; bytes never compare equal to str\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n \n         cards = []\n \ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,7 @@\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import _str_to_num, _is_int, translate, _words_group, decode_ascii\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -547,13 +547,15 @@\n     @classmethod\n     def fromstring(cls, image):\n         \"\"\"\n-        Construct a `Card` object from a (raw) string. It will pad the string\n-        if it is not the length of a card image (80 columns).  If the card\n-        image is longer than 80 columns, assume it contains ``CONTINUE``\n+        Construct a `Card` object from a (raw) str or bytes. It will pad the\n+        string if it is not the length of a card image (80 columns).  If the\n+        card image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "astropy/io/fits/card.py",
+          "astropy/io/fits/header.py"
+        ],
+        "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..625a30c93 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,7 @@ import warnings\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import _str_to_num, _is_int, translate, _words_group, decode_ascii\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -547,13 +547,15 @@ class Card(_Verify):\n     @classmethod\n     def fromstring(cls, image):\n         \"\"\"\n-        Construct a `Card` object from a (raw) string. It will pad the string\n-        if it is not the length of a card image (80 columns).  If the card\n-        image is longer than 80 columns, assume it contains ``CONTINUE``\n+        Construct a `Card` object from a (raw) str or bytes. It will pad the\n+        string if it is not the length of a card image (80 columns).  If the\n+        card image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..0aaa0a1fd 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -329,7 +329,8 @@ class Header:\n     @classmethod\n     def fromstring(cls, data, sep=''):\n         \"\"\"\n-        Creates an HDU header from a byte string containing the entire header\n+        Creates an HDU header from a str or bytes object (both ``data`` and\n+        ``sep`` may be either type) containing the entire header\n         data.\n \n         Parameters\n@@ -348,6 +349,12 @@ class Header:\n             A new `Header` instance.\n         \"\"\"\n \n+        # Work with str internally; bytes never compare equal to str\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n+\n         cards = []\n \n         # If the card separator contains characters that may validly appear in\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2858,
+        "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -329,7 +329,8 @@\n     @classmethod\n     def fromstring(cls, data, sep=''):\n         \"\"\"\n-        Creates an HDU header from a byte string containing the entire header\n+        Creates an HDU header from a str or bytes object (both ``data`` and\n+        ``sep`` may be either type) containing the entire header\n         data.\n \n         Parameters\n@@ -347,6 +348,12 @@\n         header\n             A new `Header` instance.\n         \"\"\"\n+\n+        # Work with str internally; bytes never compare equal to str\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n \n         cards = []\n \ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,7 @@\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import _str_to_num, _is_int, translate, _words_group, decode_ascii\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -547,13 +547,15 @@\n     @classmethod\n     def fromstring(cls, image):\n         \"\"\"\n-        Construct a `Card` object from a (raw) string. It will pad the string\n-        if it is not the length of a card image (80 columns).  If the card\n-        image is longer than 80 columns, assume it contains ``CONTINUE``\n+        Construct a `Card` object from a (raw) str or bytes. It will pad the\n+        string if it is not the length of a card image (80 columns).  If the\n+        card image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "astropy/io/fits/card.py",
+          "astropy/io/fits/header.py"
+        ],
+        "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..465fa0cca 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -554,6 +554,10 @@ class Card(_Verify):\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            # latin1 maps every byte to a character, so any invalid bytes are\n+            # preserved for later verification.\n+            image = image.decode('latin1')\n         card._image = _pad(image)\n         card._verified = False\n         return card\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..8e4d81b91 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@ class Header:\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n+        data : str or bytes\n+           String or bytes containing the entire header.\n \n-        sep : str, optional\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -350,6 +350,13 @@ class Header:\n \n         cards = []\n \n+        # FITS headers should be ASCII; latin1 maps every byte to a character,\n+        # so any invalid bytes are preserved for later verification.\n+        if isinstance(data, bytes):\n+            data = data.decode('latin1')\n+        if isinstance(sep, bytes):\n+            sep = sep.decode('latin1')\n+\n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\n         # require that they be Card.length long.  However, if the separator\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2245,
+        "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n-\n-        sep : str, optional\n+        data : str or bytes\n+           String or bytes containing the entire header.\n+\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -349,6 +349,13 @@\n         \"\"\"\n \n         cards = []\n+\n+        # FITS headers should be ASCII; latin1 maps every byte to a character,\n+        # so any invalid bytes are preserved for later verification.\n+        if isinstance(data, bytes):\n+            data = data.decode('latin1')\n+        if isinstance(sep, bytes):\n+            sep = sep.decode('latin1')\n \n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -554,6 +554,10 @@\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            # latin1 maps every byte to a character, so any invalid bytes are\n+            # preserved for later verification.\n+            image = image.decode('latin1')\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "astropy/io/fits/card.py",
+          "astropy/io/fits/header.py"
+        ],
+        "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..cf797a37c 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -547,12 +547,16 @@ class Card(_Verify):\n     @classmethod\n     def fromstring(cls, image):\n         \"\"\"\n-        Construct a `Card` object from a (raw) string. It will pad the string\n-        if it is not the length of a card image (80 columns).  If the card\n-        image is longer than 80 columns, assume it contains ``CONTINUE``\n+        Construct a `Card` object from a (raw) string or bytes. It will pad the\n+        string if it is not the length of a card image (80 columns).  If the\n+        card image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n         \"\"\"\n \n+        if isinstance(image, bytes):\n+            from .util import decode_ascii\n+            image = decode_ascii(image)\n+\n         card = cls()\n         card._image = _pad(image)\n         card._verified = False\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..72e839077 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@ class Header:\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n+        data : str or bytes\n+           String or bytes containing the entire header.\n \n-        sep : str, optional\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -348,6 +348,13 @@ class Header:\n             A new `Header` instance.\n         \"\"\"\n \n+        from .util import decode_ascii\n+\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n+\n         cards = []\n \n         # If the card separator contains characters that may validly appear in\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2531,
+        "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n-\n-        sep : str, optional\n+        data : str or bytes\n+           String or bytes containing the entire header.\n+\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -347,6 +347,13 @@\n         header\n             A new `Header` instance.\n         \"\"\"\n+\n+        from .util import decode_ascii\n+\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n \n         cards = []\n \ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -547,11 +547,15 @@\n     @classmethod\n     def fromstring(cls, image):\n         \"\"\"\n-        Construct a `Card` object from a (raw) string. It will pad the string\n-        if it is not the length of a card image (80 columns).  If the card\n-        image is longer than 80 columns, assume it contains ``CONTINUE``\n+        Construct a `Card` object from a (raw) string or bytes. It will pad the\n+        string if it is not the length of a card image (80 columns).  If the\n+        card image is longer than 80 columns, assume it contains ``CONTINUE``\n         card(s).\n         \"\"\"\n+\n+        if isinstance(image, bytes):\n+            from .util import decode_ascii\n+            image = decode_ascii(image)\n \n         card = cls()\n         card._image = _pad(image)\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "astropy__astropy-8707",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -329,7 +329,10 @@\n     @classmethod\n     def fromstring(cls, data, sep=''):\n         \"\"\"\n-        Creates an HDU header from a byte string containing the entire header\n+        Creates an HDU header from a string containing the entire header.\n+        Both ``data`` and ``sep`` may be `str` or `bytes`.\n+\n+        The header is built from the string containing the entire header\n         data.\n \n         Parameters\n@@ -349,6 +352,14 @@\n         \"\"\"\n \n         cards = []\n+\n+        # Parsing is done on str; decode bytes input the same way as\n+        # _from_blocks does.  The arguments are checked independently since\n+        # str and bytes may be mixed.\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n \n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,8 @@\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import (_str_to_num, _is_int, translate, _words_group,\n+                   decode_ascii)\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -550,10 +551,12 @@\n         Construct a `Card` object from a (raw) string. It will pad the string\n         if it is not the length of a card image (80 columns).  If the card\n         image is longer than 80 columns, assume it contains ``CONTINUE``\n-        card(s).\n+        card(s).  The image may be given as `str` or `bytes`.\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "astropy/io/fits/card.py",
+          "astropy/io/fits/header.py"
+        ],
+        "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..cd02e763c 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,8 @@ import warnings\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import (_str_to_num, _is_int, translate, _words_group,\n+                   decode_ascii)\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -550,10 +551,12 @@ class Card(_Verify):\n         Construct a `Card` object from a (raw) string. It will pad the string\n         if it is not the length of a card image (80 columns).  If the card\n         image is longer than 80 columns, assume it contains ``CONTINUE``\n-        card(s).\n+        card(s).  The image may be given as `str` or `bytes`.\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..6fb98deb6 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -329,7 +329,10 @@ class Header:\n     @classmethod\n     def fromstring(cls, data, sep=''):\n         \"\"\"\n-        Creates an HDU header from a byte string containing the entire header\n+        Creates an HDU header from a string containing the entire header.\n+        Both ``data`` and ``sep`` may be `str` or `bytes`.\n+\n+        The header is built from the string containing the entire header\n         data.\n \n         Parameters\n@@ -350,6 +353,14 @@ class Header:\n \n         cards = []\n \n+        # Parsing is done on str; decode bytes input the same way as\n+        # _from_blocks does.  The arguments are checked independently since\n+        # str and bytes may be mixed.\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n+\n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\n         # require that they be Card.length long.  However, if the separator\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2532,
+        "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -329,7 +329,10 @@\n     @classmethod\n     def fromstring(cls, data, sep=''):\n         \"\"\"\n-        Creates an HDU header from a byte string containing the entire header\n+        Creates an HDU header from a string containing the entire header.\n+        Both ``data`` and ``sep`` may be `str` or `bytes`.\n+\n+        The header is built from the string containing the entire header\n         data.\n \n         Parameters\n@@ -349,6 +352,14 @@\n         \"\"\"\n \n         cards = []\n+\n+        # Parsing is done on str; decode bytes input the same way as\n+        # _from_blocks does.  The arguments are checked independently since\n+        # str and bytes may be mixed.\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n \n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,8 @@\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import (_str_to_num, _is_int, translate, _words_group,\n+                   decode_ascii)\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -550,10 +551,12 @@\n         Construct a `Card` object from a (raw) string. It will pad the string\n         if it is not the length of a card image (80 columns).  If the card\n         image is longer than 80 columns, assume it contains ``CONTINUE``\n-        card(s).\n+        card(s).  The image may be given as `str` or `bytes`.\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "astropy/io/fits/card.py",
+          "astropy/io/fits/header.py"
+        ],
+        "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..36d77f5a2 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,7 @@ import warnings\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import _str_to_num, _is_int, translate, _words_group, decode_ascii\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -554,6 +554,8 @@ class Card(_Verify):\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..82172754c 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@ class Header:\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n+        data : str or bytes\n+           String or bytes containing the entire header.\n \n-        sep : str, optional\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -350,6 +350,11 @@ class Header:\n \n         cards = []\n \n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n+\n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\n         # require that they be Card.length long.  However, if the separator\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1906,
+        "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@\n \n         Parameters\n         ----------\n-        data : str\n-           String containing the entire header.\n-\n-        sep : str, optional\n+        data : str or bytes\n+           String or bytes containing the entire header.\n+\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -349,6 +349,11 @@\n         \"\"\"\n \n         cards = []\n+\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n \n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,7 @@\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import _str_to_num, _is_int, translate, _words_group, decode_ascii\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -554,6 +554,8 @@\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "astropy/io/fits/card.py",
+          "astropy/io/fits/header.py"
+        ],
+        "git_diff_after_apply": "diff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\nindex 8c1ac5d73..36d77f5a2 100644\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,7 @@ import warnings\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import _str_to_num, _is_int, translate, _words_group, decode_ascii\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -554,6 +554,8 @@ class Card(_Verify):\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\ndiff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\nindex ad07e6d52..4a99b8ab3 100644\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@ class Header:\n \n         Parameters\n         ----------\n-        data : str\n+        data : str or bytes\n            String containing the entire header.\n \n-        sep : str, optional\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -348,8 +348,16 @@ class Header:\n             A new `Header` instance.\n         \"\"\"\n \n+        from .util import decode_ascii\n+\n         cards = []\n \n+        # Work with str internally; bytes input is decoded as ASCII\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n+\n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\n         # require that they be Card.length long.  However, if the separator\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1809,
+        "parsed_diff": "diff --git a/astropy/io/fits/header.py b/astropy/io/fits/header.py\n--- a/astropy/io/fits/header.py\n+++ b/astropy/io/fits/header.py\n@@ -334,10 +334,10 @@\n \n         Parameters\n         ----------\n-        data : str\n+        data : str or bytes\n            String containing the entire header.\n \n-        sep : str, optional\n+        sep : str or bytes, optional\n             The string separating cards from each other, such as a newline.  By\n             default there is no card separator (as is the case in a raw FITS\n             file).\n@@ -348,7 +348,15 @@\n             A new `Header` instance.\n         \"\"\"\n \n+        from .util import decode_ascii\n+\n         cards = []\n+\n+        # Work with str internally; bytes input is decoded as ASCII\n+        if isinstance(data, bytes):\n+            data = decode_ascii(data)\n+        if isinstance(sep, bytes):\n+            sep = decode_ascii(sep)\n \n         # If the card separator contains characters that may validly appear in\n         # a card, the only way to unambiguously distinguish between cards is to\ndiff --git a/astropy/io/fits/card.py b/astropy/io/fits/card.py\n--- a/astropy/io/fits/card.py\n+++ b/astropy/io/fits/card.py\n@@ -5,7 +5,7 @@\n \n import numpy as np\n \n-from .util import _str_to_num, _is_int, translate, _words_group\n+from .util import _str_to_num, _is_int, translate, _words_group, decode_ascii\n from .verify import _Verify, _ErrList, VerifyError, VerifyWarning\n \n from . import conf\n@@ -554,6 +554,8 @@\n         \"\"\"\n \n         card = cls()\n+        if isinstance(image, bytes):\n+            image = decode_ascii(image)\n         card._image = _pad(image)\n         card._verified = False\n         return card\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "astropy__astropy-8707",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "django/forms/fields.py"
+        ],
+        "git_diff_after_apply": "diff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 9de2c60b35..17c7956b53 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@ class JSONField(CharField):\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 764,
+        "parsed_diff": "diff --git a/django/forms/fields.py b/django/forms/fields.py\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "django__django-13512",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/django/forms/fields.py b/django/forms/fields.py\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\ndiff --git a/django/contrib/admin/utils.py b/django/contrib/admin/utils.py\n--- a/django/contrib/admin/utils.py\n+++ b/django/contrib/admin/utils.py\n@@ -1,5 +1,6 @@\n import datetime\n import decimal\n+import json\n from collections import defaultdict\n \n from django.core.exceptions import FieldDoesNotExist\n@@ -400,7 +401,7 @@\n         return format_html('<a href=\"{}\">{}</a>', value.url, value)\n     elif isinstance(field, models.JSONField) and value:\n         try:\n-            return field.get_prep_value(value)\n+            return json.dumps(value, ensure_ascii=False, cls=field.encoder)\n         except TypeError:\n             return display_for_value(value, empty_value_display)\n     else:\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "django/contrib/admin/utils.py",
+          "django/forms/fields.py"
+        ],
+        "git_diff_after_apply": "diff --git a/django/contrib/admin/utils.py b/django/contrib/admin/utils.py\nindex 446083e659..ba06da5211 100644\n--- a/django/contrib/admin/utils.py\n+++ b/django/contrib/admin/utils.py\n@@ -1,5 +1,6 @@\n import datetime\n import decimal\n+import json\n from collections import defaultdict\n \n from django.core.exceptions import FieldDoesNotExist\n@@ -400,7 +401,7 @@ def display_for_field(value, field, empty_value_display):\n         return format_html('<a href=\"{}\">{}</a>', value.url, value)\n     elif isinstance(field, models.JSONField) and value:\n         try:\n-            return field.get_prep_value(value)\n+            return json.dumps(value, ensure_ascii=False, cls=field.encoder)\n         except TypeError:\n             return display_for_value(value, empty_value_display)\n     else:\ndiff --git a/django/forms/fields.py b/django/forms/fields.py\nindex 9de2c60b35..17c7956b53 100644\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@ class JSONField(CharField):\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1325,
+        "parsed_diff": "diff --git a/django/forms/fields.py b/django/forms/fields.py\n--- a/django/forms/fields.py\n+++ b/django/forms/fields.py\n@@ -1258,7 +1258,7 @@\n     def prepare_value(self, value):\n         if isinstance(value, InvalidJSONInput):\n             return value\n-        return json.dumps(value, cls=self.encoder)\n+        return json.dumps(value, ensure_ascii=False, cls=self.encoder)\n \n     def has_changed(self, initial, data):\n         if super().has_changed(initial, data):\ndiff --git a/django/contrib/admin/utils.py b/django/contrib/admin/utils.py\n--- a/django/contrib/admin/utils.py\n+++ b/django/contrib/admin/utils.py\n@@ -1,5 +1,6 @@\n import datetime\n import decimal\n+import json\n from collections import defaultdict\n \n from django.core.exceptions import FieldDoesNotExist\n@@ -400,7 +401,7 @@\n         return format_html('<a href=\"{}\">{}</a>', value.url, value)\n     elif isinstance(field, models.JSONField) and value:\n         try:\n-            return field.get_prep_value(value)\n+            return json.dumps(value, ensure_ascii=False, cls=field.encoder)\n         except TypeError:\n             return display_for_value(value, empty_value_display)\n     else:\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "django__django-13512",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the colormap's name consistent with its registry key, so that\n+        # it can be looked up again by name (e.g. via rcParams[\"image.cmap\"]).\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "lib/matplotlib/cm.py"
+        ],
+        "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..b1ff3e277 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@ class ColormapRegistry(Mapping):\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the colormap's name consistent with its registry key, so that\n+        # it can be looked up again by name (e.g. via rcParams[\"image.cmap\"]).\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1278,
+        "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the colormap's name consistent with its registry key, so that\n+        # it can be looked up again by name (e.g. via rcParams[\"image.cmap\"]).\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "lib/matplotlib/cm.py"
+        ],
+        "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..a703c74f8 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,11 @@ class ColormapRegistry(Mapping):\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Lookups by cmap.name (e.g. from pyplot.set_cmap) must resolve to\n+        # this entry, so the stored copy takes the registered name.\n+        cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1557,
+        "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,11 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Lookups by cmap.name (e.g. from pyplot.set_cmap) must resolve to\n+        # this entry, so the stored copy takes the registered name.\n+        cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "lib/matplotlib/cm.py",
+          "lib/matplotlib/colors.py"
+        ],
+        "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..e7fd4be36 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@ class ColormapRegistry(Mapping):\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the name in sync with the registry key, so that the name can\n+        # be used to look the colormap up again (e.g. by pyplot.set_cmap).\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\ndiff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py\nindex 05922c93d..434bb5423 100644\n--- a/lib/matplotlib/colors.py\n+++ b/lib/matplotlib/colors.py\n@@ -774,7 +774,7 @@ class Colormap:\n         return cmapobject\n \n     def __eq__(self, other):\n-        if (not isinstance(other, Colormap) or self.name != other.name or\n+        if (not isinstance(other, Colormap) or\n                 self.colorbar_extend != other.colorbar_extend):\n             return False\n         # To compare lookup tables the Colormaps have to be initialized\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1599,
+        "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the name in sync with the registry key, so that the name can\n+        # be used to look the colormap up again (e.g. by pyplot.set_cmap).\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\ndiff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py\n--- a/lib/matplotlib/colors.py\n+++ b/lib/matplotlib/colors.py\n@@ -774,7 +774,7 @@\n         return cmapobject\n \n     def __eq__(self, other):\n-        if (not isinstance(other, Colormap) or self.name != other.name or\n+        if (not isinstance(other, Colormap) or\n                 self.colorbar_extend != other.colorbar_extend):\n             return False\n         # To compare lookup tables the Colormaps have to be initialized\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "matplotlib__matplotlib-25479",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the stored colormap's name in sync with its registry key, so\n+        # that looking it up by ``cmap.name`` (e.g. via rcParams) works.\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "lib/matplotlib/cm.py"
+        ],
+        "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..576455587 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@ class ColormapRegistry(Mapping):\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the stored colormap's name in sync with its registry key, so\n+        # that looking it up by ``cmap.name`` (e.g. via rcParams) works.\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1272,
+        "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the stored colormap's name in sync with its registry key, so\n+        # that looking it up by ``cmap.name`` (e.g. via rcParams) works.\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "lib/matplotlib/cm.py",
+          "lib/matplotlib/colors.py"
+        ],
+        "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..8f7f7b731 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@ class ColormapRegistry(Mapping):\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # The registered copy must report the name it can be looked up by,\n+        # as e.g. pyplot.set_cmap stores cmap.name in rcParams.\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\ndiff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py\nindex 05922c93d..434bb5423 100644\n--- a/lib/matplotlib/colors.py\n+++ b/lib/matplotlib/colors.py\n@@ -774,7 +774,7 @@ class Colormap:\n         return cmapobject\n \n     def __eq__(self, other):\n-        if (not isinstance(other, Colormap) or self.name != other.name or\n+        if (not isinstance(other, Colormap) or\n                 self.colorbar_extend != other.colorbar_extend):\n             return False\n         # To compare lookup tables the Colormaps have to be initialized\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1574,
+        "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # The registered copy must report the name it can be looked up by,\n+        # as e.g. pyplot.set_cmap stores cmap.name in rcParams.\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\ndiff --git a/lib/matplotlib/colors.py b/lib/matplotlib/colors.py\n--- a/lib/matplotlib/colors.py\n+++ b/lib/matplotlib/colors.py\n@@ -774,7 +774,7 @@\n         return cmapobject\n \n     def __eq__(self, other):\n-        if (not isinstance(other, Colormap) or self.name != other.name or\n+        if (not isinstance(other, Colormap) or\n                 self.colorbar_extend != other.colorbar_extend):\n             return False\n         # To compare lookup tables the Colormaps have to be initialized\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "lib/matplotlib/cm.py"
+        ],
+        "git_diff_after_apply": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\nindex 38158db95..882e3a29f 100644\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@ class ColormapRegistry(Mapping):\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the stored colormap's name in sync with its registry key, so\n+        # that looking it up again by ``cmap.name`` works.\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1495,
+        "parsed_diff": "diff --git a/lib/matplotlib/cm.py b/lib/matplotlib/cm.py\n--- a/lib/matplotlib/cm.py\n+++ b/lib/matplotlib/cm.py\n@@ -145,7 +145,12 @@\n             _api.warn_external(f\"Overwriting the cmap {name!r} \"\n                                \"that was already in the registry.\")\n \n-        self._cmaps[name] = cmap.copy()\n+        cmap_copy = cmap.copy()\n+        # Keep the stored colormap's name in sync with its registry key, so\n+        # that looking it up again by ``cmap.name`` works.\n+        if cmap_copy.name != name:\n+            cmap_copy.name = name\n+        self._cmaps[name] = cmap_copy\n \n     def unregister(self, name):\n         \"\"\"\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "matplotlib__matplotlib-25479",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "requests/auth.py"
+        ],
+        "git_diff_after_apply": "diff --git a/requests/auth.py b/requests/auth.py\nindex a3de123d..48416e5f 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@ class HTTPDigestAuth(AuthBase):\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 957,
+        "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "requests/auth.py"
+        ],
+        "git_diff_after_apply": "diff --git a/requests/auth.py b/requests/auth.py\nindex a3de123d..48416e5f 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@ class HTTPDigestAuth(AuthBase):\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 930,
+        "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "requests/auth.py"
+        ],
+        "git_diff_after_apply": "diff --git a/requests/auth.py b/requests/auth.py\nindex a3de123d..48416e5f 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@ class HTTPDigestAuth(AuthBase):\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 983,
+        "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "psf__requests-1766",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 3,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "requests/auth.py"
+        ],
+        "git_diff_after_apply": "diff --git a/requests/auth.py b/requests/auth.py\nindex a3de123d..48416e5f 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@ class HTTPDigestAuth(AuthBase):\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 621,
+        "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "requests/auth.py"
+        ],
+        "git_diff_after_apply": "diff --git a/requests/auth.py b/requests/auth.py\nindex a3de123d..48416e5f 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@ class HTTPDigestAuth(AuthBase):\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1006,
+        "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      },
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "requests/auth.py"
+        ],
+        "git_diff_after_apply": "diff --git a/requests/auth.py b/requests/auth.py\nindex a3de123d..48416e5f 100644\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@ class HTTPDigestAuth(AuthBase):\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 840,
+        "parsed_diff": "diff --git a/requests/auth.py b/requests/auth.py\n--- a/requests/auth.py\n+++ b/requests/auth.py\n@@ -144,7 +144,7 @@\n         if entdig:\n             base += ', digest=\"%s\"' % entdig\n         if qop:\n-            base += ', qop=auth, nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n+            base += ', qop=\"auth\", nc=%s, cnonce=\"%s\"' % (ncvalue, cnonce)\n \n         return 'Digest %s' % (base)\n \n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "psf__requests-1766",
+    "termination_reason": "bounded_revisions_exhausted_with_best_applied_patch"
+  },
+  {
+    "arm": "bm25",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1930,8 +1930,8 @@\n         Parameters\n         ----------\n         deep : bool, optional\n-            Deep is ignored when data is given. Whether the data array is\n-            loaded into memory and copied onto the new object. Default is True.\n+            Ignored, because the underlying pandas.Index is immutable. It is\n+            accepted for compatibility with Variable.copy.\n         data : array_like, optional\n             Data to use in the new object. Must have same shape as original.\n \n@@ -1942,14 +1942,9 @@\n             data copied from original.\n         \"\"\"\n         if data is None:\n-            if deep:\n-                # self._data should be a `PandasIndexAdapter` instance at this\n-                # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n-            else:\n-                data = self._data\n+            # pandas.Index is immutable, so the adapter can be shared. Rebuilding\n+            # it would lose the original dtype (e.g. unicode becomes object).\n+            data = self._data\n         else:\n             data = as_compatible_data(data)\n             if self.shape != data.shape:\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "xarray/core/variable.py"
+        ],
+        "git_diff_after_apply": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\nindex 379be8f5..fc02562a 100644\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1930,8 +1930,8 @@ class IndexVariable(Variable):\n         Parameters\n         ----------\n         deep : bool, optional\n-            Deep is ignored when data is given. Whether the data array is\n-            loaded into memory and copied onto the new object. Default is True.\n+            Ignored, because the underlying pandas.Index is immutable. It is\n+            accepted for compatibility with Variable.copy.\n         data : array_like, optional\n             Data to use in the new object. Must have same shape as original.\n \n@@ -1942,14 +1942,9 @@ class IndexVariable(Variable):\n             data copied from original.\n         \"\"\"\n         if data is None:\n-            if deep:\n-                # self._data should be a `PandasIndexAdapter` instance at this\n-                # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n-            else:\n-                data = self._data\n+            # pandas.Index is immutable, so the adapter can be shared. Rebuilding\n+            # it would lose the original dtype (e.g. unicode becomes object).\n+            data = self._data\n         else:\n             data = as_compatible_data(data)\n             if self.shape != data.shape:\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 2602,
+        "parsed_diff": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1930,8 +1930,8 @@\n         Parameters\n         ----------\n         deep : bool, optional\n-            Deep is ignored when data is given. Whether the data array is\n-            loaded into memory and copied onto the new object. Default is True.\n+            Ignored, because the underlying pandas.Index is immutable. It is\n+            accepted for compatibility with Variable.copy.\n         data : array_like, optional\n             Data to use in the new object. Must have same shape as original.\n \n@@ -1942,14 +1942,9 @@\n             data copied from original.\n         \"\"\"\n         if data is None:\n-            if deep:\n-                # self._data should be a `PandasIndexAdapter` instance at this\n-                # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n-            else:\n-                data = self._data\n+            # pandas.Index is immutable, so the adapter can be shared. Rebuilding\n+            # it would lose the original dtype (e.g. unicode becomes object).\n+            data = self._data\n         else:\n             data = as_compatible_data(data)\n             if self.shape != data.shape:\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "pydata__xarray-3095",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  },
+  {
+    "arm": "graphlox_v33",
+    "attempts_count": 1,
+    "best_attempt_index": 0,
+    "best_patch": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1945,9 +1945,11 @@\n             if deep:\n                 # self._data should be a `PandasIndexAdapter` instance at this\n                 # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n+                # of the underlying `pandas.Index` and create a new\n+                # `PandasIndexAdapter` instance with it, keeping the original\n+                # dtype (the pandas.Index stores e.g. unicode as object).\n+                data = PandasIndexAdapter(self._data.array.copy(deep=True),\n+                                          dtype=self._data.dtype)\n             else:\n                 data = self._data\n         else:\n",
+    "patch_audits": [
+      {
+        "allowed_by_policy": true,
+        "application_result": "applied_clean",
+        "blocked_test_files": [],
+        "changed_files": [
+          "xarray/core/variable.py"
+        ],
+        "git_diff_after_apply": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\nindex 379be8f5..9a3a03c1 100644\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1945,9 +1945,11 @@ class IndexVariable(Variable):\n             if deep:\n                 # self._data should be a `PandasIndexAdapter` instance at this\n                 # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n+                # of the underlying `pandas.Index` and create a new\n+                # `PandasIndexAdapter` instance with it, keeping the original\n+                # dtype (the pandas.Index stores e.g. unicode as object).\n+                data = PandasIndexAdapter(self._data.array.copy(deep=True),\n+                                          dtype=self._data.dtype)\n             else:\n                 data = self._data\n         else:\n",
+        "independent_revalidation_ok": true,
+        "original_model_output_len": 1882,
+        "parsed_diff": "diff --git a/xarray/core/variable.py b/xarray/core/variable.py\n--- a/xarray/core/variable.py\n+++ b/xarray/core/variable.py\n@@ -1945,9 +1945,11 @@\n             if deep:\n                 # self._data should be a `PandasIndexAdapter` instance at this\n                 # point, which doesn't have a copy method, so make a deep copy\n-                # of the underlying `pandas.MultiIndex` and create a new\n-                # `PandasIndexAdapter` instance with it.\n-                data = PandasIndexAdapter(self._data.array.copy(deep=True))\n+                # of the underlying `pandas.Index` and create a new\n+                # `PandasIndexAdapter` instance with it, keeping the original\n+                # dtype (the pandas.Index stores e.g. unicode as object).\n+                data = PandasIndexAdapter(self._data.array.copy(deep=True),\n+                                          dtype=self._data.dtype)\n             else:\n                 data = self._data\n         else:\n",
+        "policy_mode": "production_only_reject",
+        "rejection_reason": null,
+        "rollback_status": "isolated_worktree_clean",
+        "syntax_ok": true,
+        "test_change_classification": "none",
+        "transformations_logged": [],
+        "validation_errors": []
+      }
+    ],
+    "split": "validation",
+    "task_id": "pydata__xarray-3095",
+    "termination_reason": "pre_official_validation_passed_at_attempt_0"
+  }
+]

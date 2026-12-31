@@ -1,0 +1,103 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-22080
+
+## Issue Description
+Mod function lambdify bug
+Description:
+When lambdifying any function of structure like `expr * Mod(a, b)` sympy moves the multiplier into the first argument of Mod, like `Mod(expr * a, b)`, WHEN we specify `modules=[]`
+
+This is an example from Sympy online shell
+```
+>>> from sympy import Mod, lambdify, symbols
+>>> x, y = symbols('x y')
+>>> expr = -Mod(x, y)
+>>> f = lambdify([x, y], expr)
+>>> f(3, 7)
+-3
+>>> inspect.getsource(f)
+def _lambdifygenerated(x, y):
+    return (-mod(x, y))
+
+
+>>> g = lambdify([x, y], expr, modules=[])
+>>> g(3, 7)
+4
+>>> inspect.getsource(g)
+def _lambdifygenerated(x, y):
+    return (-x % y)
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_4d4d48bd493b36be
+---
+[T2] sympy/core/mod.py | sympy.core.mod.Mod
+class Mod(Function):
+    """Represents a modulo operation on symbolic expressions."""
+---
+[T1] sympy/core/power.py L184-L1903 | class sympy.core.power.Pow: class Pow(Expr):
+---
+[T2] sympy/functions/special/bessel.py | sympy.functions.special.bessel.BesselBase
+class BesselBase(Function):
+    """Abstract base class for Bessel-type functions."""
+---
+[T3] sympy/functions/special/bessel.py L50-L53 | sympy.functions.special.bessel.BesselBase.argument
+@property
+    def argument(self):
+        """ The argument of the Bessel-type function. """
+        return self.args[1]
+---
+[T2] sympy/functions/special/hyper.py | sympy.functions.special.hyper.hyper
+class hyper(TupleParametersBase):
+    """The generalized hypergeometric function is defined by a series where the ratios of successive terms are a rational function of the summation index. When convergent, it is continued analytically to..."""
+---
+[T3] sympy/functions/special/hyper.py L260-L263 | sympy.functions.special.hyper.hyper.argument
+@property
+    def argument(self):
+        """ Argument of the hypergeometric function. """
+        return self.args[2]
+---
+[T2] sympy/functions/special/hyper.py | sympy.functions.special.hyper.meijerg
+class meijerg(TupleParametersBase):
+    """The Meijer G-function is defined by a Mellin-Barnes type integral that resembles an inverse Mellin transform. It generalizes the hypergeometric functions."""
+---
+[T3] sympy/functions/special/hyper.py L711-L714 | sympy.functions.special.hyper.meijerg.argument
+@property
+    def argument(self):
+        """ Argument of the Meijer G-function. """
+        return self.args[2]
+---
+[T1] sympy/physics/mechanics/tests/test_lagrange.py L1-L230 | module sympy.physics.mechanics.tests.test_lagrange
+---
+[T2] sympy/series/formal.py | sympy.series.formal.simpleDE
+def simpleDE(f, x, g, order=4): ...
+---
+[T3] sympy/simplify/hyperexpand.py L83-L94 | sympy.simplify.hyperexpand._mod1
+def _mod1(x):
+    # TODO see if this can work as Mod(x, 1); this will require
+    # different handling of the "buckets" since these need to
+    # be sorted and that fails when there is a mixture of
+    # integers and expressions with parameters. With the current
+    # Mod behavior, Mod(k, 1) == Mod(1, 1) == 0 if k is an integer.
+    # Although the sorting can be done with Basic.compare, this may
+    # still require different handling of the sorted buckets.
+    if x.is_Number:
+        return Mod(x, 1)
+    c, x = x.as_coeff_Add()
+    return Mod(c, 1) + x
+---
+[T2] sympy/simplify/simplify.py | sympy.simplify.simplify.nc_simplify
+def nc_simplify(expr, deep=True): ...
+---
+[T1] sympy/utilities/tests/test_lambdify.py L1-L1499 | module sympy.utilities.tests.test_lambdify
+---
+[T1] sympy/utilities/tests/test_wester.py L1-L3047 | module sympy.utilities.tests.test_wester
+---
+# Preserved Dependencies
+EDGE sym_08c21a47ec12a69f --contains[EXTRACTED]--> sym_dc48478a83594e5c @L711
+EDGE sym_3d2a8471baf68265 --calls[EXTRACTED]--> sym_b9e2e5a48e3efd03 @L92
+EDGE sym_a3e829d6e86775ca --contains[EXTRACTED]--> sym_11061a32d567acd4 @L260
+EDGE sym_b90980eb5ba3109e --calls[EXTRACTED]--> sym_b90980eb5ba3109e @L1814
+EDGE sym_d4ff9c0e78eba46f --contains[EXTRACTED]--> sym_92dea9f5921dc439 @L50
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

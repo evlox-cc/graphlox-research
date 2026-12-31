@@ -1,0 +1,128 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1766
+
+## Issue Description
+quote qop options in Digest Auth
+Based on RFC2617 (http://tools.ietf.org/html/rfc2617), the value of
+'qop-options' directive should be quoted with double quotes:
+
+```
+qop-options
+     This directive is optional, but is made so only for backward
+     compatibility with RFC 2069 [6]; it SHOULD be used by all
+     implementations compliant with this version of the Digest
+     scheme. If present, it is a quoted string of one or more
+     tokens indicating the "quality of protection" values supported by
+     the server.  The value "auth" indicates authentication; the
+     value "auth-int" indicates authentication with
+     integrity protection; see the
+```
+
+curl comamnd-line tool also appends these quotes. You can see this
+by `curl -v --digest --user user:passwd http://example.com/digest-auth`.
+Unfortunately, some minor server-side implementations seem to be sensitive
+on this difference.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] requests/auth.py L60-L66 | requests.auth.HTTPDigestAuth.__init__
+def __init__(self, username, password):
+        self.username = username
+        self.password = password
+        self.last_nonce = ''
+        self.nonce_count = 0
+        self.chal = {}
+        self.pos = None
+---
+[T3] requests/packages/urllib3/_collections.py L54-L59 | requests.packages.urllib3._collections.RecentlyUsedContainer.__getitem__
+def __getitem__(self, key):
+        # Re-insert the item, moving it to the end of the eviction line.
+        with self.lock:
+            item = self._container.pop(key)
+            self._container[key] = item
+            return item
+---
+[T3] requests/utils.py L519-L545 | requests.utils.guess_json_utf
+def guess_json_utf(data):
+    # JSON always starts with two ASCII characters, so detection is as
+    # easy as counting the nulls and from their location and count
+    # determine the encoding. Also detect a BOM, if present.
+    sample = data[:4]
+    if sample in (codecs.BOM_UTF32_LE, codecs.BOM32_BE):
+        return 'utf-32'     # BOM included
+    if sample[:3] == codecs.BOM_UTF8:
+        return 'utf-8-sig'  # BOM included, MS style (discouraged)
+    if sample[:2] in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE):
+        return 'utf-16'     # BOM included
+    nullcount = sample.count(_null)
+    if nullcount == 0:
+        return 'utf-8'
+    if nullcount == 2:
+        if sample[::2] == _null2:   # 1st and 3rd are null
+            return 'utf-16-be'
+        if sample[1::2] == _null2:  # 2nd and 4th are null
+            return 'utf-16-le'
+        # Did not detect 2 valid UTF-16 ascii-range characters
+    if nullcount == 3:
+        if sample[:3] == _null3:
+            return 'utf-32-be'
+        if sample[1:] == _null3:
+            return 'utf-32-le'
+        # Did not detect a valid UTF-32 ascii-range character
+    return None
+---
+[T3] test_requests.py L80-L83 | test_requests.RequestsTestCase.test_path_is_not_double_encoded
+def test_path_is_not_double_encoded(self):
+        request = requests.Request('GET', "http://0.0.0.0/get/test case").prepare()
+
+        assert request.path_url == '/get/test%20case'
+---
+[T3] requests/utils.py L567-L583 | requests.utils.to_native_string
+def to_native_string(string, encoding='ascii'):
+    """
+    Given a string object, regardless of type, returns a representation of that
+    string in the native string type, encoding and decoding where necessary.
+    This assumes ASCII unless told otherwise.
+    """
+    out = None
+
+    if isinstance(string, builtin_str):
+        out = string
+    else:
+        if is_py2:
+            out = string.encode(encoding)
+        else:
+            out = string.decode(encoding)
+
+    return out
+---
+[T3] test_requests.py L682-L688 | test_requests.RequestsTestCase.test_can_send_nonstring_objects_with_files
+def test_can_send_nonstring_objects_with_files(self):
+        data = {'a': 0.0}
+        files = {'b': 'foo'}
+        r = requests.Request('POST', httpbin('post'), data=data, files=files)
+        p = r.prepare()
+
+        assert 'multipart/form-data' in p.headers['Content-Type']
+---
+[T3] requests/packages/urllib3/poolmanager.py L16-L16 | requests.packages.urllib3.poolmanager.import:from .connectionpool import port_by_scheme
+from .connectionpool import port_by_scheme
+---
+[T3] requests/auth.py L185-L194 | requests.auth.HTTPDigestAuth.__call__
+def __call__(self, r):
+        # If we have a saved nonce, skip the 401
+        if self.last_nonce:
+            r.headers['Authorization'] = self.build_digest_header(r.method, r.url)
+        try:
+            self.pos = r.body.tell()
+        except AttributeError:
+            pass
+        r.register_hook('response', self.handle_401)
+        return r
+---
+[T3] test_requests.py L14-L14 | test_requests.import:from requests.auth import HTTPDigestAuth
+from requests.auth import HTTPDigestAuth
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

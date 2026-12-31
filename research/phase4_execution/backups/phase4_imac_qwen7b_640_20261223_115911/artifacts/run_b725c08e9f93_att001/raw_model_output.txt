@@ -1,0 +1,37 @@
+```diff
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -85,7 +85,7 @@
+ @register.filter(is_safe=True)
+ def json_script(value, element_id=None):
+     """
+-    Output value JSON-encoded, wrapped in a <script type="application/json">
++    Output value JSON-encoded, wrapped in a <script type="application/json"> tag if element_id is provided.
+     tag.
+     """
+-    return _json_script(value, element_id)
++    return _json_script(value, element_id) if element_id else value
+diff --git a/django/utils/html.py b/django/utils/html.py
+--- a/django/utils/html.py
++++ b/django/utils/html.py
+@@ -64,7 +64,7 @@
+ def json_script(value, element_id):
+     """
+     Escape all the HTML/XML special characters with their unicode escapes, so
+-    value is safe to be output anywhere except for inside a tag attribute. Wrap
++    value is safe to be output anywhere except for inside a tag attribute if element_id is provided. Wrap
+     the escaped JSON in a script tag.
+     """
+     from django.core.serializers.json import DjangoJSONEncoder
+-    json_str = json.dumps(value, cls=DjangoJSONEncoder).translate(_json_script_escapes)
+-    return format_html(
+-        '<script id="{}" type="application/json">{}</script>',
+-        element_id, mark_safe(json_str)
+-    )
++    json_str = json.dumps(value, cls=DjangoJSONEncoder).translate(_json_script_escapes) if element_id else value
++    return format_html(
++        '<script id="{}" type="application/json">{}</script>',
++        element_id, mark_safe(json_str) if element_id else value
++    )
+```

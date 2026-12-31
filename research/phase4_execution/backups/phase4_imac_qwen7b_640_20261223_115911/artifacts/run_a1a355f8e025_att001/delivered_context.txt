@@ -1,0 +1,429 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-22080
+
+## Issue Description
+Mod function lambdify bug
+Description:
+When lambdifying any function of structure like `expr * Mod(a, b)` sympy moves the multiplier into the first argument of Mod, like `Mod(expr * a, b)`, WHEN we specify `modules=[]`
+
+This is an example from Sympy online shell
+```
+>>> from sympy import Mod, lambdify, symbols
+>>> x, y = symbols('x y')
+>>> expr = -Mod(x, y)
+>>> f = lambdify([x, y], expr)
+>>> f(3, 7)
+-3
+>>> inspect.getsource(f)
+def _lambdifygenerated(x, y):
+    return (-mod(x, y))
+
+
+>>> g = lambdify([x, y], expr, modules=[])
+>>> g(3, 7)
+4
+>>> inspect.getsource(g)
+def _lambdifygenerated(x, y):
+    return (-x % y)
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: modules=[] (not found in graph)]
+---
+[T3] sympy/functions/elementary/complexes.py L2-L2 | sympy.functions.elementary.complexes.import:from sympy.core.expr import Expr
+from sympy.core.expr import Expr
+---
+[T3] sympy/stats/symbolic_probability.py L18-L23 | sympy.stats.symbolic_probability._
+@is_random.register(Expr)
+def _(x):
+    atoms = x.free_symbols
+    if len(atoms) == 1 and next(iter(atoms)) == x:
+        return False
+    return any(is_random(i) for i in atoms)
+---
+[T3] sympy/functions/special/hyper.py L260-L263 | sympy.functions.special.hyper.hyper.argument
+@property
+    def argument(self):
+        """ Argument of the hypergeometric function. """
+        return self.args[2]
+---
+[T3] sympy/functions/elementary/complexes.py L1049-L1148 | sympy.functions.elementary.complexes.periodic_argument
+class periodic_argument(Function):
+    """
+    Represent the argument on a quotient of the Riemann surface of the
+    logarithm. That is, given a period $P$, always return a value in
+    (-P/2, P/2], by using exp(P*I) == 1.
+
+    Examples
+    ========
+
+    >>> from sympy import exp_polar, periodic_argument
+    >>> from sympy import I, pi
+    >>> periodic_argument(exp_polar(10*I*pi), 2*pi)
+    0
+    >>> periodic_argument(exp_polar(5*I*pi), 4*pi)
+    pi
+    >>> from sympy import exp_polar, periodic_argument
+    >>> from sympy import I, pi
+    >>> periodic_argument(exp_polar(5*I*pi), 2*pi)
+    pi
+    >>> periodic_argument(exp_polar(5*I*pi), 3*pi)
+    -pi
+    >>> periodic_argument(exp_polar(5*I*pi), pi)
+    0
+
+    Parameters
+    ==========
+
+    ar : Expr
+        A polar number.
+
+    period : ExprT
+        The period $P$.
+
+    See Also
+    ========
+
+    sympy.functions.elementary.exponential.exp_polar
+    polar_lift : Lift argument to the Riemann surface of the logarithm
+    principal_branch
+    """
+
+    @classmethod
+    def _getunbranched(cls, ar):
+        if ar.is_Mul:
+            args = ar.args
+        else:
+            args = [ar]
+        unbranched = 0
+        for a in args:
+            if not a.is_polar:
+                unbranched += arg(a)
+            elif isinstance(a, exp_polar):
+                unbranched += a.exp.as_real_imag()[1]
+            elif a.is_Pow:
+                re, im = a.exp.as_real_imag()
+                unbranched += re*unbranched_argument(
+                    a.base) + im*log(abs(a.base))
+            elif isinstance(a, polar_lift):
+                unbranched += arg(a.args[0])
+            else:
+                return None
+        return unbranched
+
+    @classmethod
+    def eval(cls, ar, period):
+        # Our strategy is to evaluate the argument on the Riemann surface of the
+        # logarithm, and then reduce.
+        # NOTE evidently this means it is a rather bad idea to use this with
+        # period != 2*pi and non-polar numbers.
+        if not period.is_extended_positive:
+            return None
+        if period == oo and isinstance(ar, principal_branch):
+            return periodic_argument(*ar.args)
+        if isinstance(ar, polar_lift) and period >= 2*pi:
+            return periodic_argument(ar.args[0], period)
+        if ar.is_Mul:
+            newargs = [x for x in ar.args if not x.is_positive]
+            if len(newargs) != len(ar.args):
+                return periodic_argument(Mul(*newargs), period)
+        unbranched = cls._getunbranched(ar)
+        if unbranched is None:
+            return None
+        if unbranched.has(periodic_argument, atan2, atan):
+            return None
+        if period == oo:
+            return unbranched
+        if period != oo:
+            n = ceiling(unbranched/period - S.Half)*period
+            if not n.has(ceiling):
+                return unbranched - n
+
+    def _eval_evalf(self, prec):
+        z, period = self.args
+        if period == oo:
+            unbranched = periodic_argument._getunbranched(z)
+            if unbranched is None:
+                return self
+            return unbranched._eval_evalf(prec)
+        ub = periodic_argument(z, oo)._eval_evalf(prec)
+        return (ub - ceiling(ub/period - S.Half)*period)._eval_evalf(prec)
+---
+[T3] sympy/utilities/codegen.py L395-L438 | sympy.utilities.codegen.OutputArgument
+class OutputArgument(Argument, ResultBase):
+    """OutputArgument are always initialized in the routine."""
+
+    def __init__(self, name, result_var, expr, datatype=None, dimensions=None, precision=None):
+        """Return a new variable.
+
+        Parameters
+        ==========
+
+        name : Symbol, MatrixSymbol
+            The name of this variable.  When used for code generation, this
+            might appear, for example, in the prototype of function in the
+            argument list.
+
+        result_var : Symbol, Indexed
+            Something that can be used to assign a value to this variable.
+            Typically the same as `name` but for Indexed this should be e.g.,
+            "y[i]" whereas `name` should be the Symbol "y".
+
+        expr : object
+            The expression that should be output, typically a SymPy
+            expression.
+
+        datatype : optional
+            When not given, the data type will be guessed based on the
+            assumptions on the symbol argument.
+
+        dimension : sequence containing tupes, optional
+            If present, the argument is interpreted as an array, where this
+            sequence of tuples specifies (lower, upper) bounds for each
+            index of the array.
+
+        precision : int, optional
+            Controls the precision of floating point constants.
+
+        """
+
+        Argument.__init__(self, name, datatype, dimensions, precision)
+        ResultBase.__init__(self, expr, result_var)
+
+    def __str__(self):
+        return "%s(%r, %r, %r)" % (self.__class__.__name__, self.name, self.result_var, self.expr)
+
+    __repr__ = __str__
+---
+[T3] sympy/stats/symbolic_probability.py L519-L536 | sympy.stats.symbolic_probability.Covariance._expand_single_argument
+@classmethod
+    def _expand_single_argument(cls, expr):
+        # return (coefficient, random_symbol) pairs:
+        if isinstance(expr, RandomSymbol):
+            return [(S.One, expr)]
+        elif isinstance(expr, Add):
+            outval = []
+            for a in expr.args:
+                if isinstance(a, Mul):
+                    outval.append(cls._get_mul_nonrv_rv_tuple(a))
+                elif is_random(a):
+                    outval.append((S.One, a))
+
+            return outval
+        elif isinstance(expr, Mul):
+            return [cls._get_mul_nonrv_rv_tuple(expr)]
+        elif is_random(expr):
+            return [(S.One, expr)]
+---
+[T3] sympy/utilities/tests/test_codegen_rust.py L334-L359 | sympy.utilities.tests.test_codegen_rust.test_InOutArgument_order
+def test_InOutArgument_order():
+    # can specify the order as (x, y)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Rust", header=False,
+                      empty=False, argument_sequence=(x,y))
+    source = result[1]
+    expected = (
+        "fn test(x: f64, y: f64) -> f64 {\n"
+        "    let x = x.powi(2) + y;\n"
+        "    x\n"
+        "}\n"
+    )
+    assert source == expected
+    # make sure it gives (x, y) not (y, x)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Rust", header=False, empty=False)
+    source = result[1]
+    expected = (
+        "fn test(x: f64, y: f64) -> f64 {\n"
+        "    let x = x.powi(2) + y;\n"
+        "    x\n"
+        "}\n"
+    )
+    assert source == expected
+---
+[T3] sympy/utilities/tests/test_codegen_julia.py L3-L3 | sympy.utilities.tests.test_codegen_julia.import:from sympy.core import S, symbols, Eq, pi, Catalan, EulerGamma, Function
+from sympy.core import S, symbols, Eq, pi, Catalan, EulerGamma, Function
+---
+[T3] sympy/functions/__init__.py L14-L16 | sympy.functions.import:from sympy.functions.elementary.complexes import (re, im, sign, Abs,
+        conjugate, arg, polar_lift, periodic_argument, unbranched_argument,
+        principal_branch, transpose, adjoint, polarify, unpolarify)
+from sympy.functions.elementary.complexes import (re, im, sign, Abs,
+        conjugate, arg, polar_lift, periodic_argument, unbranched_argument,
+        principal_branch, transpose, adjoint, polarify, unpolarify)
+---
+[T3] sympy/utilities/tests/test_codegen_julia.py L471-L501 | sympy.utilities.tests.test_codegen_julia.test_jl_loops
+def test_jl_loops():
+    # Note: an Julia programmer would probably vectorize this across one or
+    # more dimensions.  Also, size(A) would be used rather than passing in m
+    # and n.  Perhaps users would expect us to vectorize automatically here?
+    # Or is it possible to represent such things using IndexedBase?
+    from sympy.tensor import IndexedBase, Idx
+    from sympy import symbols
+    n, m = symbols('n m', integer=True)
+    A = IndexedBase('A')
+    x = IndexedBase('x')
+    y = IndexedBase('y')
+    i = Idx('i', m)
+    j = Idx('j', n)
+    result, = codegen(('mat_vec_mult', Eq(y[i], A[i, j]*x[j])), "Julia",
+                      header=False, empty=False)
+    source = result[1]
+    expected = (
+        'function mat_vec_mult(y, A, m, n, x)\n'
+        '    for i = 1:m\n'
+        '        y[i] = 0\n'
+        '    end\n'
+        '    for i = 1:m\n'
+        '        for j = 1:n\n'
+        '            y[i] = %(rhs)s + y[i]\n'
+        '        end\n'
+        '    end\n'
+        '    return y\n'
+        'end\n'
+    )
+    assert (source == expected % {'rhs': 'A[%s,%s].*x[j]' % (i, j)} or
+            source == expected % {'rhs': 'x[j].*A[%s,%s]' % (i, j)})
+---
+[T3] sympy/stats/symbolic_multivariate_probability.py L273-L290 | sympy.stats.symbolic_multivariate_probability.CrossCovarianceMatrix._expand_single_argument
+@classmethod
+    def _expand_single_argument(cls, expr):
+        # return (coefficient, random_symbol) pairs:
+        if isinstance(expr, RandomSymbol):
+            return [(S.One, expr)]
+        elif isinstance(expr, Add):
+            outval = []
+            for a in expr.args:
+                if isinstance(a, (Mul, MatMul)):
+                    outval.append(cls._get_mul_nonrv_rv_tuple(a))
+                elif is_random(a):
+                    outval.append((S.One, a))
+
+            return outval
+        elif isinstance(expr, (Mul, MatMul)):
+            return [cls._get_mul_nonrv_rv_tuple(expr)]
+        elif is_random(expr):
+            return [(S.One, expr)]
+---
+[T3] sympy/utilities/codegen.py L363-L369 | sympy.utilities.codegen.Argument
+class Argument(Variable):
+    """An abstract Argument data structure: a name and a data type.
+
+    This structure is refined in the descendants below.
+
+    """
+    pass
+---
+[T3] sympy/functions/elementary/complexes.py L1112-L1138 | sympy.functions.elementary.complexes.periodic_argument.eval
+@classmethod
+    def eval(cls, ar, period):
+        # Our strategy is to evaluate the argument on the Riemann surface of the
+        # logarithm, and then reduce.
+        # NOTE evidently this means it is a rather bad idea to use this with
+        # period != 2*pi and non-polar numbers.
+        if not period.is_extended_positive:
+            return None
+        if period == oo and isinstance(ar, principal_branch):
+            return periodic_argument(*ar.args)
+        if isinstance(ar, polar_lift) and period >= 2*pi:
+            return periodic_argument(ar.args[0], period)
+        if ar.is_Mul:
+            newargs = [x for x in ar.args if not x.is_positive]
+            if len(newargs) != len(ar.args):
+                return periodic_argument(Mul(*newargs), period)
+        unbranched = cls._getunbranched(ar)
+        if unbranched is None:
+            return None
+        if unbranched.has(periodic_argument, atan2, atan):
+            return None
+        if period == oo:
+            return unbranched
+        if period != oo:
+            n = ceiling(unbranched/period - S.Half)*period
+            if not n.has(ceiling):
+                return unbranched - n
+---
+[T3] sympy/functions/special/bessel.py L50-L53 | sympy.functions.special.bessel.BesselBase.argument
+@property
+    def argument(self):
+        """ The argument of the Bessel-type function. """
+        return self.args[1]
+---
+[T3] sympy/utilities/tests/test_codegen_rust.py L3-L3 | sympy.utilities.tests.test_codegen_rust.import:from sympy.core import S, symbols, pi, Catalan, EulerGamma, Function
+from sympy.core import S, symbols, pi, Catalan, EulerGamma, Function
+---
+[T3] sympy/core/tests/test_args.py L2035-L2035 | sympy.core.tests.test_args.test_sympy__functions__elementary__complexes__periodic_argument.import:from sympy.functions.elementary.complexes import periodic_argument
+from sympy.functions.elementary.complexes import periodic_argument
+---
+[T3] sympy/utilities/tests/test_codegen_octave.py L525-L548 | sympy.utilities.tests.test_codegen_octave.test_m_InOutArgument_order
+def test_m_InOutArgument_order():
+    # can specify the order as (x, y)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Octave", header=False,
+                      empty=False, argument_sequence=(x,y))
+    source = result[1]
+    expected = (
+        "function x = test(x, y)\n"
+        "  x = x.^2 + y;\n"
+        "end\n"
+    )
+    assert source == expected
+    # make sure it gives (x, y) not (y, x)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Octave", header=False, empty=False)
+    source = result[1]
+    expected = (
+        "function x = test(x, y)\n"
+        "  x = x.^2 + y;\n"
+        "end\n"
+    )
+    assert source == expected
+---
+[T3] sympy/functions/special/hyper.py L711-L714 | sympy.functions.special.hyper.meijerg.argument
+@property
+    def argument(self):
+        """ Argument of the Meijer G-function. """
+        return self.args[2]
+---
+[T3] sympy/utilities/tests/test_codegen_julia.py L553-L578 | sympy.utilities.tests.test_codegen_julia.test_jl_InOutArgument_order
+def test_jl_InOutArgument_order():
+    # can specify the order as (x, y)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Julia", header=False,
+                      empty=False, argument_sequence=(x,y))
+    source = result[1]
+    expected = (
+        "function test(x, y)\n"
+        "    x = x.^2 + y\n"
+        "    return x\n"
+        "end\n"
+    )
+    assert source == expected
+    # make sure it gives (x, y) not (y, x)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Julia", header=False, empty=False)
+    source = result[1]
+    expected = (
+        "function test(x, y)\n"
+        "    x = x.^2 + y\n"
+        "    return x\n"
+        "end\n"
+    )
+    assert source == expected
+---
+# Preserved Dependencies
+EDGE sym_1137062dca88b5f9 --contains[EXTRACTED]--> sym_8676607c78d7bcd1 @L1112
+EDGE sym_1bb6d1c59e44dca7 --inherits[EXTRACTED]--> sym_6b0b763aa812ef49 @L395
+EDGE sym_8676607c78d7bcd1 --calls[EXTRACTED]--> sym_1137062dca88b5f9 @L1121
+EDGE sym_8676607c78d7bcd1 --calls[EXTRACTED]--> sym_1137062dca88b5f9 @L1123
+EDGE sym_8676607c78d7bcd1 --calls[EXTRACTED]--> sym_1137062dca88b5f9 @L1127
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

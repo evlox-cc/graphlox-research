@@ -1,0 +1,101 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1766
+
+## Issue Description
+quote qop options in Digest Auth
+Based on RFC2617 (http://tools.ietf.org/html/rfc2617), the value of
+'qop-options' directive should be quoted with double quotes:
+
+```
+qop-options
+     This directive is optional, but is made so only for backward
+     compatibility with RFC 2069 [6]; it SHOULD be used by all
+     implementations compliant with this version of the Digest
+     scheme. If present, it is a quoted string of one or more
+     tokens indicating the "quality of protection" values supported by
+     the server.  The value "auth" indicates authentication; the
+     value "auth-int" indicates authentication with
+     integrity protection; see the
+```
+
+curl comamnd-line tool also appends these quotes. You can see this
+by `curl -v --digest --user user:passwd http://example.com/digest-auth`.
+Unfortunately, some minor server-side implementations seem to be sensitive
+on this difference.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_a50cf3eba4944dc6
+---
+[UNRESOLVED_SYMBOL_MENTION: example.com]
+---
+[UNRESOLVED_SYMBOL_MENTION: tools.ietf]
+---
+[T2] requests/packages/charade/chardistribution.py | requests.packages.charade.chardistribution.CharDistributionAnalysis
+class CharDistributionAnalysis:
+    def __init__(self):
+            # Mapping table to get frequency order from char order (get from
+            # GetOrder()): ...
+---
+[T3] requests/packages/charade/chardistribution.py L98-L101 | requests.packages.charade.chardistribution.CharDistributionAnalysis.got_enough_data
+def got_enough_data(self):
+        # It is not necessary to receive all data to draw conclusion.
+        # For charset detection, certain amount of data is enough
+        return self._mTotalChars > ENOUGH_DATA_THRESHOLD
+---
+[T3] requests/packages/charade/chardistribution.py L103-L108 | requests.packages.charade.chardistribution.CharDistributionAnalysis.get_order
+def get_order(self, aBuf):
+        # We do not handle characters based on the original encoding string,
+        # but convert this encoding string to a number, here called order.
+        # This allows multiple encodings of a language to share one frequency
+        # table.
+        return -1
+---
+[T3] requests/packages/charade/compat.py L30-L34 | requests.packages.charade.compat.wrap_ord
+def wrap_ord(a):
+    if sys.version_info < (3, 0) and isinstance(a, base_str):
+        return ord(a)
+    else:
+        return a
+---
+[T2] requests/packages/charade/hebrewprober.py | requests.packages.charade.hebrewprober.HebrewProber
+class HebrewProber(CharSetProber):
+    def __init__(self): ...
+---
+[T3] requests/packages/charade/hebrewprober.py L180-L191 | requests.packages.charade.hebrewprober.HebrewProber.is_non_final
+def is_non_final(self, c):
+        # The normal Tsadi is not a good Non-Final letter due to words like
+        # 'lechotet' (to chat) containing an apostrophe after the tsadi. This
+        # apostrophe is converted to a space in FilterWithoutEnglishLetters
+        # causing the Non-Final tsadi to appear at an end of a word even
+        # though this is not the case in the original text.
+        # The letters Pe and Kaf rarely display a related behavior of not being
+        # a good Non-Final letter. Words like 'Pop', 'Winamp' and 'Mubarak'
+        # for example legally end with a Non-Final Pe or Kaf. However, the
+        # benefit of these letters as Non-Final letters outweighs the damage
+        # since these words are quite rare.
+        return wrap_ord(c) in [NORMAL_KAF, NORMAL_MEM, NORMAL_NUN, NORMAL_PE]
+---
+[T2] requests/packages/urllib3/_collections.py | requests.packages.urllib3._collections.RecentlyUsedContainer
+class RecentlyUsedContainer(MutableMapping):
+    """Provides a thread-safe dict-like container which maintains up to ``maxsize`` keys while throwing away the least-recently-used keys beyond ``maxsize``."""
+    def __init__(self, maxsize=10, dispose_func=None): ...
+---
+[T3] requests/packages/urllib3/_collections.py L54-L59 | requests.packages.urllib3._collections.RecentlyUsedContainer.__getitem__
+def __getitem__(self, key):
+        # Re-insert the item, moving it to the end of the eviction line.
+        with self.lock:
+            item = self._container.pop(key)
+            self._container[key] = item
+            return item
+---
+[T1] requests/utils.py L1-L584 | module requests.utils
+---
+# Preserved Dependencies
+EDGE sym_285b03e65ec28773 --contains[EXTRACTED]--> sym_32d8e85c9d864570 @L98
+EDGE sym_285b03e65ec28773 --contains[EXTRACTED]--> sym_f68b30f548c71db7 @L103
+EDGE sym_43812a0b9f0877ef --contains[EXTRACTED]--> sym_56dcfedc25a93df7 @L180
+EDGE sym_56dcfedc25a93df7 --calls[EXTRACTED]--> sym_4a136ff3634acf4a @L191
+EDGE sym_b4e49060e6837703 --contains[EXTRACTED]--> sym_1cfeb091470087a9 @L54
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

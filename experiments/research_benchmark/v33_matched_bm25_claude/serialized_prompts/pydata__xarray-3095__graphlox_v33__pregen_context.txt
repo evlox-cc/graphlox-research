@@ -1,0 +1,379 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: xarray/core/dataset.py (lines 324-328)
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    """A multi-dimensional, in memory, array database.
+
+    A dataset resembles an in-memory representation of a NetCDF file, and
+    consists of variables, coordinates and attributes which together form a
+FILE: xarray/core/dataset.py (lines 342-357)
+    def __init__(
+        self,
+        # could make a VariableArgs to use more generally, and refine these
+        # categories
+        data_vars: Mapping[Hashable, Union[
+            'DataArray',
+            Variable,
+            Tuple[Hashable, Any],
+            Tuple[Sequence[Hashable], Any],
+        ]] = None,
+        coords: Mapping[Hashable, Any] = None,
+        attrs: Mapping = None,
+        compat=None,
+    ):
+        """To load data from a file or file-like object, use the `open_dataset`
+        function.
+FILE: xarray/core/dataset.py (lines 403-430)
+        if compat is not None:
+            warnings.warn(
+                'The `compat` argument to Dataset is deprecated and will be '
+                'removed in 0.13.'
+                'Instead, use `merge` to control how variables are combined',
+                FutureWarning, stacklevel=2)
+        else:
+            compat = 'broadcast_equals'
+
+        self._variables = \
+            OrderedDict()  # type: OrderedDict[Any, Variable]
+        self._coord_names = set()  # type: Set[Hashable]
+        self._dims = {}  # type: Dict[Any, int]
+        self._attrs = None  # type: Optional[OrderedDict]
+        self._file_obj = None
+        if data_vars is None:
+            data_vars = {}
+        if coords is None:
+            coords = {}
+        self._set_init_vars_and_dims(data_vars, coords, compat)
+
+        # TODO(shoyer): expose indexes as a public argument in __init__
+        self._indexes = None  # type: Optional[OrderedDict[Any, pd.Index]]
+
+        if attrs is not None:
+            self.attrs = attrs
+        self._encoding = None  # type: Optional[Dict]
+        self._initialized = True
+FILE: xarray/core/dataset.py (lines 734-739)
+    @classmethod
+    def _from_vars_and_coord_names(cls, variables, coord_names, attrs=None):
+        dims = calculate_dimensions(variables)
+        return cls._construct_direct(variables, coord_names, dims, attrs)
+
+    # TODO(shoyer): renable type checking on this signature when pytype has a
+---
+FILE: xarray/core/dataarray.py (lines 298-313)
+
+    def _replace(
+        self,
+        variable: Variable = None,
+        coords=None,
+        name: Union[Hashable, None, ReprObject] = __default,
+    ) -> 'DataArray':
+        if variable is None:
+            variable = self.variable
+        if coords is None:
+            coords = self._coords
+        if name is self.__default:
+            name = self.name
+        return type(self)(variable, coords, name=name, fastpath=True)
+
+    def _replace_maybe_drop_dims(
+FILE: xarray/core/dataarray.py (lines 776-783)
+
+    def copy(
+        self,
+        deep: bool = True,
+        data: Any = None,
+    ) -> 'DataArray':
+        """Returns a copy of this array.
+
+FILE: xarray/core/dataarray.py (lines 851-856)
+        variable = self.variable.copy(deep=deep, data=data)
+        coords = OrderedDict((k, v.copy(deep=deep))
+                             for k, v in self._coords.items())
+        return self._replace(variable, coords)
+
+    def __copy__(self) -> 'DataArray':
+---
+FILE: xarray/core/common.py (lines 287-300)
+
+    def get_index(self, key: Hashable) -> pd.Index:
+        """Get an index for a dimension, with fall-back to a default RangeIndex
+        """
+        if key not in self.dims:
+            raise KeyError(key)
+
+        try:
+            return self.indexes[key]
+        except KeyError:
+            # need to ensure dtype=int64 in case range is empty on Python 2
+            return pd.Index(range(self.sizes[key]), name=key, dtype=np.int64)
+
+    def _calc_assign_results(self, kwargs: Mapping[str, T]
+FILE: xarray/core/common.py (lines 1005-1008)
+
+def full_like(other, fill_value, dtype: DTypeLike = None):
+    """Return a new object with the same shape and type as a given object.
+
+FILE: xarray/core/common.py (lines 1026-1045)
+    from .dataarray import DataArray
+    from .dataset import Dataset
+    from .variable import Variable
+
+    if isinstance(other, Dataset):
+        data_vars = OrderedDict(
+            (k, _full_like_variable(v, fill_value, dtype))
+            for k, v in other.data_vars.items())
+        return Dataset(data_vars, coords=other.coords, attrs=other.attrs)
+    elif isinstance(other, DataArray):
+        return DataArray(
+            _full_like_variable(other.variable, fill_value, dtype),
+            dims=other.dims, coords=other.coords, attrs=other.attrs,
+            name=other.name)
+    elif isinstance(other, Variable):
+        return _full_like_variable(other, fill_value, dtype)
+    else:
+        raise TypeError("Expected DataArray, Dataset, or Variable")
+---
+FILE: xarray/core/variable.py (lines 742-745)
+
+    def copy(self, deep=True, data=None):
+        """Returns a copy of this object.
+
+FILE: xarray/core/variable.py (lines 800-825)
+        if data is None:
+            data = self._data
+
+            if isinstance(data, indexing.MemoryCachedArray):
+                # don't share caching between copies
+                data = indexing.MemoryCachedArray(data.array)
+
+            if deep:
+                if isinstance(data, dask_array_type):
+                    data = data.copy()
+                elif not isinstance(data, PandasIndexAdapter):
+                    # pandas.Index is immutable
+                    data = np.array(data)
+        else:
+            data = as_compatible_data(data)
+            if self.shape != data.shape:
+                raise ValueError("Data shape {} must match shape of object {}"
+                                 .format(data.shape, self.shape))
+
+        # note:
+        # dims is already an immutable tuple
+        # attributes and encoding will be copied when the new Array is created
+        return type(self)(self.dims, data, self._attrs, self._encoding,
+                          fastpath=True)
+
+    def __copy__(self):
+FILE: xarray/core/variable.py (lines 1919-1922)
+
+    def copy(self, deep=True, data=None):
+        """Returns a copy of this object.
+
+FILE: xarray/core/variable.py (lines 1944-1961)
+        if data is None:
+            if deep:
+                # self._data should be a `PandasIndexAdapter` instance at this
+                # point, which doesn't have a copy method, so make a deep copy
+                # of the underlying `pandas.MultiIndex` and create a new
+                # `PandasIndexAdapter` instance with it.
+                data = PandasIndexAdapter(self._data.array.copy(deep=True))
+            else:
+                data = self._data
+        else:
+            data = as_compatible_data(data)
+            if self.shape != data.shape:
+                raise ValueError("Data shape {} must match shape of object {}"
+                                 .format(data.shape, self.shape))
+        return type(self)(self.dims, data, self._attrs,
+                          self._encoding, fastpath=True)
+
+    def equals(self, other, equiv=None):
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: xarray/core/dataset.py (imports)
+import copy
+import functools
+import sys
+import warnings
+from collections import OrderedDict, defaultdict
+from distutils.version import LooseVersion
+from numbers import Number
+from pathlib import Path
+import numpy as np
+---
+FILE: xarray/core/dataarray.py (imports)
+import functools
+import sys
+import warnings
+from collections import OrderedDict
+from numbers import Number
+import numpy as np
+import pandas as pd
+from ..plot.plot import _PlotMethods
+from . import (
+FILE: xarray/core/dataarray.py (lines 144-146)
+class DataArray(AbstractArray, DataWithCoords):
+    """N-dimensional array with labeled coordinates and dimensions.
+---
+FILE: xarray/core/common.py (imports)
+from collections import OrderedDict
+from contextlib import suppress
+from textwrap import dedent
+import numpy as np
+import pandas as pd
+from . import dtypes, duck_array_ops, formatting, ops
+from .arithmetic import SupportsArithmetic
+from .npcompat import DTypeLike
+from .options import _get_keep_attrs
+FILE: xarray/core/common.py (lines 253-255)
+class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
+    """Shared base class for Dataset and DataArray."""
+---
+FILE: xarray/backends/api.py (imports)
+import os.path
+import warnings
+from glob import glob
+from io import BytesIO
+from numbers import Number
+from pathlib import Path
+from textwrap import dedent
+import numpy as np
+from .. import Dataset, DataArray, backends, conventions, coding
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: xarray/backends/api.py (python) | LINES: L605-616 | PROVENANCE: disk_verified | FRESH: True | SHA256: 600ff3a0e377 | SCORE: 0.682 (lex=0.50, graph=0.43)
+SYMBOLS: xarray.backends.api._validate_datatypes_for_zarr_append, xarray.backends.api.open_mfdataset | ENCLOSING: L599: class _MultiFileCloser: | REASON: BM25F[array, data, data_vars, dataarray, dataset] + RESOLVED imports_from (xarray/core/dataset.py) + AST_REEXPORT(+0.20)
+SOURCE (lines 605-616):
+            f.close()
+
+
+def open_mfdataset(paths, chunks=None, concat_dim='_not_supplied',
+                   compat='no_conflicts', preprocess=None, engine=None,
+                   lock=None, data_vars='all', coords='different',
+                   combine='_old_auto', autoclose=None, parallel=False,
+                   **kwargs):
+    """Open multiple files as a single dataset.
+
+    If combine='by_coords' then the function ``combine_by_coords`` is used to 
+    combine the datasets into one before returning the result, and if
+---
+FILE: xarray/core/dataset.py (python) | LINES: L275-287, L730-743, L837-848 | PROVENANCE: disk_verified | FRESH: True | SHA256: 878d68d031b8 | SCORE: 0.747 (lex=1.00, graph=0.10)
+SYMBOLS: xarray.core.dataset.Dataset.copy, xarray.core.dataset.Dataset.__init__ | REASON: BM25F[array, bar, coordinates, coords, copy] + RESOLVED imports (xarray/core/variable.py)
+SOURCE (lines 275-287):
+        obj = Dataset(obj)
+    return obj
+
+
+class DataVariables(Mapping[Hashable, 'Union[DataArray, Dataset]']):
+    def __init__(self, dataset: 'Dataset'):
+        self._dataset = dataset
+
+    def __iter__(self) -> Iterator[Hashable]:
+        return (key for key in self._dataset._variables
+                if key not in self._dataset._coord_names)
+
+    def __len__(self) -> int:
+SOURCE (lines 730-743):
+        return obj
+
+    __default = object()
+
+    @classmethod
+    def _from_vars_and_coord_names(cls, variables, coord_names, attrs=None):
+        dims = calculate_dimensions(variables)
+        return cls._construct_direct(variables, coord_names, dims, attrs)
+
+    # TODO(shoyer): renable type checking on this signature when pytype has a
+    # good way to handle defaulting arguments to a sentinel value:
+    # https://github.com/python/mypy/issues/1803
+    def _replace(  # type: ignore
+        self,
+SOURCE (lines 837-848):
+                dim_names[dim] = idx.name
+        if dim_names:
+            obj = obj.rename(dim_names)
+        return obj
+
+    def copy(self, deep: bool = False, data: Mapping = None) -> 'Dataset':
+        """Returns a copy of this dataset.
+
+        If `deep=True`, a deep copy is made of each of the component variables.
+        Otherwise, a shallow copy of each of the component variable is made, so
+        that the underlying memory region of the new dataset is the same as in
+        the original dataset.
+---
+FILE: xarray/core/dataarray.py (python) | LINES: L294-317, L772-787 | PROVENANCE: disk_verified | FRESH: True | SHA256: 40e180d89ffe | SCORE: 0.705 (lex=0.64, graph=0.35)
+SYMBOLS: xarray.core.dataarray.DataArray.copy | REASON: BM25F[array, coordinates, coords, copy, data] + RESOLVED calls (xarray.core.variable.IndexVariable.copy) + AST_COMPANION(+0.15)
+SOURCE (lines 294-317):
+
+        self._file_obj = None
+
+        self._initialized = True  # type: bool
+
+    def _replace(
+        self,
+        variable: Variable = None,
+        coords=None,
+        name: Union[Hashable, None, ReprObject] = __default,
+    ) -> 'DataArray':
+        if variable is None:
+            variable = self.variable
+        if coords is None:
+            coords = self._coords
+        if name is self.__default:
+            name = self.name
+        return type(self)(variable, coords, name=name, fastpath=True)
+
+    def _replace_maybe_drop_dims(
+            self,
+            variable: Variable,
+            name: Union[str, None, utils.ReprObject] = __default
+    ) -> 'DataArray':
+SOURCE (lines 772-787):
+        dask.persist
+        """
+        ds = self._to_temp_dataset().persist(**kwargs)
+        return self._from_temp_dataset(ds)
+
+    def copy(
+        self,
+        deep: bool = True,
+        data: Any = None,
+    ) -> 'DataArray':
+        """Returns a copy of this array.
+
+        If `deep=True`, a deep copy is made of the data array.
+        Otherwise, a shallow copy is made, so each variable in the new
+        array's dataset is also a variable in this array's dataset.
+---
+FILE: xarray/core/common.py (python) | LINES: L285-302, L1003-1010 | PROVENANCE: disk_verified | FRESH: True | SHA256: 735633759149 | SCORE: 0.694 (lex=0.58, graph=0.45)
+SYMBOLS: xarray.core.common.full_like | ENCLOSING: L253: class DataWithCoords(SupportsArithmetic, AttrAccessMixin): | REASON: BM25F[array, coords, data, data_vars, dataarray] + RESOLVED imports_from (xarray/tests/test_dataset.py) + AST_COMPANION(+0.15)
+SOURCE (lines 285-302):
+        dims = get_squeeze_dims(self, dim, axis)
+        return self.isel(drop=drop, **{d: 0 for d in dims})
+
+    def get_index(self, key: Hashable) -> pd.Index:
+        """Get an index for a dimension, with fall-back to a default RangeIndex
+        """
+        if key not in self.dims:
+            raise KeyError(key)
+
+        try:
+            return self.indexes[key]
+        except KeyError:
+            # need to ensure dtype=int64 in case range is empty on Python 2
+            return pd.Index(range(self.sizes[key]), name=key, dtype=np.int64)
+
+    def _calc_assign_results(self, kwargs: Mapping[str, T]
+                             ) -> MutableMapping[str, T]:
+        results = SortedKeysDict()  # type: SortedKeysDict[str, T]
+SOURCE (lines 1003-1010):
+        raise NotImplementedError
+
+
+def full_like(other, fill_value, dtype: DTypeLike = None):
+    """Return a new object with the same shape and type as a given object.
+
+    Parameters
+    ----------

@@ -1,0 +1,52 @@
+{
+  "classification": "validation_failure",
+  "condition": "C_graphlox_v27",
+  "context_tokens": 1972,
+  "eval_count": 320,
+  "eval_duration_ms": 53319.78,
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py\nindex 90c109458c9a..b5f3e4d2a1b3 100644\n--- a/django/db/backends/mysql/operations.py\n+++ b/django/db/backends/mysql/operations.py\n@@ -247,7 +247,7 @@ class DatabaseOperations(BaseDatabaseOperations):  # enclosing class\n         if value in (0, 1):\n             value = bool(value)\n         return value\n-    def convert_datetimefield_value(self, value, expression, connection):\n+    def convert_datetimefield_value(self, value, expression, connection, tz=None):\n         if isinstance(value, datetime.datetime):\n             if settings.USE_TZ:\n                 if value.tzinfo is None:\n@@ -255,7 +255,7 @@ class DatabaseOperations(BaseDatabaseOperations):  # enclosing class\n                     value = timezone.make_aware(value, timezone.get_current_timezone())\n                 else:\n                     value = value.astimezone(timezone.get_current_timezone())\n-            return value.strftime('%Y-%m-%d %H:%M:%S.%f')\n+            return value.strftime('%Y-%m-%d %H:%M:%S.%f') if tz is None else value.astimezone(tz).strftime('%Y-%m-%d %H:%M:%S.%f')\n         return value\n",
+  "model": "qwen2.5-coder:7b",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "patch_application": {
+    "applied": false
+  },
+  "patch_extracted": true,
+  "patch_valid": false,
+  "prompt_eval_count": 3310,
+  "prompt_eval_duration_ms": 70875.43,
+  "raw_response": "```diff\ndiff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py\nindex 90c109458c9a..b5f3e4d2a1b3 100644\n--- a/django/db/backends/mysql/operations.py\n+++ b/django/db/backends/mysql/operations.py\n@@ -247,7 +247,7 @@ class DatabaseOperations(BaseDatabaseOperations):  # enclosing class\n         if value in (0, 1):\n             value = bool(value)\n         return value\n-    def convert_datetimefield_value(self, value, expression, connection):\n+    def convert_datetimefield_value(self, value, expression, connection, tz=None):\n         if isinstance(value, datetime.datetime):\n             if settings.USE_TZ:\n                 if value.tzinfo is None:\n@@ -255,7 +255,7 @@ class DatabaseOperations(BaseDatabaseOperations):  # enclosing class\n                     value = timezone.make_aware(value, timezone.get_current_timezone())\n                 else:\n                     value = value.astimezone(timezone.get_current_timezone())\n-            return value.strftime('%Y-%m-%d %H:%M:%S.%f')\n+            return value.strftime('%Y-%m-%d %H:%M:%S.%f') if tz is None else value.astimezone(tz).strftime('%Y-%m-%d %H:%M:%S.%f')\n         return value\n```",
+  "retrieval_summary": {
+    "file_f1": 0.2857,
+    "file_precision": 0.3333,
+    "file_recall": 0.25,
+    "index_ms": 16254.52,
+    "query_ms": 468.26,
+    "selected_files": [
+      "django/db/backends/base/operations.py",
+      "django/db/backends/mysql/operations.py",
+      "django/utils/timezone.py"
+    ],
+    "symbol_recall": 0.0,
+    "token_budget": 2000,
+    "tokens_used": 1972
+  },
+  "run_id": "django__django-11138__C_graphlox_v27__1798378073",
+  "task_id": "django__django-11138",
+  "test_result": {
+    "executed": false,
+    "passed": false
+  },
+  "timestamp_utc": "2026-12-27T13:29:58.185716+00:00",
+  "total_duration_ms": 124207.62,
+  "validation_errors": [
+    "Hunk #2 count mismatch: header (-7,+7) vs body (-5,+5)"
+  ],
+  "wall_elapsed_s": 124.21
+}

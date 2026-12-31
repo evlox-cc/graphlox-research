@@ -1,0 +1,303 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8593
+
+## Issue Description
+autodoc: `:meta public:` does not effect to variables
+**Describe the bug**
+autodoc: `:meta public:` does not effect to variables.
+
+**To Reproduce**
+
+```
+# example.py
+_foo = None  #: :meta public:
+```
+```
+# index.rst
+.. automodule:: example
+   :members:
+```
+
+I expect `_foo` is shown on the built document, but not shown.
+
+**Expected behavior**
+`_foo` should be shown on the built document.
+
+**Your project**
+No
+
+**Screenshots**
+No
+
+**Environment info**
+- OS: Mac
+- Python version: 3.9.1
+- Sphinx version: HEAD of 3.x
+- Sphinx extensions: sphinx.ext.autodoc
+- Extra tools: No
+
+**Additional context**
+No
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_1f7c486d1ae45bde
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: example.py (not found in graph)]
+---
+[T2] sphinx/addnodes.py | sphinx.addnodes.desc_signature_line
+class desc_signature_line(nodes.Part, nodes.Inline, nodes.FixedTextElement):
+    ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTIdentifier.describe_signature
+class ASTIdentifier(ASTBaseBase):
+    def describe_signature(self, signode: TextElement, mode: str, env: "BuildEnvironment",
+                           prefix: str, symbol: "Symbol") -> None:
+        # note: slightly different signature of describe_signature due to the prefix: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTFunctionParameter.describe_signature
+class ASTFunctionParameter(ASTBase):
+    def describe_signature(self, signode: Any, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTArray.describe_signature
+class ASTArray(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTDeclaratorNameParam.describe_signature
+class ASTDeclaratorNameParam(ASTDeclarator):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTDeclaratorParen.describe_signature
+class ASTDeclaratorParen(ASTDeclarator):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTType.describe_signature
+class ASTType(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTTypeWithInit.describe_signature
+class ASTTypeWithInit(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTMacroParameter.describe_signature
+class ASTMacroParameter(ASTBase):
+    def describe_signature(self, signode: Any, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTUnion.describe_signature
+class ASTUnion(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTDeclaration.describe_signature
+class ASTDeclaration(ASTBaseBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", options: Dict) -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTIdentifier.describe_signature
+class ASTIdentifier(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str, env: "BuildEnvironment",
+                           prefix: str, templateArgs: str, symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTParametersQualifiers.describe_signature
+class ASTParametersQualifiers(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTDeclaratorParen.describe_signature
+class ASTDeclaratorParen(ASTDeclarator):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTypeUsing.describe_signature
+class ASTTypeUsing(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTEnumerator.describe_signature
+class ASTEnumerator(ASTBase):
+    def describe_signature(self, signode: TextElement, mode: str,
+                           env: "BuildEnvironment", symbol: "Symbol") -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateIntroduction
+class ASTTemplateIntroduction(ASTBase):
+    def __init__(self, concept: ASTNestedName,
+                     params: List[ASTTemplateIntroductionParameter]) -> None: ...
+    def get_id(self, version: int) -> str: ...
+    def _stringify(self, transform: StringifyTransform) -> str: ...
+    def describe_signature_as_introducer(
+                self, parentNode: desc_signature, mode: str,
+                env: "BuildEnvironment", symbol: "Symbol", lineSpec: bool) -> None:
+            # Note: 'lineSpec' has no effect on template introductions.: ...
+---
+[T3] sphinx/domains/cpp.py L3528-L3543 | sphinx.domains.cpp.ASTTemplateIntroduction.describe_signature_as_introducer
+def describe_signature_as_introducer(
+            self, parentNode: desc_signature, mode: str,
+            env: "BuildEnvironment", symbol: "Symbol", lineSpec: bool) -> None:
+        # Note: 'lineSpec' has no effect on template introductions.
+        signode = addnodes.desc_signature_line()
+        parentNode += signode
+        signode.sphinx_line_type = 'templateIntroduction'
+        self.concept.describe_signature(signode, 'markType', env, symbol)
+        signode += nodes.Text('{')
+        first = True
+        for param in self.params:
+            if not first:
+                signode += nodes.Text(', ')
+            first = False
+            param.describe_signature(signode, mode, env, symbol)
+        signode += nodes.Text('}')
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTDeclaration.describe_signature
+class ASTDeclaration(ASTBase):
+    def describe_signature(self, signode: desc_signature, mode: str,
+                           env: "BuildEnvironment", options: Dict) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.type_to_xref
+def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref: ...
+---
+[T3] sphinx/ext/__init__.py L1-L10 | sphinx.ext
+"""
+    sphinx.ext
+    ~~~~~~~~~~
+
+    Contains Sphinx features not activated by default.
+
+    :copyright: Copyright 2007-2020 by the Sphinx team, see AUTHORS.
+    :license: BSD, see LICENSE for details.
+"""
+
+---
+[T2] sphinx/transforms/post_transforms/code.py | sphinx.transforms.post_transforms.code
+# module: sphinx.transforms.post_transforms.code
+class HighlightLanguageTransform(SphinxTransform):
+class HighlightLanguageVisitor(nodes.NodeVisitor):
+class TrimDoctestFlagsTransform(SphinxTransform):
+def setup(app: Sphinx) -> Dict[str, Any]: ...
+---
+[T3] sphinx/transforms/post_transforms/code.py L20-L20 | sphinx.transforms.post_transforms.code.import:from sphinx.ext import doctest
+from sphinx.ext import doctest
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests.is_ssl_error
+def is_ssl_error(exc: Exception) -> bool: ...
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests.get
+def get(url: str, **kwargs: Any) -> requests.Response: ...
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests.head
+def head(url: str, **kwargs: Any) -> requests.Response: ...
+---
+[T1] tests/test_domain_py.py L1-L915 | module tests.test_domain_py
+---
+[T1] tests/test_ext_autodoc.py L1-L2238 | module tests.test_ext_autodoc
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_parse_name
+def test_parse_name(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_format_signature
+def test_format_signature(app): ...
+---
+[T3] tests/test_ext_autodoc.py L1414-L1422 | tests.test_ext_autodoc.test_imported_partialfunction_should_not_shown_without_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_imported_partialfunction_should_not_shown_without_imported_members(app):
+    options = {"members": None}
+    actual = do_autodoc(app, 'module', 'target.imported_members', options)
+    assert list(actual) == [
+        '',
+        '.. py:module:: target.imported_members',
+        ''
+    ]
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_typed_instance_variables
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='py36+ is available since python3.6.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_typed_instance_variables(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_typed_inherited_instance_variables
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='py36+ is available since python3.6.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_typed_inherited_instance_variables(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_singledispatchmethod
+@pytest.mark.skipif(sys.version_info < (3, 8),
+                    reason='singledispatchmethod is available since python3.8')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_singledispatchmethod(app): ...
+---
+[T2] tests/test_ext_autodoc_autoattribute.py | tests.test_ext_autodoc_autoattribute.test_autoattribute_typed_variable
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='python 3.6+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autoattribute_typed_variable(app): ...
+---
+[T2] tests/test_ext_autodoc_autoattribute.py | tests.test_ext_autodoc_autoattribute.test_autoattribute_typed_variable_in_alias
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='python 3.6+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autoattribute_typed_variable_in_alias(app): ...
+---
+[T2] tests/test_ext_autodoc_autodata.py | tests.test_ext_autodoc_autodata.test_autodata_typed_variable
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='python 3.6+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodata_typed_variable(app): ...
+---
+[T1] tests/test_intl.py L1-L1307 | module tests.test_intl
+---
+[T2] tests/test_intl.py | tests.test_intl._info
+@pytest.fixture(autouse=True)
+def _info(app): ...
+---
+[T3] tests/test_intl.py L87-L89 | tests.test_intl.assert_count
+def assert_count(expected_expr, result, count):
+    find_pair = (expected_expr, result)
+    assert len(re.findall(*find_pair)) == count, find_pair
+---
+[T2] tests/test_intl.py | tests.test_intl.test_additional_targets_should_not_be_translated
+@sphinx_intl
+@pytest.mark.sphinx('html')
+@pytest.mark.test_params(shared_result='test_intl_basic')
+def test_additional_targets_should_not_be_translated(app): ...
+---
+# Preserved Dependencies
+EDGE sym_05454466b672366a --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L50
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_0fb711993ef3c9e1 @L136
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_1fb535105186a986 @L97
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_24ece5c560f85e92 @L1936
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_49bbcf5635c2c841 @L1659
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_64411df569be03cc @L1414
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L33
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_da1c27c2f65d652c @L1560
+EDGE sym_0c2ff91a7de20740 --contains[EXTRACTED]--> sym_7b96d2273610668b @L20
+EDGE sym_0e78948037cfd321 --calls[EXTRACTED]--> sym_378028876becb9b2 @L3532
+EDGE sym_24ece5c560f85e92 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1941
+EDGE sym_3b3fef08f09963a5 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L50
+EDGE sym_3e4bc8ee9d890d96 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L63
+EDGE sym_49bbcf5635c2c841 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1665
+EDGE sym_64411df569be03cc --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1417
+EDGE sym_737a768c0b357441 --calls[EXTRACTED]--> sym_378028876becb9b2 @L3690
+EDGE sym_737a768c0b357441 --calls[EXTRACTED]--> sym_378028876becb9b2 @L3699
+EDGE sym_737a768c0b357441 --calls[EXTRACTED]--> sym_378028876becb9b2 @L3740
+EDGE sym_b1dc5c0cf8be5f0c --calls[EXTRACTED]--> sym_378028876becb9b2 @L1413
+EDGE sym_bd3694a8059dc324 --contains[EXTRACTED]--> sym_0e78948037cfd321 @L3528
+EDGE sym_c913778be171d866 --contains[EXTRACTED]--> sym_12593e785af02b35 @L60
+EDGE sym_c913778be171d866 --contains[EXTRACTED]--> sym_94cae730c8d62e3b @L87
+EDGE sym_c913778be171d866 --contains[EXTRACTED]--> sym_f1f7980b47ec9d82 @L1041
+EDGE sym_da1c27c2f65d652c --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1565
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1051
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1055
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1059
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1064
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1072
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1079
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1087
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1095
+EDGE sym_f1f7980b47ec9d82 --calls[EXTRACTED]--> sym_94cae730c8d62e3b @L1099
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

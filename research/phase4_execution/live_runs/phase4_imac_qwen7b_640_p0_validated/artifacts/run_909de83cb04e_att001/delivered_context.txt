@@ -1,0 +1,75 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-19783
+
+## Issue Description
+Dagger() * IdentityOperator() is not simplified
+As discussed on the mailing list the following does not work.
+```
+from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.operator import Operator
+from sympy.physics.quantum import IdentityOperator
+A = Operators('A')
+Identity = IdentityOperator()
+A * Identity #This gives A, correctly
+B = Dagger(A)
+B * Identity #This returns A^\dagger I 
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] sympy/physics/quantum/__init__.py | sympy.physics.quantum
+# module: sympy.physics.quantum
+---
+[T2] sympy/physics/quantum/dagger.py | sympy.physics.quantum.dagger
+# module: sympy.physics.quantum.dagger
+class Dagger(adjoint):
+---
+[T2] sympy/physics/secondquant.py | sympy.physics.secondquant.Dagger
+class Dagger(Expr):
+    def __new__(cls, arg): ...
+    @classmethod
+        def eval(cls, arg): ...
+    def _dagger_(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator
+# module: sympy.physics.quantum.operator
+class Operator(QExpr):
+class HermitianOperator(Operator):
+class UnitaryOperator(Operator):
+class IdentityOperator(Operator):
+class OuterProduct(Operator):
+class DifferentialOperator(Operator):
+---
+[T2] sympy/physics/quantum/dagger.py | sympy.physics.quantum.dagger.Dagger
+class Dagger(adjoint):
+    def __new__(cls, arg): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator
+class IdentityOperator(Operator):
+    @property
+        def dimension(self): ...
+    @classmethod
+        def default_args(self): ...
+    def __init__(self, *args, **hints): ...
+    def _eval_commutator(self, other, **hints): ...
+    def _eval_anticommutator(self, other, **hints): ...
+    def _eval_inverse(self): ...
+    def _eval_adjoint(self): ...
+    def _apply_operator(self, ket, **options): ...
+    def _eval_power(self, exp): ...
+    def _print_contents(self, printer, *args): ...
+    def _print_contents_pretty(self, printer, *args): ...
+    def _print_contents_latex(self, printer, *args): ...
+    def __mul__(self, other): ...
+    def _represent_default_basis(self, **options): ...
+---
+# Preserved Dependencies
+EDGE sym_66c405914ec2d7fe --imports[EXTRACTED]--> sym_c4844d0dce0f9034 @L39
+EDGE sym_66c405914ec2d7fe --imports[EXTRACTED]--> sym_dafcaada485afee5 @L47
+EDGE sym_71d3979356a52348 --contains[EXTRACTED]--> sym_c4844d0dce0f9034 @L13
+EDGE sym_bf083878b759a576 --imports[EXTRACTED]--> sym_c4844d0dce0f9034 @L16
+EDGE sym_bf083878b759a576 --contains[EXTRACTED]--> sym_dafcaada485afee5 @L249
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

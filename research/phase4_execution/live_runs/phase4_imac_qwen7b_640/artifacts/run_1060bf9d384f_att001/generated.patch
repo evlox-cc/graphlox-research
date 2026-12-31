@@ -1,0 +1,33 @@
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -737,6 +737,10 @@ def label(
+         self,
+         formatter: Formatter | None = None, *,
+         concise: bool = False,
++        offset: bool = False,
++        offset_threshold: int = 5,
++        useoffset: bool = True,
+     ) -> Temporal:
+         """
+         Configure the appearance of tick labels for the scale's axis or legend.
+@@ -745,6 +749,10 @@ def label(
+         formatter : :class:`matplotlib.ticker.Formatter` subclass
+             Pre-configured formatter to use; other parameters will be ignored.
+         concise : bool
++        offset : bool
++            If True, use :class:`matplotlib.dates.ConciseDateFormatter` to make
++            the tick labels as compact as possible.
++        offset_threshold : int
++            The threshold for using the offset.
+         Returns
+         -------
+         scale
+@@ -752,6 +760,10 @@ def label(
+         """
+         new = copy(self)
+         new._label_params = {"formatter": formatter, "concise": concise}
++        new._label_params["offset"] = offset
++        new._label_params["offset_threshold"] = offset_threshold
++        new._label_params["useoffset"] = useoffset
+         return new

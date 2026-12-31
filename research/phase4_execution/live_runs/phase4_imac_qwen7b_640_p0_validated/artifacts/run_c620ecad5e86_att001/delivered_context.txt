@@ -1,0 +1,439 @@
+# Repository: pydata/xarray
+# Task ID: pydata__xarray-6992
+
+## Issue Description
+index refactor: more `_coord_names` than `_variables` on Dataset
+### What happened?
+
+`xr.core.dataset.DataVariables` assumes that everything that is in `ds._dataset._variables` and not in `self._dataset._coord_names` is a "data variable". However, since the index refactor we can end up with more `_coord_names` than `_variables` which breaks a number of stuff (e.g. the repr).
+
+### What did you expect to happen?
+
+Well it seems this assumption is now wrong.
+
+### Minimal Complete Verifiable Example
+
+```Python
+ds = xr.Dataset(coords={"a": ("x", [1, 2, 3]), "b": ("x", ['a', 'b', 'c'])})
+ds.set_index(z=['a', 'b']).reset_index("z", drop=True)
+```
+
+
+### MVCE confirmation
+
+- [ ] Minimal example — the example is as focused as reasonably possible to demonstrate the underlying issue in xarray.
+- [ ] Complete example — the example is self-contained, including all data and the text of any traceback.
+- [ ] Verifiable example — the example copy & pastes into an IPython prompt or [Binder notebook](https://mybinder.org/v2/gh/pydata/xarray/main?urlpath=lab/tree/doc/examples/blank_template.ipynb), returning the result.
+- [ ] New issue — a search of GitHub Issues suggests this is not a duplicate.
+
+### Relevant log output
+
+```Python
+ValueError: __len__() should return >= 0
+```
+
+
+### Anything else we need to know?
+
+The error comes from here
+
+https://github.com/pydata/xarray/blob/63ba862d03c8d0cd8b44d2071bc360e9fed4519d/xarray/core/dataset.py#L368
+
+Bisected to #5692 - which probably does not help too much.
+
+
+### Environment
+
+<details>
+
+
+
+</details>
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_1ca21ee1566f7ab5
+---
+[UNRESOLVED_SYMBOL_MENTION: ds._dataset]
+---
+[UNRESOLVED_SYMBOL_MENTION: ds._dataset._variables]
+---
+[T1] xarray/backends/api.py L1-L1664 | module xarray.backends.api
+---
+[T2] xarray/backends/file_manager.py | xarray.backends.file_manager.CachingFileManager
+class CachingFileManager(FileManager):
+    """Wrapper for automatically opening and closing file objects."""
+    def __init__(
+            self,
+            opener,
+            *args,
+            mode=_DEFAULT_MODE,
+            kwargs=None,
+            lock=None,
+            cache=None,
+            ref_counts=None,
+        ): ...
+---
+[T1] xarray/coding/times.py L1-L720 | module xarray.coding.times
+---
+[T3] xarray/coding/times.py L121-L152 | xarray.coding.times._ensure_padded_year
+def _ensure_padded_year(ref_date):
+    # Reference dates without a padded year (e.g. since 1-1-1 or since 2-3-4)
+    # are ambiguous (is it YMD or DMY?). This can lead to some very odd
+    # behaviour e.g. pandas (via dateutil) passes '1-1-1 00:00:0.0' as
+    # '2001-01-01 00:00:00' (because it assumes a) DMY and b) that year 1 is
+    # shorthand for 2001 (like 02 would be shorthand for year 2002)).
+
+    # Here we ensure that there is always a four-digit year, with the
+    # assumption being that year comes first if we get something ambiguous.
+    matches_year = re.match(r".*\d{4}.*", ref_date)
+    if matches_year:
+        # all good, return
+        return ref_date
+
+    # No four-digit strings, assume the first digits are the year and pad
+    # appropriately
+    matches_start_digits = re.match(r"(\d+)(.*)", ref_date)
+    if not matches_start_digits:
+        raise ValueError(f"invalid reference date for time units: {ref_date}")
+    ref_year, everything_else = (s for s in matches_start_digits.groups())
+    ref_date_padded = f"{int(ref_year):04d}{everything_else}"
+
+    warning_msg = (
+        f"Ambiguous reference date string: {ref_date}. The first value is "
+        "assumed to be the year hence will be padded with zeros to remove "
+        f"the ambiguity (the padded reference date string is: {ref_date_padded}). "
+        "To remove this message, remove the ambiguity by padding your reference "
+        "date strings with zeros."
+    )
+    warnings.warn(warning_msg, SerializationWarning)
+
+    return ref_date_padded
+---
+[T3] xarray/coding/times.py L155-L167 | xarray.coding.times._unpack_netcdf_time_units
+def _unpack_netcdf_time_units(units):
+    # CF datetime units follow the format: "UNIT since DATE"
+    # this parses out the unit and date allowing for extraneous
+    # whitespace. It also ensures that the year is padded with zeros
+    # so it will be correctly understood by pandas (via dateutil).
+    matches = re.match(r"(.+) since (.+)", units)
+    if not matches:
+        raise ValueError(f"invalid time units: {units}")
+
+    delta_units, ref_date = (s.strip() for s in matches.groups())
+    ref_date = _ensure_padded_year(ref_date)
+
+    return delta_units, ref_date
+---
+[T1] xarray/core/alignment.py L1-L1051 | module xarray.core.alignment
+---
+[T1] xarray/core/combine.py L1-L1000 | module xarray.core.combine
+---
+[T2] xarray/core/common.py | xarray.core.common.DataWithCoords.__getitem__
+class DataWithCoords(AttrAccessMixin):
+    def __getitem__(self, value):
+        # implementations of this class should implement this method: ...
+---
+[T2] xarray/core/common.py | xarray.core.common._contains_datetime_like_objects
+def _contains_datetime_like_objects(var) -> bool: ...
+---
+[T2] xarray/core/coordinates.py | xarray.core.coordinates.Coordinates
+class Coordinates(Mapping[Hashable, "DataArray"]):
+    __slots__ = ()
+---
+[T2] xarray/core/dataarray.py | xarray.core.dataarray.DataArray.reset_index
+class DataArray(
+    AbstractArray, DataWithCoords, DataArrayArithmetic, DataArrayReductions
+):
+    def reset_index(
+        self,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> DataArray: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._coord_names
+_coord_names: set[Hashable]
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.__init__
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def __init__(
+        self,
+        # could make a VariableArgs to use more generally, and refine these
+        # categories
+        data_vars: Mapping[Any, Any] | None = None,
+        coords: Mapping[Any, Any] | None = None,
+        attrs: Mapping[Any, Any] | None = None,
+    ) -> None:
+        # TODO(shoyer): expose indexes as a public argument in __init__: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._replace_with_new_dims
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _replace_with_new_dims(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable],
+        coord_names: set | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        indexes: dict[Hashable, Index] | None = None,
+        inplace: bool = False,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._replace_vars_and_dims
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _replace_vars_and_dims(
+        self: T_Dataset,
+        variables: dict[Hashable, Variable],
+        coord_names: set | None = None,
+        dims: dict[Hashable, int] | None = None,
+        attrs: dict[Hashable, Any] | None | Default = _default,
+        inplace: bool = False,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.copy
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def copy(
+        self: T_Dataset, deep: bool = False, data: Mapping | None = None
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.as_numpy
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def as_numpy(self: T_Dataset) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._copy_listed
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _copy_listed(self: T_Dataset, names: Iterable[Hashable]) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._setitem_check.import:from .alignment import align
+from .alignment import align
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._setitem_check.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.__delitem__
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def __delitem__(self, key: Hashable) -> None: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._validate_interp_indexers
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _validate_interp_indexers(
+        self, indexers: Mapping[Any, Any]
+    ) -> Iterator[tuple[Hashable, Variable]]: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.isel
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def isel(
+        self: T_Dataset,
+        indexers: Mapping[Any, Any] | None = None,
+        drop: bool = False,
+        missing_dims: ErrorOptionsWithWarn = "raise",
+        **indexers_kwargs: Any,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.interp.import:from . import missing
+from . import missing
+---
+[T3] xarray/core/dataset.py L3293-L3298 | xarray.core.dataset.Dataset.interp.maybe_variable
+def maybe_variable(obj, k):
+            # workaround to get variable for dimension without coordinate.
+            try:
+                return obj._variables[k]
+            except KeyError:
+                return as_variable((k, range(obj.dims[k])))
+---
+[T3] xarray/core/dataset.py L3300-L3314 | xarray.core.dataset.Dataset.interp._validate_interp_indexer
+def _validate_interp_indexer(x, new_x):
+            # In the case of datetimes, the restrictions placed on indexers
+            # used with interp are stronger than those which are placed on
+            # isel, so we need an additional check after _validate_indexers.
+            if _contains_datetime_like_objects(
+                x
+            ) and not _contains_datetime_like_objects(new_x):
+                raise TypeError(
+                    "When interpolating over a datetime-like "
+                    "coordinate, the coordinates to "
+                    "interpolate to must be either datetime "
+                    "strings or datetimes. "
+                    "Instead got\n{}".format(new_x)
+                )
+            return x, new_x
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._rename
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _rename(
+        self: T_Dataset,
+        name_dict: Mapping[Any, Hashable] | None = None,
+        **names: Hashable,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.rename_dims
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def rename_dims(
+        self: T_Dataset,
+        dims_dict: Mapping[Any, Hashable] | None = None,
+        **dims: Hashable,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.rename_vars
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def rename_vars(
+        self: T_Dataset, name_dict: Mapping[Any, Hashable] = None, **names: Hashable
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.reset_index
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def reset_index(
+        self: T_Dataset,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._get_stack_index
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _get_stack_index(
+        self,
+        dim,
+        multi=False,
+        create_index=False,
+    ) -> tuple[Index | None, dict[Hashable, Variable]]: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.update
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def update(self: T_Dataset, other: CoercibleMapping) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._assert_all_in_dataset
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _assert_all_in_dataset(
+        self, names: Iterable[Hashable], virtual_okay: bool = False
+    ) -> None: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.drop
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def drop(
+        self: T_Dataset,
+        labels=None,
+        dim=None,
+        *,
+        errors: ErrorOptions = "raise",
+        **labels_kwargs,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.drop_dims
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def drop_dims(
+        self: T_Dataset,
+        drop_dims: Hashable | Iterable[Hashable],
+        *,
+        errors: ErrorOptions = "raise",
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._inplace_binary_op.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._inplace_binary_op.import:from .groupby import GroupBy
+from .groupby import GroupBy
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._calculate_binary_op
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def _calculate_binary_op(
+        self, f, other, join="inner", inplace: bool = False
+    ) -> Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.roll
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def roll(
+        self: T_Dataset,
+        shifts: Mapping[Any, int] | None = None,
+        roll_coords: bool = False,
+        **shifts_kwargs: int,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.sortby
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def sortby(
+        self: T_Dataset,
+        variables: Hashable | DataArray | list[Hashable | DataArray],
+        ascending: bool = True,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._integrate_one.import:from .variable import Variable
+from .variable import Variable
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.argmin
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def argmin(self: T_Dataset, dim: Hashable | None = None, **kwargs) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.argmax
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def argmax(self: T_Dataset, dim: Hashable | None = None, **kwargs) -> T_Dataset: ...
+---
+[T2] xarray/core/merge.py | xarray.core.merge.merge_data_and_coords
+def merge_data_and_coords(data_vars, coords, compat="broadcast_equals", join="outer"): ...
+---
+[T3] xarray/core/parallel.py L87-L95 | xarray.core.parallel.dataarray_to_dataset
+def dataarray_to_dataset(obj: DataArray) -> Dataset:
+    # only using _to_temp_dataset would break
+    # func = lambda x: x.to_dataset()
+    # since that relies on preserving name.
+    if obj.name is None:
+        dataset = obj._to_temp_dataset()
+    else:
+        dataset = obj.to_dataset()
+    return dataset
+---
+[T2] xarray/core/variable.py | xarray.core.variable.as_variable
+def as_variable(obj, name=None) -> Variable | IndexVariable: ...
+---
+# Preserved Dependencies
+EDGE sym_0326b4d0128b1a13 --contains[EXTRACTED]--> sym_4f76cd301590d6a4 @L121
+EDGE sym_0326b4d0128b1a13 --contains[EXTRACTED]--> sym_84e065cb666183ac @L155
+EDGE sym_6d2c36ca70aea818 --calls[EXTRACTED]--> sym_40eed959e128f998 @L600
+EDGE sym_84e065cb666183ac --calls[EXTRACTED]--> sym_4f76cd301590d6a4 @L165
+EDGE sym_ce44f12424a67fb2 --calls[EXTRACTED]--> sym_7bfa7e20c1ac6ef0 @L3298
+EDGE sym_eae9bccb9d0da485 --calls[EXTRACTED]--> sym_9b688c1f93d30933 @L3304
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,83 @@
+# GraphLox Selected Context | repo=repo_7e10516597256292
+---
+[UNRESOLVED_SYMBOL_MENTION: DummyMiddleware]
+---
+[UNRESOLVED_SYMBOL_MENTION: middleware.DummyMiddleware]
+---
+[T2] django/core/handlers/asgi.py | django.core.handlers.asgi
+# module: django.core.handlers.asgi
+class ASGIRequest(HttpRequest):
+class ASGIHandler(base.BaseHandler):
+---
+[T1] django/http/response.py L286-L349 | class django.http.response.HttpResponse: class HttpResponse(HttpResponseBase):
+---
+[T2] django/middleware/clickjacking.py | django.middleware.clickjacking.XFrameOptionsMiddleware.process_response
+class XFrameOptionsMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # Don't set it if it's already in the response: ...
+---
+[T2] django/middleware/gzip.py | django.middleware.gzip.GZipMiddleware.process_response
+class GZipMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's not worth attempting to compress really short responses.: ...
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware.process_response
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's too late to prevent an unsafe request with a 412 response, and
+        # for a HEAD request, the response body is always empty so computing
+        # an accurate ETag isn't possible.: ...
+---
+[T2] django/middleware/locale.py | django.middleware.locale.LocaleMiddleware.process_response
+class LocaleMiddleware(MiddlewareMixin):
+    def process_response(self, request, response): ...
+---
+[T2] django/middleware/security.py | django.middleware.security.import:from django.http import HttpResponsePermanentRedirect
+from django.http import HttpResponsePermanentRedirect
+---
+[T2] django/middleware/security.py | django.middleware.security.SecurityMiddleware
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+    def __init__(self, get_response=None): ...
+---
+[T1] tests/cache/tests.py L1-L2416 | module tests.cache.tests
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare
+class SimpleMiddleWare(MiddlewareMixin):
+    ...
+---
+[T3] tests/deprecation/test_middleware_mixin.py L62-L63 | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare.process_request
+def process_request(self, request):
+                request.thread_and_connection = request_lifecycle()
+---
+[T3] tests/deprecation/test_middleware_mixin.py L65-L67 | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare.process_response
+def process_response(self, request, response):
+                response.thread_and_connection = request_lifecycle()
+                return response
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.process_response
+class SecurityMiddlewareTest(SimpleTestCase):
+    def process_response(self, *args, secure=False, request=None, **kwargs): ...
+---
+[T2] tests/utils_tests/test_decorators.py | tests.utils_tests.test_decorators.FullMiddleware
+class FullMiddleware:
+    def __init__(self, get_response): ...
+---
+[T3] tests/utils_tests/test_decorators.py L42-L44 | tests.utils_tests.test_decorators.FullMiddleware.process_template_response
+def process_template_response(self, request, response):
+        request.process_template_response_reached = True
+        return response
+---
+[T3] tests/utils_tests/test_decorators.py L46-L50 | tests.utils_tests.test_decorators.FullMiddleware.process_response
+def process_response(self, request, response):
+        # This should never receive unrendered content.
+        request.process_response_content = response.content
+        request.process_response_reached = True
+        return response
+---
+# Preserved Dependencies
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_b7cf3031afb1c3df @L46
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_ba838db0ea8ab923 @L42
+EDGE sym_f98b6688bb1bf804 --contains[EXTRACTED]--> sym_4dc14671ca0e1213 @L62
+EDGE sym_f98b6688bb1bf804 --contains[EXTRACTED]--> sym_e23c686eadf2e339 @L65

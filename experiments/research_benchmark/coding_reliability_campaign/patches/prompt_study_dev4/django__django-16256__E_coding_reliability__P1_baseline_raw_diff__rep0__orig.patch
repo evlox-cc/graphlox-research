@@ -1,0 +1,28 @@
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index 04c956bd1e..1cba654f06 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -1190,7 +1190,7 @@ def create(self, *, through_defaults=None, **kwargs):
+             return new_obj
+ 
+     create.alters_data = True
+ 
+-    def get_or_create(self, *, through_defaults=None, **kwargs):
++    async def get_or_create(self, *, through_defaults=None, **kwargs):
+         db = router.db_for_write(self.instance.__class__, instance=self.instance)
+         obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(
+             **kwargs
+@@ -1202,7 +1202,7 @@ def get_or_create(self, *, through_defaults=None, **kwargs):
+         return obj, created
+ 
+     get_or_create.alters_data = True
+ 
+-    def update_or_create(self, *, through_defaults=None, **kwargs):
++    async def update_or_create(self, *, through_defaults=None, **kwargs):
+         db = router.db_for_write(self.instance.__class__, instance=self.instance)
+         obj, created = super(
+             ManyRelatedManager, self.db_manager(db)
+@@ -1214,7 +1214,7 @@ def update_or_create(self, *, through_defaults=None, **kwargs):
+         return obj, created
+ 
+     update_or_create.alters_data = True

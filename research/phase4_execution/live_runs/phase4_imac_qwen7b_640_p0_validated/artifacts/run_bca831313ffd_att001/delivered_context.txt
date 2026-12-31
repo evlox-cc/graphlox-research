@@ -1,0 +1,298 @@
+# Repository: scikit-learn/scikit-learn
+# Task ID: scikit-learn__scikit-learn-12682
+
+## Issue Description
+`SparseCoder` doesn't expose `max_iter` for `Lasso`
+`SparseCoder` uses `Lasso` if the algorithm is set to `lasso_cd`. It sets some of the `Lasso`'s parameters, but not `max_iter`, and that by default is 1000. This results in a warning in `examples/decomposition/plot_sparse_coding.py` complaining that the estimator has not converged.
+
+I guess there should be a way for the user to specify other parameters of the estimator used in `SparseCoder` other than the ones provided in the `SparseCoder.__init__` right now.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_e570dff8d0421ba9
+---
+[T2] examples/compose/plot_column_transformer.py | examples.compose.plot_column_transformer.TextStats
+class TextStats(BaseEstimator, TransformerMixin):
+    def fit(self, x, y=None): ...
+    def transform(self, posts): ...
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding
+# module: examples.decomposition.plot_sparse_coding
+def ricker_function(resolution, center, width): ...
+def ricker_matrix(width, resolution, n_components): ...
+---
+[T3] examples/decomposition/plot_sparse_coding.py L19-L19 | examples.decomposition.plot_sparse_coding.import:from distutils.version import LooseVersion
+from distutils.version import LooseVersion
+---
+[T3] examples/decomposition/plot_sparse_coding.py L21-L21 | examples.decomposition.plot_sparse_coding.import:import numpy as np
+import numpy as np
+---
+[T3] examples/decomposition/plot_sparse_coding.py L22-L22 | examples.decomposition.plot_sparse_coding.import:import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+---
+[T3] examples/decomposition/plot_sparse_coding.py L24-L24 | examples.decomposition.plot_sparse_coding.import:from sklearn.decomposition import SparseCoder
+from sklearn.decomposition import SparseCoder
+---
+[T3] examples/decomposition/plot_sparse_coding.py L27-L33 | examples.decomposition.plot_sparse_coding.ricker_function
+def ricker_function(resolution, center, width):
+    """Discrete sub-sampled Ricker (Mexican hat) wavelet"""
+    x = np.linspace(0, resolution - 1, resolution)
+    x = ((2 / ((np.sqrt(3 * width) * np.pi ** 1 / 4)))
+         * (1 - ((x - center) ** 2 / width ** 2))
+         * np.exp((-(x - center) ** 2) / (2 * width ** 2)))
+    return x
+---
+[T3] examples/decomposition/plot_sparse_coding.py L36-L43 | examples.decomposition.plot_sparse_coding.ricker_matrix
+def ricker_matrix(width, resolution, n_components):
+    """Dictionary of Ricker (Mexican hat) wavelets"""
+    centers = np.linspace(0, resolution - 1, n_components)
+    D = np.empty((n_components, resolution))
+    for i, center in enumerate(centers):
+        D[i] = ricker_function(resolution, center, width)
+    D /= np.sqrt(np.sum(D ** 2, axis=1))[:, np.newaxis]
+    return D
+---
+[T2] examples/manifold/plot_lle_digits.py | examples.manifold.plot_lle_digits
+# module: examples.manifold.plot_lle_digits
+def plot_embedding(X, title=None): ...
+---
+[T2] sklearn/covariance/graph_lasso_.py | sklearn.covariance.graph_lasso_.GraphicalLasso
+class GraphicalLasso(EmpiricalCovariance):
+    def __init__(self, alpha=.01, mode='cd', tol=1e-4, enet_tol=1e-4,
+                     max_iter=100, verbose=False, assume_centered=False): ...
+    def fit(self, X, y=None): ...
+---
+[T3] sklearn/covariance/graph_lasso_.py L361-L369 | sklearn.covariance.graph_lasso_.GraphicalLasso.__init__
+def __init__(self, alpha=.01, mode='cd', tol=1e-4, enet_tol=1e-4,
+                 max_iter=100, verbose=False, assume_centered=False):
+        super().__init__(assume_centered=assume_centered)
+        self.alpha = alpha
+        self.mode = mode
+        self.tol = tol
+        self.enet_tol = enet_tol
+        self.max_iter = max_iter
+        self.verbose = verbose
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .nmf import NMF, non_negative_factorization
+from .nmf import NMF, non_negative_factorization
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .pca import PCA
+from .pca import PCA
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .incremental_pca import IncrementalPCA
+from .incremental_pca import IncrementalPCA
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .kernel_pca import KernelPCA
+from .kernel_pca import KernelPCA
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .sparse_pca import SparsePCA, MiniBatchSparsePCA
+from .sparse_pca import SparsePCA, MiniBatchSparsePCA
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .truncated_svd import TruncatedSVD
+from .truncated_svd import TruncatedSVD
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .fastica_ import FastICA, fastica
+from .fastica_ import FastICA, fastica
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .dict_learning import (dict_learning, dict_learning_online, sparse_encode,
+                            DictionaryLearning, MiniBatchDictionaryLearning,
+                            SparseCoder)
+from .dict_learning import (dict_learning, dict_learning_online, sparse_encode,
+                            DictionaryLearning, MiniBatchDictionaryLearning,
+                            SparseCoder)
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .factor_analysis import FactorAnalysis
+from .factor_analysis import FactorAnalysis
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from ..utils.extmath import randomized_svd
+from ..utils.extmath import randomized_svd
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition.import:from .online_lda import LatentDirichletAllocation
+from .online_lda import LatentDirichletAllocation
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:import time
+import time
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:import sys
+import sys
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:import itertools
+import itertools
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:from math import ceil
+from math import ceil
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:import numpy as np
+import numpy as np
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:from scipy import linalg
+from scipy import linalg
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:from ..base import BaseEstimator, TransformerMixin
+from ..base import BaseEstimator, TransformerMixin
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:from ..utils.validation import check_is_fitted
+from ..utils.validation import check_is_fitted
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.import:from ..linear_model import Lasso, orthogonal_mp_gram, LassoLars, Lars
+from ..linear_model import Lasso, orthogonal_mp_gram, LassoLars, Lars
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning._check_positive_coding
+def _check_positive_coding(method, positive): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning._sparse_encode
+def _sparse_encode(X, dictionary, gram, cov=None, algorithm='lasso_lars',
+                   regularization=None, copy_cov=True,
+                   init=None, max_iter=1000, check_input=True, verbose=0,
+                   positive=False): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCodingMixin._set_sparse_coding_params
+class SparseCodingMixin(TransformerMixin):
+    def _set_sparse_coding_params(self, n_components,
+                                  transform_algorithm='omp',
+                                  transform_n_nonzero_coefs=None,
+                                  transform_alpha=None, split_sign=False,
+                                  n_jobs=None, positive_code=False): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCodingMixin.transform
+class SparseCodingMixin(TransformerMixin):
+    def transform(self, X): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCoder
+class SparseCoder(BaseEstimator, SparseCodingMixin):
+    def __init__(self, dictionary, transform_algorithm='omp',
+                     transform_n_nonzero_coefs=None, transform_alpha=None,
+                     split_sign=False, n_jobs=None, positive_code=False): ...
+    def fit(self, X, y=None): ...
+---
+[T3] sklearn/decomposition/dict_learning.py L992-L1000 | sklearn.decomposition.dict_learning.SparseCoder.__init__
+def __init__(self, dictionary, transform_algorithm='omp',
+                 transform_n_nonzero_coefs=None, transform_alpha=None,
+                 split_sign=False, n_jobs=None, positive_code=False):
+        self._set_sparse_coding_params(dictionary.shape[0],
+                                       transform_algorithm,
+                                       transform_n_nonzero_coefs,
+                                       transform_alpha, split_sign, n_jobs,
+                                       positive_code)
+        self.components_ = dictionary
+---
+[T3] sklearn/decomposition/dict_learning.py L1002-L1019 | sklearn.decomposition.dict_learning.SparseCoder.fit
+def fit(self, X, y=None):
+        """Do nothing and return the estimator unchanged
+
+        This method is just there to implement the usual API and hence
+        work in pipelines.
+
+        Parameters
+        ----------
+        X : Ignored
+
+        y : Ignored
+
+        Returns
+        -------
+        self : object
+            Returns the object itself
+        """
+        return self
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.DictionaryLearning
+class DictionaryLearning(BaseEstimator, SparseCodingMixin):
+    def __init__(self, n_components=None, alpha=1, max_iter=1000, tol=1e-8,
+                     fit_algorithm='lars', transform_algorithm='omp',
+                     transform_n_nonzero_coefs=None, transform_alpha=None,
+                     n_jobs=None, code_init=None, dict_init=None, verbose=False,
+                     split_sign=False, random_state=None,
+                     positive_code=False, positive_dict=False): ...
+    def fit(self, X, y=None): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.MiniBatchDictionaryLearning
+class MiniBatchDictionaryLearning(BaseEstimator, SparseCodingMixin):
+    def __init__(self, n_components=None, alpha=1, n_iter=1000,
+                     fit_algorithm='lars', n_jobs=None, batch_size=3,
+                     shuffle=True, dict_init=None, transform_algorithm='omp',
+                     transform_n_nonzero_coefs=None, transform_alpha=None,
+                     verbose=False, split_sign=False, random_state=None,
+                     positive_code=False, positive_dict=False): ...
+    def fit(self, X, y=None): ...
+    def partial_fit(self, X, y=None, iter_offset=None): ...
+---
+[T1] sklearn/decomposition/fastica_.py L383-L600 | class sklearn.decomposition.fastica_.FastICA: class FastICA(BaseEstimator, TransformerMixin):
+---
+[T2] sklearn/decomposition/truncated_svd.py | sklearn.decomposition.truncated_svd.TruncatedSVD
+class TruncatedSVD(BaseEstimator, TransformerMixin):
+    def __init__(self, n_components=2, algorithm="randomized", n_iter=5,
+                     random_state=None, tol=0.): ...
+    def fit(self, X, y=None): ...
+    def fit_transform(self, X, y=None): ...
+    def transform(self, X): ...
+    def inverse_transform(self, X): ...
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.LabelSpreading
+class LabelSpreading(BaseLabelPropagation):
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                     max_iter=30, tol=1e-3, n_jobs=None):
+    
+            # this one has different base parameters: ...
+    def _build_graph(self): ...
+---
+[T3] sklearn/semi_supervised/label_propagation.py L490-L496 | sklearn.semi_supervised.label_propagation.LabelSpreading.__init__
+def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                 max_iter=30, tol=1e-3, n_jobs=None):
+
+        # this one has different base parameters
+        super().__init__(kernel=kernel, gamma=gamma,
+                         n_neighbors=n_neighbors, alpha=alpha,
+                         max_iter=max_iter, tol=tol, n_jobs=n_jobs)
+---
+[T2] sklearn/semi_supervised/tests/test_label_propagation.py | sklearn.semi_supervised.tests.test_label_propagation.test_convergence_speed
+def test_convergence_speed():
+    # This is a non-regression test for #5774: ...
+---
+[T2] sklearn/semi_supervised/tests/test_label_propagation.py | sklearn.semi_supervised.tests.test_label_propagation.test_convergence_warning
+def test_convergence_warning():
+    # This is a non-regression test for #5774: ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_estimator
+def test_check_estimator():
+    # tests that the estimator actually fails on "bad" estimators.
+    # not a complete test of all checks, which are very extensive.
+
+    # check that we have a set_params and can clone: ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init
+def test_check_no_attributes_set_in_init(): ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet
+class NonConformantEstimatorNoParamSet:
+    def __init__(self, you_should_set_this_=None): ...
+---
+[T3] sklearn/utils/tests/test_estimator_checks.py L491-L492 | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet.__init__
+def __init__(self, you_should_set_this_=None):
+            pass
+---
+# Preserved Dependencies
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_0fb44bcd041f97c0 @L19
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_2ea6abf8acacdcfc @L22
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_a487e9f86382b58c @L21
+EDGE sym_212e788e2409b8e5 --calls[EXTRACTED]--> sym_b2b7af4302cb3c67 @L52
+EDGE sym_212e788e2409b8e5 --calls[EXTRACTED]--> sym_b2b7af4302cb3c67 @L54
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_b2b7af4302cb3c67 @L36
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_ddf58119f996ba28 @L27
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_f442ef50f366ff5e @L24
+EDGE sym_25f83778013cd86f --calls[EXTRACTED]--> sym_60b07251be2e006f @L118
+EDGE sym_3110e581a5e006e3 --contains[EXTRACTED]--> sym_44eb30e6867e6871 @L361
+EDGE sym_3dfb3b29834e05b4 --contains[EXTRACTED]--> sym_95c7b35576307d23 @L490
+EDGE sym_6fa1b340e500ece2 --contains[EXTRACTED]--> sym_2071430cdf247208 @L1002
+EDGE sym_6fa1b340e500ece2 --contains[EXTRACTED]--> sym_47a764fc8c1e2b34 @L992
+EDGE sym_960b4a49564f143f --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L133
+EDGE sym_960b4a49564f143f --tests[INFERRED]--> sym_3dfb3b29834e05b4 @L133
+EDGE sym_9d4da9b795cff622 --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L145
+EDGE sym_9d4da9b795cff622 --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L153
+EDGE sym_9d4da9b795cff622 --tests[INFERRED]--> sym_3dfb3b29834e05b4 @L145
+EDGE sym_9d4da9b795cff622 --tests[INFERRED]--> sym_3dfb3b29834e05b4 @L153
+EDGE sym_a4e49fc8f22d14a8 --contains[EXTRACTED]--> sym_6ea3c43dd498be60 @L491
+EDGE sym_b2b7af4302cb3c67 --calls[EXTRACTED]--> sym_ddf58119f996ba28 @L41
+EDGE sym_b8b56b85667994f5 --contains[EXTRACTED]--> sym_a4e49fc8f22d14a8 @L490
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

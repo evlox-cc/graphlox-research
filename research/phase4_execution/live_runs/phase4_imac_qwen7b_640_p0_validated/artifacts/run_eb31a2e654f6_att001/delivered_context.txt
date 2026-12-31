@@ -1,0 +1,101 @@
+# GraphLox Selected Context | repo=repo_248bc8b31a61c9c7
+---
+[UNRESOLVED_SYMBOL_MENTION: ActivityBlackListed]
+---
+[UNRESOLVED_SYMBOL_MENTION: BlacklistID]
+---
+[T2] django/apps/registry.py | django.apps.registry.Apps.clear_cache
+class Apps:
+    def clear_cache(self): ...
+---
+[T3] django/db/migrations/exceptions.py L28-L31 | django.db.migrations.exceptions.InvalidBasesError
+class InvalidBasesError(ValueError):
+    """A model's base classes can't be resolved."""
+
+    pass
+---
+[T2] django/db/migrations/state.py | django.db.migrations.state.StateApps
+class StateApps(Apps):
+    """Subclass of the global Apps registry class to better handle dynamic model additions and removals."""
+    def __init__(self, real_apps, models, ignore_swappable=False):
+            # Any apps in self.real_apps should have all their models included
+            # in the render. We don't use the original model instances as there
+            # are some variables that refer to the Apps object.
+            # FKs/M2Ms from real apps are also not included as they just
+            # mess things up with partial states (due to lack of dependencies): ...
+---
+[T3] django/db/migrations/state.py L639-L649 | django.db.migrations.state.StateApps.bulk_update
+@contextmanager
+    def bulk_update(self):
+        # Avoid clearing each model's cache for each change. Instead, clear
+        # all caches when we're finished updating the model instances.
+        ready = self.ready
+        self.ready = False
+        try:
+            yield
+        finally:
+            self.ready = ready
+            self.clear_cache()
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet
+class QuerySet(AltersData):
+    """Represent a lazy database lookup for a set of objects."""
+    def __init__(self, model=None, query=None, using=None, hints=None): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.bulk_create
+class QuerySet(AltersData):
+    def bulk_create(
+        self,
+        objs,
+        batch_size=None,
+        ignore_conflicts=False,
+        update_conflicts=False,
+        update_fields=None,
+        unique_fields=None,
+    ): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.bulk_update
+class QuerySet(AltersData):
+    def bulk_update(self, objs, fields, batch_size=None): ...
+---
+[T1] django/db/models/utils.py L1-L70 | module django.db.models.utils
+---
+[T2] tests/lookup/tests.py | tests.lookup.tests.LookupTests
+class LookupTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests
+class ModelInheritanceTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceDataTests
+class ModelInheritanceDataTests(TestCase):
+    ...
+---
+[T3] tests/model_inheritance/tests.py L400-L404 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_inherited_does_not_exist_exception
+def test_inherited_does_not_exist_exception(self):
+        # An ItalianRestaurant which does not exist is also a Place which does
+        # not exist.
+        with self.assertRaises(Place.DoesNotExist):
+            ItalianRestaurant.objects.get(name="The Noodle Void")
+---
+[T2] tests/validation/tests.py | tests.validation.tests.BaseModelValidationTests
+class BaseModelValidationTests(ValidationAssertions, TestCase):
+    ...
+---
+[T3] tests/validation/tests.py L95-L98 | tests.validation.tests.ArticleForm
+class ArticleForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        exclude = ["author"]
+---
+[T2] tests/validation/tests.py | tests.validation.tests.ModelFormsTests
+class ModelFormsTests(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_33113ac0c40cbe56 --contains[EXTRACTED]--> sym_cf95f8c0664e1439 @L639
+EDGE sym_4f020ec3a66e65d4 --contains[EXTRACTED]--> sym_d606006a01c57778 @L400
+EDGE sym_cf95f8c0664e1439 --calls[INFERRED]--> sym_8340bdac0665b852 @L649
+EDGE sym_e09595921fa3afb8 --contains[EXTRACTED]--> sym_71515d750204daaa @L746
+EDGE sym_e09595921fa3afb8 --contains[EXTRACTED]--> sym_882fd99d6523c344 @L861

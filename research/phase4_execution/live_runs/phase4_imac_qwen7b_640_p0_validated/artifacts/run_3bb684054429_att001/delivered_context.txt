@@ -1,0 +1,380 @@
+# Repository: django/django
+# Task ID: django__django-12325
+
+## Issue Description
+pk setup for MTI to parent get confused by multiple OneToOne references.
+Description
+	
+class Document(models.Model):
+	pass
+class Picking(Document):
+	document_ptr = models.OneToOneField(Document, on_delete=models.CASCADE, parent_link=True, related_name='+')
+	origin = models.OneToOneField(Document, related_name='picking', on_delete=models.PROTECT)
+produces django.core.exceptions.ImproperlyConfigured: Add parent_link=True to appname.Picking.origin.
+class Picking(Document):
+	origin = models.OneToOneField(Document, related_name='picking', on_delete=models.PROTECT)
+	document_ptr = models.OneToOneField(Document, on_delete=models.CASCADE, parent_link=True, related_name='+')
+Works
+First issue is that order seems to matter?
+Even if ordering is required "by design"(It shouldn't be we have explicit parent_link marker) shouldn't it look from top to bottom like it does with managers and other things?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ab277158b6e62829
+---
+[UNRESOLVED_SYMBOL_MENTION: appname.Picking]
+---
+[UNRESOLVED_SYMBOL_MENTION: models.CASCADE]
+---
+[T2] django/contrib/admin/helpers.py | django.contrib.admin.helpers.AdminReadonlyField
+class AdminReadonlyField:
+    def __init__(self, form, field, is_first, model_admin=None):
+            # Make self.field look a little bit like a field. This means that
+            # {{ field.name }} must be a useful class name to identify the field.
+            # For convenience, store other field-related data here too.: ...
+---
+[T3] django/contrib/admin/helpers.py L153-L183 | django.contrib.admin.helpers.AdminReadonlyField.__init__
+def __init__(self, form, field, is_first, model_admin=None):
+        # Make self.field look a little bit like a field. This means that
+        # {{ field.name }} must be a useful class name to identify the field.
+        # For convenience, store other field-related data here too.
+        if callable(field):
+            class_name = field.__name__ if field.__name__ != '<lambda>' else ''
+        else:
+            class_name = field
+
+        if form._meta.labels and class_name in form._meta.labels:
+            label = form._meta.labels[class_name]
+        else:
+            label = label_for_field(field, form._meta.model, model_admin, form=form)
+
+        if form._meta.help_texts and class_name in form._meta.help_texts:
+            help_text = form._meta.help_texts[class_name]
+        else:
+            help_text = help_text_for_field(class_name, form._meta.model)
+
+        self.field = {
+            'name': class_name,
+            'label': label,
+            'help_text': help_text,
+            'field': field,
+        }
+        self.form = form
+        self.model_admin = model_admin
+        self.is_first = is_first
+        self.is_checkbox = False
+        self.is_readonly = True
+        self.empty_value_display = model_admin.get_empty_value_display()
+---
+[T2] django/contrib/admin/utils.py | django.contrib.admin.utils.label_for_field
+def label_for_field(name, model, model_admin=None, return_attr=False, form=None): ...
+---
+[T2] django/contrib/admin/utils.py | django.contrib.admin.utils.help_text_for_field
+def help_text_for_field(name, model): ...
+---
+[T2] django/contrib/sites/models.py | django.contrib.sites.models.SiteManager
+class SiteManager(models.Manager):
+    use_in_migrations = True
+---
+[T3] django/core/cache/backends/base.py L9-L10 | django.core.cache.backends.base.InvalidCacheBackendError
+class InvalidCacheBackendError(ImproperlyConfigured):
+    pass
+---
+[T3] django/core/exceptions.py L86-L88 | django.core.exceptions.ImproperlyConfigured
+class ImproperlyConfigured(Exception):
+    """Django is somehow improperly configured"""
+    pass
+---
+[T3] django/core/exceptions.py L91-L93 | django.core.exceptions.FieldError
+class FieldError(Exception):
+    """Some kind of problem with a model field."""
+    pass
+---
+[T2] django/db/models/__init__.py | django.db.models.import:from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist
+---
+[T3] django/db/models/deletion.py L11-L14 | django.db.models.deletion.ProtectedError
+class ProtectedError(IntegrityError):
+    def __init__(self, msg, protected_objects):
+        self.protected_objects = protected_objects
+        super().__init__(msg, protected_objects)
+---
+[T3] django/db/models/deletion.py L23-L29 | django.db.models.deletion.CASCADE
+def CASCADE(collector, field, sub_objs, using):
+    collector.collect(
+        sub_objs, source=field.remote_field.model, source_attr=field.name,
+        nullable=field.null, fail_on_restricted=False,
+    )
+    if field.null and not connections[using].features.can_defer_constraint_checks:
+        collector.add_field_update(field, None, sub_objs)
+---
+[T3] django/db/models/deletion.py L32-L39 | django.db.models.deletion.PROTECT
+def PROTECT(collector, field, sub_objs, using):
+    raise ProtectedError(
+        "Cannot delete some instances of model '%s' because they are "
+        "referenced through a protected foreign key: '%s.%s'" % (
+            field.remote_field.model.__name__, sub_objs[0].__class__.__name__, field.name
+        ),
+        sub_objs
+    )
+---
+[T3] django/db/models/deletion.py L70-L76 | django.db.models.deletion.get_candidate_relations_to_delete
+def get_candidate_relations_to_delete(opts):
+    # The candidate relations are the ones that come from N-1 and 1-1 relations.
+    # N-N  (i.e., many-to-many) relations aren't candidates for deletion.
+    return (
+        f for f in opts.get_fields(include_hidden=True)
+        if f.auto_created and not f.concrete and (f.one_to_one or f.one_to_many)
+    )
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector
+class Collector:
+    def __init__(self, using): ...
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related.import:from django.core import checks, exceptions
+from django.core import checks, exceptions
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related.import:from . import Field
+from . import Field
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related.RelatedField
+class RelatedField(FieldCacheMixin, Field):
+    """Base class that all relational fields inherit from."""
+    one_to_many = False
+    one_to_one = False
+    many_to_many = False
+    many_to_one = False
+---
+[T2] django/db/models/fields/reverse_related.py | django.db.models.fields.reverse_related.import:from django.core import exceptions
+from django.core import exceptions
+---
+[T2] django/db/models/fields/reverse_related.py | django.db.models.fields.reverse_related.ManyToOneRel
+class ManyToOneRel(ForeignObjectRel):
+    """Used by the ForeignKey field to store information about the relation."""
+    def __init__(self, field, to, field_name, related_name=None, related_query_name=None,
+                     limit_choices_to=None, parent_link=False, on_delete=None): ...
+---
+[T3] django/db/models/fields/reverse_related.py L230-L249 | django.db.models.fields.reverse_related.OneToOneRel
+class OneToOneRel(ManyToOneRel):
+    """
+    Used by OneToOneField to store information about the relation.
+
+    ``_meta.get_fields()`` returns this class to provide access to the field
+    flags for the reverse relation.
+    """
+
+    def __init__(self, field, to, field_name, related_name=None, related_query_name=None,
+                 limit_choices_to=None, parent_link=False, on_delete=None):
+        super().__init__(
+            field, to, field_name,
+            related_name=related_name,
+            related_query_name=related_query_name,
+            limit_choices_to=limit_choices_to,
+            parent_link=parent_link,
+            on_delete=on_delete,
+        )
+
+        self.multiple = False
+---
+[T2] django/db/models/query.py | django.db.models.query.import:from django.core import exceptions
+from django.core import exceptions
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet
+class QuerySet:
+    """Represent a lazy database lookup for a set of objects."""
+    def __init__(self, model=None, query=None, using=None, hints=None): ...
+---
+[T3] django/template/utils.py L12-L13 | django.template.utils.InvalidTemplateEngineError
+class InvalidTemplateEngineError(ImproperlyConfigured):
+    pass
+---
+[T3] django/test/utils.py L668-L676 | django.test.utils.extend_sys_path
+@contextmanager
+def extend_sys_path(*paths):
+    """Context manager to temporarily add paths to sys.path."""
+    _orig_sys_path = sys.path[:]
+    sys.path.extend(paths)
+    try:
+        yield
+    finally:
+        sys.path = _orig_sys_path
+---
+[T2] tests/apps/tests.py | tests.apps.tests.import:from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
+from django.core.exceptions import AppRegistryNotReady, ImproperlyConfigured
+---
+[T3] tests/apps/tests.py L399-L440 | tests.apps.tests.NamespacePackageAppTests
+class NamespacePackageAppTests(SimpleTestCase):
+    # We need nsapp to be top-level so our multiple-paths tests can add another
+    # location for it (if its inside a normal package with an __init__.py that
+    # isn't possible). In order to avoid cluttering the already-full tests/ dir
+    # (which is on sys.path), we add these new entries to sys.path temporarily.
+    base_location = os.path.join(HERE, 'namespace_package_base')
+    other_location = os.path.join(HERE, 'namespace_package_other_base')
+    app_path = os.path.join(base_location, 'nsapp')
+
+    def test_single_path(self):
+        """
+        A Py3.3+ namespace package can be an app if it has only one path.
+        """
+        with extend_sys_path(self.base_location):
+            with self.settings(INSTALLED_APPS=['nsapp']):
+                app_config = apps.get_app_config('nsapp')
+                self.assertEqual(app_config.path, self.app_path)
+
+    def test_multiple_paths(self):
+        """
+        A Py3.3+ namespace package with multiple locations cannot be an app.
+
+        (Because then we wouldn't know where to load its templates, static
+        assets, etc. from.)
+        """
+        # Temporarily add two directories to sys.path that both contain
+        # components of the "nsapp" package.
+        with extend_sys_path(self.base_location, self.other_location):
+            with self.assertRaises(ImproperlyConfigured):
+                with self.settings(INSTALLED_APPS=['nsapp']):
+                    pass
+
+    def test_multiple_paths_explicit_path(self):
+        """
+        Multiple locations are ok only if app-config has explicit path.
+        """
+        # Temporarily add two directories to sys.path that both contain
+        # components of the "nsapp" package.
+        with extend_sys_path(self.base_location, self.other_location):
+            with self.settings(INSTALLED_APPS=['nsapp.apps.NSAppConfig']):
+                app_config = apps.get_app_config('nsapp')
+                self.assertEqual(app_config.path, self.app_path)
+---
+[T2] tests/model_fields/test_durationfield.py | tests.model_fields.test_durationfield.import:from django.core import exceptions, serializers
+from django.core import exceptions, serializers
+---
+[T3] tests/model_fields/test_durationfield.py L82-L87 | tests.model_fields.test_durationfield.TestFormField
+class TestFormField(SimpleTestCase):
+    # Tests for forms.DurationField are in the forms_tests app.
+
+    def test_formfield(self):
+        field = models.DurationField()
+        self.assertIsInstance(field.formfield(), forms.DurationField)
+---
+[T2] tests/model_fields/test_uuid.py | tests.model_fields.test_uuid.import:from django.core import exceptions, serializers
+from django.core import exceptions, serializers
+---
+[T2] tests/model_fields/test_uuid.py | tests.model_fields.test_uuid.TestAsPrimaryKey
+class TestAsPrimaryKey(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/models.py | tests.model_inheritance.models.Place
+class Place(models.Model):
+    name = models.CharField(max_length=50)
+    address = models.CharField(max_length=80)
+---
+[T3] tests/model_inheritance/models.py L129-L135 | tests.model_inheritance.models.ParkingLot
+class ParkingLot(Place):
+    # An explicit link to the parent (we can control the attribute name).
+    parent = models.OneToOneField(Place, models.CASCADE, primary_key=True, parent_link=True)
+    main_site = models.ForeignKey(Place, models.CASCADE, related_name='lot')
+
+    def __str__(self):
+        return "%s the parking lot" % self.name
+---
+[T3] tests/model_inheritance/models.py L177-L184 | tests.model_inheritance.models.GrandParent
+class GrandParent(models.Model):
+    first_name = models.CharField(max_length=80)
+    last_name = models.CharField(max_length=80)
+    email = models.EmailField(unique=True)
+    place = models.ForeignKey(Place, models.CASCADE, null=True, related_name='+')
+
+    class Meta:
+        unique_together = ('first_name', 'last_name')
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.import:from django.core.exceptions import FieldError, ValidationError
+from django.core.exceptions import FieldError, ValidationError
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceTests
+class ModelInheritanceTests(TestCase):
+    ...
+---
+[T2] tests/model_inheritance/tests.py | tests.model_inheritance.tests.ModelInheritanceDataTests
+class ModelInheritanceDataTests(TestCase):
+    ...
+---
+[T3] tests/model_inheritance/tests.py L263-L266 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_filter_on_parent_returns_object_of_parent_type
+def test_filter_on_parent_returns_object_of_parent_type(self):
+        # Filters against the parent model return objects of the parent's type.
+        p = Place.objects.get(name="Demon Dogs")
+        self.assertIs(type(p), Place)
+---
+[T3] tests/model_inheritance/tests.py L268-L283 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_child_one_to_one_link
+def test_parent_child_one_to_one_link(self):
+        # Since the parent and child are linked by an automatically created
+        # OneToOneField, you can get from the parent to the child by using the
+        # child's name.
+        self.assertEqual(
+            Place.objects.get(name="Demon Dogs").restaurant,
+            Restaurant.objects.get(name="Demon Dogs")
+        )
+        self.assertEqual(
+            Place.objects.get(name="Ristorante Miron").restaurant.italianrestaurant,
+            ItalianRestaurant.objects.get(name="Ristorante Miron")
+        )
+        self.assertEqual(
+            Restaurant.objects.get(name="Ristorante Miron").italianrestaurant,
+            ItalianRestaurant.objects.get(name="Ristorante Miron")
+        )
+---
+[T3] tests/model_inheritance/tests.py L285-L289 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_parent_child_one_to_one_link_on_nonrelated_objects
+def test_parent_child_one_to_one_link_on_nonrelated_objects(self):
+        # This won't work because the Demon Dogs restaurant is not an Italian
+        # restaurant.
+        with self.assertRaises(ItalianRestaurant.DoesNotExist):
+            Place.objects.get(name="Demon Dogs").restaurant.italianrestaurant
+---
+[T3] tests/model_inheritance/tests.py L349-L361 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_update_works_on_parent_and_child_models_at_once
+def test_update_works_on_parent_and_child_models_at_once(self):
+        # The update() command can update fields in parent and child classes at
+        # once (although it executed multiple SQL queries to do so).
+        rows = Restaurant.objects.filter(
+            serves_hot_dogs=True, name__contains="D"
+        ).update(
+            name="Demon Puppies", serves_hot_dogs=False
+        )
+        self.assertEqual(rows, 1)
+
+        r1 = Restaurant.objects.get(pk=self.restaurant.pk)
+        self.assertFalse(r1.serves_hot_dogs)
+        self.assertEqual(r1.name, "Demon Puppies")
+---
+[T3] tests/model_inheritance/tests.py L363-L369 | tests.model_inheritance.tests.ModelInheritanceDataTests.test_values_works_on_parent_model_fields
+def test_values_works_on_parent_model_fields(self):
+        # The values() command also works on fields from parent models.
+        self.assertSequenceEqual(
+            ItalianRestaurant.objects.values("name", "rating"), [
+                {"rating": 4, "name": "Ristorante Miron"},
+            ],
+        )
+---
+[T2] tests/schema/tests.py | tests.schema.tests.import:from django.db.models.deletion import CASCADE, PROTECT
+from django.db.models.deletion import CASCADE, PROTECT
+---
+[T2] tests/schema/tests.py | tests.schema.tests.SchemaTests
+class SchemaTests(TransactionTestCase):
+    """Tests for the schema-alteration code."""
+    available_apps = []
+---
+# Preserved Dependencies
+EDGE sym_0b9132edff97f925 --contains[EXTRACTED]--> sym_83b38e2099c4ad34 @L285
+EDGE sym_0b9132edff97f925 --contains[EXTRACTED]--> sym_ae1ec5de993d8db8 @L349
+EDGE sym_0b9132edff97f925 --contains[EXTRACTED]--> sym_c113dcfe228e5701 @L363
+EDGE sym_0b9132edff97f925 --contains[EXTRACTED]--> sym_cd5ca62ed7a86f49 @L268
+EDGE sym_0b9132edff97f925 --contains[EXTRACTED]--> sym_dc49b8dc8d4864bb @L263
+EDGE sym_16187dc6fac5ad6b --inherits[EXTRACTED]--> sym_c9cf216ee70f1c18 @L129
+EDGE sym_33f056af5d9cf7c9 --calls[EXTRACTED]--> sym_05a25eefdc537e20 @L165
+EDGE sym_33f056af5d9cf7c9 --calls[EXTRACTED]--> sym_f4eedd706df8990c @L170
+EDGE sym_4a2ca4753c743305 --inherits[EXTRACTED]--> sym_1b6498e24fa7bdbf @L9
+EDGE sym_4aabe0c0ffaf97f5 --contains[EXTRACTED]--> sym_33f056af5d9cf7c9 @L153
+EDGE sym_60e4293277c0ce69 --inherits[EXTRACTED]--> sym_7d04df1b0b8f25b2 @L230
+EDGE sym_8a3b2a21a701c55f --inherits[EXTRACTED]--> sym_1b6498e24fa7bdbf @L12
+EDGE sym_b74de740c63c7ce1 --calls[EXTRACTED]--> sym_0ad274e175b1b80d @L33
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,105 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1142
+
+## Issue Description
+requests.get is ALWAYS sending content length
+Hi,
+
+It seems like that request.get always adds 'content-length' header to the request.
+I think that the right behavior is not to add this header automatically in GET requests or add the possibility to not send it.
+
+For example http://amazon.com returns 503 for every get request that contains 'content-length' header.
+
+Thanks,
+
+Oren
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_2a61fe4a49cca5fc
+---
+[T2] requests/cookies.py | requests.cookies
+# module: requests.cookies
+class MockRequest(object):
+class MockResponse(object):
+def extract_cookies_to_jar(jar, request, response): ...
+def get_cookie_header(jar, request): ...
+def remove_cookie_by_name(cookiejar, name, domain=None, path=None): ...
+class CookieConflictError(RuntimeError):
+class RequestsCookieJar(cookielib.CookieJar, collections.MutableMapping):
+def create_cookie(name, value, **kwargs): ...
+def morsel_to_cookie(morsel): ...
+def cookiejar_from_dict(cookie_dict, cookiejar=None): ...
+---
+[T2] requests/cookies.py | requests.cookies.MockRequest
+class MockRequest(object):
+    def __init__(self, request): ...
+    def get_type(self): ...
+    def get_host(self): ...
+    def get_origin_req_host(self): ...
+    def get_full_url(self): ...
+    def is_unverifiable(self): ...
+    def has_header(self, name): ...
+    def get_header(self, name, default=None): ...
+    def add_header(self, key, val): ...
+    def add_unredirected_header(self, name, value): ...
+    def get_new_headers(self): ...
+    @property
+        def unverifiable(self): ...
+---
+[T3] requests/cookies.py L49-L50 | requests.cookies.MockRequest.is_unverifiable
+def is_unverifiable(self):
+        return True
+---
+[T3] requests/cookies.py L55-L56 | requests.cookies.MockRequest.get_header
+def get_header(self, name, default=None):
+        return self._r.headers.get(name, self._new_headers.get(name, default))
+---
+[T3] requests/cookies.py L58-L60 | requests.cookies.MockRequest.add_header
+def add_header(self, key, val):
+        """cookielib has no legitimate use for this method; add it back if you find one."""
+        raise NotImplementedError("Cookie headers should be added with add_unredirected_header()")
+---
+[T3] requests/cookies.py L62-L63 | requests.cookies.MockRequest.add_unredirected_header
+def add_unredirected_header(self, name, value):
+        self._new_headers[name] = value
+---
+[T3] requests/cookies.py L108-L112 | requests.cookies.get_cookie_header
+def get_cookie_header(jar, request):
+    """Produce an appropriate Cookie header string to be sent with `request`, or None."""
+    r = MockRequest(request)
+    jar.add_cookie_header(r)
+    return r.get_new_headers().get('Cookie')
+---
+[T2] requests/models.py | requests.models.PreparedRequest.__init__
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+    def __init__(self):
+        #: HTTP verb to send to the server.: ...
+---
+[T2] requests/models.py | requests.models.PreparedRequest.prepare_content_length
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+    def prepare_content_length(self, body): ...
+---
+[T2] requests/models.py | requests.models.Response.iter_content.generate
+def generate(): ...
+---
+[T2] requests/models.py | requests.models.Response.content
+class Response(object):
+    @property
+    def content(self): ...
+---
+[T2] requests/packages/urllib3/filepost.py | requests.packages.urllib3.filepost.get_content_type
+def get_content_type(filename): ...
+---
+[T1] requests/utils.py L1-L583 | module requests.utils
+---
+# Preserved Dependencies
+EDGE sym_64919fac0f62b903 --calls[EXTRACTED]--> sym_c72c2c8ec3be51d1 @L110
+EDGE sym_94bb2da1d01db1f7 --contains[EXTRACTED]--> sym_64919fac0f62b903 @L108
+EDGE sym_94bb2da1d01db1f7 --contains[EXTRACTED]--> sym_c72c2c8ec3be51d1 @L20
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_c3f30c0cf797b717 @L62
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_e23af953432c9bc9 @L49
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_e61404e99bfde430 @L55
+EDGE sym_c72c2c8ec3be51d1 --contains[EXTRACTED]--> sym_fec4acdc51ccd7a7 @L58
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

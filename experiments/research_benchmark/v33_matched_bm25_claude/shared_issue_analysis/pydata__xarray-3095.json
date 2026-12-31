@@ -1,0 +1,42 @@
+{
+  "bug_summary": "Since xarray 0.12.2, copying a Dataset or DataArray casts unicode ('<U*') IndexVariable dtypes to object.",
+  "constraints": [
+    "Preserve unicode dtype in IndexVariable copies for both deep=True and deep=False.",
+    "Cover Dataset and DataArray copy methods as well as copy.copy() and copy.deepcopy().",
+    "Keep IndexVariable data immutable and backed by a pandas.Index, without regressing copying of non-index variables.",
+    "Preserve the dtype without breaking IndexVariable.copy when new data is passed through the data argument."
+  ],
+  "current_behavior": "Dataset.copy(deep=True), DataArray.copy (deep or shallow), copy.copy() and copy.deepcopy() can return index coordinates with dtype object instead of the original '<U*' dtype.",
+  "expected_behavior": "All shallow and deep copies should preserve the original dtype of index coordinates, as xarray 0.12.1 and earlier did.",
+  "mentioned_files": [
+    "xarray/core/variable.py",
+    "xarray/core/indexing.py",
+    "xarray/core/dataset.py",
+    "xarray/core/dataarray.py"
+  ],
+  "mentioned_symbols": [
+    "Dataset.copy",
+    "DataArray.copy",
+    "copy.copy",
+    "copy.deepcopy",
+    "xarray.Dataset",
+    "ds.copy",
+    "ds.z",
+    "xarray.DataArray",
+    "ds.z.copy",
+    "REGRESSION",
+    "True",
+    "Dataset",
+    "DataArray",
+    "False",
+    "IndexVariable",
+    "IndexVariable.copy"
+  ],
+  "parse_ok": true,
+  "search_queries": [
+    "class IndexVariable def copy(self, deep=True, data=None) PandasIndexAdapter",
+    "class PandasIndexAdapter __init__ dtype object pandas.Index deepcopy",
+    "Dataset.copy DataArray.copy copy.copy copy.deepcopy xarray.Dataset ds.copy"
+  ],
+  "used_llm": true
+}

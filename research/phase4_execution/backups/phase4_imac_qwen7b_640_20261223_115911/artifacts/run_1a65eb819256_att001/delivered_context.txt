@@ -1,0 +1,148 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-16597
+
+## Issue Description
+a.is_even does not imply a.is_finite
+I'm not sure what the right answer is here:
+```julia
+In [1]: m = Symbol('m', even=True)                                                                                                             
+
+In [2]: m.is_finite                                                                                                                            
+
+In [3]: print(m.is_finite)                                                                                                                     
+None
+```
+I would expect that a number should be finite before it can be even.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] sympy/integrals/rubi/utility_function.py L1267-L1282 | sympy.integrals.rubi.utility_function.PerfectSquareQ
+def PerfectSquareQ(u):
+    # (* If u is a rational number whose squareroot is rational or if u is of the form u1^n1 u2^n2 ...
+    # and n1, n2, ... are even, PerfectSquareQ[u] returns True; else it returns False. *)
+    if RationalQ(u):
+        return Greater(u, 0) and RationalQ(Sqrt(u))
+    elif PowerQ(u):
+        return EvenQ(u.exp)
+    elif ProductQ(u):
+        return PerfectSquareQ(First(u)) and PerfectSquareQ(Rest(u))
+    elif SumQ(u):
+        s = Simplify(u)
+        if NonsumQ(s):
+            return PerfectSquareQ(s)
+        return False
+    else:
+        return False
+---
+[T3] sympy/combinatorics/permutations.py L1840-L1861 | sympy.combinatorics.permutations.Permutation.is_even
+@property
+    def is_even(self):
+        """
+        Checks if a permutation is even.
+
+        Examples
+        ========
+
+        >>> from sympy.combinatorics.permutations import Permutation
+        >>> p = Permutation([0, 1, 2, 3])
+        >>> p.is_even
+        True
+        >>> p = Permutation([3, 2, 1, 0])
+        >>> p.is_even
+        True
+
+        See Also
+        ========
+
+        is_odd
+        """
+        return not self.is_odd
+---
+[T3] sympy/solvers/diophantine.py L2840-L2861 | sympy.solvers.diophantine._diop_general_sum_of_even_powers
+def _diop_general_sum_of_even_powers(var, p, n, limit=1):
+    # solves Eq(sum(i**2 for i in var), n)
+    k = len(var)
+
+    s = set()
+
+    if n < 0 or limit < 1:
+        return s
+
+    sign = [-1 if x.is_nonpositive else 1 for x in var]
+    negs = sign.count(-1) != 0
+
+    took = 0
+    for t in power_representation(n, p, k):
+        if negs:
+            s.add(tuple([sign[i]*j for i, j in enumerate(t)]))
+        else:
+            s.add(t)
+        took += 1
+        if took == limit:
+            break
+    return s
+---
+[T3] sympy/assumptions/ask.py L603-L625 | sympy.assumptions.ask.AssumptionKeys.even
+@predicate_memo
+    def even(self):
+        """
+        Even number predicate.
+
+        ``ask(Q.even(x))`` is true iff ``x`` belongs to the set of even
+        integers.
+
+        Examples
+        ========
+
+        >>> from sympy import Q, ask, pi
+        >>> ask(Q.even(0))
+        True
+        >>> ask(Q.even(2))
+        True
+        >>> ask(Q.even(3))
+        False
+        >>> ask(Q.even(pi))
+        False
+
+        """
+        return Predicate('even')
+---
+[T3] sympy/assumptions/ask.py L328-L357 | sympy.assumptions.ask.AssumptionKeys.finite
+@predicate_memo
+    def finite(self):
+        """
+        Finite predicate.
+
+        ``Q.finite(x)`` is true if ``x`` is neither an infinity
+        nor a ``NaN``. In other words, ``ask(Q.finite(x))`` is true for all ``x``
+        having a bounded absolute value.
+
+        Examples
+        ========
+
+        >>> from sympy import Q, ask, Symbol, S, oo, I
+        >>> x = Symbol('x')
+        >>> ask(Q.finite(S.NaN))
+        False
+        >>> ask(Q.finite(oo))
+        False
+        >>> ask(Q.finite(1))
+        True
+        >>> ask(Q.finite(2 + 3*I))
+        True
+
+        References
+        ==========
+
+        .. [1] https://en.wikipedia.org/wiki/Finite
+
+        """
+        return Predicate('finite')
+---
+# Preserved Dependencies
+EDGE sym_464f31ee8774ee05 --calls[EXTRACTED]--> sym_464f31ee8774ee05 @L1275
+EDGE sym_464f31ee8774ee05 --calls[EXTRACTED]--> sym_464f31ee8774ee05 @L1279
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

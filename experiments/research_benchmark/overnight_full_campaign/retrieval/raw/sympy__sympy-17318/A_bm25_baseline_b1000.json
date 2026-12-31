@@ -1,0 +1,52 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/simplify/radsimp.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/simplify/sqrtdenest.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 7912.91,
+    "query_ms": 254.43,
+    "rendered_context": "FILE: sympy/simplify/sqrtdenest.py (python)\nLINES: 241-300\nSCORE: 133.0626\nSOURCE:\n 241 |     if isinstance(expr, Add):\n 242 |         cs = []\n 243 |         args = []\n 244 |         for arg in expr.args:\n 245 |             c, a = arg.as_coeff_Mul()\n 246 |             cs.append(c)\n 247 |             args.append(a)\n 248 | \n 249 |         if all(c.is_Rational for c in cs) and all(is_sqrt(arg) for arg in args):\n 250 |             return _sqrt_ratcomb(cs, args)\n 251 | \n 252 |     if isinstance(expr, Expr):\n 253 |         args = expr.args\n 254 |         if args:\n 255 |             return expr.func(*[_sqrtdenest0(a) for a in args])\n 256 |     return expr\n 257 | \n 258 | \n 259 | def _sqrtdenest_rec(expr):\n 260 |     \"\"\"Helper that denests the square root of three or more surds.\n 261 | \n 262 |     It returns the denested expression; if it cannot be denested it\n 263 |     throws SqrtdenestStopIteration\n 264 | \n 265 |     Algorithm: expr.base is in the extension Q_m = Q(sqrt(r_1),..,sqrt(r_k));\n 266 |     split expr.base = a + b*sqrt(r_k), where `a` and `b` are on\n 267 |     Q_(m-1) = Q(sqrt(r_1),..,sqrt(r_(k-1))); then a**2 - b**2*r_k is\n 268 |     on Q_(m-1); denest sqrt(a**2 - b**2*r_k) and so on.\n 269 |     See [1], section 6.\n 270 | \n 271 |     Examples\n 272 |     ========\n 273 | \n 274 |     >>> from sympy import sqrt\n 275 |     >>> from sympy.simplify.sqrtdenest import _sqrtdenest_rec\n 276 |     >>> _sqrtdenest_rec(sqrt(-72*sqrt(2) + 158*sqrt(5) + 498))\n 277 |     -sqrt(10) + sqrt(2) + 9 + 9*sqrt(5)\n 278 |     >>> w=-6*sqrt(55)-6*sqrt(35)-2*sqrt(22)-2*sqrt(14)+2*sqrt(77)+6*sqrt(10)+65\n 279 |     >>> _sqrtdenest_rec(sqrt(w))\n 280 |     -sqrt(11) - sqrt(7) + sqrt(2) + 3*sqrt(5)\n 281 |     \"\"\"\n 282 |     from sympy.simplify.radsimp import radsimp, rad_rationalize, split_surds\n 283 |     if not expr.is_Pow:\n 284 |         return sqrtdenest(expr)\n 285 |     if expr.base < 0:\n 286 |         return sqrt(-1)*_sqrtdenest_rec(sqrt(-expr.base))\n 287 |     g, a, b = split_surds(expr.base)\n 288 |     a = a*sqrt(g)\n 289 |     if a < b:\n 290 |         a, b = b, a\n 291 |     c2 = _mexpand(a**2 - b**2)\n 292 |     if len(c2.args) > 2:\n 293 |         g, a1, b1 = split_surds(c2)\n 294 |         a1 = a1*sqrt(g)\n 295 |         if a1 < b1:\n 296 |             a1, b1 = b1, a1\n 297 |         c2_1 = _mexpand(a1**2 - b1**2)\n 298 |         c_1 = _sqrtdenest_rec(sqrt(c2_1))\n 299 |         d_1 = _sqrtdenest_rec(sqrt(a1 + c_1))\n 300 |         num, den = rad_rationalize(b1, d_1)",
+    "selected_files": [
+      "sympy/simplify/sqrtdenest.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 300,
+        "file_path": "sympy/simplify/sqrtdenest.py",
+        "qualified_name": "sympy/simplify/sqrtdenest.py:241-300",
+        "score": 133.0626,
+        "start_line": 241
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 918
+  },
+  "run_id": "sympy__sympy-17318__A_bm25_baseline__b1000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-17318",
+  "timestamp_utc": "2026-12-27T20:32:09.084664+00:00",
+  "token_budget": 1000
+}

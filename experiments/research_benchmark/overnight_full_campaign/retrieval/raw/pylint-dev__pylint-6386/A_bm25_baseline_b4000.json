@@ -1,0 +1,94 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6,
+    "file_precision": 0.5,
+    "file_recall": 0.75,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 4,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 3,
+    "relevant_files_missed": [
+      "pylint/config/utils.py"
+    ],
+    "relevant_files_retrieved": [
+      "pylint/config/argument.py",
+      "pylint/config/arguments_manager.py",
+      "pylint/lint/base_options.py"
+    ],
+    "retrieved_file_count": 6,
+    "symbol_f1": 0.1667,
+    "symbol_hits": 1,
+    "symbol_precision": 0.1667,
+    "symbol_recall": 0.1667
+  },
+  "repository_id": "pylint-dev/pylint",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 884.54,
+    "query_ms": 80.33,
+    "rendered_context": "FILE: tests/config/test_config.py (python)\nLINES: 61-102\nSCORE: 45.1793\nSOURCE:\n  61 |     output = capsys.readouterr()\n  62 |     assert \"Command line:1:0: E0012: Bad option value for --disable.\" in output.out\n  63 | \n  64 | \n  65 | def test_unknown_option_name(capsys: CaptureFixture) -> None:\n  66 |     \"\"\"Check that we correctly raise a message on an unknown option.\"\"\"\n  67 |     with pytest.raises(_UnrecognizedOptionError):\n  68 |         Run([str(EMPTY_MODULE), \"--unknown-option=yes\"], exit=False)\n  69 |     output = capsys.readouterr()\n  70 |     assert \"E0015: Unrecognized option found: unknown-option=yes\" in output.out\n  71 | \n  72 | \n  73 | def test_unknown_short_option_name(capsys: CaptureFixture) -> None:\n  74 |     \"\"\"Check that we correctly raise a message on an unknown short option.\"\"\"\n  75 |     with pytest.raises(_UnrecognizedOptionError):\n  76 |         Run([str(EMPTY_MODULE), \"-Q\"], exit=False)\n  77 |     output = capsys.readouterr()\n  78 |     assert \"E0015: Unrecognized option found: Q\" in output.out\n  79 | \n  80 | \n  81 | def test_unknown_confidence(capsys: CaptureFixture) -> None:\n  82 |     \"\"\"Check that we correctly error an unknown confidence value.\"\"\"\n  83 |     with pytest.raises(SystemExit):\n  84 |         Run([str(EMPTY_MODULE), \"--confidence=UNKNOWN_CONFIG\"], exit=False)\n  85 |     output = capsys.readouterr()\n  86 |     assert \"argument --confidence: UNKNOWN_CONFIG should be in\" in output.err\n  87 | \n  88 | \n  89 | def test_unknown_yes_no(capsys: CaptureFixture) -> None:\n  90 |     \"\"\"Check that we correctly error on an unknown yes/no value.\"\"\"\n  91 |     with pytest.raises(SystemExit):\n  92 |         Run([str(EMPTY_MODULE), \"--reports=maybe\"], exit=False)\n  93 |     output = capsys.readouterr()\n  94 |     assert \"Invalid yn value 'maybe', should be in \" in output.err\n  95 | \n  96 | \n  97 | def test_unknown_py_version(capsys: CaptureFixture) -> None:\n  98 |     \"\"\"Check that we correctly error on an unknown python-version.\"\"\"\n  99 |     with pytest.raises(SystemExit):\n 100 |         Run([str(EMPTY_MODULE), \"--py-version=the-newest\"], exit=False)\n 101 |     output = capsys.readouterr()\n 102 |     assert \"the-newest has an invalid format, should be a version string.\" in output.err\n---\nFILE: pylint/config/arguments_manager.py (python)\nLINES: 61-120\nSCORE: 44.7728\nSOURCE:\n  61 |     \"\"\"Arguments manager class used to handle command-line arguments and options.\"\"\"\n  62 | \n  63 |     def __init__(\n  64 |         self, prog: str, usage: str | None = None, description: str | None = None\n  65 |     ) -> None:\n  66 |         self._config = argparse.Namespace()\n  67 |         \"\"\"Namespace for all options.\"\"\"\n  68 | \n  69 |         self._arg_parser = argparse.ArgumentParser(\n  70 |             prog=prog,\n  71 |             usage=usage or \"%(prog)s [options]\",\n  72 |             description=description,\n  73 |             formatter_class=_HelpFormatter,\n  74 |         )\n  75 |         \"\"\"The command line argument parser.\"\"\"\n  76 | \n  77 |         self._argument_groups_dict: dict[str, argparse._ArgumentGroup] = {}\n  78 |         \"\"\"Dictionary of all the argument groups.\"\"\"\n  79 | \n  80 |         self._option_dicts: dict[str, OptionDict] = {}\n  81 |         \"\"\"All option dictionaries that have been registered.\"\"\"\n  82 | \n  83 |         # pylint: disable=fixme\n  84 |         # TODO: 3.0: Remove deprecated attributes introduced to keep API\n  85 |         # parity with optparse. Until '_maxlevel'\n  86 |         with warnings.catch_warnings():\n  87 |             warnings.filterwarnings(\"ignore\", category=DeprecationWarning)\n  88 |             self.reset_parsers(usage or \"\")\n  89 |         # list of registered options providers\n  90 |         self._options_providers: list[ConfigProvider] = []\n  91 |         # dictionary associating option name to checker\n  92 |         self._all_options: OrderedDict[str, ConfigProvider] = OrderedDict()\n  93 |         self._short_options: dict[str, str] = {}\n  94 |         self._nocallback_options: dict[ConfigProvider, str] = {}\n  95 |         self._mygroups: dict[str, optparse.OptionGroup] = {}\n  96 |         # verbosity\n  97 |         self._maxlevel: int = 0\n  98 | \n  99 |     @property\n 100 |     def config(self) -> argparse.Namespace:\n 101 |         \"\"\"Namespace for all options.\"\"\"\n 102 |         return self._config\n 103 | \n 104 |     @config.setter\n 105 |     def config(self, value: argparse.Namespace) -> None:\n 106 |         self._config = value\n 107 | \n 108 |     @property\n 109 |     def options_providers(self) -> list[ConfigProvider]:\n 110 |         # TODO: 3.0: Remove deprecated attribute. # pylint: disable=fixme\n 111 |         warnings.warn(\n 112 |             \"options_providers has been deprecated. It will be removed in pylint 3.0.\",\n 113 |             DeprecationWarning,\n 114 |         )\n 115 |         return self._options_providers\n 116 | \n 117 |     @options_providers.setter\n 118 |     def options_providers(self, value: list[ConfigProvider]) -> None:\n 119 |         warnings.warn(\n 120 |             \"Setting options_providers has been deprecated. It will be removed in pylint 3.0.\",\n---\nFILE: pylint/lint/base_options.py (python)\nLINES: 511-569\nSCORE: 42.3652\nSOURCE:\n 511 |             },\n 512 |         ),\n 513 |         (\n 514 |             \"generate-toml-config\",\n 515 |             {\n 516 |                 \"action\": _GenerateConfigFileAction,\n 517 |                 \"kwargs\": {\"Run\": self},\n 518 |                 \"group\": \"Commands\",\n 519 |                 \"help\": \"Generate a sample configuration file according to \"\n 520 |                 \"the current configuration. You can put other options \"\n 521 |                 \"before this one to get them in the generated \"\n 522 |                 \"configuration. The config is in the .toml format.\",\n 523 |                 \"hide_from_config_file\": True,\n 524 |             },\n 525 |         ),\n 526 |         (\n 527 |             \"errors-only\",\n 528 |             {\n 529 |                 \"action\": _ErrorsOnlyModeAction,\n 530 |                 \"kwargs\": {\"Run\": self},\n 531 |                 \"short\": \"E\",\n 532 |                 \"help\": \"In error mode, checkers without error messages are \"\n 533 |                 \"disabled and for others, only the ERROR messages are \"\n 534 |                 \"displayed, and no reports are done by default.\",\n 535 |                 \"hide_from_config_file\": True,\n 536 |             },\n 537 |         ),\n 538 |         (\n 539 |             \"verbose\",\n 540 |             {\n 541 |                 \"action\": _DoNothingAction,\n 542 |                 \"kwargs\": {},\n 543 |                 \"short\": \"v\",\n 544 |                 \"help\": \"In verbose mode, extra non-checker-related info \"\n 545 |                 \"will be displayed.\",\n 546 |                 \"hide_from_config_file\": True,\n 547 |             },\n 548 |         ),\n 549 |         (\n 550 |             \"enable-all-extensions\",\n 551 |             {\n 552 |                 \"action\": _DoNothingAction,\n 553 |                 \"kwargs\": {},\n 554 |                 \"help\": \"Load and enable all available extensions. \"\n 555 |                 \"Use --list-extensions to see a list all available extensions.\",\n 556 |                 \"hide_from_config_file\": True,\n 557 |             },\n 558 |         ),\n 559 |         (\n 560 |             \"long-help\",\n 561 |             {\n 562 |                 \"action\": _LongHelpAction,\n 563 |                 \"kwargs\": {\"Run\": self},\n 564 |                 \"help\": \"Show more verbose help.\",\n 565 |                 \"group\": \"Commands\",\n 566 |                 \"hide_from_config_file\": True,\n 567 |             },\n 568 |         ),\n 569 |     )\n---\nFILE: pylint/config/argument.py (python)\nLINES: 121-180\nSCORE: 41.8241\nSOURCE:\n 121 |     \"confidence\": _confidence_transformer,\n 122 |     \"non_empty_string\": _non_empty_string_transformer,\n 123 |     \"py_version\": _py_version_transformer,\n 124 |     \"regexp\": re.compile,\n 125 |     \"regexp_csv\": _regexp_csv_transfomer,\n 126 |     \"regexp_paths_csv\": _regexp_paths_csv_transfomer,\n 127 |     \"string\": pylint_utils._unquote,\n 128 |     \"yn\": _yn_transformer,\n 129 | }\n 130 | \"\"\"Type transformers for all argument types.\n 131 | \n 132 | A transformer should accept a string and return one of the supported\n 133 | Argument types. It will only be called when parsing 1) command-line,\n 134 | 2) configuration files and 3) a string default value.\n 135 | Non-string default values are assumed to be of the correct type.\n 136 | \"\"\"\n 137 | \n 138 | \n 139 | class _Argument:\n 140 |     \"\"\"Class representing an argument to be parsed by an argparse.ArgumentsParser.\n 141 | \n 142 |     This is based on the parameters passed to argparse.ArgumentsParser.add_message.\n 143 |     See:\n 144 |     https://docs.python.org/3/library/argparse.html#argparse.ArgumentParser.add_argument\n 145 |     \"\"\"\n 146 | \n 147 |     def __init__(\n 148 |         self,\n 149 |         *,\n 150 |         flags: list[str],\n 151 |         arg_help: str,\n 152 |         hide_help: bool,\n 153 |         section: str | None,\n 154 |     ) -> None:\n 155 |         self.flags = flags\n 156 |         \"\"\"The name of the argument.\"\"\"\n 157 | \n 158 |         self.hide_help = hide_help\n 159 |         \"\"\"Whether to hide this argument in the help message.\"\"\"\n 160 | \n 161 |         # argparse uses % formatting on help strings, so a % needs to be escaped\n 162 |         self.help = arg_help.replace(\"%\", \"%%\")\n 163 |         \"\"\"The description of the argument.\"\"\"\n 164 | \n 165 |         if hide_help:\n 166 |             self.help = argparse.SUPPRESS\n 167 | \n 168 |         self.section = section\n 169 |         \"\"\"The section to add this argument to.\"\"\"\n 170 | \n 171 | \n 172 | class _BaseStoreArgument(_Argument):\n 173 |     \"\"\"Base class for store arguments to be parsed by an argparse.ArgumentsParser.\n 174 | \n 175 |     This is based on the parameters passed to argparse.ArgumentsParser.add_message.\n 176 |     See:\n 177 |     https://docs.python.org/3/library/argparse.html#argparse.ArgumentParser.add_argument\n 178 |     \"\"\"\n 179 | \n 180 |     def __init__(\n---\nFILE: pylint/config/option_manager_mixin.py (python)\nLINES: 31-90\nSCORE: 41.6701\nSOURCE:\n  31 | \n  32 |     This will handle defaults to avoid overriding values in the\n  33 |     configuration file.\n  34 |     \"\"\"\n  35 |     if self.parser is None or not self.default_tag:\n  36 |         return option.help\n  37 |     optname = option._long_opts[0][2:]\n  38 |     try:\n  39 |         provider = self.parser.options_manager._all_options[optname]\n  40 |     except KeyError:\n  41 |         value = None\n  42 |     else:\n  43 |         optdict = provider.get_option_def(optname)\n  44 |         optname = provider.option_attrname(optname, optdict)\n  45 |         value = getattr(provider.config, optname, optdict)\n  46 |         value = utils._format_option_value(optdict, value)\n  47 |     if value is optparse.NO_DEFAULT or not value:\n  48 |         value = self.NO_DEFAULT_VALUE\n  49 |     return option.help.replace(self.default_tag, str(value))\n  50 | \n  51 | \n  52 | @contextlib.contextmanager\n  53 | def _patch_optparse():\n  54 |     # pylint: disable = redefined-variable-type\n  55 |     orig_default = optparse.HelpFormatter\n  56 |     try:\n  57 |         optparse.HelpFormatter.expand_default = _expand_default\n  58 |         yield\n  59 |     finally:\n  60 |         optparse.HelpFormatter.expand_default = orig_default\n  61 | \n  62 | \n  63 | class OptionsManagerMixIn:\n  64 |     \"\"\"Handle configuration from both a configuration file and command line options.\"\"\"\n  65 | \n  66 |     def __init__(self, usage):\n  67 |         # TODO: 3.0: Remove deprecated class # pylint: disable=fixme\n  68 |         warnings.warn(\n  69 |             \"OptionsManagerMixIn has been deprecated and will be removed in pylint 3.0\",\n  70 |             DeprecationWarning,\n  71 |         )\n  72 |         self.reset_parsers(usage)\n  73 |         # list of registered options providers\n  74 |         self.options_providers = []\n  75 |         # dictionary associating option name to checker\n  76 |         self._all_options = collections.OrderedDict()\n  77 |         self._short_options = {}\n  78 |         self._nocallback_options = {}\n  79 |         self._mygroups = {}\n  80 |         # verbosity\n  81 |         self._maxlevel = 0\n  82 | \n  83 |     def reset_parsers(self, usage=\"\"):\n  84 |         # configuration file parser\n  85 |         self.cfgfile_parser = configparser.ConfigParser(\n  86 |             inline_comment_prefixes=(\"#\", \";\")\n  87 |         )\n  88 |         # command line parser\n  89 |         self.cmdline_parser = OptionParser(Option, usage=usage)\n  90 |         self.cmdline_parser.options_manager = self\n---\nFILE: pylint/config/help_formatter.py (python)\nLINES: 31-65\nSCORE: 39.8476\nSOURCE:\n  31 | \n  32 |     @staticmethod\n  33 |     def get_long_description() -> str:\n  34 |         return f\"\"\"\n  35 | Environment variables:\n  36 |     The following environment variables are used:\n  37 |         * PYLINTHOME    Path to the directory where persistent data for the run will\n  38 |                         be stored. If not found, it defaults to '{DEFAULT_PYLINT_HOME}'\n  39 |                         or '{OLD_DEFAULT_PYLINT_HOME}' (in the current working directory).\n  40 |         * PYLINTRC      Path to the configuration file. See the documentation for the method used\n  41 |                         to search for configuration file.\n  42 | \n  43 | Output:\n  44 |     Using the default text output, the message format is :\n  45 | \n  46 |         MESSAGE_TYPE: LINE_NUM:[OBJECT:] MESSAGE\n  47 | \n  48 |     There are 5 kind of message types :\n  49 |         * (I) info,         for informational messages\n  50 |         * (C) convention,   for programming standard violation\n  51 |         * (R) refactor,     for bad code smell\n  52 |         * (W) warning,      for python specific problems\n  53 |         * (E) error,        for probable bugs in the code\n  54 |         * (F) fatal,        if an error occurred which prevented pylint from doing further processing.\n  55 | \n  56 | Output status code:\n  57 |     Pylint should leave with following bitwise status codes:\n  58 |         * 0 if everything went fine\n  59 |         * 1 if a fatal message was issued\n  60 |         * 2 if an error message was issued\n  61 |         * 4 if a warning message was issued\n  62 |         * 8 if a refactor message was issued\n  63 |         * 16 if a convention message was issued\n  64 |         * 32 on usage error\n  65 | \"\"\"",
+    "selected_files": [
+      "pylint/config/argument.py",
+      "pylint/config/arguments_manager.py",
+      "pylint/config/help_formatter.py",
+      "pylint/config/option_manager_mixin.py",
+      "pylint/lint/base_options.py",
+      "tests/config/test_config.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 102,
+        "file_path": "tests/config/test_config.py",
+        "qualified_name": "tests/config/test_config.py:61-102",
+        "score": 45.1793,
+        "start_line": 61
+      },
+      {
+        "end_line": 120,
+        "file_path": "pylint/config/arguments_manager.py",
+        "qualified_name": "pylint/config/arguments_manager.py:61-120",
+        "score": 44.7728,
+        "start_line": 61
+      },
+      {
+        "end_line": 569,
+        "file_path": "pylint/lint/base_options.py",
+        "qualified_name": "pylint/lint/base_options.py:511-569",
+        "score": 42.3652,
+        "start_line": 511
+      },
+      {
+        "end_line": 180,
+        "file_path": "pylint/config/argument.py",
+        "qualified_name": "pylint/config/argument.py:121-180",
+        "score": 41.8241,
+        "start_line": 121
+      },
+      {
+        "end_line": 90,
+        "file_path": "pylint/config/option_manager_mixin.py",
+        "qualified_name": "pylint/config/option_manager_mixin.py:31-90",
+        "score": 41.6701,
+        "start_line": 31
+      },
+      {
+        "end_line": 65,
+        "file_path": "pylint/config/help_formatter.py",
+        "qualified_name": "pylint/config/help_formatter.py:31-65",
+        "score": 39.8476,
+        "start_line": 31
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3872
+  },
+  "run_id": "pylint-dev__pylint-6386__A_bm25_baseline__b4000",
+  "split": "development",
+  "task_id": "pylint-dev__pylint-6386",
+  "timestamp_utc": "2026-12-27T20:25:13.701119+00:00",
+  "token_budget": 4000
+}

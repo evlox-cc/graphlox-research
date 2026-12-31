@@ -1,0 +1,92 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "astropy/units/format/cds.py",
+      "astropy/units/format/cds_parsetab.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "astropy/astropy",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 13532.92,
+    "query_ms": 604.57,
+    "rendered_context": "FILE: astropy/io/ascii/cds.py (python)\nSYMBOL: astropy.io.ascii.cds.Cds.read\nTYPE: method\nLINES: 331-357 (context: 328-357)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 82382bc451297ab3252dc17967fe427faae0e6e4cd966a6430bcf0a2d6427d69\nREASON: Matched terms: ascii, astropy, cds, read\nSOURCE:\n 328 |         \"\"\"Not available for the CDS class (raises NotImplementedError).\"\"\"\n 329 |         raise NotImplementedError\n 330 | \n 331 |     def read(self, table):\n 332 |         # If the read kwarg `data_start` is 'guess' then the table may have extraneous\n 333 |         # lines between the end of the header and the beginning of data.\n 334 |         if self.data.start_line == \"guess\":\n 335 |             # Replicate the first part of BaseReader.read up to the point where\n 336 |             # the table lines are initially read in.\n 337 |             with suppress(TypeError):\n 338 |                 # For strings only\n 339 |                 if os.linesep not in table + \"\":\n 340 |                     self.data.table_name = os.path.basename(table)\n 341 | \n 342 |             self.data.header = self.header\n 343 |             self.header.data = self.data\n 344 | \n 345 |             # Get a list of the lines (rows) in the table\n 346 |             lines = self.inputter.get_lines(table)\n 347 | \n 348 |             # Now try increasing data.start_line by one until the table reads successfully.\n 349 |             # For efficiency use the in-memory list of lines instead of `table`, which\n 350 |             # could be a file.\n 351 |             for data_start in range(len(lines)):\n 352 |                 self.data.start_line = data_start\n 353 |                 with suppress(Exception):\n 354 |                     table = super().read(lines)\n 355 |                     return table\n 356 |         else:\n 357 |             return super().read(table)\n---\nFILE: astropy/io/ascii/core.py (python)\nSYMBOL: astropy.io.ascii.core.BaseReader.read\nTYPE: method\nLINES: 1371-1466 (context: 1368-1469)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 3d467f8837c3bed7702eaf38eebf9f57de6621ffdfe899b3ce1035de08332cfb\nREASON: Matched terms: ascii, astropy, read, reader\nSOURCE:\n1368 |         \"\"\"\n1369 |         _check_multidim_table(table, self.max_ndim)\n1370 | \n1371 |     def read(self, table):\n1372 |         \"\"\"Read the ``table`` and return the results in a format determined by\n1373 |         the ``outputter`` attribute.\n1374 | \n1375 |         The ``table`` parameter is any string or object that can be processed\n1376 |         by the instance ``inputter``.  For the base Inputter class ``table`` can be\n1377 |         one of:\n1378 | \n1379 |         * File name\n1380 |         * File-like object\n1381 |         * String (newline separated) with all header and data lines (must have at least 2 lines)\n1382 |         * List of strings\n1383 | \n1384 |         Parameters\n1385 |         ----------\n1386 |         table : str, file-like, list\n1387 |             Input table.\n1388 | \n1389 |         Returns\n1390 |         -------\n1391 |         table : `~astropy.table.Table`\n1392 |             Output table\n1393 | \n1394 |         \"\"\"\n1395 |         # If ``table`` is a file then store the name in the ``data``\n1396 |         # attribute. The ``table`` is a \"file\" if it is a string\n1397 |         # without the new line specific to the OS.\n1398 |         with suppress(TypeError):\n1399 |             # Strings only\n1400 |             if os.linesep not in table + \"\":\n1401 |                 self.data.table_name = os.path.basename(table)\n1402 | \n1403 |         # If one of the newline chars is set as field delimiter, only\n1404 |         # accept the other one as line splitter\n1405 |         if self.header.splitter.delimiter == \"\\n\":\n1406 |             newline = \"\\r\"\n1407 |         elif self.header.splitter.delimiter == \"\\r\":\n1408 |             newline = \"\\n\"\n1409 |         else:\n1410 |             newline = None\n1411 | \n1412 |         # Get a list of the lines (rows) in the table\n1413 |         self.lines = self.inputter.get_lines(table, newline=newline)\n1414 | \n1415 |         # Set self.data.data_lines to a slice of lines contain the data rows\n1416 |         self.data.get_data_lines(self.lines)\n1417 | \n1418 |         # Extract table meta values (e.g. keywords, comments, etc).  Updates self.meta.\n1419 |         self.header.update_meta(self.lines, self.meta)\n1420 | \n1421 |         # Get the table column definitions\n1422 |         self.header.get_cols(self.lines)\n1423 | \n1424 |         # Make sure columns are valid\n1425 |         self.header.check_column_names(self.names, self.strict_names, self.guessing)\n1426 | \n1427 |         self.cols = cols = self.header.cols\n1428 |         self.data.splitter.cols = cols\n1429 |         n_cols = len(cols)\n1430 | \n1431 |         for i, str_vals in enumerate(self.data.get_str_vals()):\n1432 |             if len(str_vals) != n_cols:\n1433 |                 str_vals = self.inconsistent_handler(str_vals, n_cols)\n1434 | \n1435 |                 # if str_vals is None, we skip this row\n1436 |                 if str_vals is None:\n1437 |                     continue\n1438 | \n1439 |                 # otherwise, we raise an error only if it is still inconsistent\n1440 |                 if len(str_vals) != n_cols:\n1441 |                     errmsg = (\n1442 |                         \"Number of header columns ({}) inconsistent with\"\n1443 |                         \" data columns ({}) at data line {}\\n\"\n1444 |                         \"Header values: {}\\n\"\n1445 |                         \"Data values: {}\".format(\n1446 |                             n_cols, len(str_vals), i, [x.name for x in cols], str_vals\n1447 |                         )\n1448 |                     )\n1449 | \n1450 |                     raise InconsistentTableError(errmsg)\n1451 | \n1452 |             for j, col in enumerate(cols):\n1453 |                 col.str_vals.append(str_vals[j])\n1454 | \n1455 |         self.data.masks(cols)\n1456 |         if hasattr(self.header, \"table_meta\"):\n1457 |             self.meta[\"table\"].update(self.header.table_meta)\n1458 | \n1459 |         _apply_include_exclude_names(\n1460 |             self.header, self.names, self.include_names, self.exclude_names\n1461 |         )\n1462 | \n1463 |         table = self.outputter(self.header.cols, self.meta)\n1464 |         self.cols = self.header.cols\n1465 | \n1466 |         return table\n1467 | \n1468 |     def inconsistent_handler(self, str_vals, ncols):\n1469 |         \"\"\"\n---\nFILE: astropy/io/misc/tests/test_hdf5.py (python)\nSYMBOL: astropy.io.misc.tests.test_hdf5.test_read_wrong_fileobj.FakeFile.read\nTYPE: method\nLINES: 332-333 (context: 329-336)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 516108b34cf2224777c570b0307f08d64059158e82c37725ea692cd3b9fcc698\nREASON: Matched terms: astropy, file, read, wrong\nSOURCE:\n 329 | @pytest.mark.skipif(not HAS_H5PY, reason=\"requires h5py\")\n 330 | def test_read_wrong_fileobj():\n 331 |     class FakeFile:\n 332 |         def read(self):\n 333 |             pass\n 334 | \n 335 |     f = FakeFile()\n 336 | ",
+    "selected_files": [
+      "astropy/io/ascii/cds.py",
+      "astropy/io/ascii/core.py",
+      "astropy/io/misc/tests/test_hdf5.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 357,
+        "context_start_line": 328,
+        "end_line": 357,
+        "file_path": "astropy/io/ascii/cds.py",
+        "file_sha256": "82382bc451297ab3252dc17967fe427faae0e6e4cd966a6430bcf0a2d6427d69",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_9581484c9fe054f8",
+        "qualified_name": "astropy.io.ascii.cds.Cds.read",
+        "reason": "Matched terms: ascii, astropy, cds, read",
+        "score": 1.08,
+        "start_line": 331
+      },
+      {
+        "context_end_line": 1469,
+        "context_start_line": 1368,
+        "end_line": 1466,
+        "file_path": "astropy/io/ascii/core.py",
+        "file_sha256": "3d467f8837c3bed7702eaf38eebf9f57de6621ffdfe899b3ce1035de08332cfb",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_0e1207a45058579e",
+        "qualified_name": "astropy.io.ascii.core.BaseReader.read",
+        "reason": "Matched terms: ascii, astropy, read, reader",
+        "score": 1.08,
+        "start_line": 1371
+      },
+      {
+        "context_end_line": 336,
+        "context_start_line": 329,
+        "end_line": 333,
+        "file_path": "astropy/io/misc/tests/test_hdf5.py",
+        "file_sha256": "516108b34cf2224777c570b0307f08d64059158e82c37725ea692cd3b9fcc698",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_9547d26f67307e70",
+        "qualified_name": "astropy.io.misc.tests.test_hdf5.test_read_wrong_fileobj.FakeFile.read",
+        "reason": "Matched terms: astropy, file, read, wrong",
+        "score": 1.08,
+        "start_line": 332
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1854,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "astropy__astropy-14369__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "astropy__astropy-14369",
+  "timestamp_utc": "2026-12-27T20:04:36.032405+00:00",
+  "token_budget": 2000
+}

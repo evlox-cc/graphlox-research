@@ -1,0 +1,139 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_count": 2,
+    "gold_symbol_count": 8,
+    "irrelevant_files_included": [
+      "tests/invalid_models_tests/test_relative_fields.py"
+    ],
+    "relevant_files_missed": [
+      "django/contrib/admin/utils.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/deletion.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "contract_version": "2.6.0",
+    "freshness": {
+      "all_fresh": true,
+      "indexed_at_utc": "2026-12-27T10:33:39.428910+00:00",
+      "stale_omitted_count": 0
+    },
+    "index_ms": 10217.48,
+    "query_ms": 798.02,
+    "relationships_count": 0,
+    "rendered_context": "FILE: django/db/models/deletion.py (python)\nSYMBOL: django.db.models.deletion.Collector.delete\nTYPE: method\nLINES: 283-349 (context: 280-349)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 54f7fe9c7212c64bbf85bb10a9210cfebf3bec5a8baba453e521b8b8d35a0e41\nREASON: Matched terms: collector, delete, deletion, models\nSOURCE:\n 280 |                 return\n 281 |         self.data = {model: self.data[model] for model in sorted_models}\n 282 | \n 283 |     def delete(self):\n 284 |         # sort instance collections\n 285 |         for model, instances in self.data.items():\n 286 |             self.data[model] = sorted(instances, key=attrgetter(\"pk\"))\n 287 | \n 288 |         # if possible, bring the models in an order suitable for databases that\n 289 |         # don't support transactions or cannot defer constraint checks until the\n 290 |         # end of a transaction.\n 291 |         self.sort()\n 292 |         # number of objects deleted for each model label\n 293 |         deleted_counter = Counter()\n 294 | \n 295 |         # Optimize for the case with a single obj and no dependencies\n 296 |         if len(self.data) == 1 and len(instances) == 1:\n 297 |             instance = list(instances)[0]\n 298 |             if self.can_fast_delete(instance):\n 299 |                 with transaction.mark_for_rollback_on_error():\n 300 |                     count = sql.DeleteQuery(model).delete_batch([instance.pk], self.using)\n 301 |                 setattr(instance, model._meta.pk.attname, None)\n 302 |                 return count, {model._meta.label: count}\n 303 | \n 304 |         with transaction.atomic(using=self.using, savepoint=False):\n 305 |             # send pre_delete signals\n 306 |             for model, obj in self.instances_with_model():\n 307 |                 if not model._meta.auto_created:\n 308 |                     signals.pre_delete.send(\n 309 |                         sender=model, instance=obj, using=self.using\n 310 |                     )\n 311 | \n 312 |             # fast deletes\n 313 |             for qs in self.fast_deletes:\n 314 |                 count = qs._raw_delete(using=self.using)\n 315 |                 deleted_counter[qs.model._meta.label] += count\n 316 | \n 317 |             # update fields\n 318 |             for model, instances_for_fieldvalues in self.field_updates.items():\n 319 |                 for (field, value), instances in instances_for_fieldvalues.items():\n 320 |                     query = sql.UpdateQuery(model)\n 321 |                     query.update_batch([obj.pk for obj in instances],\n 322 |                                        {field.name: value}, self.using)\n 323 | \n 324 |             # reverse instance collections\n 325 |             for instances in self.data.values():\n 326 |                 instances.reverse()\n 327 | \n 328 |             # delete instances\n 329 |             for model, instances in self.data.items():\n 330 |                 query = sql.DeleteQuery(model)\n 331 |                 pk_list = [obj.pk for obj in instances]\n 332 |                 count = query.delete_batch(pk_list, self.using)\n 333 |                 deleted_counter[model._meta.label] += count\n 334 | \n 335 |                 if not model._meta.auto_created:\n 336 |                     for obj in instances:\n 337 |                         signals.post_delete.send(\n 338 |                             sender=model, instance=obj, using=self.using\n 339 |                         )\n 340 | \n 341 |         # update collected instances\n 342 |         for instances_for_fieldvalues in self.field_updates.values():\n 343 |             for (field, value), instances in instances_for_fieldvalues.items():\n 344 |                 for obj in instances:\n 345 |                     setattr(obj, field.attname, value)\n 346 |         for model, instances in self.data.items():\n 347 |             for instance in instances:\n 348 |                 setattr(instance, model._meta.pk.attname, None)\n 349 |         return sum(deleted_counter.values()), dict(deleted_counter)\n---\nFILE: tests/invalid_models_tests/test_relative_fields.py (python)\nSYMBOL: tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_foreign_object_to_non_unique_fields.Person\nTYPE: class\nLINES: 379-382 (context: 376-385)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8\nREASON: Matched terms: foreign, models, person, to\nSOURCE:\n 376 |         ])\n 377 | \n 378 |     def test_foreign_object_to_non_unique_fields(self):\n 379 |         class Person(models.Model):\n 380 |             # Note that both fields are not unique.\n 381 |             country_id = models.IntegerField()\n 382 |             city_id = models.IntegerField()\n 383 | \n 384 |         class MMembership(models.Model):\n 385 |             person_country_id = models.IntegerField()\n---\nFILE: tests/invalid_models_tests/test_relative_fields.py (python)\nSYMBOL: tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_many_to_many_through_isolate_apps_model.Person\nTYPE: class\nLINES: 254-255 (context: 251-258)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8\nREASON: Matched terms: many, models, person, to\nSOURCE:\n 251 |             person = models.ForeignKey('Person', models.CASCADE)\n 252 |             group = models.ForeignKey('Group', models.CASCADE)\n 253 | \n 254 |         class Person(models.Model):\n 255 |             pass\n 256 | \n 257 |         class Group(models.Model):\n 258 |             members = models.ManyToManyField('Person', through='GroupMember')\n---\nFILE: tests/invalid_models_tests/test_relative_fields.py (python)\nSYMBOL: tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_on_delete_set_default_without_default_value.Person\nTYPE: class\nLINES: 426-427 (context: 423-430)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8\nREASON: Matched terms: delete, models, on, person\nSOURCE:\n 423 |         ])\n 424 | \n 425 |     def test_on_delete_set_default_without_default_value(self):\n 426 |         class Person(models.Model):\n 427 |             pass\n 428 | \n 429 |         class Model(models.Model):\n 430 |             foreign_key = models.ForeignKey('Person', models.SET_DEFAULT)\n---\nFILE: tests/invalid_models_tests/test_relative_fields.py (python)\nSYMBOL: tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_on_delete_set_null_on_non_nullable_field.Person\nTYPE: class\nLINES: 409-410 (context: 406-413)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8\nREASON: Matched terms: delete, models, on, person\nSOURCE:\n 406 |         ])\n 407 | \n 408 |     def test_on_delete_set_null_on_non_nullable_field(self):\n 409 |         class Person(models.Model):\n 410 |             pass\n 411 | \n 412 |         class Model(models.Model):\n 413 |             foreign_key = models.ForeignKey('Person', models.SET_NULL)\n---\nFILE: tests/invalid_models_tests/test_relative_fields.py (python)\nSYMBOL: tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_relationship_model_with_foreign_key_to_wrong_model.Person\nTYPE: class\nLINES: 167-168 (context: 164-171)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8\nREASON: Matched terms: foreign, models, person, to\nSOURCE:\n 164 |         class WrongModel(models.Model):\n 165 |             pass\n 166 | \n 167 |         class Person(models.Model):\n 168 |             pass\n 169 | \n 170 |         class Group(models.Model):\n 171 |             members = models.ManyToManyField('Person', through=\"InvalidRelationship\")",
+    "selected_files": [
+      "django/db/models/deletion.py",
+      "tests/invalid_models_tests/test_relative_fields.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 349,
+        "context_start_line": 280,
+        "end_line": 349,
+        "file_path": "django/db/models/deletion.py",
+        "file_sha256": "54f7fe9c7212c64bbf85bb10a9210cfebf3bec5a8baba453e521b8b8d35a0e41",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_aef914f70a1dbd67",
+        "qualified_name": "django.db.models.deletion.Collector.delete",
+        "reason": "Matched terms: collector, delete, deletion, models",
+        "score": 1.08,
+        "start_line": 283
+      },
+      {
+        "context_end_line": 385,
+        "context_start_line": 376,
+        "end_line": 382,
+        "file_path": "tests/invalid_models_tests/test_relative_fields.py",
+        "file_sha256": "2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_3fd64e4dbeb6d58c",
+        "qualified_name": "tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_foreign_object_to_non_unique_fields.Person",
+        "reason": "Matched terms: foreign, models, person, to",
+        "score": 1.08,
+        "start_line": 379
+      },
+      {
+        "context_end_line": 258,
+        "context_start_line": 251,
+        "end_line": 255,
+        "file_path": "tests/invalid_models_tests/test_relative_fields.py",
+        "file_sha256": "2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_e86f6a3ed2c7993b",
+        "qualified_name": "tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_many_to_many_through_isolate_apps_model.Person",
+        "reason": "Matched terms: many, models, person, to",
+        "score": 1.08,
+        "start_line": 254
+      },
+      {
+        "context_end_line": 430,
+        "context_start_line": 423,
+        "end_line": 427,
+        "file_path": "tests/invalid_models_tests/test_relative_fields.py",
+        "file_sha256": "2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_409680fc6d8d686a",
+        "qualified_name": "tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_on_delete_set_default_without_default_value.Person",
+        "reason": "Matched terms: delete, models, on, person",
+        "score": 1.08,
+        "start_line": 426
+      },
+      {
+        "context_end_line": 413,
+        "context_start_line": 406,
+        "end_line": 410,
+        "file_path": "tests/invalid_models_tests/test_relative_fields.py",
+        "file_sha256": "2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_da789ba239e49e0b",
+        "qualified_name": "tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_on_delete_set_null_on_non_nullable_field.Person",
+        "reason": "Matched terms: delete, models, on, person",
+        "score": 1.08,
+        "start_line": 409
+      },
+      {
+        "context_end_line": 171,
+        "context_start_line": 164,
+        "end_line": 168,
+        "file_path": "tests/invalid_models_tests/test_relative_fields.py",
+        "file_sha256": "2e815308781d39aa5566e60a03331c33522d76de77f5b7db8b5c6abe875bafe8",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_743c3db5335e38ca",
+        "qualified_name": "tests.invalid_models_tests.test_relative_fields.RelativeFieldTests.test_relationship_model_with_foreign_key_to_wrong_model.Person",
+        "reason": "Matched terms: foreign, models, person, to",
+        "score": 1.08,
+        "start_line": 167
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1934,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-11885__B_graphlox_v26__b2000",
+  "task_id": "django__django-11885",
+  "timestamp_utc": "2026-12-27T10:33:46.093986+00:00",
+  "token_budget": 2000
+}

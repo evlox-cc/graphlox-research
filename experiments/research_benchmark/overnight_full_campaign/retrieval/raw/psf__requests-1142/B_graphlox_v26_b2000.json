@@ -1,0 +1,105 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "requests/models.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 424.86,
+    "query_ms": 36.19,
+    "rendered_context": "FILE: requests/adapters.py (python)\nSYMBOL: requests.adapters.HTTPAdapter.send\nTYPE: method\nLINES: 149-221 (context: 146-221)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e\nREASON: Matched terms: http, requests, send\nSOURCE:\n 146 | \n 147 |         return url\n 148 | \n 149 |     def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):\n 150 |         \"\"\"Sends PreparedRequest object. Returns Response object.\"\"\"\n 151 | \n 152 |         conn = self.get_connection(request.url, proxies)\n 153 | \n 154 |         self.cert_verify(conn, request.url, verify, cert)\n 155 |         url = self.request_url(request, proxies)\n 156 | \n 157 |         chunked = not (request.body is None or 'Content-Length' in request.headers)\n 158 | \n 159 |         try:\n 160 |             if not chunked:\n 161 |                 resp = conn.urlopen(\n 162 |                     method=request.method,\n 163 |                     url=url,\n 164 |                     body=request.body,\n 165 |                     headers=request.headers,\n 166 |                     redirect=False,\n 167 |                     assert_same_host=False,\n 168 |                     preload_content=False,\n 169 |                     decode_content=False,\n 170 |                     retries=self.max_retries,\n 171 |                     timeout=timeout\n 172 |                 )\n 173 | \n 174 |             # Send the request.\n 175 |             else:\n 176 |                 if hasattr(conn, 'proxy_pool'):\n 177 |                     conn = conn.proxy_pool\n 178 | \n 179 |                 low_conn = conn._get_conn(timeout=timeout)\n 180 |                 low_conn.putrequest(request.method, url, skip_accept_encoding=True)\n 181 | \n 182 |                 for header, value in request.headers.items():\n 183 |                     low_conn.putheader(header, value)\n 184 | \n 185 |                 low_conn.endheaders()\n 186 | \n 187 |                 for i in request.body:\n 188 |                     low_conn.send(hex(len(i))[2:].encode('utf-8'))\n 189 |                     low_conn.send(b'\\r\\n')\n 190 |                     low_conn.send(i)\n 191 |                     low_conn.send(b'\\r\\n')\n 192 |                 low_conn.send(b'0\\r\\n\\r\\n')\n 193 | \n 194 |                 r = low_conn.getresponse()\n 195 |                 resp = HTTPResponse.from_httplib(r,\n 196 |                     pool=conn,\n 197 |                     connection=low_conn,\n 198 |                     preload_content=False,\n 199 |                     decode_content=False\n 200 |                 )\n 201 | \n 202 |         except socket.error as sockerr:\n 203 |             raise ConnectionError(sockerr)\n 204 | \n 205 |         except MaxRetryError as e:\n 206 |             raise ConnectionError(e)\n 207 | \n 208 |         except (_SSLError, _HTTPError) as e:\n 209 |             if isinstance(e, _SSLError):\n 210 |                 raise SSLError(e)\n 211 |             elif isinstance(e, TimeoutError):\n 212 |                 raise Timeout(e)\n 213 |             else:\n 214 |                 raise Timeout('Request timed out.')\n 215 | \n 216 |         r = self.build_response(request, resp)\n 217 | \n 218 |         if not stream:\n 219 |             r.content\n 220 | \n 221 |         return r\n---\nFILE: requests/adapters.py (python)\nSYMBOL: requests.adapters.BaseAdapter.send\nTYPE: method\nLINES: 37-38 (context: 34-41)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e\nREASON: Matched terms: requests, send\nSOURCE:\n  34 |     def __init__(self):\n  35 |         super(BaseAdapter, self).__init__()\n  36 | \n  37 |     def send(self):\n  38 |         raise NotImplementedError\n  39 | \n  40 |     def close(self):\n  41 |         raise NotImplementedError\n---\nFILE: requests/api.py (python)\nSYMBOL: requests.api.get\nTYPE: function\nLINES: 47-55 (context: 44-58)\nPROVENANCE: disk_verified | FRESH: True | SHA256: a137afb51c59436543468bbfdc1959f3ad9e0a5d68652945dd034d9d86576bd6\nREASON: Matched terms: get, requests\nSOURCE:\n  44 |     return session.request(method=method, url=url, **kwargs)\n  45 | \n  46 | \n  47 | def get(url, **kwargs):\n  48 |     \"\"\"Sends a GET request. Returns :class:`Response` object.\n  49 | \n  50 |     :param url: URL for the new :class:`Request` object.\n  51 |     :param \\*\\*kwargs: Optional arguments that ``request`` takes.\n  52 |     \"\"\"\n  53 | \n  54 |     kwargs.setdefault('allow_redirects', True)\n  55 |     return request('get', url, **kwargs)\n  56 | \n  57 | \n  58 | def options(url, **kwargs):\n---\nFILE: requests/api.py (python)\nSYMBOL: requests.api.request\nTYPE: function\nLINES: 17-44 (context: 14-47)\nPROVENANCE: disk_verified | FRESH: True | SHA256: a137afb51c59436543468bbfdc1959f3ad9e0a5d68652945dd034d9d86576bd6\nREASON: Matched terms: request, requests\nSOURCE:\n  14 | from . import sessions\n  15 | \n  16 | \n  17 | def request(method, url, **kwargs):\n  18 |     \"\"\"Constructs and sends a :class:`Request <Request>`.\n  19 |     Returns :class:`Response <Response>` object.\n  20 | \n  21 |     :param method: method for the new :class:`Request` object.\n  22 |     :param url: URL for the new :class:`Request` object.\n  23 |     :param params: (optional) Dictionary or bytes to be sent in the query string for the :class:`Request`.\n  24 |     :param data: (optional) Dictionary, bytes, or file-like object to send in the body of the :class:`Request`.\n  25 |     :param headers: (optional) Dictionary of HTTP Headers to send with the :class:`Request`.\n  26 |     :param cookies: (optional) Dict or CookieJar object to send with the :class:`Request`.\n  27 |     :param files: (optional) Dictionary of 'name': file-like-objects (or {'name': ('filename', fileobj)}) for multipart encoding upload.\n  28 |     :param auth: (optional) Auth tuple to enable Basic/Digest/Custom HTTP Auth.\n  29 |     :param timeout: (optional) Float describing the timeout of the request.\n  30 |     :param allow_redirects: (optional) Boolean. Set to True if POST/PUT/DELETE redirect following is allowed.\n  31 |     :param proxies: (optional) Dictionary mapping protocol to the URL of the proxy.\n  32 |     :param verify: (optional) if ``True``, the SSL cert will be verified. A CA_BUNDLE path can also be provided.\n  33 |     :param stream: (optional) if ``False``, the response content will be immediately downloaded.\n  34 |     :param cert: (optional) if String, path to ssl client cert file (.pem). If Tuple, ('cert', 'key') pair.\n  35 | \n  36 |     Usage::\n  37 | \n  38 |       >>> import requests\n  39 |       >>> req = requests.request('GET', 'http://httpbin.org/get')\n  40 |       <Response [200]>\n  41 |     \"\"\"\n  42 | \n  43 |     session = sessions.Session()\n  44 |     return session.request(method=method, url=url, **kwargs)\n  45 | \n  46 | \n  47 | def get(url, **kwargs):",
+    "selected_files": [
+      "requests/adapters.py",
+      "requests/api.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 221,
+        "context_start_line": 146,
+        "end_line": 221,
+        "file_path": "requests/adapters.py",
+        "file_sha256": "0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_93a96079a6a33d5a",
+        "qualified_name": "requests.adapters.HTTPAdapter.send",
+        "reason": "Matched terms: http, requests, send",
+        "score": 0.9675,
+        "start_line": 149
+      },
+      {
+        "context_end_line": 41,
+        "context_start_line": 34,
+        "end_line": 38,
+        "file_path": "requests/adapters.py",
+        "file_sha256": "0025468f820b19769978c3c92557799b5786f3754d413719d3802f70b7d82d4e",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_b6ea52072a48aa61",
+        "qualified_name": "requests.adapters.BaseAdapter.send",
+        "reason": "Matched terms: requests, send",
+        "score": 0.855,
+        "start_line": 37
+      },
+      {
+        "context_end_line": 58,
+        "context_start_line": 44,
+        "end_line": 55,
+        "file_path": "requests/api.py",
+        "file_sha256": "a137afb51c59436543468bbfdc1959f3ad9e0a5d68652945dd034d9d86576bd6",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_2068e18ace17e7e6",
+        "qualified_name": "requests.api.get",
+        "reason": "Matched terms: get, requests",
+        "score": 0.855,
+        "start_line": 47
+      },
+      {
+        "context_end_line": 47,
+        "context_start_line": 14,
+        "end_line": 44,
+        "file_path": "requests/api.py",
+        "file_sha256": "a137afb51c59436543468bbfdc1959f3ad9e0a5d68652945dd034d9d86576bd6",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_1f7650911e1a79a8",
+        "qualified_name": "requests.api.request",
+        "reason": "Matched terms: request, requests",
+        "score": 0.855,
+        "start_line": 17
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1890,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "psf__requests-1142__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "psf__requests-1142",
+  "timestamp_utc": "2026-12-27T20:24:14.676156+00:00",
+  "token_budget": 2000
+}

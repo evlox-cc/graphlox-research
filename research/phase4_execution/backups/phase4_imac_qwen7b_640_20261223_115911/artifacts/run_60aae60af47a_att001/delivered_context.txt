@@ -1,0 +1,63 @@
+# GraphLox Selected Context | repo=repo_2bbb94f4a74cc87f
+---
+[UNRESOLVED_SYMBOL_MENTION: CODE_OF_CONDUCT.md]
+---
+[UNRESOLVED_SYMBOL_MENTION: CONTRIBUTING.md]
+---
+[T2] astropy/coordinates/builtin_frames/cirs_observed_transforms.py | astropy.coordinates.builtin_frames.cirs_observed_transforms.import:from .altaz import AltAz
+from .altaz import AltAz
+---
+[T2] astropy/coordinates/builtin_frames/cirs_observed_transforms.py | astropy.coordinates.builtin_frames.cirs_observed_transforms.import:from .hadec import HADec
+from .hadec import HADec
+---
+[T2] astropy/coordinates/builtin_frames/fk4.py | astropy.coordinates.builtin_frames.fk4.import:from astropy.coordinates import earth_orientation as earth
+from astropy.coordinates import earth_orientation as earth
+---
+[T2] astropy/coordinates/builtin_frames/hadec.py | astropy.coordinates.builtin_frames.hadec.HADec
+@format_doc(base_doc, components=doc_components, footer=doc_footer)
+class HADec(BaseCoordinateFrame):
+    """A coordinate or frame in the Hour Angle-Declination system (Equatorial coordinates) with respect to the WGS84 ellipsoid.  Hour Angle is oriented with respect to upper culmination such that the hour..."""
+    obstime = TimeAttribute(default=None)
+    location = EarthLocationAttribute(default=None)
+    def __init__(self, *args, **kwargs): ...
+---
+[T2] astropy/coordinates/builtin_frames/icrs_observed_transforms.py | astropy.coordinates.builtin_frames.icrs_observed_transforms.import:from .altaz import AltAz
+from .altaz import AltAz
+---
+[T2] astropy/coordinates/builtin_frames/icrs_observed_transforms.py | astropy.coordinates.builtin_frames.icrs_observed_transforms.import:from .hadec import HADec
+from .hadec import HADec
+---
+[T2] astropy/coordinates/builtin_frames/icrs_observed_transforms.py | astropy.coordinates.builtin_frames.icrs_observed_transforms.icrs_to_observed
+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ICRS, AltAz)
+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, ICRS, HADec)
+def icrs_to_observed(icrs_coo, observed_frame):
+    # if the data are UnitSphericalRepresentation, we can skip the distance calculations: ...
+---
+[T2] astropy/coordinates/builtin_frames/icrs_observed_transforms.py | astropy.coordinates.builtin_frames.icrs_observed_transforms.observed_to_icrs
+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, AltAz, ICRS)
+@frame_transform_graph.transform(FunctionTransformWithFiniteDifference, HADec, ICRS)
+def observed_to_icrs(observed_coo, icrs_frame):
+    # if the data are UnitSphericalRepresentation, we can skip the distance calculations: ...
+---
+[T2] astropy/coordinates/tests/test_icrs_observed_transformations.py | astropy.coordinates.tests.test_icrs_observed_transformations.import:from astropy.coordinates import frame_transform_graph
+from astropy.coordinates import frame_transform_graph
+---
+[T2] astropy/coordinates/tests/test_intermediate_transformations.py | astropy.coordinates.tests.test_intermediate_transformations.test_cirs_to_hadec.import:from astropy.coordinates import EarthLocation
+from astropy.coordinates import EarthLocation
+---
+[T2] astropy/coordinates/transformations.py | astropy.coordinates.transformations.import:from .matrix_utilities import matrix_product
+from .matrix_utilities import matrix_product
+---
+[T2] astropy/coordinates/transformations.py | astropy.coordinates.transformations.FunctionTransformWithFiniteDifference
+class FunctionTransformWithFiniteDifference(FunctionTransform):
+    """A coordinate transformation that works like a `FunctionTransform`, but computes velocity shifts based on the finite-difference relative to one of the frame attributes.  Note that the transform func..."""
+    def __init__(self, func, fromsys, tosys, priority=1, register_graph=None,
+                     finite_difference_frameattr_name='obstime',
+                     finite_difference_dt=1*u.second,
+                     symmetric_finite_difference=True): ...
+---
+[T2] astropy/tests/helper.py | astropy.tests.helper.assert_quantity_allclose
+def assert_quantity_allclose(actual, desired, rtol=1.e-7, atol=None,
+                             **kwargs): ...
+---
+[T1] astropy/wcs/wcs.py L243-L3309 | class astropy.wcs.wcs.WCS: class WCS(FITSWCSAPIMixin, WCSBase):

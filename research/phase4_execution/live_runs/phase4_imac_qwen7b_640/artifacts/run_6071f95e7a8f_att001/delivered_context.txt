@@ -1,0 +1,377 @@
+# Repository: django/django
+# Task ID: django__django-11885
+
+## Issue Description
+Combine fast delete queries
+Description
+	
+When emulating ON DELETE CASCADE via on_delete=models.CASCADE the deletion.Collector will try to perform fast queries which are DELETE FROM table WHERE table.pk IN .... There's a few conditions required for this fast path to be taken but when this happens the collection logic should combine such queries by table to reduce the number of roundtrips to the database.
+For example, given the following models
+class Person(models.Model):
+	friends = models.ManyToManyField('self')
+class User(models.Model):
+	pass
+class Entry(models.Model):
+	created_by = models.ForeignKey(User)
+	updated_by = models.ForeignKey(User)
+Issuing a person.delete() or user.delete() will result in 3 queries of the form
+DELETE FROM person_friends WHERE from_id = :id
+DELETE FROM person_friends WHERE to_id = :id
+DELETE FROM person WHERE id = :id
+DELETE FROM entry WHERE created_by_id = :id
+DELETE FROM entry WHERE updated_by = :id
+DELETRE FROM user WHERE id = :id
+But both queries (or N queries depending on the number of foreign relationships) can be combined into a single one by using OR
+DELETE FROM person_friends WHERE from_id = :id OR to_id = :id
+DELETE FROM person WHERE id = :id
+DELETE FROM entry WHERE created_by_id = :id OR updated_by = :id
+DELETE FROM user WHERE id = :id
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_b9a554eb385e4fae
+---
+[T1] django/contrib/admin/options.py L1-L2170 | module django.contrib.admin.options
+---
+[T2] django/contrib/admin/options.py | django.contrib.admin.options.InlineModelAdmin.get_formset.DeleteProtectedModelForm.hand_clean_DELETE
+class DeleteProtectedModelForm(base_model_form):
+    def hand_clean_DELETE(self): ...
+---
+[T2] django/contrib/admin/utils.py | django.contrib.admin.utils.NestedObjects.can_fast_delete
+class NestedObjects(Collector):
+    def can_fast_delete(self, *args, **kwargs): ...
+---
+[T2] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py | django.contrib.contenttypes.management.commands.remove_stale_contenttypes
+# module: django.contrib.contenttypes.management.commands.remove_stale_contenttypes
+class Command(BaseCommand):
+class NoFastDeleteCollector(Collector):
+---
+[T3] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py L5-L5 | django.contrib.contenttypes.management.commands.remove_stale_contenttypes.import:from django.db.models.deletion import Collector
+from django.db.models.deletion import Collector
+---
+[T2] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py | django.contrib.contenttypes.management.commands.remove_stale_contenttypes.NoFastDeleteCollector
+class NoFastDeleteCollector(Collector):
+    def can_fast_delete(self, *args, **kwargs): ...
+---
+[T3] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py L76-L80 | django.contrib.contenttypes.management.commands.remove_stale_contenttypes.NoFastDeleteCollector.can_fast_delete
+def can_fast_delete(self, *args, **kwargs):
+        """
+        Always load related objects to display them when showing confirmation.
+        """
+        return False
+---
+[T1] django/db/models/base.py L403-L1856 | class django.db.models.base.Model: class Model(metaclass=ModelBase):
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.CASCADE
+def CASCADE(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.PROTECT
+def PROTECT(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.SET_NULL
+def SET_NULL(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.SET_DEFAULT
+def SET_DEFAULT(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.DO_NOTHING
+def DO_NOTHING(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.get_candidate_relations_to_delete
+def get_candidate_relations_to_delete(opts):
+    # The candidate relations are the ones that come from N-1 and 1-1 relations.
+    # N-N  (i.e., many-to-many) relations aren't candidates for deletion.: ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector
+class Collector:
+    def __init__(self, using): ...
+    def add(self, objs, source=None, nullable=False, reverse_dependency=False): ...
+    def add_field_update(self, field, value, objs): ...
+    def _has_signal_listeners(self, model): ...
+    def can_fast_delete(self, objs, from_field=None): ...
+    def get_del_batches(self, objs, field): ...
+    def collect(self, objs, source=None, nullable=False, collect_related=True,
+                    source_attr=None, reverse_dependency=False, keep_parents=False): ...
+    def related_objects(self, related, objs): ...
+    def instances_with_model(self): ...
+    def sort(self): ...
+    def delete(self):
+            # sort instance collections: ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.__init__
+class Collector:
+    def __init__(self, using): ...
+---
+[T3] django/db/models/deletion.py L120-L124 | django.db.models.deletion.Collector._has_signal_listeners
+def _has_signal_listeners(self, model):
+        return (
+            signals.pre_delete.has_listeners(model) or
+            signals.post_delete.has_listeners(model)
+        )
+---
+[T3] django/db/models/deletion.py L126-L160 | django.db.models.deletion.Collector.can_fast_delete
+def can_fast_delete(self, objs, from_field=None):
+        """
+        Determine if the objects in the given queryset-like or single object
+        can be fast-deleted. This can be done if there are no cascades, no
+        parents and no signal listeners for the object class.
+
+        The 'from_field' tells where we are coming from - we need this to
+        determine if the objects are in fact to be deleted. Allow also
+        skipping parent -> child -> parent chain preventing fast delete of
+        the child.
+        """
+        if from_field and from_field.remote_field.on_delete is not CASCADE:
+            return False
+        if hasattr(objs, '_meta'):
+            model = type(objs)
+        elif hasattr(objs, 'model') and hasattr(objs, '_raw_delete'):
+            model = objs.model
+        else:
+            return False
+        if self._has_signal_listeners(model):
+            return False
+        # The use of from_field comes from the need to avoid cascade back to
+        # parent when parent delete is cascading to child.
+        opts = model._meta
+        return (
+            all(link == from_field for link in opts.concrete_model._meta.parents.values()) and
+            # Foreign keys pointing to this model.
+            all(
+                related.field.remote_field.on_delete is DO_NOTHING
+                for related in get_candidate_relations_to_delete(opts)
+            ) and (
+                # Something like generic foreign key.
+                not any(hasattr(field, 'bulk_related_objects') for field in opts.private_fields)
+            )
+        )
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.get_del_batches
+class Collector:
+    def get_del_batches(self, objs, field): ...
+---
+[T3] django/db/models/deletion.py L252-L258 | django.db.models.deletion.Collector.related_objects
+def related_objects(self, related, objs):
+        """
+        Get a QuerySet of objects related to `objs` via the relation `related`.
+        """
+        return related.related_model._base_manager.using(self.using).filter(
+            **{"%s__in" % related.field.name: objs}
+        )
+---
+[T3] django/db/models/deletion.py L260-L263 | django.db.models.deletion.Collector.instances_with_model
+def instances_with_model(self):
+        for model, instances in self.data.items():
+            for obj in instances:
+                yield model, obj
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.sort
+class Collector:
+    def sort(self): ...
+---
+[T1] django/db/models/query.py L185-L1335 | class django.db.models.query.QuerySet: class QuerySet:
+---
+[T2] django/db/transaction.py | django.db.transaction.mark_for_rollback_on_error
+@contextmanager
+def mark_for_rollback_on_error(using=None): ...
+---
+[T2] django/db/transaction.py | django.db.transaction.atomic
+def atomic(using=None, savepoint=True):
+    # Bare decorator: @atomic -- although the first argument is called
+    # `using`, it's actually the function being decorated.: ...
+---
+[T2] tests/admin_utils/tests.py | tests.admin_utils.tests.NestedObjectsTests.test_on_delete_do_nothing
+class NestedObjectsTests(TestCase):
+    def test_on_delete_do_nothing(self): ...
+---
+[T2] tests/delete/models.py | tests.delete.models.R
+class R(models.Model):
+    def __str__(self): ...
+---
+[T2] tests/delete/models.py | tests.delete.models.S
+class S(models.Model):
+    ...
+---
+[T2] tests/delete/models.py | tests.delete.models.User
+class User(models.Model):
+    ...
+---
+[T2] tests/delete/models.py | tests.delete.models.HiddenUserProfile
+class HiddenUserProfile(models.Model):
+    ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.import:from django.db.models.deletion import Collector
+from django.db.models.deletion import Collector
+---
+[T1] tests/delete/tests.py L15-L147 | class tests.delete.tests.OnDeleteTests: class OnDeleteTests(TestCase):
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_instance_update
+class DeletionTests(TestCase):
+    def test_instance_update(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_deletion_order
+class DeletionTests(TestCase):
+    def test_deletion_order(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_can_defer_constraint_checks
+class DeletionTests(TestCase):
+    @skipUnlessDBFeature("can_defer_constraint_checks")
+    def test_can_defer_constraint_checks(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_large_delete
+class DeletionTests(TestCase):
+    def test_large_delete(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_large_delete_related
+class DeletionTests(TestCase):
+    def test_large_delete_related(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_delete_with_keeping_parents
+class DeletionTests(TestCase):
+    def test_delete_with_keeping_parents(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_delete_with_keeping_parents_relationships
+class DeletionTests(TestCase):
+    def test_delete_with_keeping_parents_relationships(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_queryset_delete_returns_num_rows
+class DeletionTests(TestCase):
+    def test_queryset_delete_returns_num_rows(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_model_delete_returns_num_rows
+class DeletionTests(TestCase):
+    def test_model_delete_returns_num_rows(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_proxied_model_duplicate_queries
+class DeletionTests(TestCase):
+    def test_proxied_model_duplicate_queries(self): ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.FastDeleteTests
+class FastDeleteTests(TestCase):
+    def test_fast_delete_fk(self): ...
+    def test_fast_delete_m2m(self): ...
+    def test_fast_delete_revm2m(self): ...
+    def test_fast_delete_qs(self): ...
+    def test_fast_delete_instance_set_pk_none(self): ...
+    def test_fast_delete_joined_qs(self): ...
+    def test_fast_delete_inheritance(self): ...
+    def test_fast_delete_large_batch(self): ...
+    def test_fast_delete_empty_no_update_can_self_select(self): ...
+---
+[T2] tests/foreign_object/models/__init__.py | tests.foreign_object.models.import:from .person import Country, Friendship, Group, Membership, Person
+from .person import Country, Friendship, Group, Membership, Person
+---
+[T2] tests/foreign_object/models/article.py | tests.foreign_object.models.article.Article
+class Article(models.Model):
+    def __str__(self): ...
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.import:import datetime
+import datetime
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.import:from django.db import models
+from django.db import models
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.Country
+class Country(models.Model):
+    # Table Column Fields:
+    def __str__(self): ...
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.Person
+class Person(models.Model):
+    # Table Column Fields:
+    class Meta:
+    def __str__(self): ...
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.Group
+class Group(models.Model):
+    # Table Column Fields:
+    class Meta:
+    def __str__(self): ...
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.Membership
+class Membership(models.Model):
+    # Table Column Fields:
+    class Meta:
+    def __str__(self): ...
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.Friendship
+class Friendship(models.Model):
+    # Table Column Fields:
+    ...
+---
+[T2] tests/save_delete_hooks/models.py | tests.save_delete_hooks.models
+# module: tests.save_delete_hooks.models
+class Person(models.Model):
+---
+[T2] tests/save_delete_hooks/models.py | tests.save_delete_hooks.models.Person
+class Person(models.Model):
+    def __init__(self, *args, **kwargs): ...
+    def __str__(self): ...
+    def save(self, *args, **kwargs): ...
+    def delete(self): ...
+---
+[T3] tests/save_delete_hooks/models.py L14-L16 | tests.save_delete_hooks.models.Person.__init__
+def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.data = []
+---
+[T3] tests/save_delete_hooks/models.py L18-L19 | tests.save_delete_hooks.models.Person.__str__
+def __str__(self):
+        return "%s %s" % (self.first_name, self.last_name)
+---
+[T3] tests/save_delete_hooks/models.py L21-L25 | tests.save_delete_hooks.models.Person.save
+def save(self, *args, **kwargs):
+        self.data.append("Before save")
+        # Call the "real" save() method
+        super().save(*args, **kwargs)
+        self.data.append("After save")
+---
+[T3] tests/save_delete_hooks/models.py L27-L31 | tests.save_delete_hooks.models.Person.delete
+def delete(self):
+        self.data.append("Before deletion")
+        # Call the "real" delete() method
+        super().delete()
+        self.data.append("After deletion")
+---
+[T2] tests/staticfiles_tests/test_management.py | tests.staticfiles_tests.test_management.TestCollectionDryRun
+class TestCollectionDryRun(TestNoFilesCreated, CollectionTestCase):
+    def run_collectstatic(self): ...
+---
+[T2] tests/staticfiles_tests/test_management.py | tests.staticfiles_tests.test_management.TestCollectionLinks
+@unittest.skipUnless(symlinks_supported(), "Must be able to symlink to run this test.")
+class TestCollectionLinks(TestDefaults, CollectionTestCase):
+    def run_collectstatic(self, clear=False, link=True, **kwargs): ...
+    def test_links_created(self): ...
+    def test_broken_symlink(self): ...
+    def test_symlinks_and_files_replaced(self): ...
+    def test_clear_broken_symlink(self): ...
+    @override_settings(STATICFILES_STORAGE='staticfiles_tests.storage.PathNotImplementedStorage')
+        def test_no_remote_link(self): ...
+---
+[T3] tests/staticfiles_tests/test_management.py L493-L494 | tests.staticfiles_tests.test_management.TestCollectionLinks.run_collectstatic
+def run_collectstatic(self, clear=False, link=True, **kwargs):
+        super().run_collectstatic(link=link, clear=clear, **kwargs)
+---
+# Preserved Dependencies
+EDGE sym_21caacc5e926a670 --calls[EXTRACTED]--> sym_2168c59fa48fd776 @L155
+EDGE sym_21caacc5e926a670 --calls[EXTRACTED]--> sym_9a2b3597bc5a8efd @L145
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_21caacc5e926a670 @L126
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_4af90e31bd259b75 @L65
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_82c84674b0257a70 @L260
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_843d6d9af53ab4b3 @L265
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_9a2b3597bc5a8efd @L120
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_a6c48365748a7aad @L252
+EDGE sym_320f085a304450ba --contains[EXTRACTED]--> sym_f3bbd5d7821abfac @L162
+EDGE sym_67faf30132850ff6 --inherits[EXTRACTED]--> sym_320f085a304450ba @L75
+EDGE sym_67faf30132850ff6 --contains[EXTRACTED]--> sym_bd60e2ab6a8cad52 @L76
+EDGE sym_8de535394bec51e1 --imports[EXTRACTED]--> sym_320f085a304450ba @L5
+EDGE sym_8de535394bec51e1 --contains[EXTRACTED]--> sym_67faf30132850ff6 @L75
+EDGE sym_8de535394bec51e1 --contains[EXTRACTED]--> sym_b4af57e96f8734ec @L5
+EDGE sym_8e44dbf907e0b5ec --contains[EXTRACTED]--> sym_a32108817f17d99e @L493
+EDGE sym_b2d175547c692854 --contains[EXTRACTED]--> sym_eec6344ed52e2158 @L10
+EDGE sym_eec6344ed52e2158 --contains[EXTRACTED]--> sym_2115b8c26965bc21 @L14
+EDGE sym_eec6344ed52e2158 --contains[EXTRACTED]--> sym_2410962a3cd42896 @L27
+EDGE sym_eec6344ed52e2158 --contains[EXTRACTED]--> sym_8415c57be0029a01 @L21
+EDGE sym_eec6344ed52e2158 --contains[EXTRACTED]--> sym_ee4f57a9a893fe21 @L18
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

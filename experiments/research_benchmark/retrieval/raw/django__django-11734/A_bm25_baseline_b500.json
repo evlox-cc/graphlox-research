@@ -1,0 +1,47 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_count": 3,
+    "gold_symbol_count": 5,
+    "irrelevant_files_included": [
+      "tests/aggregation/test_filter_argument.py"
+    ],
+    "relevant_files_missed": [
+      "django/db/models/fields/__init__.py",
+      "django/db/models/fields/related_lookups.py",
+      "django/db/models/sql/query.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4749.05,
+    "query_ms": 163.66,
+    "rendered_context": "FILE: tests/aggregation/test_filter_argument.py (python)\nLINES: 91-122\nSCORE: 67.0239\nSOURCE:\n  91 |     def test_sum_star_exception(self):\n  92 |         msg = 'Star cannot be used with filter. Please specify a field.'\n  93 |         with self.assertRaisesMessage(ValueError, msg):\n  94 |             Count('*', filter=Q(age=40))\n  95 | \n  96 |     def test_filtered_reused_subquery(self):\n  97 |         qs = Author.objects.annotate(\n  98 |             older_friends_count=Count('friends', filter=Q(friends__age__gt=F('age'))),\n  99 |         ).filter(\n 100 |             older_friends_count__gte=2,\n 101 |         )\n 102 |         self.assertEqual(qs.get(pk__in=qs.values('pk')), self.a1)\n 103 | \n 104 |     def test_filtered_aggregate_ref_annotation(self):\n 105 |         aggs = Author.objects.annotate(\n 106 |             double_age=F('age') * 2,\n 107 |         ).aggregate(\n 108 |             cnt=Count('pk', filter=Q(double_age__gt=100)),\n 109 |         )\n 110 |         self.assertEqual(aggs['cnt'], 2)\n 111 | \n 112 |     def test_filtered_aggregate_ref_subquery_annotation(self):\n 113 |         aggs = Author.objects.annotate(\n 114 |             earliest_book_year=Subquery(\n 115 |                 Book.objects.filter(\n 116 |                     contact__pk=OuterRef('pk'),\n 117 |                 ).order_by('pubdate').values('pubdate__year')[:1]\n 118 |             ),\n 119 |         ).aggregate(\n 120 |             cnt=Count('pk', filter=Q(earliest_book_year=2008)),\n 121 |         )\n 122 |         self.assertEqual(aggs['cnt'], 2)",
+    "selected_files": [
+      "tests/aggregation/test_filter_argument.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 122,
+        "file_path": "tests/aggregation/test_filter_argument.py",
+        "qualified_name": "tests/aggregation/test_filter_argument.py:91-122",
+        "score": 67.0239,
+        "start_line": 91
+      }
+    ],
+    "token_budget": 500,
+    "tokens_used": 417
+  },
+  "run_id": "django__django-11734__A_bm25_baseline__b500",
+  "task_id": "django__django-11734",
+  "timestamp_utc": "2026-12-27T10:33:22.543210+00:00",
+  "token_budget": 500
+}

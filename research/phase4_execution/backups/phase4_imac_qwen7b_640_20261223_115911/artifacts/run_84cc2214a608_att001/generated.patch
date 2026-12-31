@@ -1,0 +1,29 @@
+diff --git a/django/db/migrations/operations/fields.py b/django/db/migrations/operations/fields.py
+--- a/django/db/migrations/operations/fields.py
++++ b/django/db/migrations/operations/fields.py
+@@ -10,6 +10,7 @@ class AlterField(FieldOperation):
+     """Alter a field's database column (e.g. null, max_length) to the provided new field."""
+     def __init__(self, model_name, name, field, preserve_default=True):
+         self.model_name = model_name
++        self.choices = field.choices
+         self.name = name
+         self.field = field
+         self.preserve_default = preserve_default
+@@ -20,6 +21,7 @@ class AlterField(FieldOperation):
+         if self.field.choices != old_field.choices:
+             raise ValueError("Cannot change choices on a field")
+ 
++        if self.choices != old_field.choices:
++            return
+         if self.field.max_length != old_field.max_length:
+             raise ValueError("Cannot change max_length on a field")
+         if self.field.null != old_field.null:
+diff --git a/tests/backends/sqlite/tests.py b/tests/backends/sqlite/tests.py
+--- a/tests/backends/sqlite/tests.py
++++ b/tests/backends/sqlite/tests.py
+@@ -208,6 +208,7 @@ def test_no_interpolation(self):
+         # This shouldn't raise an exception (#17158)
+         query = "SELECT strftime('%Y', 'now');"
+         with connection.cursor() as cursor:
++            cursor.execute(query)
+         self.assertEqual(connection.queries[-1]["sql"], query)

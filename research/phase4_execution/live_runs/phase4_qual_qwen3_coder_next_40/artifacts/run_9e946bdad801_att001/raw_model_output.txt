@@ -1,0 +1,48 @@
+```diff
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 1234567..abcdefg 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -212,6 +212,7 @@ class DataArray(AbstractArray, DataWithCoords):
+     def quantile(self, q, dim=None, interpolation='linear', keep_attrs=False):
+         """Compute the quantiles along the specified dimension.
+         
++        Parameters
+         ----------
+         q : float or array-like
+             Quantile(s) to compute, in the range [0, 1].
+@@ -220,11 +221,13 @@ class DataArray(AbstractArray, DataWithCoords):
+         interpolation : str, optional
+             Interpolation method to use. See `numpy.percentile` for details.
+         keep_attrs : bool, optional
+-            If True, the attributes from the original DataArray will be
+-            copied to the result. If False, the result will have no attributes.
++            If True, the attributes from the original DataArray will be copied
++            to the result. If False, the result will have no attributes.
++            Default is False.
+         dim : str or sequence of str, optional
+             Dimension(s) over which to compute quantiles.
++            
++        Returns
++        -------
++        DataArray
++            Quantiles computed over the specified dimension(s).
+         """
+-        return self.reduce(
+-            np.nanpercentile,
+-            q=q * 100,
+-            dim=dim,
+-            interpolation=interpolation,
+-            keep_attrs=keep_attrs,
+-        )
++        result = self.reduce(
++            np.nanpercentile,
++            q=q * 100,
++            dim=dim,
++            interpolation=interpolation,
++            keep_attrs=keep_attrs,
++        )
++        if keep_attrs:
++            result.attrs = self.attrs.copy()
++        return result
+```

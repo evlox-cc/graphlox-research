@@ -1,0 +1,64 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "src/_pytest/unittest.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 715.92,
+    "query_ms": 96.11,
+    "rendered_context": "FILE: testing/test_unittest.py (python)\nLINES: 181-240\nSCORE: 97.9335\nSOURCE:\n 181 |                 self.assertEqual(MyTestCase.values, [None])\n 182 |     \"\"\"\n 183 |     )\n 184 |     reprec = pytester.inline_run(testpath)\n 185 |     passed, skipped, failed = reprec.countoutcomes()\n 186 |     assert failed == 0, failed\n 187 |     assert passed == 2\n 188 |     assert passed + skipped + failed == 2\n 189 | \n 190 | \n 191 | def test_teardown_issue1649(pytester: Pytester) -> None:\n 192 |     \"\"\"\n 193 |     Are TestCase objects cleaned up? Often unittest TestCase objects set\n 194 |     attributes that are large and expensive during setUp.\n 195 | \n 196 |     The TestCase will not be cleaned up if the test fails, because it\n 197 |     would then exist in the stackframe.\n 198 |     \"\"\"\n 199 |     testpath = pytester.makepyfile(\n 200 |         \"\"\"\n 201 |         import unittest\n 202 |         class TestCaseObjectsShouldBeCleanedUp(unittest.TestCase):\n 203 |             def setUp(self):\n 204 |                 self.an_expensive_object = 1\n 205 |             def test_demo(self):\n 206 |                 pass\n 207 | \n 208 |     \"\"\"\n 209 |     )\n 210 |     pytester.inline_run(\"-s\", testpath)\n 211 |     gc.collect()\n 212 |     for obj in gc.get_objects():\n 213 |         assert type(obj).__name__ != \"TestCaseObjectsShouldBeCleanedUp\"\n 214 | \n 215 | \n 216 | def test_unittest_skip_issue148(pytester: Pytester) -> None:\n 217 |     testpath = pytester.makepyfile(\n 218 |         \"\"\"\n 219 |         import unittest\n 220 | \n 221 |         @unittest.skip(\"hello\")\n 222 |         class MyTestCase(unittest.TestCase):\n 223 |             @classmethod\n 224 |             def setUpClass(self):\n 225 |                 xxx\n 226 |             def test_one(self):\n 227 |                 pass\n 228 |             @classmethod\n 229 |             def tearDownClass(self):\n 230 |                 xxx\n 231 |     \"\"\"\n 232 |     )\n 233 |     reprec = pytester.inline_run(testpath)\n 234 |     reprec.assertoutcome(skipped=1)\n 235 | \n 236 | \n 237 | def test_method_and_teardown_failing_reporting(pytester: Pytester) -> None:\n 238 |     pytester.makepyfile(\n 239 |         \"\"\"\n 240 |         import unittest\n---\nFILE: testing/test_unittest.py (python)\nLINES: 1201-1260\nSCORE: 91.2030\nSOURCE:\n1201 |     \"\"\"\n1202 |     )\n1203 |     result = pytester.runpytest(\"--trace\", str(p1))\n1204 |     assert len(calls) == 2\n1205 |     assert result.ret == 0\n1206 | \n1207 | \n1208 | def test_pdb_teardown_called(pytester: Pytester, monkeypatch: MonkeyPatch) -> None:\n1209 |     \"\"\"Ensure tearDown() is always called when --pdb is given in the command-line.\n1210 | \n1211 |     We delay the normal tearDown() calls when --pdb is given, so this ensures we are calling\n1212 |     tearDown() eventually to avoid memory leaks when using --pdb.\n1213 |     \"\"\"\n1214 |     teardowns: List[str] = []\n1215 |     monkeypatch.setattr(\n1216 |         pytest, \"test_pdb_teardown_called_teardowns\", teardowns, raising=False\n1217 |     )\n1218 | \n1219 |     pytester.makepyfile(\n1220 |         \"\"\"\n1221 |         import unittest\n1222 |         import pytest\n1223 | \n1224 |         class MyTestCase(unittest.TestCase):\n1225 | \n1226 |             def tearDown(self):\n1227 |                 pytest.test_pdb_teardown_called_teardowns.append(self.id())\n1228 | \n1229 |             def test_1(self):\n1230 |                 pass\n1231 |             def test_2(self):\n1232 |                 pass\n1233 |     \"\"\"\n1234 |     )\n1235 |     result = pytester.runpytest_inprocess(\"--pdb\")\n1236 |     result.stdout.fnmatch_lines(\"* 2 passed in *\")\n1237 |     assert teardowns == [\n1238 |         \"test_pdb_teardown_called.MyTestCase.test_1\",\n1239 |         \"test_pdb_teardown_called.MyTestCase.test_2\",\n1240 |     ]\n1241 | \n1242 | \n1243 | @pytest.mark.parametrize(\"mark\", [\"@unittest.skip\", \"@pytest.mark.skip\"])\n1244 | def test_pdb_teardown_skipped(\n1245 |     pytester: Pytester, monkeypatch: MonkeyPatch, mark: str\n1246 | ) -> None:\n1247 |     \"\"\"With --pdb, setUp and tearDown should not be called for skipped tests.\"\"\"\n1248 |     tracked: List[str] = []\n1249 |     monkeypatch.setattr(pytest, \"test_pdb_teardown_skipped\", tracked, raising=False)\n1250 | \n1251 |     pytester.makepyfile(\n1252 |         \"\"\"\n1253 |         import unittest\n1254 |         import pytest\n1255 | \n1256 |         class MyTestCase(unittest.TestCase):\n1257 | \n1258 |             def setUp(self):\n1259 |                 pytest.test_pdb_teardown_skipped.append(\"setUp:\" + self.id())\n---\nFILE: testing/test_unittest.py (python)\nLINES: 1441-1500\nSCORE: 81.6320\nSOURCE:\n1441 |         def test_cleanup_called_the_right_number_of_times():\n1442 |             assert MyTestCase.values == [1, 1]\n1443 |     \"\"\"\n1444 |     )\n1445 |     reprec = pytester.inline_run(testpath)\n1446 |     passed, skipped, failed = reprec.countoutcomes()\n1447 |     assert failed == 2\n1448 |     assert passed == 1\n1449 | \n1450 | \n1451 | def test_do_cleanups_on_teardown_failure(pytester: Pytester) -> None:\n1452 |     testpath = pytester.makepyfile(\n1453 |         \"\"\"\n1454 |         import unittest\n1455 |         class MyTestCase(unittest.TestCase):\n1456 |             values = []\n1457 |             def setUp(self):\n1458 |                 def cleanup():\n1459 |                     self.values.append(1)\n1460 |                 self.addCleanup(cleanup)\n1461 |             def tearDown(self):\n1462 |                 assert False\n1463 |             def test_one(self):\n1464 |                 pass\n1465 |             def test_two(self):\n1466 |                 pass\n1467 |         def test_cleanup_called_the_right_number_of_times():\n1468 |             assert MyTestCase.values == [1, 1]\n1469 |     \"\"\"\n1470 |     )\n1471 |     reprec = pytester.inline_run(testpath)\n1472 |     passed, skipped, failed = reprec.countoutcomes()\n1473 |     assert failed == 2\n1474 |     assert passed == 1\n1475 | \n1476 | \n1477 | def test_traceback_pruning(pytester: Pytester) -> None:\n1478 |     \"\"\"Regression test for #9610 - doesn't crash during traceback pruning.\"\"\"\n1479 |     pytester.makepyfile(\n1480 |         \"\"\"\n1481 |         import unittest\n1482 | \n1483 |         class MyTestCase(unittest.TestCase):\n1484 |             def __init__(self, test_method):\n1485 |                 unittest.TestCase.__init__(self, test_method)\n1486 | \n1487 |         class TestIt(MyTestCase):\n1488 |             @classmethod\n1489 |             def tearDownClass(cls) -> None:\n1490 |                 assert False\n1491 | \n1492 |             def test_it(self):\n1493 |                 pass\n1494 |         \"\"\"\n1495 |     )\n1496 |     reprec = pytester.inline_run()\n1497 |     passed, skipped, failed = reprec.countoutcomes()\n1498 |     assert passed == 1\n1499 |     assert failed == 1\n1500 |     assert reprec.ret == 1",
+    "selected_files": [
+      "testing/test_unittest.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 240,
+        "file_path": "testing/test_unittest.py",
+        "qualified_name": "testing/test_unittest.py:181-240",
+        "score": 97.9335,
+        "start_line": 181
+      },
+      {
+        "end_line": 1260,
+        "file_path": "testing/test_unittest.py",
+        "qualified_name": "testing/test_unittest.py:1201-1260",
+        "score": 91.203,
+        "start_line": 1201
+      },
+      {
+        "end_line": 1500,
+        "file_path": "testing/test_unittest.py",
+        "qualified_name": "testing/test_unittest.py:1441-1500",
+        "score": 81.632,
+        "start_line": 1441
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1817
+  },
+  "run_id": "pytest-dev__pytest-10081__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "pytest-dev__pytest-10081",
+  "timestamp_utc": "2026-12-27T20:25:43.757733+00:00",
+  "token_budget": 2000
+}

@@ -1,0 +1,76 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 7,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sympy/matrices/matrices.py",
+      "sympy/utilities/randtest.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 34683.73,
+    "query_ms": 639.99,
+    "rendered_context": "FILE: sympy/core/exprtools.py (python)\nSYMBOL: sympy.core.exprtools.factor_terms.do\nTYPE: function\nLINES: 1154-1199 (context: 1151-1202)\nPROVENANCE: disk_verified | FRESH: True | SHA256: b6bf1fa166d2172a8d5bbb78b91a1fec6153fe899e24f9af238fa1751f907df1\nREASON: Matched terms: do, factor, sympy, terms\nSOURCE:\n1151 |     gcd_terms, sympy.polys.polytools.terms_gcd\n1152 | \n1153 |     \"\"\"\n1154 |     def do(expr):\n1155 |         from sympy.concrete.summations import Sum\n1156 |         from sympy.simplify.simplify import factor_sum\n1157 |         is_iterable = iterable(expr)\n1158 | \n1159 |         if not isinstance(expr, Basic) or expr.is_Atom:\n1160 |             if is_iterable:\n1161 |                 return type(expr)([do(i) for i in expr])\n1162 |             return expr\n1163 | \n1164 |         if expr.is_Pow or expr.is_Function or \\\n1165 |                 is_iterable or not hasattr(expr, 'args_cnc'):\n1166 |             args = expr.args\n1167 |             newargs = tuple([do(i) for i in args])\n1168 |             if newargs == args:\n1169 |                 return expr\n1170 |             return expr.func(*newargs)\n1171 | \n1172 |         if isinstance(expr, Sum):\n1173 |             return factor_sum(expr, radical=radical, clear=clear, fraction=fraction, sign=sign)\n1174 | \n1175 |         cont, p = expr.as_content_primitive(radical=radical, clear=clear)\n1176 |         if p.is_Add:\n1177 |             list_args = [do(a) for a in Add.make_args(p)]\n1178 |             # get a common negative (if there) which gcd_terms does not remove\n1179 |             if all(a.as_coeff_Mul()[0] < 0 for a in list_args):\n1180 |                 cont = -cont\n1181 |                 list_args = [-a for a in list_args]\n1182 |             # watch out for exp(-(x+2)) which gcd_terms will change to exp(-x-2)\n1183 |             special = {}\n1184 |             for i, a in enumerate(list_args):\n1185 |                 b, e = a.as_base_exp()\n1186 |                 if e.is_Mul and e != Mul(*e.args):\n1187 |                     list_args[i] = Dummy()\n1188 |                     special[list_args[i]] = a\n1189 |             # rebuild p not worrying about the order which gcd_terms will fix\n1190 |             p = Add._from_args(list_args)\n1191 |             p = gcd_terms(p,\n1192 |                 isprimitive=True,\n1193 |                 clear=clear,\n1194 |                 fraction=fraction).xreplace(special)\n1195 |         elif p.args:\n1196 |             p = p.func(\n1197 |                 *[do(a) for a in p.args])\n1198 |         rv = _keep_coeff(cont, p, clear=clear, sign=sign)\n1199 |         return rv\n1200 |     expr = sympify(expr)\n1201 |     return do(expr)\n1202 | \n---\nFILE: sympy/matrices/common.py (python)\nSYMBOL: sympy.matrices.common.MatrixArithmetic._eval_matrix_rmul.entry\nTYPE: function\nLINES: 1923-1924 (context: 1920-1927)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5a4c302d97feafb460dcc75bc7fd82e2fbbee6615d2b4ada1bb99143a939af78\nREASON: Matched terms: entry, eval, matrix, sympy\nSOURCE:\n1920 |         return self._new(self.rows, self.cols, lambda i, j: self[i,j]*other[i,j])\n1921 | \n1922 |     def _eval_matrix_rmul(self, other):\n1923 |         def entry(i, j):\n1924 |             return sum(other[i,k]*self[k,j] for k in range(other.cols))\n1925 |         return self._new(other.rows, self.cols, entry)\n1926 | \n1927 |     def _eval_pow_by_recursion(self, num):",
+    "selected_files": [
+      "sympy/core/exprtools.py",
+      "sympy/matrices/common.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 1202,
+        "context_start_line": 1151,
+        "end_line": 1199,
+        "file_path": "sympy/core/exprtools.py",
+        "file_sha256": "b6bf1fa166d2172a8d5bbb78b91a1fec6153fe899e24f9af238fa1751f907df1",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_0aeb75957f86d1f8",
+        "qualified_name": "sympy.core.exprtools.factor_terms.do",
+        "reason": "Matched terms: do, factor, sympy, terms",
+        "score": 1.08,
+        "start_line": 1154
+      },
+      {
+        "context_end_line": 1927,
+        "context_start_line": 1920,
+        "end_line": 1924,
+        "file_path": "sympy/matrices/common.py",
+        "file_sha256": "5a4c302d97feafb460dcc75bc7fd82e2fbbee6615d2b4ada1bb99143a939af78",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_7523e447bd05b206",
+        "qualified_name": "sympy.matrices.common.MatrixArithmetic._eval_matrix_rmul.entry",
+        "reason": "Matched terms: entry, eval, matrix, sympy",
+        "score": 1.08,
+        "start_line": 1923
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 983,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "sympy__sympy-13877__B_graphlox_v26__b1000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-13877",
+  "timestamp_utc": "2026-12-27T20:29:17.328753+00:00",
+  "token_budget": 1000
+}

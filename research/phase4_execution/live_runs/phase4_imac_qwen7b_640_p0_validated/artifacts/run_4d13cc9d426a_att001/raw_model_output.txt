@@ -1,0 +1,65 @@
+```diff
+diff --git a/django/core/handlers/asgi.py b/django/core/handlers/asgi.py
+--- a/django/core/handlers/asgi.py
++++ b/django/core/handlers/asgi.py
+@@ -10,6 +10,7 @@
+ from django.core import signals
+ from django.http import (
+     FileResponse, HttpRequest, HttpResponse, HttpResponseBadRequest,
++    HttpResponse, HttpResponseServerError, QueryDict, parse_cookie,
+ )
+ from django.utils.deprecation import MiddlewareMixin
+ from django.utils.encoding import force_str
+@@ -17,6 +18,7 @@
+ from django.utils.timezone import make_aware
+ from django.utils.translation import gettext_lazy as _
+ from django.views.decorators.cache import cache_control
++from django.views.decorators.http import require_http_methods
+ 
+ 
+ class ASGIRequest(HttpRequest):
+@@ -25,6 +27,7 @@
+     def __init__(self, scope):
+         super().__init__(scope)
+         self.scope = scope
++        self.response_class = HttpResponse
+ 
+     def __getitem__(self, key):
+         return self._request.get(key, None)
+diff --git a/django/middleware/security.py b/django/middleware/security.py
+--- a/django/middleware/security.py
++++ b/django/middleware/security.py
+@@ -10,6 +10,7 @@
+ from django.http import HttpResponsePermanentRedirect
+ from django.middleware import MiddlewareMixin
+ from django.utils.deprecation import MiddlewareMixin
++from django.utils.decorators import sync_to_async
+ from django.utils.encoding import force_str
+ from django.utils.http import is_safe_url
+ from django.utils.safestring import mark_safe
+@@ -20,6 +21,7 @@
+ class SecurityMiddleware(MiddlewareMixin):
+     # RemovedInDjango40Warning: when the deprecation ends, replace with:
+     #   def __init__(self, get_response):
++    @sync_to_async
+     def __init__(self, get_response=None):
+         self.get_response = get_response
+         self._cache_middleware = None
+diff --git a/tests/middleware/test_security.py b/tests/middleware/test_security.py
+--- a/tests/middleware/test_security.py
++++ b/tests/middleware/test_security.py
+@@ -10,6 +10,7 @@
+ from django.test import SimpleTestCase
+ from django.test.utils import override_settings
+ from django.urls import path
++from django.views.decorators.http import require_http_methods
+ 
+ 
+ class SecurityMiddlewareTest(SimpleTestCase):
+@@ -20,6 +21,7 @@
+     def process_response(self, *args, secure=False, request=None, **kwargs):
+         response = HttpResponse("Hello, world!")
+         response["X-Frame-Options"] = "SAMEORIGIN"
++        response["Content-Type"] = "text/plain"
+         return response
+```

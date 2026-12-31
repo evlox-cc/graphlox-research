@@ -1,0 +1,109 @@
+# Repository: django/django
+# Task ID: django__django-11734
+
+## Issue Description
+OuterRef in exclude() or ~Q() uses wrong model.
+Description
+	
+The following test (added to tests/queries/test_qs_combinators) fails when trying to exclude results using OuterRef()
+def test_exists_exclude(self):
+	# filter()
+	qs = Number.objects.annotate(
+		foo=Exists(
+			Item.objects.filter(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # works
+	# exclude()
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.exclude(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+	# filter(~Q())
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+It results in the following error
+ValueError: This queryset contains a reference to an outer query and may only be used in a subquery
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_55538057dd0c44cd
+---
+[T2] django/conf/urls/i18n.py | django.conf.urls.i18n.i18n_patterns
+def i18n_patterns(*urls, prefix_default_language=True): ...
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.OuterRef
+class OuterRef(F):
+    def resolve_expression(self, query=None, allow_joins=True, reuse=None,
+                               summarize=False, for_save=False, simple_col=False): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.annotate
+class QuerySet:
+    def annotate(self, *args, **kwargs): ...
+---
+[T1] tests/defer/tests.py L20-L166 | class tests.defer.tests.DeferTests: class DeferTests(AssertionMixin, TestCase):
+---
+[T2] tests/defer/tests.py | tests.defer.tests.BigChildDeferTests.test_only_baseclass_when_subclass_has_added_field
+class BigChildDeferTests(AssertionMixin, TestCase):
+    def test_only_baseclass_when_subclass_has_added_field(self):
+        # You can retrieve a single field on a baseclass: ...
+---
+[T2] tests/dispatch/tests.py | tests.dispatch.tests.DispatcherTests.assertTestIsClean
+class DispatcherTests(SimpleTestCase):
+    def assertTestIsClean(self, signal): ...
+---
+[T3] tests/dispatch/tests.py L173-L174 | tests.dispatch.tests.DispatcherTests.test_send_robust_fail.fails
+def fails(val, **kwargs):
+            raise ValueError('this')
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.BasicExpressionsTests.test_filtering_on_annotate_that_uses_q
+class BasicExpressionsTests(TestCase):
+    @skipUnlessDBFeature('supports_boolean_expr_in_select_clause')
+    def test_filtering_on_annotate_that_uses_q(self): ...
+---
+[T1] tests/foreign_object/tests.py L20-L421 | class tests.foreign_object.tests.MultiColumnFKTests: class MultiColumnFKTests(TestCase):
+---
+[T3] tests/i18n/patterns/urls/wrong.py L1-L8 | tests.i18n.patterns.urls.wrong
+from django.conf.urls.i18n import i18n_patterns
+from django.urls import include, re_path
+from django.utils.translation import gettext_lazy as _
+
+urlpatterns = i18n_patterns(
+    re_path(_(r'^account/'), include('i18n.patterns.urls.wrong_namespace', namespace='account')),
+)
+
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators
+# module: tests.queries.test_qs_combinators
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+---
+[T3] tests/queries/test_qs_combinators.py L2-L2 | tests.queries.test_qs_combinators.import:from django.db.models import Exists, F, IntegerField, OuterRef, Value
+from django.db.models import Exists, F, IntegerField, OuterRef, Value
+---
+[T3] tests/queries/test_qs_combinators.py L6-L6 | tests.queries.test_qs_combinators.import:from .models import Number, ReservedName
+from .models import Number, ReservedName
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.assertNumbersEqual
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def assertNumbersEqual(self, queryset, expected_numbers, ordered=True): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators.QuerySetSetOperationTests.test_union_with_values_list_on_annotated_and_unannotated
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+    def test_union_with_values_list_on_annotated_and_unannotated(self): ...
+---
+# Preserved Dependencies
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_a6d8eafa0925bcb7 @L2
+EDGE sym_72b817daa52d1d1c --contains[EXTRACTED]--> sym_eabfce617725e228 @L6
+EDGE sym_fd9ef61dcdae2519 --calls[EXTRACTED]--> sym_40d1bdc0f29ea243 @L5
+EDGE sym_fd9ef61dcdae2519 --imports[EXTRACTED]--> sym_40d1bdc0f29ea243 @L1
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

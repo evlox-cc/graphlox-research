@@ -1,0 +1,66 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sklearn/metrics/cluster/supervised.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "scikit-learn/scikit-learn",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 2155.08,
+    "query_ms": 192.08,
+    "rendered_context": "FILE: sklearn/decomposition/online_lda.py (python)\nLINES: 241-300\nSCORE: 135.7544\nSOURCE:\n 241 |         It can also be viewed as distribution over the words for each topic\n 242 |         after normalization:\n 243 |         ``model.components_ / model.components_.sum(axis=1)[:, np.newaxis]``.\n 244 | \n 245 |     n_batch_iter_ : int\n 246 |         Number of iterations of the EM step.\n 247 | \n 248 |     n_iter_ : int\n 249 |         Number of passes over the dataset.\n 250 | \n 251 |     References\n 252 |     ----------\n 253 |     [1] \"Online Learning for Latent Dirichlet Allocation\", Matthew D. Hoffman,\n 254 |         David M. Blei, Francis Bach, 2010\n 255 | \n 256 |     [2] \"Stochastic Variational Inference\", Matthew D. Hoffman, David M. Blei,\n 257 |         Chong Wang, John Paisley, 2013\n 258 | \n 259 |     [3] Matthew D. Hoffman's onlineldavb code. Link:\n 260 |         https://github.com/blei-lab/onlineldavb\n 261 | \n 262 |     \"\"\"\n 263 | \n 264 |     def __init__(self, n_components=10, doc_topic_prior=None,\n 265 |                  topic_word_prior=None, learning_method=None,\n 266 |                  learning_decay=.7, learning_offset=10., max_iter=10,\n 267 |                  batch_size=128, evaluate_every=-1, total_samples=1e6,\n 268 |                  perp_tol=1e-1, mean_change_tol=1e-3, max_doc_update_iter=100,\n 269 |                  n_jobs=1, verbose=0, random_state=None, n_topics=None):\n 270 |         self.n_components = n_components\n 271 |         self.doc_topic_prior = doc_topic_prior\n 272 |         self.topic_word_prior = topic_word_prior\n 273 |         self.learning_method = learning_method\n 274 |         self.learning_decay = learning_decay\n 275 |         self.learning_offset = learning_offset\n 276 |         self.max_iter = max_iter\n 277 |         self.batch_size = batch_size\n 278 |         self.evaluate_every = evaluate_every\n 279 |         self.total_samples = total_samples\n 280 |         self.perp_tol = perp_tol\n 281 |         self.mean_change_tol = mean_change_tol\n 282 |         self.max_doc_update_iter = max_doc_update_iter\n 283 |         self.n_jobs = n_jobs\n 284 |         self.verbose = verbose\n 285 |         self.random_state = random_state\n 286 |         self.n_topics = n_topics\n 287 | \n 288 |     def _check_params(self):\n 289 |         \"\"\"Check model parameters.\"\"\"\n 290 |         if self.n_topics is not None:\n 291 |             self._n_components = self.n_topics\n 292 |             warnings.warn(\"n_topics has been renamed to n_components in \"\n 293 |                           \"version 0.19 and will be removed in 0.21\",\n 294 |                           DeprecationWarning)\n 295 |         else:\n 296 |             self._n_components = self.n_components\n 297 | \n 298 |         if self._n_components <= 0:\n 299 |             raise ValueError(\"Invalid 'n_components' parameter: %r\"\n 300 |                              % self._n_components)\n---\nFILE: sklearn/decomposition/tests/test_online_lda.py (python)\nLINES: 361-420\nSCORE: 134.8162\nSOURCE:\n 361 | def test_lda_empty_docs():\n 362 |     \"\"\"Test LDA on empty document (all-zero rows).\"\"\"\n 363 |     Z = np.zeros((5, 4))\n 364 |     for X in [Z, csr_matrix(Z)]:\n 365 |         lda = LatentDirichletAllocation(max_iter=750).fit(X)\n 366 |         assert_almost_equal(lda.components_.sum(axis=0),\n 367 |                             np.ones(lda.components_.shape[1]))\n 368 | \n 369 | \n 370 | def test_dirichlet_expectation():\n 371 |     \"\"\"Test Cython version of Dirichlet expectation calculation.\"\"\"\n 372 |     x = np.logspace(-100, 10, 10000)\n 373 |     expectation = np.empty_like(x)\n 374 |     _dirichlet_expectation_1d(x, 0, expectation)\n 375 |     assert_allclose(expectation, np.exp(psi(x) - psi(np.sum(x))),\n 376 |                     atol=1e-19)\n 377 | \n 378 |     x = x.reshape(100, 100)\n 379 |     assert_allclose(_dirichlet_expectation_2d(x),\n 380 |                     psi(x) - psi(np.sum(x, axis=1)[:, np.newaxis]),\n 381 |                     rtol=1e-11, atol=3e-9)\n 382 | \n 383 | \n 384 | def check_verbosity(verbose, evaluate_every, expected_lines,\n 385 |                     expected_perplexities):\n 386 |     n_components, X = _build_sparse_mtx()\n 387 |     lda = LatentDirichletAllocation(n_components=n_components, max_iter=3,\n 388 |                                     learning_method='batch',\n 389 |                                     verbose=verbose,\n 390 |                                     evaluate_every=evaluate_every,\n 391 |                                     random_state=0)\n 392 |     out = StringIO()\n 393 |     old_out, sys.stdout = sys.stdout, out\n 394 |     try:\n 395 |         lda.fit(X)\n 396 |     finally:\n 397 |         sys.stdout = old_out\n 398 | \n 399 |     n_lines = out.getvalue().count('\\n')\n 400 |     n_perplexity = out.getvalue().count('perplexity')\n 401 |     assert_equal(expected_lines, n_lines)\n 402 |     assert_equal(expected_perplexities, n_perplexity)\n 403 | \n 404 | \n 405 | def test_verbosity():\n 406 |     for verbose, evaluate_every, expected_lines, expected_perplexities in [\n 407 |         (False, 1, 0, 0),\n 408 |         (False, 0, 0, 0),\n 409 |         (True, 0, 3, 0),\n 410 |         (True, 1, 3, 3),\n 411 |         (True, 2, 3, 1),\n 412 |     ]:\n 413 |         yield (check_verbosity, verbose, evaluate_every, expected_lines,\n 414 |                expected_perplexities)\n 415 | \n 416 | \n 417 | def test_lda_n_topics_deprecation():\n 418 |     n_components, X = _build_sparse_mtx()\n 419 |     lda = LatentDirichletAllocation(n_topics=10, learning_method='batch')\n 420 |     assert_warns(DeprecationWarning, lda.fit, X)\n---\nFILE: setup.py (python)\nLINES: 211-241\nSCORE: 97.6025\nSOURCE:\n 211 | \n 212 |         metadata['version'] = VERSION\n 213 |     else:\n 214 |         numpy_status = get_numpy_status()\n 215 |         numpy_req_str = \"scikit-learn requires NumPy >= {0}.\\n\".format(\n 216 |             NUMPY_MIN_VERSION)\n 217 | \n 218 |         instructions = (\"Installation instructions are available on the \"\n 219 |                         \"scikit-learn website: \"\n 220 |                         \"http://scikit-learn.org/stable/install.html\\n\")\n 221 | \n 222 |         if numpy_status['up_to_date'] is False:\n 223 |             if numpy_status['version']:\n 224 |                 raise ImportError(\"Your installation of Numerical Python \"\n 225 |                                   \"(NumPy) {0} is out-of-date.\\n{1}{2}\"\n 226 |                                   .format(numpy_status['version'],\n 227 |                                           numpy_req_str, instructions))\n 228 |             else:\n 229 |                 raise ImportError(\"Numerical Python (NumPy) is not \"\n 230 |                                   \"installed.\\n{0}{1}\"\n 231 |                                   .format(numpy_req_str, instructions))\n 232 | \n 233 |         from numpy.distutils.core import setup\n 234 | \n 235 |         metadata['configuration'] = configuration\n 236 | \n 237 |     setup(**metadata)\n 238 | \n 239 | \n 240 | if __name__ == \"__main__\":\n 241 |     setup_package()",
+    "selected_files": [
+      "setup.py",
+      "sklearn/decomposition/online_lda.py",
+      "sklearn/decomposition/tests/test_online_lda.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 300,
+        "file_path": "sklearn/decomposition/online_lda.py",
+        "qualified_name": "sklearn/decomposition/online_lda.py:241-300",
+        "score": 135.7544,
+        "start_line": 241
+      },
+      {
+        "end_line": 420,
+        "file_path": "sklearn/decomposition/tests/test_online_lda.py",
+        "qualified_name": "sklearn/decomposition/tests/test_online_lda.py:361-420",
+        "score": 134.8162,
+        "start_line": 361
+      },
+      {
+        "end_line": 241,
+        "file_path": "setup.py",
+        "qualified_name": "setup.py:211-241",
+        "score": 97.6025,
+        "start_line": 211
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1885
+  },
+  "run_id": "scikit-learn__scikit-learn-10844__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "scikit-learn__scikit-learn-10844",
+  "timestamp_utc": "2026-12-27T20:26:17.661513+00:00",
+  "token_budget": 2000
+}

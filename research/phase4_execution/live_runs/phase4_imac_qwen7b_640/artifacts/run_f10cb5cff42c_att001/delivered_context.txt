@@ -1,0 +1,384 @@
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: rcParams["text.antialiased"] (not found in graph)]
+---
+[T3] lib/matplotlib/collections.py L697-L708 | lib.matplotlib.collections.Collection.set_antialiased
+def set_antialiased(self, aa):
+        """
+        Set the antialiasing state for rendering.
+
+        Parameters
+        ----------
+        aa : bool or list of bools
+        """
+        if aa is None:
+            aa = self._get_default_antialiased()
+        self._antialiaseds = np.atleast_1d(np.asarray(aa, bool))
+        self.stale = True
+---
+[T3] lib/matplotlib/collections.py L303-L306 | lib.matplotlib.collections.Collection.get_window_extent
+def get_window_extent(self, renderer=None):
+        # TODO: check to ensure that this does not fail for
+        # cases other than scatter plot legend
+        return self.get_datalim(transforms.IdentityTransform())
+---
+[T3] lib/matplotlib/collections.py L767-L769 | lib.matplotlib.collections.Collection._get_default_edgecolor
+def _get_default_edgecolor(self):
+        # This may be overridden in a subclass.
+        return mpl.rcParams['patch.edgecolor']
+---
+[T3] lib/matplotlib/collections.py L565-L567 | lib.matplotlib.collections.Collection._get_default_linewidth
+def _get_default_linewidth(self):
+        # This may be overridden in a subclass.
+        return mpl.rcParams['patch.linewidth']  # validated as float
+---
+[T3] lib/matplotlib/backend_bases.py L1008-L1017 | lib.matplotlib.backend_bases.GraphicsContextBase.set_snap
+def set_snap(self, snap):
+        """
+        Set the snap setting which may be:
+
+        * True: snap vertices to the nearest pixel center
+        * False: leave vertices as-is
+        * None: (auto) If the path contains only rectilinear line segments,
+          round to the nearest pixel center
+        """
+        self._snap = snap
+---
+[T3] lib/matplotlib/backend_bases.py L1066-L1083 | lib.matplotlib.backend_bases.GraphicsContextBase.set_sketch_params
+def set_sketch_params(self, scale=None, length=None, randomness=None):
+        """
+        Set the sketch parameters.
+
+        Parameters
+        ----------
+        scale : float, optional
+            The amplitude of the wiggle perpendicular to the source line, in
+            pixels.  If scale is `None`, or not provided, no sketch filter will
+            be provided.
+        length : float, default: 128
+            The length of the wiggle along the line, in pixels.
+        randomness : float, default: 16
+            The scale factor by which the length is shrunken or expanded.
+        """
+        self._sketch = (
+            None if scale is None
+            else (scale, length or 128., randomness or 16.))
+---
+[T3] lib/matplotlib/tests/test_text.py L604-L611 | lib.matplotlib.tests.test_text.test_single_artist_usetex
+@needs_usetex
+def test_single_artist_usetex():
+    # Check that a single artist marked with usetex does not get passed through
+    # the mathtext parser at all (for the Agg backend) (the mathtext parser
+    # currently fails to parse \frac12, requiring \frac{1}{2} instead).
+    fig = plt.figure()
+    fig.text(.5, .5, r"$\frac12$", usetex=True)
+    fig.canvas.draw()
+---
+[T3] lib/matplotlib/tests/test_text.py L185-L197 | lib.matplotlib.tests.test_text.test_antialiasing
+@image_comparison(['antialiased.png'])
+def test_antialiasing():
+    mpl.rcParams['text.antialiased'] = True
+
+    fig = plt.figure(figsize=(5.25, 0.75))
+    fig.text(0.5, 0.75, "antialiased", horizontalalignment='center',
+             verticalalignment='center')
+    fig.text(0.5, 0.25, r"$\sqrt{x}$", horizontalalignment='center',
+             verticalalignment='center')
+    # NOTE: We don't need to restore the rcParams here, because the
+    # test cleanup will do it for us.  In fact, if we do it here, it
+    # will turn antialiasing back off before the images are actually
+    # rendered.
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L302-L309 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_alpha
+def set_alpha(self, alpha):
+        super().set_alpha(alpha)
+        _alpha = self.get_alpha()
+        rgb = self._rgb
+        if self.get_forced_alpha():
+            self.ctx.set_source_rgba(rgb[0], rgb[1], rgb[2], _alpha)
+        else:
+            self.ctx.set_source_rgba(rgb[0], rgb[1], rgb[2], rgb[3])
+---
+[T3] lib/matplotlib/collections.py L710-L712 | lib.matplotlib.collections.Collection._get_default_antialiased
+def _get_default_antialiased(self):
+        # This may be overridden in a subclass.
+        return mpl.rcParams['patch.antialiased']
+---
+[T3] lib/matplotlib/tests/test_image.py L1356-L1409 | lib.matplotlib.tests.test_image.test_rgba_antialias
+@image_comparison(
+    ['rgba_antialias.png'], style='mpl20', remove_text=True,
+    tol=0.007 if platform.machine() in ('aarch64', 'ppc64le', 's390x') else 0)
+def test_rgba_antialias():
+    fig, axs = plt.subplots(2, 2, figsize=(3.5, 3.5), sharex=False,
+                            sharey=False, constrained_layout=True)
+    N = 250
+    aa = np.ones((N, N))
+    aa[::2, :] = -1
+
+    x = np.arange(N) / N - 0.5
+    y = np.arange(N) / N - 0.5
+
+    X, Y = np.meshgrid(x, y)
+    R = np.sqrt(X**2 + Y**2)
+    f0 = 10
+    k = 75
+    # aliased concentric circles
+    a = np.sin(np.pi * 2 * (f0 * R + k * R**2 / 2))
+
+    # stripes on lhs
+    a[:int(N/2), :][R[:int(N/2), :] < 0.4] = -1
+    a[:int(N/2), :][R[:int(N/2), :] < 0.3] = 1
+    aa[:, int(N/2):] = a[:, int(N/2):]
+
+    # set some over/unders and NaNs
+    aa[20:50, 20:50] = np.NaN
+    aa[70:90, 70:90] = 1e6
+    aa[70:90, 20:30] = -1e6
+    aa[70:90, 195:215] = 1e6
+    aa[20:30, 195:215] = -1e6
+
+    cmap = copy(plt.cm.RdBu_r)
+    cmap.set_over('yellow')
+    cmap.set_under('cyan')
+
+    axs = axs.flatten()
+    # zoom in
+    axs[0].imshow(aa, interpolation='nearest', cmap=cmap, vmin=-1.2, vmax=1.2)
+    axs[0].set_xlim([N/2-25, N/2+25])
+    axs[0].set_ylim([N/2+50, N/2-10])
+
+    # no anti-alias
+    axs[1].imshow(aa, interpolation='nearest', cmap=cmap, vmin=-1.2, vmax=1.2)
+
+    # data antialias: Note no purples, and white in circle.  Note
+    # that alternating red and blue stripes become white.
+    axs[2].imshow(aa, interpolation='antialiased', interpolation_stage='data',
+                  cmap=cmap, vmin=-1.2, vmax=1.2)
+
+    # rgba antialias: Note purples at boundary with circle.  Note that
+    # alternating red and blue stripes become purple
+    axs[3].imshow(aa, interpolation='antialiased', interpolation_stage='rgba',
+                  cmap=cmap, vmin=-1.2, vmax=1.2)
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L315-L317 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_capstyle
+def set_capstyle(self, cs):
+        self.ctx.set_line_cap(_api.check_getitem(self._capd, capstyle=cs))
+        self._capstyle = cs
+---
+[T3] lib/matplotlib/backend_bases.py L816-L818 | lib.matplotlib.backend_bases.GraphicsContextBase.get_antialiased
+def get_antialiased(self):
+        """Return whether the object should try to do antialiased rendering."""
+        return self._antialiased
+---
+[T3] lib/matplotlib/widgets.py L3899-L3943 | lib.matplotlib.widgets.PolygonSelector.__init__
+@_api.make_keyword_only("3.7", name="useblit")
+    def __init__(self, ax, onselect, useblit=False,
+                 props=None, handle_props=None, grab_range=10, *,
+                 draw_bounding_box=False, box_handle_props=None,
+                 box_props=None):
+        # The state modifiers 'move', 'square', and 'center' are expected by
+        # _SelectorWidget but are not supported by PolygonSelector
+        # Note: could not use the existing 'move' state modifier in-place of
+        # 'move_all' because _SelectorWidget automatically discards 'move'
+        # from the state on button release.
+        state_modifier_keys = dict(clear='escape', move_vertex='control',
+                                   move_all='shift', move='not-applicable',
+                                   square='not-applicable',
+                                   center='not-applicable',
+                                   rotate='not-applicable')
+        super().__init__(ax, onselect, useblit=useblit,
+                         state_modifier_keys=state_modifier_keys)
+
+        self._xys = [(0, 0)]
+
+        if props is None:
+            props = dict(color='k', linestyle='-', linewidth=2, alpha=0.5)
+        props = {**props, 'animated': self.useblit}
+        self._selection_artist = line = Line2D([], [], **props)
+        self.ax.add_line(line)
+
+        if handle_props is None:
+            handle_props = dict(markeredgecolor='k',
+                                markerfacecolor=props.get('color', 'k'))
+        self._handle_props = handle_props
+        self._polygon_handles = ToolHandles(self.ax, [], [],
+                                            useblit=self.useblit,
+                                            marker_props=self._handle_props)
+
+        self._active_handle_idx = -1
+        self.grab_range = grab_range
+
+        self.set_visible(True)
+        self._draw_box = draw_bounding_box
+        self._box = None
+
+        if box_handle_props is None:
+            box_handle_props = {}
+        self._box_handle_props = self._handle_props.update(box_handle_props)
+        self._box_props = box_props
+---
+[T3] lib/matplotlib/artist.py L1516-L1533 | lib.matplotlib.artist.ArtistInspector.get_setters
+def get_setters(self):
+        """
+        Get the attribute strings with setters for object.
+
+        For example, for a line, return ``['markerfacecolor', 'linewidth',
+        ....]``.
+        """
+        setters = []
+        for name in dir(self.o):
+            if not name.startswith('set_'):
+                continue
+            func = getattr(self.o, name)
+            if (not callable(func)
+                    or self.number_of_parameters(func) < 2
+                    or self.is_alias(func)):
+                continue
+            setters.append(name[4:])
+        return setters
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L362-L364 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_linewidth
+def set_linewidth(self, w):
+        self._linewidth = float(w)
+        self.ctx.set_line_width(self.renderer.points_to_pixels(w))
+---
+[T3] lib/matplotlib/backend_bases.py L910-L913 | lib.matplotlib.backend_bases.GraphicsContextBase.set_antialiased
+def set_antialiased(self, b):
+        """Set whether object should be drawn with antialiased rendering."""
+        # Use ints to make life easier on extension code trying to read the gc.
+        self._antialiased = int(bool(b))
+---
+[T3] lib/matplotlib/lines.py L1041-L1051 | lib.matplotlib.lines.Line2D.set_antialiased
+def set_antialiased(self, b):
+        """
+        Set whether to use antialiased rendering.
+
+        Parameters
+        ----------
+        b : bool
+        """
+        if self._antialiased != b:
+            self.stale = True
+        self._antialiased = b
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L355-L356 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.get_rgb
+def get_rgb(self):
+        return self.ctx.get_source().get_rgba()[:3]
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L311-L313 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_antialiased
+def set_antialiased(self, b):
+        self.ctx.set_antialias(
+            cairo.ANTIALIAS_DEFAULT if b else cairo.ANTIALIAS_NONE)
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L358-L360 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo.set_joinstyle
+def set_joinstyle(self, js):
+        self.ctx.set_line_join(_api.check_getitem(self._joind, joinstyle=js))
+        self._joinstyle = js
+---
+[T3] lib/matplotlib/patches.py L302-L313 | lib.matplotlib.patches.Patch.set_antialiased
+def set_antialiased(self, aa):
+        """
+        Set whether to use antialiased rendering.
+
+        Parameters
+        ----------
+        aa : bool or None
+        """
+        if aa is None:
+            aa = mpl.rcParams['patch.antialiased']
+        self._antialiased = aa
+        self.stale = True
+---
+[T3] lib/matplotlib/backends/backend_cairo.py L282-L364 | lib.matplotlib.backends.backend_cairo.GraphicsContextCairo
+class GraphicsContextCairo(GraphicsContextBase):
+    _joind = {
+        'bevel':  cairo.LINE_JOIN_BEVEL,
+        'miter':  cairo.LINE_JOIN_MITER,
+        'round':  cairo.LINE_JOIN_ROUND,
+    }
+
+    _capd = {
+        'butt':        cairo.LINE_CAP_BUTT,
+        'projecting':  cairo.LINE_CAP_SQUARE,
+        'round':       cairo.LINE_CAP_ROUND,
+    }
+
+    def __init__(self, renderer):
+        super().__init__()
+        self.renderer = renderer
+
+    def restore(self):
+        self.ctx.restore()
+
+    def set_alpha(self, alpha):
+        super().set_alpha(alpha)
+        _alpha = self.get_alpha()
+        rgb = self._rgb
+        if self.get_forced_alpha():
+            self.ctx.set_source_rgba(rgb[0], rgb[1], rgb[2], _alpha)
+        else:
+            self.ctx.set_source_rgba(rgb[0], rgb[1], rgb[2], rgb[3])
+
+    def set_antialiased(self, b):
+        self.ctx.set_antialias(
+            cairo.ANTIALIAS_DEFAULT if b else cairo.ANTIALIAS_NONE)
+
+    def set_capstyle(self, cs):
+        self.ctx.set_line_cap(_api.check_getitem(self._capd, capstyle=cs))
+        self._capstyle = cs
+
+    def set_clip_rectangle(self, rectangle):
+        if not rectangle:
+            return
+        x, y, w, h = np.round(rectangle.bounds)
+        ctx = self.ctx
+        ctx.new_path()
+        ctx.rectangle(x, self.renderer.height - h - y, w, h)
+        ctx.clip()
+
+    def set_clip_path(self, path):
+        if not path:
+            return
+        tpath, affine = path.get_transformed_path_and_affine()
+        ctx = self.ctx
+        ctx.new_path()
+        affine = (affine
+                  + Affine2D().scale(1, -1).translate(0, self.renderer.height))
+        _append_path(ctx, tpath, affine)
+        ctx.clip()
+
+    def set_dashes(self, offset, dashes):
+        self._dashes = offset, dashes
+        if dashes is None:
+            self.ctx.set_dash([], 0)  # switch dashes off
+        else:
+            self.ctx.set_dash(
+                list(self.renderer.points_to_pixels(np.asarray(dashes))),
+                offset)
+
+    def set_foreground(self, fg, isRGBA=None):
+        super().set_foreground(fg, isRGBA)
+        if len(self._rgb) == 3:
+            self.ctx.set_source_rgb(*self._rgb)
+        else:
+            self.ctx.set_source_rgba(*self._rgb)
+
+    def get_rgb(self):
+        return self.ctx.get_source().get_rgba()[:3]
+
+    def set_joinstyle(self, js):
+        self.ctx.set_line_join(_api.check_getitem(self._joind, joinstyle=js))
+        self._joinstyle = js
+
+    def set_linewidth(self, w):
+        self._linewidth = float(w)
+        self.ctx.set_line_width(self.renderer.points_to_pixels(w))
+---
+# Preserved Dependencies
+EDGE sym_085db907977802d5 --calls[EXTRACTED]--> sym_5d96561f4fcdfdb3 @L706
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_5b765748de659f49 @L302
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_690398bc92e82278 @L315
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_93f557b151ea05f1 @L362
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_c66589714a1e3f80 @L355
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_d32e7a99a0305a16 @L311
+EDGE sym_e6c121f1d4b596b5 --contains[EXTRACTED]--> sym_d50ef7910eb35e46 @L358

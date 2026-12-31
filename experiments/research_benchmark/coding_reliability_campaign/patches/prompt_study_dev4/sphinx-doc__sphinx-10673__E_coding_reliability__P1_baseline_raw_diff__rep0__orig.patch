@@ -1,0 +1,92 @@
+diff --git a/sphinx/environment/adapters/toctree.py b/sphinx/environment/adapters/toctree.py
+--- a/sphinx/environment/adapters/toctree.py
++++ b/sphinx/environment/adapters/toctree.py
+@@ -173,6 +173,10 @@ class TocTree:
+                     else:
+                         if ref in parents:
+                             logger.warning(__('circular toctree references '
++                                          'detected, ignoring: %s <- %s'),
++                                       ref, ' <- '.join(parents),
++                                       location=ref, type='toc', subtype='circular')
++                            continue
++                        refdoc = ref
++                        toc = self.env.tocs[ref].deepcopy()
++                        maxdepth = self.env.metadata[ref].get('tocdepth', 0)
++                        if ref not in toctree_ancestors or (prune and maxdepth > 0):
++                            self._toctree_prune(toc, 2, maxdepth, collapse)
++                        process_only_nodes(toc, builder.tags)
++                        if title and toc.children and len(toc.children) == 1:
++                            child = toc.children[0]
++                            for refnode in child.findall(nodes.reference):
++                                if refnode['refuri'] == ref and \
++                                   not refnode['anchorname']:
++                                    refnode.children = [nodes.Text(title)]
++                        if not toc.children:
++                            # empty toc means: no titles will show up in the toctree
++                            logger.warning(__('toctree contains reference to document %r that '
++                                              'doesn\'t have a title: no link will be generated'),
++                                       ref, location=toctreenode)
++                    except KeyError:
++                        # this is raised if the included file does not exist
++                        if excluded(self.env.doc2path(ref, False)):
++                            message = __('toctree contains reference to excluded document %r')
++                        elif not included(self.env.doc2path(ref, False)):
++                            message = __('toctree contains reference to non-included document %r')
++                        else:
++                            message = __('toctree contains reference to nonexisting document %r')
++ 
++                        logger.warning(message, ref, location=toctreenode)
++                    else:
++                        # if titles_only is given, only keep the main title and
++                        # sub-toctrees
++                        if titles_only:
++                            # children of toc are:
++                            # - list_item + compact_paragraph + (reference and subtoc)
++                            # - only + subtoc
++                            # - toctree
++                            children = cast(Iterable[nodes.Element], toc)
++ 
++                            # delete everything but the toplevel title(s)
++                            # and toctrees
++                            for toplevel in children:
++                                # nodes with length 1 don't have any children anyway
++                                if len(toplevel) > 1:
++                                    subtrees = list(toplevel.findall(addnodes.toctree))
++                                    if subtrees:
++                                        toplevel[1][:] = subtrees  # type: ignore
++                                    else:
++                                        toplevel.pop(1)
++                        # resolve all sub-toctrees
++                        for subtocnode in list(toc.findall(addnodes.toctree)):
++                            if not (subtocnode.get('hidden', False) and
++                                   subtocnode.get('includehidden', False)):
++                                self.resolve(subtocnode, builder, toctree_ancestors, prune, collapse, titles_only)
++                        if toc.children:
++                            toc = toc.deepcopy()
++                            toc['maxdepth'] = maxdepth
++                            toc['caption'] = title
++                            toc['entries'] = []
++                            for item in toc.children:
++                                toc['entries'].extend(item.children)
++                            toc.children = []
++                            toc += nodes.compact_paragraph('', '', toc)
++                            toc += nodes.toctree('', **toc)
++                            toc['entries'] = []
++                            toc.children = []
++                            toc += nodes.compact_paragraph('', '', toc)
++                            toc += nodes.toctree('', **toc)
++                            toc['entries'] = []
++                            toc.children = []
++                            toc += nodes.compact_paragraph('', '', toc)
++                            toc += nodes.toctree('', **toc)
++                            toc['entries'] = []
++                            toc.children = []
++                            toc += nodes.compact_paragraph('', '', toc)
++                            toc += nodes.toctree('', **toc)
++                            toc['entries'] = []
++                            toc.children = []
++                            toc += nodes.compact_paragraph('', '', toc)
++                            toc += nodes.toctree('', **toc)
++                            toc['entries'] = []
++                            toc.children = []
++                            toc += nodes.compact_paragraph('',

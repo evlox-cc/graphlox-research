@@ -1,0 +1,130 @@
+# Repository: django/django
+# Task ID: django__django-12406
+
+## Issue Description
+ModelForm RadioSelect widget for foreign keys should not present a blank option if blank=False on the model
+Description
+	
+Unlike the select widget, where a blank option is idiomatic even for required fields, radioselect has an inherent unfilled state that makes the "-------" option look suspiciously like a valid choice.
+class TestRun(models.Model):
+	data_file = models.ForeignKey(BatchData, on_delete=models.SET_NULL, null=True, blank=False)
+class TestRunForm(ModelForm):
+	class Meta:
+		model = TestRun
+		fields = ['data_file']
+		widgets = {'data_file': RadioSelect()}
+renders {{test_run_form.data_file}} as
+<ul id="id_data_file">
+ <li><label for="id_data_file_0">
+	<input checked="checked" id="id_data_file_0" name="data_file" type="radio" value=""> ---------
+ </label></li>
+ <li><label for="id_data_file_1">
+	<input id="id_data_file_1" name="data_file" type="radio" value="1"> First Data File
+ </label></li>
+</ul>
+Instead, there should be no checked option for RadioSelect's <input> tags when rendering a new form from a model if blank is not a valid selection.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0a87bb9843d173b1
+---
+[UNRESOLVED_SYMBOL_MENTION: BatchData]
+---
+[UNRESOLVED_SYMBOL_MENTION: TestRunForm]
+---
+[T1] django/contrib/admin/options.py L541-L1975 | class django.contrib.admin.options.ModelAdmin: class ModelAdmin(BaseModelAdmin):
+---
+[T1] django/forms/fields.py L45-L205 | class django.forms.fields.Field: class Field:
+---
+[T2] django/forms/models.py | django.forms.models.ModelForm
+class ModelForm(BaseModelForm, metaclass=ModelFormMetaclass):
+    ...
+---
+[T2] django/forms/widgets.py | django.forms.widgets.ChoiceWidget
+class ChoiceWidget(Widget):
+    allow_multiple_selected = False
+    input_type = None
+    template_name = None
+    option_template_name = None
+    add_id_index = True
+    checked_attribute = {'checked': True}
+    option_inherits_attrs = True
+    def __init__(self, attrs=None, choices=()): ...
+---
+[T3] django/forms/widgets.py L642-L649 | django.forms.widgets.ChoiceWidget.id_for_label
+def id_for_label(self, id_, index='0'):
+        """
+        Use an incremented id for each option where the main widget
+        references the zero index.
+        """
+        if id_ and self.add_id_index:
+            id_ = '%s_%s' % (id_, index)
+        return id_
+---
+[T2] django/forms/widgets.py | django.forms.widgets.SelectMultiple
+class SelectMultiple(Select):
+    allow_multiple_selected = True
+---
+[T3] django/forms/widgets.py L757-L760 | django.forms.widgets.RadioSelect
+class RadioSelect(ChoiceWidget):
+    input_type = 'radio'
+    template_name = 'django/forms/widgets/radio.html'
+    option_template_name = 'django/forms/widgets/radio_option.html'
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L309-L312 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+---
+[T3] tests/forms_tests/tests/test_forms.py L322-L325 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+---
+[T2] tests/forms_tests/widget_tests/test_clearablefileinput.py | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest
+class ClearableFileInputTest(WidgetTest):
+    widget = ClearableFileInput()
+---
+[T3] tests/forms_tests/widget_tests/test_clearablefileinput.py L146-L148 | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest.test_return_false_if_url_does_not_exists.NoURLFieldFile
+class NoURLFieldFile:
+            def __str__(self):
+                return 'value'
+---
+[T2] tests/modeladmin/tests.py | tests.modeladmin.tests.ModelAdminTests
+class ModelAdminTests(TestCase):
+    ...
+---
+[T3] tests/modeladmin/tests.py L601-L604 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.AdminConcertForm
+class AdminConcertForm(forms.ModelForm):
+            class Meta:
+                model = Concert
+                exclude = ('transport',)
+---
+[T3] tests/modeladmin/tests.py L612-L617 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field.AdminConcertForm
+class AdminConcertForm(forms.ModelForm):
+            extra = forms.CharField()
+
+            class Meta:
+                model = Concert
+                fields = ['extra', 'transport']
+---
+# Preserved Dependencies
+EDGE sym_05e0a0f4004c313e --contains[EXTRACTED]--> sym_45912b4dce13cf0b @L642
+EDGE sym_8ba756bde1566653 --inherits[EXTRACTED]--> sym_05e0a0f4004c313e @L757
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

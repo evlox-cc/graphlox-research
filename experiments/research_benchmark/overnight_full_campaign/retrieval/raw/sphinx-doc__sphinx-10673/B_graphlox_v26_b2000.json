@@ -1,0 +1,123 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 7,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sphinx/directives/other.py",
+      "sphinx/environment/adapters/toctree.py",
+      "sphinx/environment/collectors/toctree.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sphinx-doc/sphinx",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 4953.07,
+    "query_ms": 231.37,
+    "rendered_context": "FILE: sphinx/builders/latex/theming.py (python)\nSYMBOL: sphinx.builders.latex.theming.ThemeFactory.get\nTYPE: method\nLINES: 111-119 (context: 108-122)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 72af0915316d4842548e77799dd9db62b7bebe15af5070c3b84a7b0fcd97df19\nREASON: Matched terms: get, sphinx, theme\nSOURCE:\n 108 |         self.themes['manual'] = BuiltInTheme('manual', config)\n 109 |         self.themes['howto'] = BuiltInTheme('howto', config)\n 110 | \n 111 |     def get(self, name: str) -> Theme:\n 112 |         \"\"\"Get a theme for given *name*.\"\"\"\n 113 |         if name in self.themes:\n 114 |             theme = self.themes[name]\n 115 |         else:\n 116 |             theme = self.find_user_theme(name) or Theme(name)\n 117 | \n 118 |         theme.update(self.config)\n 119 |         return theme\n 120 | \n 121 |     def find_user_theme(self, name: str) -> Optional[Theme]:\n 122 |         \"\"\"Find a theme named as *name* from latex_theme_path.\"\"\"\n---\nFILE: sphinx/directives/code.py (python)\nSYMBOL: sphinx.directives.code.LiteralIncludeReader.read\nTYPE: method\nLINES: 223-238 (context: 220-241)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f44413b9f1ad7422c8c3489acd3719d57a42914075494d799b1a9991b20821f3\nREASON: Matched terms: include, read, sphinx\nSOURCE:\n 220 |                                   'be wrong, try giving an :encoding: option') %\n 221 |                                (self.encoding, filename)) from exc\n 222 | \n 223 |     def read(self, location: Optional[Tuple[str, int]] = None) -> Tuple[str, int]:\n 224 |         if 'diff' in self.options:\n 225 |             lines = self.show_diff()\n 226 |         else:\n 227 |             filters = [self.pyobject_filter,\n 228 |                        self.start_filter,\n 229 |                        self.end_filter,\n 230 |                        self.lines_filter,\n 231 |                        self.dedent_filter,\n 232 |                        self.prepend_filter,\n 233 |                        self.append_filter]\n 234 |             lines = self.read_file(self.filename, location=location)\n 235 |             for func in filters:\n 236 |                 lines = func(lines, location=location)\n 237 | \n 238 |         return ''.join(lines), len(lines)\n 239 | \n 240 |     def show_diff(self, location: Optional[Tuple[str, int]] = None) -> List[str]:\n 241 |         new_lines = self.read_file(self.filename)\n---\nFILE: sphinx/addnodes.py (python)\nSYMBOL: sphinx.addnodes.document\nTYPE: class\nLINES: 20-43 (context: 17-46)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 10e36924f0341f491ac429c5fa0a71e00c6901ab19c017c6fe25b808a972a049\nREASON: Matched terms: document, sphinx\nSOURCE:\n  17 |     docutils_meta = MetaBody.meta\n  18 | \n  19 | \n  20 | class document(nodes.document):\n  21 |     \"\"\"The document root element patched by Sphinx.\n  22 | \n  23 |     This fixes that document.set_id() does not support a node having multiple node Ids.\n  24 |     see https://sourceforge.net/p/docutils/patches/167/\n  25 | \n  26 |     .. important:: This is only for Sphinx internal use.  Please don't use this\n  27 |                    in your extensions.  It will be removed without deprecation period.\n  28 |     \"\"\"\n  29 | \n  30 |     def set_id(self, node: Element, msgnode: Optional[Element] = None,\n  31 |                suggested_prefix: str = '') -> str:\n  32 |         if docutils.__version_info__ >= (0, 16):\n  33 |             ret = super().set_id(node, msgnode, suggested_prefix)  # type: ignore\n  34 |         else:\n  35 |             ret = super().set_id(node, msgnode)\n  36 | \n  37 |         if docutils.__version_info__ < (0, 17):\n  38 |             # register other node IDs forcedly\n  39 |             for node_id in node['ids']:\n  40 |                 if node_id not in self.ids:\n  41 |                     self.ids[node_id] = node\n  42 | \n  43 |         return ret\n  44 | \n  45 | \n  46 | class translatable(nodes.Node):\n---\nFILE: sphinx/addnodes.py (python)\nSYMBOL: sphinx.addnodes.index\nTYPE: class\nLINES: 377-389 (context: 374-392)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 10e36924f0341f491ac429c5fa0a71e00c6901ab19c017c6fe25b808a972a049\nREASON: Matched terms: index, sphinx\nSOURCE:\n 374 | \n 375 | # other directive-level nodes\n 376 | \n 377 | class index(nodes.Invisible, nodes.Inline, nodes.TextElement):\n 378 |     \"\"\"Node for index entries.\n 379 | \n 380 |     This node is created by the ``index`` directive and has one attribute,\n 381 |     ``entries``.  Its value is a list of 5-tuples of ``(entrytype, entryname,\n 382 |     target, ignored, key)``.\n 383 | \n 384 |     *entrytype* is one of \"single\", \"pair\", \"double\", \"triple\".\n 385 | \n 386 |     *key* is categorization characters (usually a single character) for\n 387 |     general index page. For the details of this, please see also:\n 388 |     :rst:dir:`glossary` and issue #2320.\n 389 |     \"\"\"\n 390 | \n 391 | \n 392 | class centered(nodes.Part, nodes.TextElement):\n---\nFILE: sphinx/addnodes.py (python)\nSYMBOL: sphinx.addnodes.toctree\nTYPE: class\nLINES: 81-114 (context: 78-117)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 10e36924f0341f491ac429c5fa0a71e00c6901ab19c017c6fe25b808a972a049\nREASON: Matched terms: sphinx, toctree\nSOURCE:\n  78 |     support_smartquotes = False\n  79 | \n  80 | \n  81 | class toctree(nodes.General, nodes.Element, translatable):\n  82 |     \"\"\"Node for inserting a \"TOC tree\".\"\"\"\n  83 | \n  84 |     def preserve_original_messages(self) -> None:\n  85 |         # toctree entries\n  86 |         rawentries = self.setdefault('rawentries', [])\n  87 |         for title, _docname in self['entries']:\n  88 |             if title:\n  89 |                 rawentries.append(title)\n  90 | \n  91 |         # :caption: option\n  92 |         if self.get('caption'):\n  93 |             self['rawcaption'] = self['caption']\n  94 | \n  95 |     def apply_translated_message(self, original_message: str, translated_message: str) -> None:\n  96 |         # toctree entries\n  97 |         for i, (title, docname) in enumerate(self['entries']):\n  98 |             if title == original_message:\n  99 |                 self['entries'][i] = (translated_message, docname)\n 100 | \n 101 |         # :caption: option\n 102 |         if self.get('rawcaption') == original_message:\n 103 |             self['caption'] = translated_message\n 104 | \n 105 |     def extract_original_messages(self) -> List[str]:\n 106 |         messages: List[str] = []\n 107 | \n 108 |         # toctree entries\n 109 |         messages.extend(self.get('rawentries', []))\n 110 | \n 111 |         # :caption: option\n 112 |         if 'rawcaption' in self:\n 113 |             messages.append(self['rawcaption'])\n 114 |         return messages\n 115 | \n 116 | \n 117 | #############################################################",
+    "selected_files": [
+      "sphinx/addnodes.py",
+      "sphinx/builders/latex/theming.py",
+      "sphinx/directives/code.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 122,
+        "context_start_line": 108,
+        "end_line": 119,
+        "file_path": "sphinx/builders/latex/theming.py",
+        "file_sha256": "72af0915316d4842548e77799dd9db62b7bebe15af5070c3b84a7b0fcd97df19",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_0ef35364d578196e",
+        "qualified_name": "sphinx.builders.latex.theming.ThemeFactory.get",
+        "reason": "Matched terms: get, sphinx, theme",
+        "score": 0.9675,
+        "start_line": 111
+      },
+      {
+        "context_end_line": 241,
+        "context_start_line": 220,
+        "end_line": 238,
+        "file_path": "sphinx/directives/code.py",
+        "file_sha256": "f44413b9f1ad7422c8c3489acd3719d57a42914075494d799b1a9991b20821f3",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_7d5279a749c9741f",
+        "qualified_name": "sphinx.directives.code.LiteralIncludeReader.read",
+        "reason": "Matched terms: include, read, sphinx",
+        "score": 0.9675,
+        "start_line": 223
+      },
+      {
+        "context_end_line": 46,
+        "context_start_line": 17,
+        "end_line": 43,
+        "file_path": "sphinx/addnodes.py",
+        "file_sha256": "10e36924f0341f491ac429c5fa0a71e00c6901ab19c017c6fe25b808a972a049",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_abe99bc32d710904",
+        "qualified_name": "sphinx.addnodes.document",
+        "reason": "Matched terms: document, sphinx",
+        "score": 0.855,
+        "start_line": 20
+      },
+      {
+        "context_end_line": 392,
+        "context_start_line": 374,
+        "end_line": 389,
+        "file_path": "sphinx/addnodes.py",
+        "file_sha256": "10e36924f0341f491ac429c5fa0a71e00c6901ab19c017c6fe25b808a972a049",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_41716cf3e412ec25",
+        "qualified_name": "sphinx.addnodes.index",
+        "reason": "Matched terms: index, sphinx",
+        "score": 0.855,
+        "start_line": 377
+      },
+      {
+        "context_end_line": 117,
+        "context_start_line": 78,
+        "end_line": 114,
+        "file_path": "sphinx/addnodes.py",
+        "file_sha256": "10e36924f0341f491ac429c5fa0a71e00c6901ab19c017c6fe25b808a972a049",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_744d5a9f0b233c0b",
+        "qualified_name": "sphinx.addnodes.toctree",
+        "reason": "Matched terms: sphinx, toctree",
+        "score": 0.855,
+        "start_line": 81
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1984,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "sphinx-doc__sphinx-10673__B_graphlox_v26__b2000",
+  "split": "development",
+  "task_id": "sphinx-doc__sphinx-10673",
+  "timestamp_utc": "2026-12-27T20:26:58.169886+00:00",
+  "token_budget": 2000
+}

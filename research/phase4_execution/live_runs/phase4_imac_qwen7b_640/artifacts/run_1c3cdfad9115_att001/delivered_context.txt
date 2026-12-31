@@ -1,0 +1,108 @@
+# Repository: django/django
+# Task ID: django__django-16560
+
+## Issue Description
+Allow to customize the code attribute of ValidationError raised by BaseConstraint.validate
+Description
+	
+It is currently possible to customize the violation_error_message of a ValidationError raised by a constraint but not the code.
+I'd like to add a new violation_error_message parameter to BaseConstraint to allow to easily add one.
+Currently, to achieve the same result, you have to subclass the constraint to tweak validate to catch and reraise the ValidationError.
+Since the documentation recommends to Provide a descriptive error code to the constructor: when raising a ValidationError in ​https://docs.djangoproject.com/en/4.1/ref/forms/validation/#raising-validationerror , I think it would make sense to provide this possibility for errors raised by constraints.
+If you think it would be a good idea, I'd be happy to work on a PR.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_73b9e82efa94ff0f
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    def __init__(self, message, code=None, params=None): ...
+    @property
+        def message_dict(self):
+            # Trigger an AttributeError if this ValidationError
+            # doesn't have an error_dict.: ...
+    @property
+        def messages(self): ...
+    def update_error_dict(self, error_dict): ...
+    def __iter__(self): ...
+    def __str__(self): ...
+    def __repr__(self): ...
+    def __eq__(self, other): ...
+    def __hash__(self): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.import:from django.core.exceptions import FieldError, ValidationError
+from django.core.exceptions import FieldError, ValidationError
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.BaseConstraint
+class BaseConstraint:
+    def __init__(self, *args, name=None, violation_error_message=None):
+            # RemovedInDjango60Warning.: ...
+    @property
+        def contains_expressions(self): ...
+    def constraint_sql(self, model, schema_editor): ...
+    def create_sql(self, model, schema_editor): ...
+    def remove_sql(self, model, schema_editor): ...
+    def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS): ...
+    def get_violation_error_message(self): ...
+    def deconstruct(self): ...
+    def clone(self): ...
+---
+[T3] django/db/models/constraints.py L62-L63 | django.db.models.constraints.BaseConstraint.validate
+def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.__init__
+class CheckConstraint(BaseConstraint):
+    def __init__(self, *, check, name, violation_error_message=None): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.deconstruct
+class CheckConstraint(BaseConstraint):
+    def deconstruct(self): ...
+---
+[T2] django/template/backends/django.py | django.template.backends.django.reraise
+def reraise(exc, backend): ...
+---
+[T2] django/template/context.py | django.template.context.make_context
+def make_context(context, request=None, **kwargs): ...
+---
+[T1] tests/admin_views/tests.py L8377-L8651 | class tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests: @override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+---
+[T1] tests/constraints/tests.py L29-L108 | class tests.constraints.tests.BaseConstraintTests: class BaseConstraintTests(SimpleTestCase):
+---
+[T2] tests/constraints/tests.py | tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint
+class ValidateNoCodeErrorConstraint(UniqueConstraint):
+    def validate(self, model, instance, **kwargs): ...
+---
+[T2] tests/forms_tests/tests/test_formsets.py | tests.forms_tests.tests.test_formsets.TestIsBoundBehavior
+class TestIsBoundBehavior(SimpleTestCase):
+    def test_no_data_error(self): ...
+    def test_management_form_invalid_data(self): ...
+    def test_customize_management_form_error(self): ...
+    def test_with_management_data_attrs_work_fine(self): ...
+    def test_form_errors_are_caught_by_formset(self): ...
+    def test_empty_forms_are_unbound(self): ...
+---
+[T3] tests/forms_tests/tests/test_formsets.py L1759-L1765 | tests.forms_tests.tests.test_formsets.TestIsBoundBehavior.test_customize_management_form_error
+def test_customize_management_form_error(self):
+        formset = ArticleFormSet(
+            {}, error_messages={"missing_management_form": "customized"}
+        )
+        self.assertIs(formset.is_valid(), False)
+        self.assertEqual(formset.non_form_errors(), ["customized"])
+        self.assertEqual(formset.errors, [])
+---
+[T2] tests/logging_tests/tests.py | tests.logging_tests.tests.AdminEmailHandlerTest.test_customize_send_mail_method
+class AdminEmailHandlerTest(SimpleTestCase):
+    @override_settings(
+        MANAGERS=[("manager", "manager@example.com")],
+        DEBUG=False,
+    )
+    def test_customize_send_mail_method(self): ...
+---
+# Preserved Dependencies
+EDGE sym_04a9a09eb21b092f --contains[EXTRACTED]--> sym_413cca65c176b719 @L62
+EDGE sym_37726846b5e352b3 --contains[EXTRACTED]--> sym_e3529c7c74528c44 @L1759
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

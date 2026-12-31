@@ -1,0 +1,53 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 1.0,
+    "file_recall": 0.3333,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 4,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/contrib/messages/storage/cookie.py",
+      "django/contrib/sessions/middleware.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/http/response.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.8,
+    "symbol_hits": 2,
+    "symbol_precision": 2.0,
+    "symbol_recall": 0.5
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3803.25,
+    "query_ms": 265.19,
+    "rendered_context": "FILE: django/http/response.py (python)\nLINES: 181-240\nSCORE: 256.5289\nSOURCE:\n 181 |                 max_age = max(0, delta.days * 86400 + delta.seconds)\n 182 |             else:\n 183 |                 self.cookies[key]['expires'] = expires\n 184 |         else:\n 185 |             self.cookies[key]['expires'] = ''\n 186 |         if max_age is not None:\n 187 |             self.cookies[key]['max-age'] = max_age\n 188 |             # IE requires expires, so set it if hasn't been already.\n 189 |             if not expires:\n 190 |                 self.cookies[key]['expires'] = http_date(time.time() + max_age)\n 191 |         if path is not None:\n 192 |             self.cookies[key]['path'] = path\n 193 |         if domain is not None:\n 194 |             self.cookies[key]['domain'] = domain\n 195 |         if secure:\n 196 |             self.cookies[key]['secure'] = True\n 197 |         if httponly:\n 198 |             self.cookies[key]['httponly'] = True\n 199 |         if samesite:\n 200 |             if samesite.lower() not in ('lax', 'none', 'strict'):\n 201 |                 raise ValueError('samesite must be \"lax\", \"none\", or \"strict\".')\n 202 |             self.cookies[key]['samesite'] = samesite\n 203 | \n 204 |     def setdefault(self, key, value):\n 205 |         \"\"\"Set a header unless it has already been set.\"\"\"\n 206 |         if key not in self:\n 207 |             self[key] = value\n 208 | \n 209 |     def set_signed_cookie(self, key, value, salt='', **kwargs):\n 210 |         value = signing.get_cookie_signer(salt=key + salt).sign(value)\n 211 |         return self.set_cookie(key, value, **kwargs)\n 212 | \n 213 |     def delete_cookie(self, key, path='/', domain=None):\n 214 |         # Most browsers ignore the Set-Cookie header if the cookie name starts\n 215 |         # with __Host- or __Secure- and the cookie doesn't use the secure flag.\n 216 |         secure = key.startswith(('__Secure-', '__Host-'))\n 217 |         self.set_cookie(\n 218 |             key, max_age=0, path=path, domain=domain, secure=secure,\n 219 |             expires='Thu, 01 Jan 1970 00:00:00 GMT',\n 220 |         )\n 221 | \n 222 |     # Common methods used by subclasses\n 223 | \n 224 |     def make_bytes(self, value):\n 225 |         \"\"\"Turn a value into a bytestring encoded in the output charset.\"\"\"\n 226 |         # Per PEP 3333, this response body must be bytes. To avoid returning\n 227 |         # an instance of a subclass, this function returns `bytes(value)`.\n 228 |         # This doesn't make a copy when `value` already contains bytes.\n 229 | \n 230 |         # Handle string types -- we can't rely on force_bytes here because:\n 231 |         # - Python attempts str conversion first\n 232 |         # - when self._charset != 'utf-8' it re-encodes the content\n 233 |         if isinstance(value, (bytes, memoryview)):\n 234 |             return bytes(value)\n 235 |         if isinstance(value, str):\n 236 |             return bytes(value.encode(self.charset))\n 237 |         # Handle non-string types.\n 238 |         return str(value).encode(self.charset)\n 239 | \n 240 |     # These methods partially implement the file-like object interface.",
+    "selected_files": [
+      "django/http/response.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 240,
+        "file_path": "django/http/response.py",
+        "qualified_name": "django/http/response.py:181-240",
+        "score": 256.5289,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 818
+  },
+  "run_id": "django__django-13195__A_bm25_baseline__b1000",
+  "split": "final_heldout",
+  "task_id": "django__django-13195",
+  "timestamp_utc": "2026-12-27T20:11:40.174290+00:00",
+  "token_budget": 1000
+}

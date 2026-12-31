@@ -1,0 +1,331 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-7462
+
+## Issue Description
+`IndexError: pop from empty list` for empty tuple type annotation
+**Describe the bug**
+Following notation for empty tuple from [this mypy issue](https://github.com/python/mypy/issues/4211) like
+```python
+from typing import Tuple
+
+def foo() -> Tuple[()]:
+	"""Sample text."""
+    return ()
+```
+I get
+```bash
+  File "\path\to\site-packages\sphinx\domains\python.py", line 112, in unparse
+    result.pop()
+IndexError: pop from empty list
+```
+
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Write contents of snippet to module and set it to be explorable by sphinx.
+2. Install dependencies, in my `docs/requirements.txt`:
+```txt
+Sphinx>=2.0.1
+sphinx-rtd-theme>=0.4.3
+```
+2. Build docs.
+
+**Expected behavior**
+Docs are built and there is `foo` with valid type annotations.
+
+**Your project**
+https://github.com/lycantropos/robust/tree/1c7b74e0cc39c1843a89583b8c245f08039a3978
+
+**Environment info**
+- OS: Windows 10, but also reproduces on [readthedocs](https://readthedocs.org/projects/shewchuk/builds/10817256/).
+- Python version: 3.8.0
+- Sphinx version: 3.0.1
+- Sphinx extensions:  `['sphinx.ext.autodoc', 'sphinx.ext.viewcode']`
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_12c2ba3b2d1410f9
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: \path\to\site-packages\sphinx\domains\python.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: docs/requirements.txt (not found in graph)]
+---
+[T1] sphinx/domains/__init__.py L1-L403 | module sphinx.domains
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python
+# module: sphinx.domains.python
+def _parse_annotation(annotation: str) -> List[Node]: ...
+def _parse_arglist(arglist: str) -> addnodes.desc_parameterlist: ...
+def _pseudo_parse_arglist(signode: desc_signature, arglist: str) -> None: ...
+class PyXrefMixin:
+class PyField(PyXrefMixin, Field):
+class PyGroupedField(PyXrefMixin, GroupedField):
+class PyTypedField(PyXrefMixin, TypedField):
+class PyObject(ObjectDescription):
+class PyModulelevel(PyObject):
+class PyFunction(PyObject):
+class PyDecoratorFunction(PyFunction):
+class PyVariable(PyObject):
+class PyClasslike(PyObject):
+class PyClassmember(PyObject):
+class PyMethod(PyObject):
+class PyClassMethod(PyMethod):
+class PyStaticMethod(PyMethod):
+class PyDecoratorMethod(PyMethod):
+class PyAttribute(PyObject):
+class PyDecoratorMixin:
+class PyModule(SphinxDirective):
+class PyCurrentModule(SphinxDirective):
+class PyXRefRole(XRefRole):
+def filter_meta_fields(app: Sphinx, domain: str, objtype: str, content: Element) -> None: ...
+class PythonModuleIndex(Index):
+class PythonDomain(Domain):
+def builtin_resolver(app: Sphinx, env: BuildEnvironment,
+                     node: pending_xref, contnode: Element) -> Element: ...
+def setup(app: Sphinx) -> Dict[str, Any]: ...
+---
+[T3] sphinx/domains/python.py L12-L12 | sphinx.domains.python.import:import inspect
+import inspect
+---
+[T3] sphinx/domains/python.py L15-L15 | sphinx.domains.python.import:import warnings
+import warnings
+---
+[T3] sphinx/domains/python.py L17-L17 | sphinx.domains.python.import:from typing import Any, Dict, Iterable, Iterator, List, NamedTuple, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, NamedTuple, Tuple
+---
+[T3] sphinx/domains/python.py L22-L22 | sphinx.domains.python.import:from docutils.parsers.rst import directives
+from docutils.parsers.rst import directives
+---
+[T3] sphinx/domains/python.py L27-L27 | sphinx.domains.python.import:from sphinx.builders import Builder
+from sphinx.builders import Builder
+---
+[T3] sphinx/domains/python.py L31-L31 | sphinx.domains.python.import:from sphinx.environment import BuildEnvironment
+from sphinx.environment import BuildEnvironment
+---
+[T3] sphinx/domains/python.py L35-L35 | sphinx.domains.python.import:from sphinx.util import logging
+from sphinx.util import logging
+---
+[T3] sphinx/domains/python.py L36-L36 | sphinx.domains.python.import:from sphinx.util.docfields import Field, GroupedField, TypedField
+from sphinx.util.docfields import Field, GroupedField, TypedField
+---
+[T3] sphinx/domains/python.py L38-L38 | sphinx.domains.python.import:from sphinx.util.inspect import signature_from_str
+from sphinx.util.inspect import signature_from_str
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python._parse_annotation.make_xref
+def make_xref(text: str) -> addnodes.pending_xref: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python._parse_annotation.unparse
+def unparse(node: ast.AST) -> List[Node]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python._parse_arglist
+def _parse_arglist(arglist: str) -> addnodes.desc_parameterlist: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python._pseudo_parse_arglist
+def _pseudo_parse_arglist(signode: desc_signature, arglist: str) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyGroupedField
+class PyGroupedField(PyXrefMixin, GroupedField):
+    ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyObject.get_signature_prefix
+class PyObject(ObjectDescription):
+    def get_signature_prefix(self, sig: str) -> str: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyObject.needs_arglist
+class PyObject(ObjectDescription):
+    def needs_arglist(self) -> bool: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyObject.get_index_text
+class PyObject(ObjectDescription):
+    def get_index_text(self, modname: str, name: Tuple[str, str]) -> str: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyObject.add_target_and_index
+class PyObject(ObjectDescription):
+    def add_target_and_index(self, name_cls: Tuple[str, str], sig: str,
+                             signode: desc_signature) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyObject.before_content
+class PyObject(ObjectDescription):
+    def before_content(self) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyObject.after_content
+class PyObject(ObjectDescription):
+    def after_content(self) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyModulelevel
+class PyModulelevel(PyObject):
+    def run(self) -> List[Node]: ...
+    def needs_arglist(self) -> bool: ...
+    def get_index_text(self, modname: str, name_cls: Tuple[str, str]) -> str: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyFunction
+class PyFunction(PyObject):
+    def get_signature_prefix(self, sig: str) -> str: ...
+    def needs_arglist(self) -> bool: ...
+    def add_target_and_index(self, name_cls: Tuple[str, str], sig: str,
+                                 signode: desc_signature) -> None: ...
+    def get_index_text(self, modname: str, name_cls: Tuple[str, str]) -> str:
+            # add index in own add_target_and_index() instead.: ...
+---
+[T3] sphinx/domains/python.py L559-L563 | sphinx.domains.python.PyFunction.get_signature_prefix
+def get_signature_prefix(self, sig: str) -> str:
+        if 'async' in self.options:
+            return 'async '
+        else:
+            return ''
+---
+[T3] sphinx/domains/python.py L565-L566 | sphinx.domains.python.PyFunction.needs_arglist
+def needs_arglist(self) -> bool:
+        return True
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyFunction.add_target_and_index
+class PyFunction(PyObject):
+    def add_target_and_index(self, name_cls: Tuple[str, str], sig: str,
+                             signode: desc_signature) -> None: ...
+---
+[T3] sphinx/domains/python.py L582-L584 | sphinx.domains.python.PyFunction.get_index_text
+def get_index_text(self, modname: str, name_cls: Tuple[str, str]) -> str:
+        # add index in own add_target_and_index() instead.
+        return None
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyDecoratorFunction.run
+class PyDecoratorFunction(PyFunction):
+    def run(self) -> List[Node]:
+        # a decorator function is a function after all: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyDecoratorFunction.handle_signature
+class PyDecoratorFunction(PyFunction):
+    def handle_signature(self, sig: str, signode: desc_signature) -> Tuple[str, str]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyDecoratorFunction.needs_arglist
+class PyDecoratorFunction(PyFunction):
+    def needs_arglist(self) -> bool: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyVariable
+class PyVariable(PyObject):
+    def handle_signature(self, sig: str, signode: desc_signature) -> Tuple[str, str]: ...
+    def get_index_text(self, modname: str, name_cls: Tuple[str, str]) -> str: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyClasslike
+class PyClasslike(PyObject):
+    def get_signature_prefix(self, sig: str) -> str: ...
+    def get_index_text(self, modname: str, name_cls: Tuple[str, str]) -> str: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PyAttribute
+class PyAttribute(PyObject):
+    def handle_signature(self, sig: str, signode: desc_signature) -> Tuple[str, str]: ...
+    def get_index_text(self, modname: str, name_cls: Tuple[str, str]) -> str: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.filter_meta_fields
+def filter_meta_fields(app: Sphinx, domain: str, objtype: str, content: Element) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonModuleIndex
+class PythonModuleIndex(Index):
+    def generate(self, docnames: Iterable[str] = None
+                     ) -> Tuple[List[Tuple[str, List[IndexEntry]]], bool]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonModuleIndex.generate
+class PythonModuleIndex(Index):
+    def generate(self, docnames: Iterable[str] = None
+                 ) -> Tuple[List[Tuple[str, List[IndexEntry]]], bool]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.objects
+class PythonDomain(Domain):
+    @property
+    def objects(self) -> Dict[str, ObjectEntry]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.note_object
+class PythonDomain(Domain):
+    def note_object(self, name: str, objtype: str, node_id: str, location: Any = None) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.modules
+class PythonDomain(Domain):
+    @property
+    def modules(self) -> Dict[str, ModuleEntry]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.note_module
+class PythonDomain(Domain):
+    def note_module(self, name: str, node_id: str, synopsis: str,
+                    platform: str, deprecated: bool) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.clear_doc
+class PythonDomain(Domain):
+    def clear_doc(self, docname: str) -> None: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.merge_domaindata
+class PythonDomain(Domain):
+    def merge_domaindata(self, docnames: List[str], otherdata: Dict) -> None:
+        # XXX check duplicates?: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.find_obj
+class PythonDomain(Domain):
+    def find_obj(self, env: BuildEnvironment, modname: str, classname: str,
+                 name: str, type: str, searchmode: int = 0
+                 ) -> List[Tuple[str, ObjectEntry]]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.resolve_any_xref
+class PythonDomain(Domain):
+    def resolve_any_xref(self, env: BuildEnvironment, fromdocname: str, builder: Builder,
+                         target: str, node: pending_xref, contnode: Element
+                         ) -> List[Tuple[str, Element]]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain._make_module_refnode
+class PythonDomain(Domain):
+    def _make_module_refnode(self, builder: Builder, fromdocname: str, name: str,
+                             contnode: Node) -> Element:
+        # get additional info for modules: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.get_objects
+class PythonDomain(Domain):
+    def get_objects(self) -> Iterator[Tuple[str, str, str, str, str, int]]: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.PythonDomain.get_full_qualified_name
+class PythonDomain(Domain):
+    def get_full_qualified_name(self, node: Element) -> str: ...
+---
+[T2] sphinx/testing/restructuredtext.py | sphinx.testing.restructuredtext.parse
+def parse(app: Sphinx, text: str, docname: str = 'index') -> nodes.document: ...
+---
+[T3] tests/roots/test-ext-doctest-with-autodoc/foo.py L1-L6 | tests.roots.test-ext-doctest-with-autodoc.foo
+"""
+
+>>> 'foo.py:3'
+
+"""
+
+---
+[T2] tests/test_domain_py.py | tests.test_domain_py.test_get_full_qualified_name
+def test_get_full_qualified_name(): ...
+---
+[T2] tests/test_domain_py.py | tests.test_domain_py.test_parse_annotation
+def test_parse_annotation(): ...
+---
+# Preserved Dependencies
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_01af9866186e0dde @L1003
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_10b10bc9974df4cc @L187
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_10fc8166870b788a @L12
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_1427520801c61f2c @L36
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_17b6a3342bfbf0df @L38
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_298f0f990e09cd60 @L27
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_2a76df1594c324d6 @L35
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_3f0e50fec2f352cc @L15
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_40b0087442bebe2f @L22
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_4511d13cb3b4d464 @L31
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_46347fc8a10f4635 @L289
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_5a8d000e472b625a @L634
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_afa02efe7f39844c @L17
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_c799b636fa209ad1 @L1018
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_e06092dd35a75f69 @L551
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_ea2fa3b6aea452d7 @L518
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_ec07a7dcd6841c3d @L137
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_eed98e6dd638190b @L604
+EDGE sym_484f1769ae3ab1cc --contains[EXTRACTED]--> sym_f506f17e1fb0f768 @L837
+EDGE sym_9378d796e533e50b --calls[EXTRACTED]--> sym_557f2ec3fc91b5ce @L455
+EDGE sym_c799b636fa209ad1 --contains[EXTRACTED]--> sym_d358f9f848cd4451 @L1027
+EDGE sym_e06092dd35a75f69 --contains[EXTRACTED]--> sym_12a55f31e7d5911a @L565
+EDGE sym_e06092dd35a75f69 --contains[EXTRACTED]--> sym_99638c3425f3131f @L568
+EDGE sym_e06092dd35a75f69 --contains[EXTRACTED]--> sym_a8a8fcc12be4e05a @L582
+EDGE sym_e06092dd35a75f69 --contains[EXTRACTED]--> sym_aaebd3a89403a21b @L559
+EDGE sym_e7126d26ab8e5d91 --calls[EXTRACTED]--> sym_3fbc3552d28bc76d @L1280
+EDGE sym_e7126d26ab8e5d91 --calls[EXTRACTED]--> sym_fce66d7a613cc51c @L1276
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

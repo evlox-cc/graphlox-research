@@ -1,0 +1,315 @@
+# Repository: scikit-learn/scikit-learn
+# Task ID: scikit-learn__scikit-learn-10297
+
+## Issue Description
+linear_model.RidgeClassifierCV's Parameter store_cv_values issue
+#### Description
+Parameter store_cv_values error on sklearn.linear_model.RidgeClassifierCV
+
+#### Steps/Code to Reproduce
+import numpy as np
+from sklearn import linear_model as lm
+
+#test database
+n = 100
+x = np.random.randn(n, 30)
+y = np.random.normal(size = n)
+
+rr = lm.RidgeClassifierCV(alphas = np.arange(0.1, 1000, 0.1), normalize = True, 
+                                         store_cv_values = True).fit(x, y)
+
+#### Expected Results
+Expected to get the usual ridge regression model output, keeping the cross validation predictions as attribute.
+
+#### Actual Results
+TypeError: __init__() got an unexpected keyword argument 'store_cv_values'
+
+lm.RidgeClassifierCV actually has no parameter store_cv_values, even though some attributes depends on it.
+
+#### Versions
+Windows-10-10.0.14393-SP0
+Python 3.6.3 |Anaconda, Inc.| (default, Oct 15 2017, 03:27:45) [MSC v.1900 64 bit (AMD64)]
+NumPy 1.13.3
+SciPy 0.19.1
+Scikit-Learn 0.19.1
+
+
+Add store_cv_values boolean flag support to RidgeClassifierCV
+Add store_cv_values support to RidgeClassifierCV - documentation claims that usage of this flag is possible:
+
+> cv_values_ : array, shape = [n_samples, n_alphas] or shape = [n_samples, n_responses, n_alphas], optional
+> Cross-validation values for each alpha (if **store_cv_values**=True and `cv=None`).
+
+While actually usage of this flag gives 
+
+> TypeError: **init**() got an unexpected keyword argument 'store_cv_values'
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_d18406b9b650e70f
+---
+[UNRESOLVED_SYMBOL_MENTION: lm.RidgeClassifierCV]
+---
+[T2] sklearn/linear_model/__init__.py | sklearn.linear_model
+# module: sklearn.linear_model
+---
+[T1] sklearn/linear_model/base.py L1-L572 | module sklearn.linear_model.base
+---
+[T2] sklearn/linear_model/coordinate_descent.py | sklearn.linear_model.coordinate_descent.LinearModelCV
+class LinearModelCV(six.with_metaclass(ABCMeta, LinearModel)):
+    """Base class for iterative model fitting along a regularization path"""
+    @abstractmethod
+        def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                     normalize=False, precompute='auto', max_iter=1000, tol=1e-4,
+                     copy_X=True, cv=None, verbose=False, n_jobs=1,
+                     positive=False, random_state=None, selection='cyclic'): ...
+---
+[T3] sklearn/linear_model/coordinate_descent.py L1042-L1061 | sklearn.linear_model.coordinate_descent.LinearModelCV.__init__
+@abstractmethod
+    def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                 normalize=False, precompute='auto', max_iter=1000, tol=1e-4,
+                 copy_X=True, cv=None, verbose=False, n_jobs=1,
+                 positive=False, random_state=None, selection='cyclic'):
+        self.eps = eps
+        self.n_alphas = n_alphas
+        self.alphas = alphas
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.precompute = precompute
+        self.max_iter = max_iter
+        self.tol = tol
+        self.copy_X = copy_X
+        self.cv = cv
+        self.verbose = verbose
+        self.n_jobs = n_jobs
+        self.positive = positive
+        self.random_state = random_state
+        self.selection = selection
+---
+[T2] sklearn/linear_model/coordinate_descent.py | sklearn.linear_model.coordinate_descent.LassoCV
+class LassoCV(LinearModelCV, RegressorMixin):
+    """Lasso linear model with iterative fitting along a regularization path"""
+    def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                     normalize=False, precompute='auto', max_iter=1000, tol=1e-4,
+                     copy_X=True, cv=None, verbose=False, n_jobs=1,
+                     positive=False, random_state=None, selection='cyclic'): ...
+---
+[T3] sklearn/linear_model/coordinate_descent.py L1372-L1381 | sklearn.linear_model.coordinate_descent.LassoCV.__init__
+def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                 normalize=False, precompute='auto', max_iter=1000, tol=1e-4,
+                 copy_X=True, cv=None, verbose=False, n_jobs=1,
+                 positive=False, random_state=None, selection='cyclic'):
+        super(LassoCV, self).__init__(
+            eps=eps, n_alphas=n_alphas, alphas=alphas,
+            fit_intercept=fit_intercept, normalize=normalize,
+            precompute=precompute, max_iter=max_iter, tol=tol, copy_X=copy_X,
+            cv=cv, verbose=verbose, n_jobs=n_jobs, positive=positive,
+            random_state=random_state, selection=selection)
+---
+[T2] sklearn/linear_model/coordinate_descent.py | sklearn.linear_model.coordinate_descent.ElasticNetCV
+class ElasticNetCV(LinearModelCV, RegressorMixin):
+    """Elastic Net model with iterative fitting along a regularization path"""
+    def __init__(self, l1_ratio=0.5, eps=1e-3, n_alphas=100, alphas=None,
+                     fit_intercept=True, normalize=False, precompute='auto',
+                     max_iter=1000, tol=1e-4, cv=None, copy_X=True,
+                     verbose=0, n_jobs=1, positive=False, random_state=None,
+                     selection='cyclic'): ...
+---
+[T3] sklearn/linear_model/coordinate_descent.py L1564-L1584 | sklearn.linear_model.coordinate_descent.ElasticNetCV.__init__
+def __init__(self, l1_ratio=0.5, eps=1e-3, n_alphas=100, alphas=None,
+                 fit_intercept=True, normalize=False, precompute='auto',
+                 max_iter=1000, tol=1e-4, cv=None, copy_X=True,
+                 verbose=0, n_jobs=1, positive=False, random_state=None,
+                 selection='cyclic'):
+        self.l1_ratio = l1_ratio
+        self.eps = eps
+        self.n_alphas = n_alphas
+        self.alphas = alphas
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.precompute = precompute
+        self.max_iter = max_iter
+        self.tol = tol
+        self.cv = cv
+        self.copy_X = copy_X
+        self.verbose = verbose
+        self.n_jobs = n_jobs
+        self.positive = positive
+        self.random_state = random_state
+        self.selection = selection
+---
+[T2] sklearn/linear_model/coordinate_descent.py | sklearn.linear_model.coordinate_descent.MultiTaskElasticNetCV
+class MultiTaskElasticNetCV(LinearModelCV, RegressorMixin):
+    """Multi-task L1/L2 ElasticNet with built-in cross-validation."""
+    def __init__(self, l1_ratio=0.5, eps=1e-3, n_alphas=100, alphas=None,
+                     fit_intercept=True, normalize=False,
+                     max_iter=1000, tol=1e-4, cv=None, copy_X=True,
+                     verbose=0, n_jobs=1, random_state=None, selection='cyclic'): ...
+---
+[T3] sklearn/linear_model/coordinate_descent.py L2068-L2085 | sklearn.linear_model.coordinate_descent.MultiTaskElasticNetCV.__init__
+def __init__(self, l1_ratio=0.5, eps=1e-3, n_alphas=100, alphas=None,
+                 fit_intercept=True, normalize=False,
+                 max_iter=1000, tol=1e-4, cv=None, copy_X=True,
+                 verbose=0, n_jobs=1, random_state=None, selection='cyclic'):
+        self.l1_ratio = l1_ratio
+        self.eps = eps
+        self.n_alphas = n_alphas
+        self.alphas = alphas
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.max_iter = max_iter
+        self.tol = tol
+        self.cv = cv
+        self.copy_X = copy_X
+        self.verbose = verbose
+        self.n_jobs = n_jobs
+        self.random_state = random_state
+        self.selection = selection
+---
+[T2] sklearn/linear_model/coordinate_descent.py | sklearn.linear_model.coordinate_descent.MultiTaskLassoCV
+class MultiTaskLassoCV(LinearModelCV, RegressorMixin):
+    """Multi-task L1/L2 Lasso with built-in cross-validation."""
+    def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                     normalize=False, max_iter=1000, tol=1e-4, copy_X=True,
+                     cv=None, verbose=False, n_jobs=1, random_state=None,
+                     selection='cyclic'): ...
+---
+[T3] sklearn/linear_model/coordinate_descent.py L2214-L2223 | sklearn.linear_model.coordinate_descent.MultiTaskLassoCV.__init__
+def __init__(self, eps=1e-3, n_alphas=100, alphas=None, fit_intercept=True,
+                 normalize=False, max_iter=1000, tol=1e-4, copy_X=True,
+                 cv=None, verbose=False, n_jobs=1, random_state=None,
+                 selection='cyclic'):
+        super(MultiTaskLassoCV, self).__init__(
+            eps=eps, n_alphas=n_alphas, alphas=alphas,
+            fit_intercept=fit_intercept, normalize=normalize,
+            max_iter=max_iter, tol=tol, copy_X=copy_X,
+            cv=cv, verbose=verbose, n_jobs=n_jobs, random_state=random_state,
+            selection=selection)
+---
+[T1] sklearn/linear_model/logistic.py L1-L1795 | module sklearn.linear_model.logistic
+---
+[T2] sklearn/linear_model/ridge.py | sklearn.linear_model.ridge.import:import numpy as np
+import numpy as np
+---
+[T2] sklearn/linear_model/ridge.py | sklearn.linear_model.ridge.import:from scipy import sparse
+from scipy import sparse
+---
+[T2] sklearn/linear_model/ridge.py | sklearn.linear_model.ridge.RidgeClassifier
+class RidgeClassifier(LinearClassifierMixin, _BaseRidge):
+    """Classifier using Ridge regression."""
+    def __init__(self, alpha=1.0, fit_intercept=True, normalize=False,
+                     copy_X=True, max_iter=None, tol=1e-3, class_weight=None,
+                     solver="auto", random_state=None): ...
+---
+[T3] sklearn/linear_model/ridge.py L785-L792 | sklearn.linear_model.ridge.RidgeClassifier.__init__
+def __init__(self, alpha=1.0, fit_intercept=True, normalize=False,
+                 copy_X=True, max_iter=None, tol=1e-3, class_weight=None,
+                 solver="auto", random_state=None):
+        super(RidgeClassifier, self).__init__(
+            alpha=alpha, fit_intercept=fit_intercept, normalize=normalize,
+            copy_X=copy_X, max_iter=max_iter, tol=tol, solver=solver,
+            random_state=random_state)
+        self.class_weight = class_weight
+---
+[T3] sklearn/linear_model/ridge.py L838-L840 | sklearn.linear_model.ridge.RidgeClassifier.classes_
+@property
+    def classes_(self):
+        return self._label_binarizer.classes_
+---
+[T2] sklearn/linear_model/ridge.py | sklearn.linear_model.ridge._RidgeGCV
+class _RidgeGCV(LinearModel):
+    """Ridge regression with built-in Generalized Cross-Validation"""
+    def __init__(self, alphas=(0.1, 1.0, 10.0),
+                     fit_intercept=True, normalize=False,
+                     scoring=None, copy_X=True,
+                     gcv_mode=None, store_cv_values=False): ...
+---
+[T3] sklearn/linear_model/ridge.py L882-L892 | sklearn.linear_model.ridge._RidgeGCV.__init__
+def __init__(self, alphas=(0.1, 1.0, 10.0),
+                 fit_intercept=True, normalize=False,
+                 scoring=None, copy_X=True,
+                 gcv_mode=None, store_cv_values=False):
+        self.alphas = np.asarray(alphas)
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.scoring = scoring
+        self.copy_X = copy_X
+        self.gcv_mode = gcv_mode
+        self.store_cv_values = store_cv_values
+---
+[T3] sklearn/linear_model/ridge.py L906-L908 | sklearn.linear_model.ridge._RidgeGCV._decomp_diag
+def _decomp_diag(self, v_prime, Q):
+        # compute diagonal of the matrix: dot(Q, dot(diag(v_prime), Q^T))
+        return (v_prime * Q ** 2).sum(axis=-1)
+---
+[T2] sklearn/linear_model/ridge.py | sklearn.linear_model.ridge._BaseRidgeCV
+class _BaseRidgeCV(LinearModel):
+    def __init__(self, alphas=(0.1, 1.0, 10.0),
+                     fit_intercept=True, normalize=False, scoring=None,
+                     cv=None, gcv_mode=None,
+                     store_cv_values=False): ...
+---
+[T3] sklearn/linear_model/ridge.py L1088-L1098 | sklearn.linear_model.ridge._BaseRidgeCV.__init__
+def __init__(self, alphas=(0.1, 1.0, 10.0),
+                 fit_intercept=True, normalize=False, scoring=None,
+                 cv=None, gcv_mode=None,
+                 store_cv_values=False):
+        self.alphas = alphas
+        self.fit_intercept = fit_intercept
+        self.normalize = normalize
+        self.scoring = scoring
+        self.cv = cv
+        self.gcv_mode = gcv_mode
+        self.store_cv_values = store_cv_values
+---
+[T2] sklearn/linear_model/ridge.py | sklearn.linear_model.ridge.RidgeClassifierCV
+class RidgeClassifierCV(LinearClassifierMixin, _BaseRidgeCV):
+    """Ridge classifier with built-in cross-validation."""
+    def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,
+                     normalize=False, scoring=None, cv=None, class_weight=None): ...
+---
+[T3] sklearn/linear_model/ridge.py L1335-L1340 | sklearn.linear_model.ridge.RidgeClassifierCV.__init__
+def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,
+                 normalize=False, scoring=None, cv=None, class_weight=None):
+        super(RidgeClassifierCV, self).__init__(
+            alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,
+            scoring=scoring, cv=cv)
+        self.class_weight = class_weight
+---
+[T3] sklearn/linear_model/ridge.py L1379-L1381 | sklearn.linear_model.ridge.RidgeClassifierCV.classes_
+@property
+    def classes_(self):
+        return self._label_binarizer.classes_
+---
+[T2] sklearn/linear_model/tests/test_ridge.py | sklearn.linear_model.tests.test_ridge.test_ridgecv_store_cv_values
+def test_ridgecv_store_cv_values():
+    # Test _RidgeCV's store_cv_values attribute.: ...
+---
+[T1] sklearn/tests/test_common.py L1-L161 | module sklearn.tests.test_common
+---
+# Preserved Dependencies
+EDGE sym_02360d36b7331bff --imports[EXTRACTED]--> sym_4944bc1c1ed3f2fb @L24
+EDGE sym_02360d36b7331bff --imports[EXTRACTED]--> sym_645f83ef4dcdd559 @L17
+EDGE sym_02360d36b7331bff --imports[EXTRACTED]--> sym_83cacf68ef57357b @L17
+EDGE sym_02360d36b7331bff --imports[EXTRACTED]--> sym_92e32f0bfa32b4f2 @L24
+EDGE sym_02360d36b7331bff --imports[EXTRACTED]--> sym_aaf53588f82dedb8 @L17
+EDGE sym_02360d36b7331bff --imports[EXTRACTED]--> sym_d63463e90230e14d @L17
+EDGE sym_03c94efd5c04f844 --contains[EXTRACTED]--> sym_63b84b57f73d3ee1 @L906
+EDGE sym_03c94efd5c04f844 --contains[EXTRACTED]--> sym_8c2952f271393d22 @L882
+EDGE sym_1d9f14b98368d9f7 --contains[EXTRACTED]--> sym_4ae57467060f3946 @L1042
+EDGE sym_4944bc1c1ed3f2fb --contains[EXTRACTED]--> sym_4e8515ecd235e440 @L785
+EDGE sym_4944bc1c1ed3f2fb --contains[EXTRACTED]--> sym_7085ac43ed429250 @L838
+EDGE sym_645f83ef4dcdd559 --contains[EXTRACTED]--> sym_ad49a6ce36b0d5bf @L2068
+EDGE sym_645f83ef4dcdd559 --inherits[EXTRACTED]--> sym_1d9f14b98368d9f7 @L1907
+EDGE sym_65f5285fa2dfef8c --contains[EXTRACTED]--> sym_0d69a2295cf130a3 @L1088
+EDGE sym_83cacf68ef57357b --contains[EXTRACTED]--> sym_44287b98b16ccb87 @L2214
+EDGE sym_83cacf68ef57357b --inherits[EXTRACTED]--> sym_1d9f14b98368d9f7 @L2088
+EDGE sym_92e32f0bfa32b4f2 --contains[EXTRACTED]--> sym_759c60e0d384029b @L1379
+EDGE sym_92e32f0bfa32b4f2 --contains[EXTRACTED]--> sym_7acc96b156a2bf23 @L1335
+EDGE sym_92e32f0bfa32b4f2 --inherits[EXTRACTED]--> sym_65f5285fa2dfef8c @L1247
+EDGE sym_aaf53588f82dedb8 --contains[EXTRACTED]--> sym_e6382ec8cb2cc02d @L1564
+EDGE sym_aaf53588f82dedb8 --inherits[EXTRACTED]--> sym_1d9f14b98368d9f7 @L1384
+EDGE sym_d63463e90230e14d --contains[EXTRACTED]--> sym_43bf2705aa686d79 @L1372
+EDGE sym_d63463e90230e14d --inherits[EXTRACTED]--> sym_1d9f14b98368d9f7 @L1236
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,344 @@
+# GraphLox Selected Context | repo=repo_3a88fec795337cd0
+---
+[T2] django/contrib/auth/forms.py | django.contrib.auth.forms.AdminPasswordChangeForm
+class AdminPasswordChangeForm(forms.Form):
+    def __init__(self, user, *args, **kwargs): ...
+    def clean_password2(self): ...
+    def save(self, commit=True): ...
+    @property
+        def changed_data(self): ...
+---
+[T3] django/contrib/auth/forms.py L437-L443 | django.contrib.auth.forms.AdminPasswordChangeForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        for name in self.fields:
+            if name not in data:
+                return []
+        return ['password']
+---
+[T2] django/forms/boundfield.py | django.forms.boundfield.BoundField
+@html_safe
+class BoundField:
+    def __init__(self, form, field, name): ...
+    def __str__(self): ...
+    @cached_property
+        def subwidgets(self): ...
+    def __bool__(self):
+            # BoundField evaluates to True even if it doesn't have subwidgets.: ...
+    def __iter__(self): ...
+    def __len__(self): ...
+    def __getitem__(self, idx):
+            # Prevent unnecessary reevaluation when accessing BoundField's attrs
+            # from templates.: ...
+    @property
+        def errors(self): ...
+    def as_widget(self, widget=None, attrs=None, only_initial=False): ...
+    def as_text(self, attrs=None, **kwargs): ...
+    def as_textarea(self, attrs=None, **kwargs): ...
+    def as_hidden(self, attrs=None, **kwargs): ...
+    @property
+        def data(self): ...
+    def value(self): ...
+    def label_tag(self, contents=None, attrs=None, label_suffix=None): ...
+    def css_classes(self, extra_classes=None): ...
+    @property
+        def is_hidden(self): ...
+    @property
+        def auto_id(self): ...
+    @property
+        def id_for_label(self): ...
+    @cached_property
+        def initial(self): ...
+    def build_widget_attrs(self, attrs, widget=None): ...
+    @property
+        def widget_type(self): ...
+---
+[T3] django/forms/boundfield.py L53-L55 | django.forms.boundfield.BoundField.__bool__
+def __bool__(self):
+        # BoundField evaluates to True even if it doesn't have subwidgets.
+        return True
+---
+[T3] django/forms/boundfield.py L63-L71 | django.forms.boundfield.BoundField.__getitem__
+def __getitem__(self, idx):
+        # Prevent unnecessary reevaluation when accessing BoundField's attrs
+        # from templates.
+        if not isinstance(idx, (int, slice)):
+            raise TypeError(
+                'BoundField indices must be integers or slices, not %s.'
+                % type(idx).__name__
+            )
+        return self.subwidgets[idx]
+---
+[T2] django/forms/boundfield.py | django.forms.boundfield.BoundField.as_widget
+@html_safe
+class BoundField:
+    def as_widget(self, widget=None, attrs=None, only_initial=False): ...
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm
+@html_safe
+class BaseForm:
+    def __init__(self, data=None, files=None, auto_id='id_%s', prefix=None,
+                     initial=None, error_class=ErrorList, label_suffix=None,
+                     empty_permitted=False, field_order=None, use_required_attribute=None, renderer=None): ...
+    def order_fields(self, field_order): ...
+    def __str__(self): ...
+    def __repr__(self): ...
+    def __iter__(self): ...
+    def __getitem__(self, name): ...
+    @property
+        def errors(self): ...
+    def is_valid(self): ...
+    def add_prefix(self, field_name): ...
+    def add_initial_prefix(self, field_name): ...
+    def _widget_data_value(self, widget, html_name):
+            # value_from_datadict() gets the data from the data dictionaries.
+            # Each widget type knows how to retrieve its own data, because some
+            # widgets split data over several HTML fields.: ...
+    def _field_data_value(self, field, html_name): ...
+    def _html_output(self, normal_row, error_row, row_ender, help_text_html, errors_on_separate_row): ...
+    def as_table(self): ...
+    def as_ul(self): ...
+    def as_p(self): ...
+    def non_field_errors(self): ...
+    def add_error(self, field, error): ...
+    def has_error(self, field, code=None): ...
+    def full_clean(self): ...
+    def _clean_fields(self): ...
+    def _clean_form(self): ...
+    def _post_clean(self): ...
+    def clean(self): ...
+    def has_changed(self): ...
+    @cached_property
+        def changed_data(self): ...
+    @property
+        def media(self): ...
+    def is_multipart(self): ...
+    def hidden_fields(self): ...
+    def visible_fields(self): ...
+    def get_initial_for_field(self, field, field_name): ...
+---
+[T3] django/forms/forms.py L181-L188 | django.forms.forms.BaseForm.add_prefix
+def add_prefix(self, field_name):
+        """
+        Return the field name with a prefix appended, if this Form has a
+        prefix set.
+
+        Subclasses may wish to override.
+        """
+        return '%s-%s' % (self.prefix, field_name) if self.prefix else field_name
+---
+[T3] django/forms/forms.py L190-L192 | django.forms.forms.BaseForm.add_initial_prefix
+def add_initial_prefix(self, field_name):
+        """Add an 'initial' prefix for checking dynamic initial values."""
+        return 'initial-%s' % self.add_prefix(field_name)
+---
+[T3] django/forms/forms.py L194-L198 | django.forms.forms.BaseForm._widget_data_value
+def _widget_data_value(self, widget, html_name):
+        # value_from_datadict() gets the data from the data dictionaries.
+        # Each widget type knows how to retrieve its own data, because some
+        # widgets split data over several HTML fields.
+        return widget.value_from_datadict(self.data, self.files, html_name)
+---
+[T3] django/forms/forms.py L200-L201 | django.forms.forms.BaseForm._field_data_value
+def _field_data_value(self, field, html_name):
+        return self._widget_data_value(field.widget, html_name)
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm.add_error
+@html_safe
+class BaseForm:
+    def add_error(self, field, error): ...
+---
+[T3] django/forms/forms.py L389-L406 | django.forms.forms.BaseForm._clean_fields
+def _clean_fields(self):
+        for name, field in self.fields.items():
+            if field.disabled:
+                value = self.get_initial_for_field(field, name)
+            else:
+                value = self._field_data_value(field, self.add_prefix(name))
+            try:
+                if isinstance(field, FileField):
+                    initial = self.get_initial_for_field(field, name)
+                    value = field.clean(value, initial)
+                else:
+                    value = field.clean(value)
+                self.cleaned_data[name] = value
+                if hasattr(self, 'clean_%s' % name):
+                    value = getattr(self, 'clean_%s' % name)()
+                    self.cleaned_data[name] = value
+            except ValidationError as e:
+                self.add_error(name, e)
+---
+[T3] django/forms/forms.py L433-L435 | django.forms.forms.BaseForm.has_changed
+def has_changed(self):
+        """Return True if data differs from initial."""
+        return bool(self.changed_data)
+---
+[T3] django/forms/forms.py L437-L459 | django.forms.forms.BaseForm.changed_data
+@cached_property
+    def changed_data(self):
+        data = []
+        for name, field in self.fields.items():
+            data_value = self._field_data_value(field, self.add_prefix(name))
+            if not field.show_hidden_initial:
+                # Use the BoundField's initial as this is the value passed to
+                # the widget.
+                initial_value = self[name].initial
+            else:
+                initial_prefixed_name = self.add_initial_prefix(name)
+                hidden_widget = field.hidden_widget()
+                try:
+                    initial_value = field.to_python(
+                        self._widget_data_value(hidden_widget, initial_prefixed_name)
+                    )
+                except ValidationError:
+                    # Always assume data has changed if validation fails.
+                    data.append(name)
+                    continue
+            if field.has_changed(initial_value, data_value):
+                data.append(name)
+        return data
+---
+[T3] django/forms/forms.py L490-L498 | django.forms.forms.BaseForm.get_initial_for_field
+def get_initial_for_field(self, field, field_name):
+        """
+        Return initial data for field on form. Use initial data from the form
+        or the field, in that order. Evaluate callable values.
+        """
+        value = self.initial.get(field_name, field.initial)
+        if callable(value):
+            value = value()
+        return value
+---
+[T2] django/forms/models.py | django.forms.models.BaseModelForm._post_clean
+class BaseModelForm(BaseForm):
+    def _post_clean(self): ...
+---
+[T2] django/utils/functional.py | django.utils.functional.cached_property
+class cached_property:
+    @staticmethod
+        def func(instance): ...
+    def __init__(self, func, name=None): ...
+    def __set_name__(self, owner, name): ...
+    def __get__(self, instance, cls=None): ...
+---
+[T1] django/utils/functional.py L253-L353 | class django.utils.functional.LazyObject: class LazyObject:
+---
+[T2] tests/admin_utils/admin.py | tests.admin_utils.admin.ArticleAdminForm
+class ArticleAdminForm(forms.ModelForm):
+    class Meta:
+    @property
+        def changed_data(self): ...
+---
+[T3] tests/admin_utils/admin.py L10-L12 | tests.admin_utils.admin.ArticleAdminForm.Meta
+class Meta:
+        model = Article
+        fields = ['title']
+---
+[T3] tests/admin_utils/admin.py L14-L21 | tests.admin_utils.admin.ArticleAdminForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        if data:
+            # Add arbitrary name to changed_data to test
+            # change message construction.
+            return data + ['not_a_form_field']
+        return data
+---
+[T2] tests/admin_views/admin.py | tests.admin_views.admin.StateAdminForm
+class StateAdminForm(forms.ModelForm):
+    class Meta:
+    @property
+        def changed_data(self): ...
+---
+[T3] tests/admin_views/admin.py L925-L932 | tests.admin_views.admin.StateAdminForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        if data:
+            # Add arbitrary name to changed_data to test
+            # change message construction.
+            return data + ['not_a_form_field']
+        return data
+---
+[T1] tests/forms_tests/tests/test_forms.py L43-L3750 | class tests.forms_tests.tests.test_forms.FormsTestCase: class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+---
+[T3] tests/forms_tests/tests/test_forms.py L2115-L2123 | tests.forms_tests.tests.test_forms.FormsTestCase.test_datetime_clean_initial_callable_disabled
+def test_datetime_clean_initial_callable_disabled(self):
+        now = datetime.datetime(2006, 10, 25, 14, 30, 45, 123456)
+
+        class DateTimeForm(forms.Form):
+            dt = DateTimeField(initial=lambda: now, disabled=True)
+
+        form = DateTimeForm({})
+        self.assertEqual(form.errors, {})
+        self.assertEqual(form.cleaned_data, {'dt': now})
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase.test_datetime_clean_initial_callable_disabled.DateTimeForm
+class DateTimeForm(forms.Form):
+    ...
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase.test_datetime_changed_data_callable_with_microseconds.DateTimeForm
+class DateTimeForm(forms.Form):
+    ...
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase.test_filefield_initial_callable.FileForm
+class FileForm(forms.Form):
+    ...
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.FormFieldCallbackTests.test_baseform_with_widgets_in_meta
+class FormFieldCallbackTests(SimpleTestCase):
+    def test_baseform_with_widgets_in_meta(self): ...
+---
+[T3] tests/model_forms/tests.py L2906-L2910 | tests.model_forms.tests.FormFieldCallbackTests.test_baseform_with_widgets_in_meta.BaseForm
+class BaseForm(forms.ModelForm):
+            class Meta:
+                model = Person
+                widgets = {'name': widget}
+                fields = "__all__"
+---
+[T2] tests/model_forms/tests.py | tests.model_forms.tests.FormFieldCallbackTests.test_baseform_with_widgets_in_meta.BaseForm.Meta
+class Meta:
+    ...
+---
+[T3] tests/utils_tests/test_functional.py L179-L180 | tests.utils_tests.test_functional.FunctionalTests.test_cached_property_set_name_not_called.Foo
+class Foo:
+            pass
+---
+# Preserved Dependencies
+EDGE sym_019dfdb6ff6afdd4 --contains[EXTRACTED]--> sym_3d1e112b7a90ab50 @L53
+EDGE sym_019dfdb6ff6afdd4 --contains[EXTRACTED]--> sym_82523aabdd8eb4a3 @L63
+EDGE sym_019dfdb6ff6afdd4 --contains[EXTRACTED]--> sym_b927f6143d215562 @L80
+EDGE sym_066520fa1cf8d22d --calls[EXTRACTED]--> sym_6358afb9e5cc180f @L201
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_056381055d9a6d2a @L490
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_066520fa1cf8d22d @L200
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_24b1b6694a199459 @L181
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_497f722ad38108bb @L319
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_6358afb9e5cc180f @L194
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_881acbc4841c76d3 @L433
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_9f5c973214953b03 @L389
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_e9f6a8110e932ccc @L437
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_f43594f6e62ef169 @L190
+EDGE sym_55bdbb2122026f30 --contains[EXTRACTED]--> sym_be051b7d3d3e021e @L2907
+EDGE sym_8f6d6d90f2cd9c34 --contains[EXTRACTED]--> sym_55bdbb2122026f30 @L2906
+EDGE sym_9b7d915841ba8683 --contains[EXTRACTED]--> sym_96c3b99d7b467b9a @L2118
+EDGE sym_9f5c973214953b03 --calls[EXTRACTED]--> sym_056381055d9a6d2a @L392
+EDGE sym_9f5c973214953b03 --calls[EXTRACTED]--> sym_056381055d9a6d2a @L397
+EDGE sym_9f5c973214953b03 --calls[EXTRACTED]--> sym_066520fa1cf8d22d @L394
+EDGE sym_9f5c973214953b03 --calls[EXTRACTED]--> sym_24b1b6694a199459 @L394
+EDGE sym_9f5c973214953b03 --calls[EXTRACTED]--> sym_497f722ad38108bb @L406
+EDGE sym_b2b148c287ec54ba --contains[EXTRACTED]--> sym_28772d1313e18eca @L925
+EDGE sym_bd4d30bce529ea2c --contains[EXTRACTED]--> sym_9b7d915841ba8683 @L2115
+EDGE sym_c42b68a360dd1e0a --contains[EXTRACTED]--> sym_11cf729f93099637 @L14
+EDGE sym_c42b68a360dd1e0a --contains[EXTRACTED]--> sym_5dbd51faf3ac04b4 @L10
+EDGE sym_c4367a3c517db186 --contains[EXTRACTED]--> sym_451cd02116f6a63f @L437
+EDGE sym_e9f6a8110e932ccc --calls[EXTRACTED]--> sym_066520fa1cf8d22d @L441
+EDGE sym_e9f6a8110e932ccc --calls[EXTRACTED]--> sym_24b1b6694a199459 @L441
+EDGE sym_e9f6a8110e932ccc --calls[EXTRACTED]--> sym_6358afb9e5cc180f @L451
+EDGE sym_e9f6a8110e932ccc --calls[EXTRACTED]--> sym_f43594f6e62ef169 @L447
+EDGE sym_f43594f6e62ef169 --calls[EXTRACTED]--> sym_24b1b6694a199459 @L192

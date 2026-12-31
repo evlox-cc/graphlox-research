@@ -1,0 +1,130 @@
+# Repository: astropy/astropy
+# Task ID: astropy__astropy-8707
+
+## Issue Description
+Header.fromstring does not accept Python 3 bytes
+According to [the docs](http://docs.astropy.org/en/stable/_modules/astropy/io/fits/header.html#Header.fromstring), the method `Header.fromstring` "...creates an HDU header from a byte string containing the entire header data."
+
+By "byte string" here it really means the `str` type which on Python 2 could be raw binary data, but on Python 3 explicitly is not.   In fact it does work on Python 3's unicode `str`s, but here it assumes that the data can be ASCII-encoded.
+
+Its counterpart, `Header.fromfile` will work with files opened in text or binary mode.  So probably the simplest solution for now (as opposed to adding new methods or something like that) is to change `Header.fromstring` to accept unicode or bytes string types.
+
+`Card.fromstring` likely needs a similar treatment.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] astropy/io/fits/tests/test_header.py L324-L341 | astropy.io.fits.tests.test_header.TestHeaderFunctions.test_equal_only_up_to_column_10
+def test_equal_only_up_to_column_10(self, capsys):
+        # the test of "=" location is only up to column 10
+
+        # This test used to check if Astropy rewrote this card to a new format,
+        # something like "HISTO   = '=   (1, 2)".  But since ticket #109 if the
+        # format is completely wrong we don't make any assumptions and the card
+        # should be left alone
+        c = fits.Card.fromstring("HISTO       =   (1, 2)")
+        with pytest.warns(AstropyUserWarning,
+                          match='header keyword is invalid'):
+            assert str(c) == _pad("HISTO       =   (1, 2)")
+
+        # Likewise this card should just be left in its original form and
+        # we shouldn't guess how to parse it or rewrite it.
+        c = fits.Card.fromstring("   HISTORY          (1, 2)")
+        with pytest.warns(AstropyUserWarning,
+                          match='header keyword is invalid'):
+            assert str(c) == _pad("   HISTORY          (1, 2)")
+---
+[T3] astropy/io/fits/header.py L329-L397 | astropy.io.fits.header.Header.fromstring
+@classmethod
+    def fromstring(cls, data, sep=''):
+        """
+        Creates an HDU header from a byte string containing the entire header
+        data.
+
+        Parameters
+        ----------
+        data : str
+           String containing the entire header.
+
+        sep : str, optional
+            The string separating cards from each other, such as a newline.  By
+            default there is no card separator (as is the case in a raw FITS
+            file).
+
+        Returns
+        -------
+        header
+            A new `Header` instance.
+        """
+
+        cards = []
+
+        # If the card separator contains characters that may validly appear in
+        # a card, the only way to unambiguously distinguish between cards is to
+        # require that they be Card.length long.  However, if the separator
+        # contains non-valid characters (namely \n) the cards may be split
+        # immediately at the separator
+        require_full_cardlength = set(sep).issubset(VALID_HEADER_CHARS)
+
+        # Split the header into individual cards
+        idx = 0
+        image = []
+
+        while idx < len(data):
+            if require_full_cardlength:
+                end_idx = idx + Card.length
+            else:
+                try:
+                    end_idx = data.index(sep, idx)
+                except ValueError:
+                    end_idx = len(data)
+
+            next_image = data[idx:end_idx]
+            idx = end_idx + len(sep)
+
+            if image:
+                if next_image[:8] == 'CONTINUE':
+                    image.append(next_image)
+                    continue
+                cards.append(Card.fromstring(''.join(image)))
+
+            if require_full_cardlength:
+                if next_image == END_CARD:
+                    image = []
+                    break
+            else:
+                if next_image.split(sep)[0].rstrip() == 'END':
+                    image = []
+                    break
+
+            image = [next_image]
+
+        # Add the last image that was found before the end, if any
+        if image:
+            cards.append(Card.fromstring(''.join(image)))
+
+        return cls._fromcards(cards)
+---
+[T3] astropy/io/fits/tests/test_header.py L262-L265 | astropy.io.fits.tests.test_header.TestHeaderFunctions.test_commentary_card_will_not_parse_numerical_value
+def test_commentary_card_will_not_parse_numerical_value(self):
+        # commentary card will not parse the numerical value
+        c = fits.Card.fromstring("HISTORY  (1, 2)")
+        assert str(c) == _pad("HISTORY  (1, 2)")
+---
+[T3] astropy/io/fits/card.py L547-L559 | astropy.io.fits.card.Card.fromstring
+@classmethod
+    def fromstring(cls, image):
+        """
+        Construct a `Card` object from a (raw) string. It will pad the string
+        if it is not the length of a card image (80 columns).  If the card
+        image is longer than 80 columns, assume it contains ``CONTINUE``
+        card(s).
+        """
+
+        card = cls()
+        card._image = _pad(image)
+        card._verified = False
+        return card
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

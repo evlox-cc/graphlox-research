@@ -1,0 +1,99 @@
+# GraphLox Selected Context | repo=repo_b9a554eb385e4fae
+---
+[T2] django/contrib/admin/utils.py | django.contrib.admin.utils.NestedObjects.can_fast_delete
+class NestedObjects(Collector):
+    def can_fast_delete(self, *args, **kwargs): ...
+---
+[T2] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py | django.contrib.contenttypes.management.commands.remove_stale_contenttypes.NoFastDeleteCollector
+class NoFastDeleteCollector(Collector):
+    def can_fast_delete(self, *args, **kwargs): ...
+---
+[T3] django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py L76-L80 | django.contrib.contenttypes.management.commands.remove_stale_contenttypes.NoFastDeleteCollector.can_fast_delete
+def can_fast_delete(self, *args, **kwargs):
+        """
+        Always load related objects to display them when showing confirmation.
+        """
+        return False
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.CASCADE
+def CASCADE(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.PROTECT
+def PROTECT(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.SET_NULL
+def SET_NULL(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.SET_DEFAULT
+def SET_DEFAULT(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.DO_NOTHING
+def DO_NOTHING(collector, field, sub_objs, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.__init__
+class Collector:
+    def __init__(self, using): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.can_fast_delete
+class Collector:
+    def can_fast_delete(self, objs, from_field=None): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.get_del_batches
+class Collector:
+    def get_del_batches(self, objs, field): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.related_objects
+class Collector:
+    def related_objects(self, related, objs): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.instances_with_model
+class Collector:
+    def instances_with_model(self): ...
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion.Collector.sort
+class Collector:
+    def sort(self): ...
+---
+[T2] tests/delete/models.py | tests.delete.models.S
+class S(models.Model):
+    ...
+---
+[T2] tests/delete/models.py | tests.delete.models.User
+class User(models.Model):
+    ...
+---
+[T2] tests/delete/models.py | tests.delete.models.HiddenUserProfile
+class HiddenUserProfile(models.Model):
+    ...
+---
+[T2] tests/delete/tests.py | tests.delete.tests.import:from django.db.models.deletion import Collector
+from django.db.models.deletion import Collector
+---
+[T2] tests/delete/tests.py | tests.delete.tests.DeletionTests.test_delete_with_keeping_parents_relationships
+class DeletionTests(TestCase):
+    def test_delete_with_keeping_parents_relationships(self): ...
+---
+[T1] tests/delete/tests.py L492-L584 | class tests.delete.tests.FastDeleteTests: class FastDeleteTests(TestCase):
+---
+[T2] tests/foreign_object/models/person.py | tests.foreign_object.models.person.Friendship
+class Friendship(models.Model):
+    # Table Column Fields:
+    ...
+---
+[T2] tests/save_delete_hooks/models.py | tests.save_delete_hooks.models.Person
+class Person(models.Model):
+    def __init__(self, *args, **kwargs): ...
+    def __str__(self): ...
+    def save(self, *args, **kwargs): ...
+    def delete(self): ...
+---
+[T3] tests/save_delete_hooks/models.py L27-L31 | tests.save_delete_hooks.models.Person.delete
+def delete(self):
+        self.data.append("Before deletion")
+        # Call the "real" delete() method
+        super().delete()
+        self.data.append("After deletion")
+---
+# Preserved Dependencies
+EDGE sym_67faf30132850ff6 --contains[EXTRACTED]--> sym_bd60e2ab6a8cad52 @L76
+EDGE sym_eec6344ed52e2158 --contains[EXTRACTED]--> sym_2410962a3cd42896 @L27

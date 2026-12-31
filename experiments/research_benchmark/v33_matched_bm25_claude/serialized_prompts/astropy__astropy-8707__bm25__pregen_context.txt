@@ -1,0 +1,297 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: astropy/io/fits/hdu/base.py (lines 247-251)
+    @classmethod
+    def fromstring(cls, data, checksum=False, ignore_missing_end=False,
+                   **kwargs):
+        """
+        Creates a new HDU object of the appropriate type from a string
+FILE: astropy/io/fits/hdu/base.py (lines 281-286)
+
+        return cls._readfrom_internal(data, checksum=checksum,
+                                      ignore_missing_end=ignore_missing_end,
+                                      **kwargs)
+
+    @classmethod
+FILE: astropy/io/fits/hdu/base.py (lines 743-777)
+class _CorruptedHDU(_BaseHDU):
+    """
+    A Corrupted HDU class.
+
+    This class is used when one or more mandatory `Card`s are
+    corrupted (unparsable), such as the ``BITPIX``, ``NAXIS``, or
+    ``END`` cards.  A corrupted HDU usually means that the data size
+    cannot be calculated or the ``END`` card is not found.  In the case
+    of a missing ``END`` card, the `Header` may also contain the binary
+    data
+
+    .. note::
+       In future, it may be possible to decipher where the last block
+       of the `Header` ends, but this task may be difficult when the
+       extension is a `TableHDU` containing ASCII data.
+    """
+
+    @property
+    def size(self):
+        """
+        Returns the size (in bytes) of the HDU's data part.
+        """
+
+        # Note: On compressed files this might report a negative size; but the
+        # file is corrupt anyways so I'm not too worried about it.
+        if self._buffer is not None:
+            return len(self._buffer) - self._data_offset
+
+        return self._file.size - self._data_offset
+
+    def _summary(self):
+        return (self.name, self.ver, 'CorruptedHDU')
+
+    def verify(self):
+        pass
+---
+FILE: astropy/io/fits/hdu/hdulist.py (lines 376-395)
+    @classmethod
+    def fromfile(cls, fileobj, mode=None, memmap=None,
+                 save_backup=False, cache=True, lazy_load_hdus=True,
+                 **kwargs):
+        """
+        Creates an `HDUList` instance from a file-like object.
+
+        The actual implementation of ``fitsopen()``, and generally shouldn't
+        be used directly.  Use :func:`open` instead (and see its
+        documentation for details of the parameters accepted by this method).
+        """
+
+        return cls._readfrom(fileobj=fileobj, mode=mode, memmap=memmap,
+                             save_backup=save_backup, cache=cache,
+                             lazy_load_hdus=lazy_load_hdus, **kwargs)
+
+    @classmethod
+    def fromstring(cls, data, **kwargs):
+        """
+        Creates an `HDUList` instance from a string or other in-memory data
+FILE: astropy/io/fits/hdu/hdulist.py (lines 420-436)
+
+        try:
+            # Test that the given object supports the buffer interface by
+            # ensuring an ndarray can be created from it
+            np.ndarray((), dtype='ubyte', buffer=data)
+        except TypeError:
+            raise TypeError(
+                'The provided object {} does not contain an underlying '
+                'memory buffer.  fromstring() requires an object that '
+                'supports the buffer interface such as bytes, buffer, '
+                'memoryview, ndarray, etc.  This restriction is to ensure '
+                'that efficient access to the array/table data is possible.'
+                ''.format(data))
+
+        return cls._readfrom(data=data, **kwargs)
+
+    def fileinfo(self, index):
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: astropy/io/fits/hdu/base.py (imports)
+import datetime
+import os
+import sys
+import warnings
+from contextlib import suppress
+from inspect import signature, Parameter
+import numpy as np
+from astropy.io.fits import conf
+from astropy.io.fits.file import _File
+from astropy.io.fits.header import (Header, _BasicHeader, _pad_length,
+FILE: astropy/io/fits/hdu/base.py (lines 124-126)
+class _BaseHDU(metaclass=_BaseHDUMeta):
+    """Base class for all HDU (header data unit) classes."""
+---
+FILE: astropy/io/fits/hdu/hdulist.py (imports)
+import bz2
+import gzip
+import itertools
+import os
+import shutil
+import sys
+import warnings
+import numpy as np
+from . import compressed
+from .base import _BaseHDU, _ValidHDU, _NonstandardHDU, ExtensionHDU
+FILE: astropy/io/fits/hdu/hdulist.py (lines 154-156)
+class HDUList(list, _Verify):
+    """
+    HDU list class.  This is the top-level FITS object.  When a FITS
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: astropy/io/fits/hdu/base.py (python) | LINES: L242-290, L737-783 | PROVENANCE: disk_verified | FRESH: True | SHA256: 62e06611ed06 | SCORE: 0.720 (lex=1.00, graph=0.00)
+SYMBOLS: astropy.io.fits.hdu.base._BaseHDU.fromstring, astropy.io.fits.hdu.base._CorruptedHDU | REASON: BM25F[byte, bytes, card, containing, creates]
+SOURCE (lines 242-290):
+
+    @classmethod
+    def match_header(cls, header):
+        raise NotImplementedError
+
+    @classmethod
+    def fromstring(cls, data, checksum=False, ignore_missing_end=False,
+                   **kwargs):
+        """
+        Creates a new HDU object of the appropriate type from a string
+        containing the HDU's entire header and, optionally, its data.
+
+        Note: When creating a new HDU from a string without a backing file
+        object, the data of that HDU may be read-only.  It depends on whether
+        the underlying string was an immutable Python str/bytes object, or some
+        kind of read-write memory buffer such as a `memoryview`.
+
+        Parameters
+        ----------
+        data : str, bytearray, memoryview, ndarray
+           A byte string containing the HDU's header and data.
+
+        checksum : bool, optional
+           Check the HDU's checksum and/or datasum.
+
+        ignore_missing_end : bool, optional
+           Ignore a missing end card in the header data.  Note that without the
+           end card the end of the header may be ambiguous and resulted in a
+           corrupt HDU.  In this case the assumption is that the first 2880
+           block that does not begin with valid FITS header data is the
+           beginning of the data.
+
+        kwargs : optional
+           May consist of additional keyword arguments specific to an HDU
+           type--these correspond to keywords recognized by the constructors of
+           different HDU classes such as `PrimaryHDU`, `ImageHDU`, or
+           `BinTableHDU`.  Any unrecognized keyword arguments are simply
+           ignored.
+        """
+
+        return cls._readfrom_internal(data, checksum=checksum,
+                                      ignore_missing_end=ignore_missing_end,
+                                      **kwargs)
+
+    @classmethod
+    def readfrom(cls, fileobj, checksum=False, ignore_missing_end=False,
+                 **kwargs):
+        """
+        Read the HDU from a file.  Normally an HDU should be opened with
+SOURCE (lines 737-783):
+# TODO: register_hdu could be made into a class decorator which would be pretty
+# cool, but only once 2.6 support is dropped.
+register_hdu = _BaseHDU.register_hdu
+unregister_hdu = _BaseHDU.unregister_hdu
+
+
+class _CorruptedHDU(_BaseHDU):
+    """
+    A Corrupted HDU class.
+
+    This class is used when one or more mandatory `Card`s are
+    corrupted (unparsable), such as the ``BITPIX``, ``NAXIS``, or
+    ``END`` cards.  A corrupted HDU usually means that the data size
+    cannot be calculated or the ``END`` card is not found.  In the case
+    of a missing ``END`` card, the `Header` may also contain the binary
+    data
+
+    .. note::
+       In future, it may be possible to decipher where the last block
+       of the `Header` ends, but this task may be difficult when the
+       extension is a `TableHDU` containing ASCII data.
+    """
+
+    @property
+    def size(self):
+        """
+        Returns the size (in bytes) of the HDU's data part.
+        """
+
+        # Note: On compressed files this might report a negative size; but the
+        # file is corrupt anyways so I'm not too worried about it.
+        if self._buffer is not None:
+            return len(self._buffer) - self._data_offset
+
+        return self._file.size - self._data_offset
+
+    def _summary(self):
+        return (self.name, self.ver, 'CorruptedHDU')
+
+    def verify(self):
+        pass
+
+
+class _NonstandardHDU(_BaseHDU, _Verify):
+    """
+    A Non-standard HDU class.
+---
+FILE: astropy/io/fits/hdu/hdulist.py (python) | LINES: L371-440 | PROVENANCE: disk_verified | FRESH: True | SHA256: dc011c2c7e84 | SCORE: 0.705 (lex=0.98, graph=0.00)
+SYMBOLS: astropy.io.fits.hdu.hdulist.HDUList.fromstring, astropy.io.fits.hdu.hdulist.HDUList.fromfile | ENCLOSING: L154: class HDUList(list, _Verify): | REASON: BM25F[accept, bytes, containing, creates, data]
+SOURCE (lines 371-440):
+        return self
+
+    def __exit__(self, type, value, traceback):
+        self.close()
+
+    @classmethod
+    def fromfile(cls, fileobj, mode=None, memmap=None,
+                 save_backup=False, cache=True, lazy_load_hdus=True,
+                 **kwargs):
+        """
+        Creates an `HDUList` instance from a file-like object.
+
+        The actual implementation of ``fitsopen()``, and generally shouldn't
+        be used directly.  Use :func:`open` instead (and see its
+        documentation for details of the parameters accepted by this method).
+        """
+
+        return cls._readfrom(fileobj=fileobj, mode=mode, memmap=memmap,
+                             save_backup=save_backup, cache=cache,
+                             lazy_load_hdus=lazy_load_hdus, **kwargs)
+
+    @classmethod
+    def fromstring(cls, data, **kwargs):
+        """
+        Creates an `HDUList` instance from a string or other in-memory data
+        buffer containing an entire FITS file.  Similar to
+        :meth:`HDUList.fromfile`, but does not accept the mode or memmap
+        arguments, as they are only relevant to reading from a file on disk.
+
+        This is useful for interfacing with other libraries such as CFITSIO,
+        and may also be useful for streaming applications.
+
+        Parameters
+        ----------
+        data : str, buffer, memoryview, etc.
+            A string or other memory buffer containing an entire FITS file.  It
+            should be noted that if that memory is read-only (such as a Python
+            string) the returned :class:`HDUList`'s data portions will also be
+            read-only.
+
+        kwargs : dict
+            Optional keyword arguments.  See
+            :func:`astropy.io.fits.open` for details.
+
+        Returns
+        -------
+        hdul : HDUList
+            An :class:`HDUList` object representing the in-memory FITS file.
+        """
+
+        try:
+            # Test that the given object supports the buffer interface by
+            # ensuring an ndarray can be created from it
+            np.ndarray((), dtype='ubyte', buffer=data)
+        except TypeError:
+            raise TypeError(
+                'The provided object {} does not contain an underlying '
+                'memory buffer.  fromstring() requires an object that '
+                'supports the buffer interface such as bytes, buffer, '
+                'memoryview, ndarray, etc.  This restriction is to ensure '
+                'that efficient access to the array/table data is possible.'
+                ''.format(data))
+
+        return cls._readfrom(data=data, **kwargs)
+
+    def fileinfo(self, index):
+        """
+        Returns a dictionary detailing information about the locations
+        of the indexed HDU within any associated file.  The values are
+        only valid after a read or write of the associated file with

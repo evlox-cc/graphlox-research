@@ -1,0 +1,123 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.4,
+    "file_precision": 0.3333,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "astropy/io/fits/header.py"
+    ],
+    "relevant_files_retrieved": [
+      "astropy/io/fits/card.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.5,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 1.0
+  },
+  "repository_id": "astropy/astropy",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 10003.3,
+    "query_ms": 532.16,
+    "rendered_context": "FILE: astropy/io/ascii/html.py (python)\nSYMBOL: astropy.io.ascii.html.HTML\nTYPE: class\nLINES: 258-475 (context: 255-475)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 42906c13c69b46287899496cea6f2e87163dcf6ec4cd9d7712b40aec75dd5883\nREASON: Matched terms: ascii, astropy, html, io\nSOURCE:\n 255 |         return last_index + 1\n 256 | \n 257 | \n 258 | class HTML(core.BaseReader):\n 259 |     \"\"\"HTML format table.\n 260 | \n 261 |     In order to customize input and output, a dict of parameters may\n 262 |     be passed to this class holding specific customizations.\n 263 | \n 264 |     **htmldict** : Dictionary of parameters for HTML input/output.\n 265 | \n 266 |         * css : Customized styling\n 267 |             If present, this parameter will be included in a <style>\n 268 |             tag and will define stylistic attributes of the output.\n 269 | \n 270 |         * table_id : ID for the input table\n 271 |             If a string, this defines the HTML id of the table to be processed.\n 272 |             If an integer, this specifies the index of the input table in the\n 273 |             available tables. Unless this parameter is given, the reader will\n 274 |             use the first table found in the input file.\n 275 | \n 276 |         * multicol : Use multi-dimensional columns for output\n 277 |             The writer will output tuples as elements of multi-dimensional\n 278 |             columns if this parameter is true, and if not then it will\n 279 |             use the syntax 1.36583e-13 .. 1.36583e-13 for output. If not\n 280 |             present, this parameter will be true by default.\n 281 | \n 282 |         * raw_html_cols : column name or list of names with raw HTML content\n 283 |             This allows one to include raw HTML content in the column output,\n 284 |             for instance to include link references in a table.  This option\n 285 |             requires that the bleach package be installed.  Only whitelisted\n 286 |             tags are allowed through for security reasons (see the\n 287 |             raw_html_clean_kwargs arg).\n 288 | \n 289 |         * raw_html_clean_kwargs : dict of keyword args controlling HTML cleaning\n 290 |             Raw HTML will be cleaned to prevent unsafe HTML from ending up in\n 291 |             the table output.  This is done by calling ``bleach.clean(data,\n 292 |             **raw_html_clean_kwargs)``.  For details on the available options\n 293 |             (e.g. tag whitelist) see:\n 294 |             http://bleach.readthedocs.io/en/latest/clean.html\n 295 | \n 296 |         * parser : Specific HTML parsing library to use\n 297 |             If specified, this specifies which HTML parsing library\n 298 |             BeautifulSoup should use as a backend. The options to choose\n 299 |             from are 'html.parser' (the standard library parser), 'lxml'\n 300 |             (the recommended parser), 'xml' (lxml's XML parser), and\n 301 |             'html5lib'. html5lib is a highly lenient parser and therefore\n 302 |             might work correctly for unusual input if a different parser\n 303 |             fails.\n 304 | \n 305 |         * jsfiles : list of js files to include when writing table.\n 306 | \n 307 |         * cssfiles : list of css files to include when writing table.\n 308 | \n 309 |         * js : js script to include in the body when writing table.\n 310 | \n 311 |         * table_class : css class for the table\n 312 | \n 313 |     \"\"\"\n 314 | \n 315 |     _format_name = 'html'\n 316 |     _io_registry_format_aliases = ['html']\n 317 |     _io_registry_suffix = '.html'\n 318 |     _description = 'HTML table'\n 319 | \n 320 |     header_class = HTMLHeader\n 321 |     data_class = HTMLData\n 322 |     inputter_class = HTMLInputter\n 323 | \n 324 |     def __init__(self, htmldict={}):\n 325 |         \"\"\"\n 326 |         Initialize classes for HTML reading and writing.\n 327 |         \"\"\"\n 328 |         super().__init__()\n 329 |         self.html = deepcopy(htmldict)\n 330 |         if 'multicol' not in htmldict:\n 331 |             self.html['multicol'] = True\n 332 |         if 'table_id' not in htmldict:\n 333 |             self.html['table_id'] = 1\n 334 |         self.inputter.html = self.html\n 335 | \n 336 |     def read(self, table):\n 337 |         \"\"\"\n 338 |         Read the ``table`` in HTML format and return a resulting ``Table``.\n 339 |         \"\"\"\n 340 | \n 341 |         self.outputter = HTMLOutputter()\n 342 |         return super().read(table)\n 343 | \n 344 |     def write(self, table):\n 345 |         \"\"\"\n 346 |         Return data in ``table`` converted to HTML as a list of strings.\n 347 |         \"\"\"\n 348 |         cols = list(table.columns.values())\n 349 | \n 350 |         self.data.header.cols = cols\n 351 | \n 352 |         if isinstance(self.data.fill_values, tuple):\n 353 |             self.data.fill_values = [self.data.fill_values]\n 354 | \n 355 |         self.data._set_fill_values(cols)\n 356 | \n 357 |         lines = []\n 358 | \n 359 |         # Set HTML escaping to False for any column in the raw_html_cols input\n 360 |         raw_html_cols = self.html.get('raw_html_cols', [])\n 361 |         if isinstance(raw_html_cols, str):\n 362 |             raw_html_cols = [raw_html_cols]  # Allow for a single string as input\n 363 |         cols_escaped = [col.info.name not in raw_html_cols for col in cols]\n 364 | \n 365 |         # Kwargs that get passed on to bleach.clean() if that is available.\n 366 |         raw_html_clean_kwargs = self.html.get('raw_html_clean_kwargs', {})\n 367 | \n 368 |         # Use XMLWriter to output HTML to lines\n 369 |         w = writer.XMLWriter(ListWriter(lines))\n 370 | \n 371 |         with w.tag('html'):\n 372 |             with w.tag('head'):\n 373 |                 # Declare encoding and set CSS style for table\n 374 |                 with w.tag('meta', attrib={'charset': 'utf-8'}):\n 375 |                     pass\n 376 |                 with w.tag('meta', attrib={'http-equiv': 'Content-type',\n 377 |                                     'content': 'text/html;charset=UTF-8'}):\n 378 |                     pass\n 379 |                 if 'css' in self.html:\n 380 |                     with w.tag('style'):\n 381 |                         w.data(self.html['css'])\n 382 |                 if 'cssfiles' in self.html:\n 383 |                     for filename in self.html['cssfiles']:\n 384 |                         with w.tag('link', rel=\"stylesheet\", href=filename, type='text/css'):\n 385 |                             pass\n 386 |                 if 'jsfiles' in self.html:\n 387 |                     for filename in self.html['jsfiles']:\n 388 |                         with w.tag('script', src=filename):\n 389 |                             w.data('')  # need this instead of pass to get <script></script>\n 390 |             with w.tag('body'):\n 391 |                 if 'js' in self.html:\n 392 |                     with w.xml_cleaning_method('none'):\n 393 |                         with w.tag('script'):\n 394 |                             w.data(self.html['js'])\n 395 |                 if isinstance(self.html['table_id'], str):\n 396 |                     html_table_id = self.html['table_id']\n 397 |                 else:\n 398 |                     html_table_id = None\n 399 |                 if 'table_class' in self.html:\n 400 |                     html_table_class = self.html['table_class']\n 401 |                     attrib = {\"class\": html_table_class}\n 402 |                 else:\n 403 |                     attrib = {}\n 404 |                 with w.tag('table', id=html_table_id, attrib=attrib):\n 405 |                     with w.tag('thead'):\n 406 |                         with w.tag('tr'):\n 407 |                             for col in cols:\n 408 |                                 if len(col.shape) > 1 and self.html['multicol']:\n 409 |                                     # Set colspan attribute for multicolumns\n 410 |                                     w.start('th', colspan=col.shape[1])\n 411 |                                 else:\n 412 |                                     w.start('th')\n 413 |                                 w.data(col.info.name.strip())\n 414 |                                 w.end(indent=False)\n 415 |                         col_str_iters = []\n 416 |                         new_cols_escaped = []\n 417 | \n 418 |                         # Make a container to hold any new_col objects created\n 419 |                         # below for multicolumn elements.  This is purely to\n 420 |                         # maintain a reference for these objects during\n 421 |                         # subsequent iteration to format column values.  This\n 422 |                         # requires that the weakref info._parent be maintained.\n 423 |                         new_cols = []\n 424 | \n 425 |                         for col, col_escaped in zip(cols, cols_escaped):\n 426 |                             if len(col.shape) > 1 and self.html['multicol']:\n 427 |                                 span = col.shape[1]\n 428 |                                 for i in range(span):\n 429 |                                     # Split up multicolumns into separate columns\n 430 |                                     new_col = Column([el[i] for el in col])\n 431 | \n 432 |                                     new_col_iter_str_vals = self.fill_values(col, new_col.info.iter_str_vals())\n 433 |                                     col_str_iters.append(new_col_iter_str_vals)\n 434 |                                     new_cols_escaped.append(col_escaped)\n 435 |                                     new_cols.append(new_col)\n 436 |                             else:\n 437 | \n 438 |                                 col_iter_str_vals = self.fill_values(col, col.info.iter_str_vals())\n 439 |                                 col_str_iters.append(col_iter_str_vals)\n 440 | \n 441 |                                 new_cols_escaped.append(col_escaped)\n 442 | \n 443 |                     for row in zip(*col_str_iters):\n 444 |                         with w.tag('tr'):\n 445 |                             for el, col_escaped in zip(row, new_cols_escaped):\n 446 |                                 # Potentially disable HTML escaping for column\n 447 |                                 method = ('escape_xml' if col_escaped else 'bleach_clean')\n 448 |                                 with w.xml_cleaning_method(method, **raw_html_clean_kwargs):\n 449 |                                     w.start('td')\n 450 |                                     w.data(el.strip())\n 451 |                                     w.end(indent=False)\n 452 | \n 453 |         # Fixes XMLWriter's insertion of unwanted line breaks\n 454 |         return [''.join(lines)]\n 455 | \n 456 |     def fill_values(self, col, col_str_iters):\n 457 |         \"\"\"\n 458 |         Return an iterator of the values with replacements based on fill_values\n 459 |         \"\"\"\n 460 |         # check if the col is a masked column and has fill values\n 461 |         is_masked_column = hasattr(col, 'mask')\n 462 |         has_fill_values = hasattr(col, 'fill_values')\n 463 | \n 464 |         for idx, col_str in enumerate(col_str_iters):\n 465 |             if is_masked_column and has_fill_values:\n 466 |                 if col.mask[idx]:\n 467 |                     yield col.fill_values[core.masked]\n 468 |                     continue\n 469 | \n 470 |             if has_fill_values:\n 471 |                 if col_str in col.fill_values:\n 472 |                     yield col.fill_values[col_str]\n 473 |                     continue\n 474 | \n 475 |             yield col_str\n---\nFILE: astropy/io/fits/card.py (python)\nSYMBOL: astropy.io.fits.card.Card.fromstring\nTYPE: method\nLINES: 548-559 (context: 545-562)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5412cc3d84284b0256863c121b59c6dba6ebe9484ef210ffcb0f168ca11a93e3\nREASON: Matched terms: astropy, fits, fromstring, io\nSOURCE:\n 545 |                 not self.comment)\n 546 | \n 547 |     @classmethod\n 548 |     def fromstring(cls, image):\n 549 |         \"\"\"\n 550 |         Construct a `Card` object from a (raw) string. It will pad the string\n 551 |         if it is not the length of a card image (80 columns).  If the card\n 552 |         image is longer than 80 columns, assume it contains ``CONTINUE``\n 553 |         card(s).\n 554 |         \"\"\"\n 555 | \n 556 |         card = cls()\n 557 |         card._image = _pad(image)\n 558 |         card._verified = False\n 559 |         return card\n 560 | \n 561 |     @classmethod\n 562 |     def normalize_keyword(cls, keyword):\n---\nFILE: astropy/io/fits/hdu/base.py (python)\nSYMBOL: astropy.io.fits.hdu.base._BaseHDU.fromstring\nTYPE: method\nLINES: 248-284 (context: 245-287)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 62e06611ed06e38ed05c6cb314738e8d4b665e0d4cc921bc4fed5caa22548231\nREASON: Matched terms: astropy, fits, fromstring, hdu, io\nSOURCE:\n 245 |         raise NotImplementedError\n 246 | \n 247 |     @classmethod\n 248 |     def fromstring(cls, data, checksum=False, ignore_missing_end=False,\n 249 |                    **kwargs):\n 250 |         \"\"\"\n 251 |         Creates a new HDU object of the appropriate type from a string\n 252 |         containing the HDU's entire header and, optionally, its data.\n 253 | \n 254 |         Note: When creating a new HDU from a string without a backing file\n 255 |         object, the data of that HDU may be read-only.  It depends on whether\n 256 |         the underlying string was an immutable Python str/bytes object, or some\n 257 |         kind of read-write memory buffer such as a `memoryview`.\n 258 | \n 259 |         Parameters\n 260 |         ----------\n 261 |         data : str, bytearray, memoryview, ndarray\n 262 |            A byte string containing the HDU's header and data.\n 263 | \n 264 |         checksum : bool, optional\n 265 |            Check the HDU's checksum and/or datasum.\n 266 | \n 267 |         ignore_missing_end : bool, optional\n 268 |            Ignore a missing end card in the header data.  Note that without the\n 269 |            end card the end of the header may be ambiguous and resulted in a\n 270 |            corrupt HDU.  In this case the assumption is that the first 2880\n 271 |            block that does not begin with valid FITS header data is the\n 272 |            beginning of the data.\n 273 | \n 274 |         kwargs : optional\n 275 |            May consist of additional keyword arguments specific to an HDU\n 276 |            type--these correspond to keywords recognized by the constructors of\n 277 |            different HDU classes such as `PrimaryHDU`, `ImageHDU`, or\n 278 |            `BinTableHDU`.  Any unrecognized keyword arguments are simply\n 279 |            ignored.\n 280 |         \"\"\"\n 281 | \n 282 |         return cls._readfrom_internal(data, checksum=checksum,\n 283 |                                       ignore_missing_end=ignore_missing_end,\n 284 |                                       **kwargs)\n 285 | \n 286 |     @classmethod\n 287 |     def readfrom(cls, fileobj, checksum=False, ignore_missing_end=False,\n---\nFILE: astropy/io/fits/hdu/base.py (python)\nSYMBOL: astropy.io.fits.hdu.base._BaseHDU.header\nTYPE: method\nLINES: 171-172 (context: 168-175)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 62e06611ed06e38ed05c6cb314738e8d4b665e0d4cc921bc4fed5caa22548231\nREASON: Matched terms: astropy, fits, hdu, header, io\nSOURCE:\n 168 |         return self._header\n 169 | \n 170 |     @header.setter\n 171 |     def header(self, value):\n 172 |         self._header = value\n 173 | \n 174 |     @property\n 175 |     def name(self):\n---\nFILE: astropy/io/fits/hdu/base.py (python)\nSYMBOL: astropy.io.fits.hdu.base._BaseHDU.header\nTYPE: property\nLINES: 167-168 (context: 164-171)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 62e06611ed06e38ed05c6cb314738e8d4b665e0d4cc921bc4fed5caa22548231\nREASON: Matched terms: astropy, fits, hdu, header, io\nSOURCE:\n 164 |             self._output_checksum = True\n 165 | \n 166 |     @property\n 167 |     def header(self):\n 168 |         return self._header\n 169 | \n 170 |     @header.setter\n 171 |     def header(self, value):",
+    "selected_files": [
+      "astropy/io/ascii/html.py",
+      "astropy/io/fits/card.py",
+      "astropy/io/fits/hdu/base.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 475,
+        "context_start_line": 255,
+        "end_line": 475,
+        "file_path": "astropy/io/ascii/html.py",
+        "file_sha256": "42906c13c69b46287899496cea6f2e87163dcf6ec4cd9d7712b40aec75dd5883",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_2df5aacbbc119d0b",
+        "qualified_name": "astropy.io.ascii.html.HTML",
+        "reason": "Matched terms: ascii, astropy, html, io",
+        "score": 1.08,
+        "start_line": 258
+      },
+      {
+        "context_end_line": 562,
+        "context_start_line": 545,
+        "end_line": 559,
+        "file_path": "astropy/io/fits/card.py",
+        "file_sha256": "5412cc3d84284b0256863c121b59c6dba6ebe9484ef210ffcb0f168ca11a93e3",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_ada312dbc6fa3143",
+        "qualified_name": "astropy.io.fits.card.Card.fromstring",
+        "reason": "Matched terms: astropy, fits, fromstring, io",
+        "score": 1.08,
+        "start_line": 548
+      },
+      {
+        "context_end_line": 287,
+        "context_start_line": 245,
+        "end_line": 284,
+        "file_path": "astropy/io/fits/hdu/base.py",
+        "file_sha256": "62e06611ed06e38ed05c6cb314738e8d4b665e0d4cc921bc4fed5caa22548231",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_3f9e28e784086e27",
+        "qualified_name": "astropy.io.fits.hdu.base._BaseHDU.fromstring",
+        "reason": "Matched terms: astropy, fits, fromstring, hdu, io",
+        "score": 1.08,
+        "start_line": 248
+      },
+      {
+        "context_end_line": 175,
+        "context_start_line": 168,
+        "end_line": 172,
+        "file_path": "astropy/io/fits/hdu/base.py",
+        "file_sha256": "62e06611ed06e38ed05c6cb314738e8d4b665e0d4cc921bc4fed5caa22548231",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_bc3c9f8b7c82e7eb",
+        "qualified_name": "astropy.io.fits.hdu.base._BaseHDU.header",
+        "reason": "Matched terms: astropy, fits, hdu, header, io",
+        "score": 1.08,
+        "start_line": 171
+      },
+      {
+        "context_end_line": 171,
+        "context_start_line": 164,
+        "end_line": 168,
+        "file_path": "astropy/io/fits/hdu/base.py",
+        "file_sha256": "62e06611ed06e38ed05c6cb314738e8d4b665e0d4cc921bc4fed5caa22548231",
+        "is_fresh": true,
+        "kind": "property",
+        "language": "python",
+        "node_id": "property_d36340a6c39cf28a",
+        "qualified_name": "astropy.io.fits.hdu.base._BaseHDU.header",
+        "reason": "Matched terms: astropy, fits, hdu, header, io",
+        "score": 1.0,
+        "start_line": 167
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3989,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "astropy__astropy-8707__B_graphlox_v26__b4000",
+  "split": "validation",
+  "task_id": "astropy__astropy-8707",
+  "timestamp_utc": "2026-12-27T20:04:55.667302+00:00",
+  "token_budget": 4000
+}

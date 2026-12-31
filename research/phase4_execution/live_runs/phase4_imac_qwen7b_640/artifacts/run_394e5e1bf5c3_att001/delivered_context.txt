@@ -1,0 +1,107 @@
+# Repository: django/django
+# Task ID: django__django-12155
+
+## Issue Description
+docutils reports an error rendering view docstring when the first line is not empty
+Description
+	
+Currently admindoc works correctly only with docstrings where the first line is empty, and all Django docstrings are formatted in this way.
+However usually the docstring text starts at the first line, e.g.:
+def test():
+	"""test tests something.
+	"""
+and this cause an error:
+Error in "default-role" directive:
+no content permitted.
+.. default-role:: cmsreference
+The culprit is this code in trim_docstring:
+indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+The problem is that the indentation of the first line is 0.
+The solution is to skip the first line:
+indent = min(len(line) - len(line.lstrip()) for line in lines[1:] if line.lstrip())
+Thanks.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/forms_tests/tests/test_forms.py L1732-L1780 | tests.forms_tests.tests.test_forms.FormsTestCase.test_initial_data
+def test_initial_data(self):
+        # You can specify initial data for a field by using the 'initial' argument to a
+        # Field class. This initial data is displayed when a Form is rendered with *no*
+        # data. It is not displayed when a Form is rendered with any data (including an
+        # empty dictionary). Also, the initial value is *not* used if data for a
+        # particular required field isn't provided.
+        class UserRegistration(Form):
+            username = CharField(max_length=10, initial='django')
+            password = CharField(widget=PasswordInput)
+
+        # Here, we're not submitting any data, so the initial value will be displayed.)
+        p = UserRegistration(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" value="django" maxlength="10" required></li>
+<li>Password: <input type="password" name="password" required></li>"""
+        )
+
+        # Here, we're submitting data, so the initial value will *not* be displayed.
+        p = UserRegistration({}, auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><ul class="errorlist"><li>This field is required.</li></ul>
+Username: <input type="text" name="username" maxlength="10" required></li>
+<li><ul class="errorlist"><li>This field is required.</li></ul>
+Password: <input type="password" name="password" required></li>"""
+        )
+        p = UserRegistration({'username': ''}, auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><ul class="errorlist"><li>This field is required.</li></ul>
+Username: <input type="text" name="username" maxlength="10" required></li>
+<li><ul class="errorlist"><li>This field is required.</li></ul>
+Password: <input type="password" name="password" required></li>"""
+        )
+        p = UserRegistration({'username': 'foo'}, auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" value="foo" maxlength="10" required></li>
+<li><ul class="errorlist"><li>This field is required.</li></ul>
+Password: <input type="password" name="password" required></li>"""
+        )
+
+        # An 'initial' value is *not* used as a fallback if data is not provided. In this
+        # example, we don't provide a value for 'username', and the form raises a
+        # validation error rather than using the initial value for 'username'.
+        p = UserRegistration({'password': 'secret'})
+        self.assertEqual(p.errors['username'], ['This field is required.'])
+        self.assertFalse(p.is_valid())
+---
+[T3] django/contrib/admindocs/utils.py L27-L39 | django.contrib.admindocs.utils.trim_docstring
+def trim_docstring(docstring):
+    """
+    Uniformly trim leading/trailing whitespace from docstrings.
+
+    Based on https://www.python.org/dev/peps/pep-0257/#handling-docstring-indentation
+    """
+    if not docstring or not docstring.strip():
+        return ''
+    # Convert tabs to spaces and split into lines
+    lines = docstring.expandtabs().splitlines()
+    indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+    trimmed = [lines[0].lstrip()] + [line[indent:].rstrip() for line in lines[1:]]
+    return "\n".join(trimmed).strip()
+---
+[T3] django/db/migrations/writer.py L105-L106 | django.db.migrations.writer.OperationWriter.indent
+def indent(self):
+        self.indentation += 1
+---
+[T3] django/views/i18n.py L289-L290 | django.views.i18n.JavaScriptCatalog.render_to_response.indent
+def indent(s):
+            return s.replace('\n', '\n  ')
+---
+[T3] django/core/serializers/xml_serializer.py L22-L24 | django.core.serializers.xml_serializer.Serializer.indent
+def indent(self, level):
+        if self.options.get('indent') is not None:
+            self.xml.ignorableWhitespace('\n' + ' ' * self.options.get('indent') * level)
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

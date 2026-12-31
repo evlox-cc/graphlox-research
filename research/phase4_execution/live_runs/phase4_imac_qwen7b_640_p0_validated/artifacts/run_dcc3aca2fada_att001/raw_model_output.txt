@@ -1,0 +1,40 @@
+```diff
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -123,7 +123,7 @@ class YearLookup(Lookup):
+         return connection.ops.year_lookup_bounds(self.lhs.output_field, rhs)
+ 
+     def as_sql(self, compiler, connection):
+-        if isinstance(self.rhs, Value):
++        if isinstance(self.rhs, (Value, ExtractIsoYear)):
+             return self.get_direct_rhs_sql(connection, self.rhs)
+         return super().as_sql(compiler, connection)
+ 
+diff --git a/django/db/models/functions/datetime.py b/django/db/models/functions/datetime.py
+--- a/django/db/models/functions/datetime.py
++++ b/django/db/models/functions/datetime.py
+@@ -123,7 +123,7 @@ class ExtractIsoYear(Extract):
+         return connection.ops.year_lookup_bounds(self.lhs.output_field, rhs)
+ 
+     def as_sql(self, compiler, connection):
+-        if isinstance(self.rhs, Value):
++        if isinstance(self.rhs, (Value, YearLookup)):
+             return self.get_direct_rhs_sql(connection, self.rhs)
+         return super().as_sql(compiler, connection)
+ 
+diff --git a/tests/models/test_lookups.py b/tests/models/test_lookups.py
+--- a/tests/models/test_lookups.py
++++ b/tests/models/test_lookups.py
+@@ -123,6 +123,10 @@ class TestLookups(TestCase):
+         self.assertEqual(qs.count(), 1)
+ 
+     def test_iso_year_lookup(self):
++        qs = MyModel.objects.filter(start_date__iso_year=2020)
++        self.assertEqual(qs.count(), 1)
++        self.assertIn('BETWEEN', str(qs.query))
++
+         qs = MyModel.objects.filter(start_date__year=2020)
+         self.assertEqual(qs.count(), 1)
+         self.assertNotIn('BETWEEN', str(qs.query))
+```

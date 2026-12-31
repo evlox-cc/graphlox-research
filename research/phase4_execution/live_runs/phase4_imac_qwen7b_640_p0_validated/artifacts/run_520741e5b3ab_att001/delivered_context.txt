@@ -1,0 +1,123 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-6386
+
+## Issue Description
+Argument expected for short verbose option
+### Bug description
+
+The short option of the `verbose` option expects an argument.
+Also, the help message for the `verbose` option suggests a value `VERBOSE` should be provided.
+
+The long option works ok & doesn't expect an argument:
+`pylint mytest.py --verbose`
+
+
+### Command used
+
+```shell
+pylint mytest.py -v
+```
+
+
+### Pylint output
+
+```shell
+usage: pylint [options]
+pylint: error: argument --verbose/-v: expected one argument
+```
+
+### Expected behavior
+
+Similar behaviour to the long option.
+
+### Pylint version
+
+```shell
+pylint 2.14.0-dev0
+astroid 2.11.2
+Python 3.10.0b2 (v3.10.0b2:317314165a, May 31 2021, 10:02:22) [Clang 12.0.5 (clang-1205.0.22.9)]
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_832c60b0456d9f7c
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mytest.py (not found in graph)]
+---
+[T1] pylint/message/message_definition.py L20-L126 | class pylint.message.message_definition.MessageDefinition: class MessageDefinition:
+---
+[T3] pylint/message/message_definition.py L70-L76 | pylint.message.message_definition.MessageDefinition.may_be_emitted
+def may_be_emitted(self) -> bool:
+        """Return True if message may be emitted using the current interpreter."""
+        if self.minversion is not None and self.minversion > sys.version_info:
+            return False
+        if self.maxversion is not None and self.maxversion <= sys.version_info:
+            return False
+        return True
+---
+[T2] pylint/testutils/configuration_test.py | pylint.testutils.configuration_test.get_expected_output
+def get_expected_output(
+    configuration_path: str | Path, user_specific_path: Path
+) -> tuple[int, str]: ...
+---
+[T2] pylint/testutils/functional/test_file.py | pylint.testutils.functional.test_file.FunctionalTestFile.expected_output
+class FunctionalTestFile:
+    @property
+    def expected_output(self) -> str: ...
+---
+[T2] pylint/testutils/lint_module_test.py | pylint.testutils.lint_module_test.LintModuleTest._get_expected
+class LintModuleTest:
+    def _get_expected(self) -> tuple[MessageCounter, list[OutputLine]]: ...
+---
+[T2] tests/config/test_config.py | tests.config.test_config.test_unknown_short_option_name
+def test_unknown_short_option_name(capsys: CaptureFixture) -> None: ...
+---
+[T1] tests/functional/a/arguments.py L1-L263 | module tests.functional.a.arguments
+---
+[T3] tests/functional/a/arguments.py L170-L171 | tests.functional.a.arguments.expect_three
+def expect_three(one, two, three):
+    return one + two + three
+---
+[T2] tests/functional/d/deprecated/deprecated_methods_py3.py | tests.functional.d.deprecated.deprecated_methods_py3
+# module: tests.functional.d.deprecated.deprecated_methods_py3
+class MyTest(unittest.TestCase):
+class SuperCrash(unittest.TestCase):
+class Tests(unittest.TestCase):
+---
+[T3] tests/functional/d/deprecated/deprecated_methods_py3.py L13-L15 | tests.functional.d.deprecated.deprecated_methods_py3.MyTest
+class MyTest(unittest.TestCase):
+    def test(self):
+        self.assert_(True)  # [deprecated-method]
+---
+[T2] tests/functional/d/deprecated/deprecated_methods_py38.py | tests.functional.d.deprecated.deprecated_methods_py38
+# module: tests.functional.d.deprecated.deprecated_methods_py38
+class MyTest(unittest.TestCase):
+class SuperCrash(unittest.TestCase):
+class Tests(unittest.TestCase):
+class Deprecated:  # pylint: disable=too-few-public-methods:
+---
+[T3] tests/functional/d/deprecated/deprecated_methods_py38.py L11-L13 | tests.functional.d.deprecated.deprecated_methods_py38.MyTest
+class MyTest(unittest.TestCase):
+    def test(self):
+        self.assert_(True)  # [deprecated-method]
+---
+[T2] tests/functional/i/invalid/invalid_sequence_index.py | tests.functional.i.invalid.invalid_sequence_index.function28
+def function28(): ...
+---
+[T3] tests/functional/i/invalid/invalid_sequence_index.py L234-L236 | tests.functional.i.invalid.invalid_sequence_index.function28.Works
+@six.add_metaclass(Meta)
+    class Works(object):
+        pass
+---
+[T2] tests/message/unittest_message_definition.py | tests.message.unittest_message_definition.TestMessagesDefinition.test_may_be_emitted
+class TestMessagesDefinition:
+    def test_may_be_emitted(self) -> None: ...
+---
+# Preserved Dependencies
+EDGE sym_19d6e07de407fca7 --contains[EXTRACTED]--> sym_ed1852bba637dab4 @L170
+EDGE sym_84a714ae5e4b0c6c --contains[EXTRACTED]--> sym_d112e8ba002853b4 @L11
+EDGE sym_914c36fc3fca4487 --contains[EXTRACTED]--> sym_e8313b5122a47f06 @L70
+EDGE sym_a00fb148ce4c292a --contains[EXTRACTED]--> sym_0cea0bce85e1af56 @L13
+EDGE sym_b9e0db665d17e916 --contains[EXTRACTED]--> sym_ebdc3ce74c385da3 @L234
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

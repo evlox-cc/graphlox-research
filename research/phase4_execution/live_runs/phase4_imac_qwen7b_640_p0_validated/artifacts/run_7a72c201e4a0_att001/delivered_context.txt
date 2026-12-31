@@ -1,0 +1,107 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8548
+
+## Issue Description
+autodoc inherited-members won't work for inherited attributes (data members).
+autodoc searches for a cached docstring using (namespace, attrname) as search-key, but doesn't check for baseclass-namespace.
+
+---
+- Bitbucket: https://bitbucket.org/birkenfeld/sphinx/issue/741
+- Originally reported by: Anonymous
+- Originally created at: 2011-08-02T17:05:58.754
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0645a2c84dbc131a
+---
+[T1] sphinx/ext/autodoc/__init__.py L1-L2500 | module sphinx.ext.autodoc
+---
+[T3] sphinx/ext/autodoc/__init__.py L119-L124 | sphinx.ext.autodoc.inherited_members_option
+def inherited_members_option(arg: Any) -> Union[object, Set[str]]:
+    """Used to convert the :members: option to auto directives."""
+    if arg is None:
+        return 'object'
+    else:
+        return arg
+---
+[T2] sphinx/ext/autodoc/__init__.py | sphinx.ext.autodoc.Documenter.filter_members.is_filtered_inherited_member
+def is_filtered_inherited_member(name: str) -> bool: ...
+---
+[T3] tests/roots/test-ext-autodoc/target/cached_property.py L1-L8 | tests.roots.test-ext-autodoc.target.cached_property
+from functools import cached_property
+
+
+class Foo:
+    @cached_property
+    def prop(self) -> int:
+        return 1
+
+---
+[T2] tests/roots/test-ext-autodoc/target/cached_property.py | tests.roots.test-ext-autodoc.target.cached_property.Foo.prop
+class Foo:
+    @cached_property
+    def prop(self) -> int: ...
+---
+[T2] tests/roots/test-ext-autodoc/target/methods.py | tests.roots.test-ext-autodoc.target.methods
+# module: tests.roots.test-ext-autodoc.target.methods
+class Base():
+class Inherited(Base):
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L4-L25 | tests.roots.test-ext-autodoc.target.methods.Base
+class Base():
+    def meth(self):
+        pass
+
+    @staticmethod
+    def staticmeth():
+        pass
+
+    @classmethod
+    def classmeth(cls):
+        pass
+
+    @property
+    def prop(self):
+        pass
+
+    partialmeth = partialmethod(meth)
+
+    async def coroutinemeth(self):
+        pass
+
+    partial_coroutinemeth = partialmethod(coroutinemeth)
+---
+[T3] tests/roots/test-ext-autodoc/target/methods.py L28-L29 | tests.roots.test-ext-autodoc.target.methods.Inherited
+class Inherited(Base):
+    pass
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_attrgetter_using
+def test_attrgetter_using(app): ...
+---
+[T3] tests/test_ext_autodoc.py L419-L423 | tests.test_ext_autodoc.test_attrgetter_using.assert_getter_works.special_getattr
+def special_getattr(obj, name, *defargs):
+            if name in attrs:
+                getattr_spy.append((obj, name))
+                return None
+            return getattr(obj, name, *defargs)
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_inherited_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_inherited_members_Base
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_inherited_members_Base(app): ...
+---
+# Preserved Dependencies
+EDGE sym_7a97eba1db6ac54b --contains[EXTRACTED]--> sym_e4d4544287b984a3 @L4
+EDGE sym_7a97eba1db6ac54b --contains[EXTRACTED]--> sym_eae2d04c13e09631 @L28
+EDGE sym_998d7f5ed2d78559 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L635
+EDGE sym_9ce97037c6f79abc --contains[EXTRACTED]--> sym_802f6d7d17a6b7a2 @L119
+EDGE sym_ea3c0c5037f7dc18 --calls[EXTRACTED]--> sym_1857073eae403ea8 @L620
+EDGE sym_eae2d04c13e09631 --inherits[EXTRACTED]--> sym_e4d4544287b984a3 @L28
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

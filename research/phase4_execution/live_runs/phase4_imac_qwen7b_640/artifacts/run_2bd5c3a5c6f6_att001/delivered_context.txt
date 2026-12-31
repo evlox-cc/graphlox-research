@@ -1,0 +1,362 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3069
+
+## Issue Description
+Nominal scale should be drawn the same way as categorical scales
+Three distinctive things happen on the categorical axis in seaborn's categorical plots:
+
+1. The scale is drawn to +/- 0.5 from the first and last tick, rather than using the normal margin logic
+2. A grid is not shown, even when it otherwise would be with the active style
+3. If on the y axis, the axis is inverted
+
+It probably makes sense to have `so.Nominal` scales (including inferred ones) do this too. Some comments on implementation:
+
+1. This is actually trickier than you'd think; I may have posted an issue over in matplotlib about this at one point, or just discussed on their gitter. I believe the suggested approach is to add an invisible artist with sticky edges and set the margin to 0. Feels like a hack! I might have looked into setting the sticky edges _on the spine artist_ at one point?
+
+2. Probably straightforward to do in `Plotter._finalize_figure`. Always a good idea? How do we defer to the theme if the user wants to force a grid? Should the grid be something that is set in the scale object itself
+
+3. Probably straightforward to implement but I am not exactly sure where would be best.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: so.Nominal (not found in graph)]
+---
+[T2] seaborn/axisgrid.py | seaborn.axisgrid.JointGrid
+class JointGrid(_BaseGrid):
+    def __init__(
+            self, data=None, *,
+            x=None, y=None, hue=None,
+            height=6, ratio=5, space=.2,
+            palette=None, hue_order=None, hue_norm=None,
+            dropna=False, xlim=None, ylim=None, marginal_ticks=False,
+        ):
+    
+            # Set up the subplot grid: ...
+    def _inject_kwargs(self, func, kws, params): ...
+    def plot(self, joint_func, marginal_func, **kwargs): ...
+    def plot_joint(self, func, **kwargs): ...
+    def plot_marginals(self, func, **kwargs): ...
+    def refline(
+            self, *, x=None, y=None, joint=True, marginal=True,
+            color='.5', linestyle='--', **line_kws
+        ): ...
+    def set_axis_labels(self, xlabel="", ylabel="", **kwargs): ...
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot
+# module: seaborn._core.plot
+class Layer(TypedDict, total=False):
+class FacetSpec(TypedDict, total=False):
+class PairSpec(TypedDict, total=False):
+@contextmanager
+def theme_context(params: dict[str, Any]) -> Generator: ...
+def build_plot_signature(cls): ...
+@build_plot_signature
+class Plot:
+class Plotter:
+---
+[T2] seaborn/regression.py | seaborn.regression.regplot
+def regplot(
+    data=None, *, x=None, y=None,
+    x_estimator=None, x_bins=None, x_ci="ci",
+    scatter=True, fit_reg=True, ci=95, n_boot=1000, units=None,
+    seed=None, order=1, logistic=False, lowess=False, robust=False,
+    logx=False, x_partial=None, y_partial=None,
+    truncate=True, dropna=True, x_jitter=None, y_jitter=None,
+    label=None, color=None, marker="o",
+    scatter_kws=None, line_kws=None, ax=None
+): ...
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.MockMark
+class MockMark(Mark):
+    def __init__(self, *args, **kwargs): ...
+    def _plot(self, split_gen, scales, orient): ...
+    def _legend_artist(self, variables, value, scales): ...
+---
+[T2] tests/test_distributions.py | tests.test_distributions.TestKDEPlotUnivariate.test_sticky_edges
+class TestKDEPlotUnivariate(SharedAxesLevelTests):
+    def test_sticky_edges(self, long_df): ...
+---
+[T2] seaborn/utils.py | seaborn.utils.despine
+def despine(fig=None, ax=None, top=True, right=True, left=False,
+            bottom=False, offset=None, trim=False): ...
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter._finalize_figure
+class Plotter:
+    def _finalize_figure(self, p: Plot) -> None: ...
+---
+[T2] seaborn/distributions.py | seaborn.distributions.kdeplot
+def kdeplot(
+    data=None, *, x=None, y=None, hue=None, weights=None,
+    palette=None, hue_order=None, hue_norm=None, color=None, fill=None,
+    multiple="layer", common_norm=True, common_grid=False, cumulative=False,
+    bw_method="scott", bw_adjust=1, warn_singular=True, log_scale=None,
+    levels=10, thresh=.05, gridsize=200, cut=3, clip=None,
+    legend=True, cbar=False, cbar_ax=None, cbar_kws=None, ax=None,
+    **kwargs,
+):
+
+    # --- Start with backwards compatability for versions < 0.11.0 ----------------
+
+    # Handle (past) deprecation of `data2`: ...
+---
+[T2] tests/test_regression.py | tests.test_regression.TestRegressionPlots.test_three_point_colors
+class TestRegressionPlots:
+    def test_three_point_colors(self): ...
+---
+[T2] seaborn/distributions.py | seaborn.distributions.histplot
+def histplot(
+    data=None, *,
+    # Vector variables
+    x=None, y=None, hue=None, weights=None,
+    # Histogram computation parameters
+    stat="count", bins="auto", binwidth=None, binrange=None,
+    discrete=None, cumulative=False, common_bins=True, common_norm=True,
+    # Histogram appearance parameters
+    multiple="layer", element="bars", fill=True, shrink=1,
+    # Histogram smoothing with a kernel density estimate
+    kde=False, kde_kws=None, line_kws=None,
+    # Bivariate histogram parameters
+    thresh=0, pthresh=None, pmax=None, cbar=False, cbar_ax=None, cbar_kws=None,
+    # Hue mapping parameters
+    palette=None, hue_order=None, hue_norm=None, color=None,
+    # Axes information
+    log_scale=None, legend=True, ax=None,
+    # Other appearance keywords
+    **kwargs,
+): ...
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.TestPlotting.test_on_subfigure
+class TestPlotting:
+    @pytest.mark.skipif(
+        Version(mpl.__version__) < Version("3.4"),
+        reason="mpl<3.4 does not have SubFigure",
+    )
+    @pytest.mark.parametrize("facet", [True, False])
+    def test_on_subfigure(self, facet): ...
+---
+[T2] seaborn/_compat.py | seaborn._compat.set_layout_engine
+def set_layout_engine(fig, engine): ...
+---
+[T2] seaborn/axisgrid.py | seaborn.axisgrid.FacetGrid
+class FacetGrid(Grid):
+    def __init__(
+            self, data, *,
+            row=None, col=None, hue=None, col_wrap=None,
+            sharex=True, sharey=True, height=3, aspect=1, palette=None,
+            row_order=None, col_order=None, hue_order=None, hue_kws=None,
+            dropna=False, legend_out=True, despine=True,
+            margin_titles=False, xlim=None, ylim=None, subplot_kws=None,
+            gridspec_kws=None,
+        ): ...
+    def facet_data(self): ...
+    def map(self, func, *args, **kwargs): ...
+    def map_dataframe(self, func, *args, **kwargs): ...
+    def _facet_color(self, hue_index, kw_color): ...
+    def _facet_plot(self, func, ax, plot_args, plot_kwargs):
+    
+            # Draw the plot: ...
+    def _finalize_grid(self, axlabels): ...
+    def facet_axis(self, row_i, col_j, modify_state=True): ...
+    def despine(self, **kwargs): ...
+    def set_axis_labels(self, x_var=None, y_var=None, clear_inner=True, **kwargs): ...
+    def set_xlabels(self, label=None, clear_inner=True, **kwargs): ...
+    def set_ylabels(self, label=None, clear_inner=True, **kwargs): ...
+    def set_xticklabels(self, labels=None, step=None, **kwargs): ...
+    def set_yticklabels(self, labels=None, **kwargs): ...
+    def set_titles(self, template=None, row_template=None, col_template=None,
+                       **kwargs): ...
+    def refline(self, *, x=None, y=None, color='.5', linestyle='--', **line_kws): ...
+    @property
+        def axes(self): ...
+    @property
+        def ax(self): ...
+    @property
+        def axes_dict(self): ...
+    @property
+        def _inner_axes(self): ...
+    @property
+        def _left_axes(self): ...
+    @property
+        def _not_left_axes(self): ...
+    @property
+        def _bottom_axes(self): ...
+    @property
+        def _not_bottom_axes(self): ...
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plot
+@build_plot_signature
+class Plot:
+    _data: PlotData
+    _layers: list[Layer]
+    _scales: dict[str, Scale]
+    _shares: dict[str, bool | str]
+    _limits: dict[str, tuple[Any, Any]]
+    _labels: dict[str, str | Callable[[str], str]]
+    _theme: dict[str, Any]
+    _facet_spec: FacetSpec
+    _pair_spec: PairSpec
+    _figure_spec: dict[str, Any]
+    _subplot_spec: dict[str, Any]
+    _layout_spec: dict[str, Any]
+    def __init__(
+            self,
+            *args: DataSource | VariableSpec,
+            data: DataSource = None,
+            **variables: VariableSpec,
+        ): ...
+    def _resolve_positionals(
+            self,
+            args: tuple[DataSource | VariableSpec, ...],
+            data: DataSource,
+            variables: dict[str, VariableSpec],
+        ) -> tuple[DataSource, dict[str, VariableSpec]]: ...
+    def __add__(self, other): ...
+    def _repr_png_(self) -> tuple[bytes, dict[str, float]]: ...
+    def _clone(self) -> Plot: ...
+    def _theme_with_defaults(self) -> dict[str, Any]: ...
+    @property
+        def _variables(self) -> list[str]: ...
+    def on(self, target: Axes | SubFigure | Figure) -> Plot: ...
+    def add(
+            self,
+            mark: Mark,
+            *transforms: Stat | Mark,
+            orient: str | None = None,
+            legend: bool = True,
+            data: DataSource = None,
+            **variables: VariableSpec,
+        ) -> Plot: ...
+    def pair(
+            self,
+            x: VariableSpecList = None,
+            y: VariableSpecList = None,
+            wrap: int | None = None,
+            cross: bool = True,
+        ) -> Plot: ...
+    def facet(
+            self,
+            col: VariableSpec = None,
+            row: VariableSpec = None,
+            order: OrderSpec | dict[str, OrderSpec] = None,
+            wrap: int | None = None,
+        ) -> Plot: ...
+    def scale(self, **scales: Scale) -> Plot: ...
+    def share(self, **shares: bool | str) -> Plot: ...
+    def limit(self, **limits: tuple[Any, Any]) -> Plot: ...
+    def label(self, *, title=None, **variables: str | Callable[[str], str]) -> Plot: ...
+    def layout(
+            self,
+            *,
+            size: tuple[float, float] | Default = default,
+            engine: str | None | Default = default,
+        ) -> Plot: ...
+    def theme(self, *args: dict[str, Any]) -> Plot: ...
+    def save(self, loc, **kwargs) -> Plot: ...
+    def show(self, **kwargs) -> None: ...
+    def plot(self, pyplot: bool = False) -> Plotter: ...
+    def _plot(self, pyplot: bool = False) -> Plotter:
+    
+            # TODO if we have _target object, pyplot should be determined by whether it
+            # is hooked into the pyplot state machine (how do we check?): ...
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter
+class Plotter:
+    _data: PlotData
+    _layers: list[Layer]
+    _figure: Figure
+    def __init__(self, pyplot: bool, theme: dict[str, Any]): ...
+    def save(self, loc, **kwargs) -> Plotter:  # TODO type args: ...
+    def show(self, **kwargs) -> None: ...
+    def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+    
+            # TODO better to do this through a Jupyter hook? e.g.
+            # ipy = IPython.core.formatters.get_ipython()
+            # fmt = ipy.display_formatter.formatters["text/html"]
+            # fmt.for_type(Plot, ...)
+            # Would like to have a svg option too, not sure how to make that flexible
+    
+            # TODO use matplotlib backend directly instead of going through savefig?
+    
+            # TODO perhaps have self.show() flip a switch to disable this, so that
+            # user does not end up with two versions of the figure in the output
+    
+            # TODO use bbox_inches="tight" like the inline backend?
+            # pro: better results,  con: (sometimes) confusing results
+            # Better solution would be to default (with option to change)
+            # to using constrained/tight layout.
+    
+            # TODO need to decide what the right default behavior here is:
+            # - Use dpi=72 to match default InlineBackend figure size?
+            # - Accept a generic "scaling" somewhere and scale DPI from that,
+            #   either with 1x -> 72 or 1x -> 96 and the default scaling be .75?
+            # - Listen to rcParams? InlineBackend behavior makes that so complicated :(
+            # - Do we ever want to *not* use retina mode at this point?: ...
+    def _extract_data(self, p: Plot) -> tuple[PlotData, list[Layer]]: ...
+    def _resolve_label(self, p: Plot, var: str, auto_label: str | None) -> str: ...
+    def _setup_figure(self, p: Plot, common: PlotData, layers: list[Layer]) -> None:
+    
+            # --- Parsing the faceting/pairing parameterization to specify figure grid: ...
+    def _compute_stats(self, spec: Plot, layers: list[Layer]) -> None: ...
+    def _get_scale(
+            self, spec: Plot, var: str, prop: Property, values: Series
+        ) -> Scale: ...
+    def _get_subplot_data(self, df, var, view, share_state): ...
+    def _setup_scales(
+            self, p: Plot,
+            common: PlotData,
+            layers: list[Layer],
+            variables: list[str] | None = None,
+        ) -> None: ...
+    def _plot_layer(self, p: Plot, layer: Layer) -> None: ...
+    def _unscale_coords(
+            self, subplots: list[dict], df: DataFrame, orient: str,
+        ) -> DataFrame:
+            # TODO do we still have numbers in the variable name at this point?: ...
+    def _generate_pairings(
+            self, data: PlotData, pair_variables: dict,
+        ) -> Generator[
+            tuple[list[dict], DataFrame, dict[str, Scale]], None, None
+        ]:
+            # TODO retype return with subplot_spec or similar: ...
+    def _get_subplot_index(self, df: DataFrame, subplot: dict) -> Index: ...
+    def _filter_subplot_data(self, df: DataFrame, subplot: dict) -> DataFrame:
+            # TODO note redundancies with preceding function ... needs refactoring: ...
+    def _setup_split_generator(
+            self, grouping_vars: list[str], df: DataFrame, subplots: list[dict[str, Any]],
+        ) -> Callable[[], Generator]: ...
+    def _update_legend_contents(
+            self,
+            p: Plot,
+            mark: Mark,
+            data: PlotData,
+            scales: dict[str, Scale],
+        ) -> None: ...
+    def _make_legend(self, p: Plot) -> None: ...
+    def _finalize_figure(self, p: Plot) -> None: ...
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.TestScaling.test_inferred_nominal_passed_to_stat
+class TestScaling:
+    def test_inferred_nominal_passed_to_stat(self): ...
+---
+# Preserved Dependencies
+EDGE sym_2f2f66d252c00fdd --imports[EXTRACTED]--> sym_e49ead8032928bb3 @L40
+EDGE sym_2f2f66d252c00fdd --contains[EXTRACTED]--> sym_f1f5b8a2e9c1506a @L148
+EDGE sym_2f2f66d252c00fdd --contains[EXTRACTED]--> sym_f55fab149f763a9c @L862
+EDGE sym_5c3cf43b62a25ae1 --calls[EXTRACTED]--> sym_9262a8320e277915 @L860
+EDGE sym_5c3cf43b62a25ae1 --calls[EXTRACTED]--> sym_9262a8320e277915 @L863
+EDGE sym_5c3cf43b62a25ae1 --tests[INFERRED]--> sym_9262a8320e277915 @L860
+EDGE sym_5c3cf43b62a25ae1 --tests[INFERRED]--> sym_9262a8320e277915 @L863
+EDGE sym_75a2073644ce90e7 --calls[EXTRACTED]--> sym_e49ead8032928bb3 @L1649
+EDGE sym_c578ab17338bf4b2 --calls[EXTRACTED]--> sym_391384e4a34ee07d @L672
+EDGE sym_c578ab17338bf4b2 --tests[INFERRED]--> sym_391384e4a34ee07d @L672
+EDGE sym_daaeeec86be678ba --calls[EXTRACTED]--> sym_4999bb4dcc73f720 @L1078
+EDGE sym_daaeeec86be678ba --calls[EXTRACTED]--> sym_f1f5b8a2e9c1506a @L1079
+EDGE sym_daaeeec86be678ba --tests[INFERRED]--> sym_f1f5b8a2e9c1506a @L1079
+EDGE sym_f55fab149f763a9c --contains[EXTRACTED]--> sym_75a2073644ce90e7 @L1628
+EDGE sym_f9487719fd79d751 --calls[EXTRACTED]--> sym_4999bb4dcc73f720 @L613
+EDGE sym_f9487719fd79d751 --calls[EXTRACTED]--> sym_f1f5b8a2e9c1506a @L613
+EDGE sym_f9487719fd79d751 --tests[INFERRED]--> sym_f1f5b8a2e9c1506a @L613
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

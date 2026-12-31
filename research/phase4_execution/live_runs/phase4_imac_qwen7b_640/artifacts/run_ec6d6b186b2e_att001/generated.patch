@@ -1,0 +1,42 @@
+diff --git a/pylint/checkers/imports.py b/pylint/checkers/imports.py
+--- a/pylint/checkers/imports.py
++++ b/pylint/checkers/imports.py
+@@ -540,6 +540,10 @@ def compute_first_non_import_node(self, node):
+         if isinstance(node, nodes.Assign):
+             # Add compatibility for module level dunder names
+             # https://www.python.org/dev/peps/pep-0008/#module-level-dunder-names
++            if node.parent.path.startswith('.'):
++                return
++            if node.parent.path.startswith('..'):
++                return
+             valid_targets = [
+                 isinstance(target, nodes.AssignName)
+                 and target.name.startswith("__")
+diff --git a/pylint/lint/caching.py b/pylint/lint/caching.py
+--- a/pylint/lint/caching.py
++++ b/pylint/lint/caching.py
+@@ -16,6 +16,10 @@ def _get_pdata_path(
+     base_name: Path, recurs: int, pylint_home: Path = Path(PYLINT_HOME)
+ ) -> Path:
+     # We strip all characters that can't be used in a filename
++    if base_name.path.startswith('.'):
++        return pylint_home / f"ignore_{recurs}.stats"
++    if base_name.path.startswith('..'):
++        return pylint_home / f"ignore_{recurs}.stats"
+     # Also strip '/' and '\\' because we want to create a single file, not sub-directories
+     underscored_name = "_".join(
+         str(p.replace(":", "_").replace("/", "_").replace("\\", "_"))
+diff --git a/pylint/lint/linter.py b/pylint/lint/linter.py
+--- a/pylint/lint/linter.py
++++ b/pylint/lint/linter.py
+@@ -123,6 +123,10 @@ def check_files(self, files, ignore=None, ignore_paths=None, ignore_patterns=None,
+         if ignore:
+             ignore = ignore.split(',')
+         if ignore_paths:
++            ignore_paths = ignore_paths.split(',')
++        if ignore_patterns:
++            ignore_patterns = ignore_patterns.split(',')
++        if ignore or ignore_paths or ignore_patterns:
+             self.config.ignore = ignore
+             self.config.ignore_paths = ignore_paths
+             self.config.ignore_patterns = ignore_patterns

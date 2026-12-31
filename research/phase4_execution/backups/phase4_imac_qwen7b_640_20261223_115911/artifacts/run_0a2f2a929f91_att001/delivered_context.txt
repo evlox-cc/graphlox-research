@@ -1,0 +1,351 @@
+# Repository: psf/requests
+# Task ID: psf__requests-1921
+
+## Issue Description
+Removing a default header of a session
+[The docs](http://docs.python-requests.org/en/latest/user/advanced/#session-objects) say that you can prevent sending a session header by setting the headers value to None in the method's arguments. You would expect (as [discussed on IRC](https://botbot.me/freenode/python-requests/msg/10788170/)) that this would work for session's default headers, too:
+
+``` python
+session = requests.Session()
+# Do not send Accept-Encoding
+session.headers['Accept-Encoding'] = None
+```
+
+What happens is that "None"  gets sent as the value of header.
+
+```
+Accept-Encoding: None
+```
+
+For the reference, here is a way that works:
+
+``` python
+del session.headers['Accept-Encoding']
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_6a8c4e14be7457a0
+---
+[T2] requests/__init__.py | requests
+# module: requests
+---
+[T2] requests/adapters.py | requests.adapters
+# module: requests.adapters
+class BaseAdapter(object):
+class HTTPAdapter(BaseAdapter):
+---
+[T3] requests/adapters.py L18-L19 | requests.adapters.import:from .utils import (DEFAULT_CA_BUNDLE_PATH, get_encoding_from_headers,
+                    except_on_missing_scheme, get_auth_from_url)
+from .utils import (DEFAULT_CA_BUNDLE_PATH, get_encoding_from_headers,
+                    except_on_missing_scheme, get_auth_from_url)
+---
+[T3] requests/adapters.py L24-L24 | requests.adapters.import:from .packages.urllib3.exceptions import HTTPError as _HTTPError
+from .packages.urllib3.exceptions import HTTPError as _HTTPError
+---
+[T2] requests/adapters.py | requests.adapters.BaseAdapter
+class BaseAdapter(object):
+    def __init__(self): ...
+    def send(self): ...
+    def close(self): ...
+---
+[T3] requests/adapters.py L38-L39 | requests.adapters.BaseAdapter.__init__
+def __init__(self):
+        super(BaseAdapter, self).__init__()
+---
+[T3] requests/adapters.py L41-L42 | requests.adapters.BaseAdapter.send
+def send(self):
+        raise NotImplementedError
+---
+[T3] requests/adapters.py L44-L45 | requests.adapters.BaseAdapter.close
+def close(self):
+        raise NotImplementedError
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.__init__
+class HTTPAdapter(BaseAdapter):
+    def __init__(self, pool_connections=DEFAULT_POOLSIZE,
+                 pool_maxsize=DEFAULT_POOLSIZE, max_retries=DEFAULT_RETRIES,
+                 pool_block=DEFAULT_POOLBLOCK): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.__setstate__
+class HTTPAdapter(BaseAdapter):
+    def __setstate__(self, state):
+        # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+        # because self.poolmanager uses a lambda function, which isn't pickleable.: ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.cert_verify
+class HTTPAdapter(BaseAdapter):
+    def cert_verify(self, conn, url, verify, cert): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.request_url
+class HTTPAdapter(BaseAdapter):
+    def request_url(self, request, proxies): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.add_headers
+class HTTPAdapter(BaseAdapter):
+    def add_headers(self, request, **kwargs): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.proxy_headers
+class HTTPAdapter(BaseAdapter):
+    def proxy_headers(self, proxy): ...
+---
+[T2] requests/adapters.py | requests.adapters.HTTPAdapter.send
+class HTTPAdapter(BaseAdapter):
+    def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None): ...
+---
+[T1] requests/cookies.py L1-L455 | module requests.cookies
+---
+[T1] requests/cookies.py L21-L90 | class requests.cookies.MockRequest: class MockRequest(object):
+---
+[T2] requests/exceptions.py | requests.exceptions
+# module: requests.exceptions
+class RequestException(IOError):
+class HTTPError(RequestException):
+class ConnectionError(RequestException):
+class ProxyError(ConnectionError):
+class SSLError(ConnectionError):
+class Timeout(RequestException):
+class URLRequired(RequestException):
+class TooManyRedirects(RequestException):
+class MissingSchema(RequestException, ValueError):
+class InvalidSchema(RequestException, ValueError):
+class InvalidURL(RequestException, ValueError):
+class ChunkedEncodingError(RequestException):
+class ContentDecodingError(RequestException, BaseHTTPError):
+---
+[T2] requests/models.py | requests.models
+# module: requests.models
+class RequestEncodingMixin(object):
+class RequestHooksMixin(object):
+class Request(RequestHooksMixin):
+class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+class Response(object):
+---
+[T2] requests/models.py | requests.models.RequestEncodingMixin._encode_files
+class RequestEncodingMixin(object):
+    @staticmethod
+    def _encode_files(files, data): ...
+---
+[T2] requests/packages/urllib3/__init__.py | requests.packages.urllib3
+# module: requests.packages.urllib3
+def add_stderr_logger(level=logging.DEBUG): ...
+---
+[T3] requests/packages/urllib3/__init__.py L16-L20 | requests.packages.urllib3.import:from .connectionpool import (
+    HTTPConnectionPool,
+    HTTPSConnectionPool,
+    connection_from_url
+)
+from .connectionpool import (
+    HTTPConnectionPool,
+    HTTPSConnectionPool,
+    connection_from_url
+)
+---
+[T2] requests/packages/urllib3/connectionpool.py | requests.packages.urllib3.connectionpool
+# module: requests.packages.urllib3.connectionpool
+class ConnectionPool(object):
+class HTTPConnectionPool(ConnectionPool, RequestMethods):
+class HTTPSConnectionPool(HTTPConnectionPool):
+def connection_from_url(url, **kw): ...
+---
+[T2] requests/packages/urllib3/util.py | requests.packages.urllib3.util
+# module: requests.packages.urllib3.util
+def current_time(): ...
+class Timeout(object):
+class Url(namedtuple('Url', ['scheme', 'auth', 'host', 'port', 'path', 'query', 'fragment'])):
+def split_first(s, delims): ...
+def parse_url(url): ...
+def get_host(url): ...
+def make_headers(keep_alive=None, accept_encoding=None, user_agent=None,
+                 basic_auth=None, proxy_basic_auth=None): ...
+def is_connection_dropped(conn):  # Platform-specific: ...
+def resolve_cert_reqs(candidate): ...
+def resolve_ssl_version(candidate): ...
+def assert_fingerprint(cert, fingerprint): ...
+def is_fp_closed(obj): ...
+---
+[T3] requests/packages/urllib3/util.py L12-L12 | requests.packages.urllib3.util.import:from socket import error as SocketError, _GLOBAL_DEFAULT_TIMEOUT
+from socket import error as SocketError, _GLOBAL_DEFAULT_TIMEOUT
+---
+[T2] requests/packages/urllib3/util.py | requests.packages.urllib3.util.Timeout.__init__
+class Timeout(object):
+    def __init__(self, total=None, connect=_Default, read=_Default): ...
+---
+[T2] requests/packages/urllib3/util.py | requests.packages.urllib3.util.split_first
+def split_first(s, delims): ...
+---
+[T2] requests/packages/urllib3/util.py | requests.packages.urllib3.util.make_headers
+def make_headers(keep_alive=None, accept_encoding=None, user_agent=None,
+                 basic_auth=None, proxy_basic_auth=None): ...
+---
+[T2] requests/sessions.py | requests.sessions
+# module: requests.sessions
+def merge_setting(request_setting, session_setting, dict_class=OrderedDict): ...
+def merge_hooks(request_hooks, session_hooks, dict_class=OrderedDict): ...
+class SessionRedirectMixin(object):
+class Session(SessionRedirectMixin):
+def session(): ...
+---
+[T3] requests/sessions.py L20-L20 | requests.sessions.import:from .utils import to_key_val_list, default_headers, to_native_string
+from .utils import to_key_val_list, default_headers, to_native_string
+---
+[T3] requests/sessions.py L21-L21 | requests.sessions.import:from .exceptions import TooManyRedirects, InvalidSchema
+from .exceptions import TooManyRedirects, InvalidSchema
+---
+[T2] requests/sessions.py | requests.sessions.merge_setting
+def merge_setting(request_setting, session_setting, dict_class=OrderedDict): ...
+---
+[T2] requests/sessions.py | requests.sessions.SessionRedirectMixin.resolve_redirects
+class SessionRedirectMixin(object):
+    def resolve_redirects(self, resp, req, stream=False, timeout=None,
+                          verify=True, cert=None, proxies=None): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.__init__
+class Session(SessionRedirectMixin):
+    def __init__(self):
+
+        #: A case-insensitive dictionary of headers to be sent on each
+        #: :class:`Request <Request>` sent from this
+        #: :class:`Session <Session>`.: ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.prepare_request
+class Session(SessionRedirectMixin):
+    def prepare_request(self, request): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.get
+class Session(SessionRedirectMixin):
+    def get(self, url, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.options
+class Session(SessionRedirectMixin):
+    def options(self, url, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.head
+class Session(SessionRedirectMixin):
+    def head(self, url, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.post
+class Session(SessionRedirectMixin):
+    def post(self, url, data=None, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.put
+class Session(SessionRedirectMixin):
+    def put(self, url, data=None, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.patch
+class Session(SessionRedirectMixin):
+    def patch(self, url, data=None, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.delete
+class Session(SessionRedirectMixin):
+    def delete(self, url, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.send
+class Session(SessionRedirectMixin):
+    def send(self, request, **kwargs): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.get_adapter
+class Session(SessionRedirectMixin):
+    def get_adapter(self, url): ...
+---
+[T2] requests/sessions.py | requests.sessions.Session.close
+class Session(SessionRedirectMixin):
+    def close(self): ...
+---
+[T2] requests/utils.py | requests.utils.parse_list_header
+def parse_list_header(value): ...
+---
+[T2] requests/utils.py | requests.utils.parse_dict_header
+def parse_dict_header(value): ...
+---
+[T2] requests/utils.py | requests.utils.unquote_header_value
+def unquote_header_value(value, is_filename=False): ...
+---
+[T2] requests/utils.py | requests.utils.get_encoding_from_headers
+def get_encoding_from_headers(headers): ...
+---
+[T2] requests/utils.py | requests.utils.default_user_agent
+def default_user_agent(name="python-requests"): ...
+---
+[T2] requests/utils.py | requests.utils.default_headers
+def default_headers(): ...
+---
+[T2] requests/utils.py | requests.utils.except_on_missing_scheme
+def except_on_missing_scheme(url): ...
+---
+[T2] test_requests.py | test_requests
+# module: test_requests
+def httpbin(*suffix): ...
+class RequestsTestCase(unittest.TestCase):
+class TestContentEncodingDetection(unittest.TestCase):
+class TestCaseInsensitiveDict(unittest.TestCase):
+class UtilsTestCase(unittest.TestCase):
+class TestMorselToCookieExpires(unittest.TestCase):
+class TestMorselToCookieMaxAge(unittest.TestCase):
+---
+[T3] test_requests.py L32-L34 | test_requests.httpbin
+def httpbin(*suffix):
+    """Returns url for HTTPBIN resource."""
+    return urljoin(HTTPBIN, '/'.join(suffix))
+---
+[T1] test_requests.py L37-L858 | class test_requests.RequestsTestCase: class RequestsTestCase(unittest.TestCase):
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_cookie_sent_on_redirect
+class RequestsTestCase(unittest.TestCase):
+    def test_cookie_sent_on_redirect(self): ...
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_param_cookiejar_works
+class RequestsTestCase(unittest.TestCase):
+    def test_param_cookiejar_works(self): ...
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_transport_adapter_ordering
+class RequestsTestCase(unittest.TestCase):
+    def test_transport_adapter_ordering(self): ...
+---
+[T2] test_requests.py | test_requests.RequestsTestCase.test_can_send_nonstring_objects_with_files
+class RequestsTestCase(unittest.TestCase):
+    def test_can_send_nonstring_objects_with_files(self): ...
+---
+# Preserved Dependencies
+EDGE sym_0976bee3418a013c --contains[EXTRACTED]--> sym_548c44fc694c3d1c @L24
+EDGE sym_0976bee3418a013c --imports[EXTRACTED]--> sym_6e50724294fd81ee @L18
+EDGE sym_0976bee3418a013c --contains[EXTRACTED]--> sym_d5c74df11c331362 @L18
+EDGE sym_0976bee3418a013c --imports[EXTRACTED]--> sym_dd878f814d07d6ec @L18
+EDGE sym_0976bee3418a013c --contains[EXTRACTED]--> sym_e14334a58c603612 @L35
+EDGE sym_14e3e16e7c3cb85a --calls[EXTRACTED]--> sym_4ae5e091586894c5 @L836
+EDGE sym_20d49cc8a025b496 --contains[EXTRACTED]--> sym_22778972e7424b99 @L37
+EDGE sym_20d49cc8a025b496 --contains[EXTRACTED]--> sym_4ae5e091586894c5 @L32
+EDGE sym_20d49cc8a025b496 --imports[EXTRACTED]--> sym_97f596ed2a652f7a @L12
+EDGE sym_21ad172ef33f39fc --calls[EXTRACTED]--> sym_70c997436b576862 @L208
+EDGE sym_22778972e7424b99 --contains[EXTRACTED]--> sym_14e3e16e7c3cb85a @L833
+EDGE sym_22778972e7424b99 --contains[EXTRACTED]--> sym_27f7712838f3ccc6 @L200
+EDGE sym_22778972e7424b99 --contains[EXTRACTED]--> sym_43987d6c7f16464a @L145
+EDGE sym_22778972e7424b99 --contains[EXTRACTED]--> sym_569af5a8a2d63488 @L762
+EDGE sym_27f7712838f3ccc6 --calls[EXTRACTED]--> sym_4ae5e091586894c5 @L204
+EDGE sym_3f73994834fa22fa --contains[EXTRACTED]--> sym_f17573dae348fa48 @L21
+EDGE sym_43987d6c7f16464a --calls[EXTRACTED]--> sym_4ae5e091586894c5 @L147
+EDGE sym_43987d6c7f16464a --calls[EXTRACTED]--> sym_4ae5e091586894c5 @L148
+EDGE sym_4bb95ab2053fa7df --calls[EXTRACTED]--> sym_25c2085ccbf7a7f3 @L291
+EDGE sym_4bb95ab2053fa7df --calls[EXTRACTED]--> sym_25c2085ccbf7a7f3 @L292
+EDGE sym_4bb95ab2053fa7df --calls[EXTRACTED]--> sym_25c2085ccbf7a7f3 @L293
+EDGE sym_70c997436b576862 --calls[EXTRACTED]--> sym_25147387c5083cb7 @L550
+EDGE sym_7609ee0cb82ff889 --contains[EXTRACTED]--> sym_5dd06d1a333daad2 @L302
+EDGE sym_7609ee0cb82ff889 --contains[EXTRACTED]--> sym_d28fa9a34e921872 @L428
+EDGE sym_7609ee0cb82ff889 --contains[EXTRACTED]--> sym_dc7cd4e8d85faa61 @L12
+EDGE sym_8e4d1f18ef1f95d3 --calls[EXTRACTED]--> sym_0180fd898c44e7be @L488
+EDGE sym_a76d1910171053fd --calls[EXTRACTED]--> sym_1742c9bcd647bab0 @L307
+EDGE sym_a76d1910171053fd --calls[EXTRACTED]--> sym_44b686e3ea28e053 @L309
+EDGE sym_a76d1910171053fd --calls[EXTRACTED]--> sym_7cbc0c3987310230 @L308
+EDGE sym_b30d94fa65f29bb7 --contains[EXTRACTED]--> sym_25c2085ccbf7a7f3 @L34
+EDGE sym_b30d94fa65f29bb7 --contains[EXTRACTED]--> sym_3694ff8c2e3f8ae4 @L20
+EDGE sym_b30d94fa65f29bb7 --imports[EXTRACTED]--> sym_70c997436b576862 @L20
+EDGE sym_b30d94fa65f29bb7 --contains[EXTRACTED]--> sym_ccbe26a8b3b651b0 @L21
+EDGE sym_dcbb6f24c4c365af --contains[EXTRACTED]--> sym_33979188528ca3be @L16
+EDGE sym_dcbb6f24c4c365af --imports[EXTRACTED]--> sym_d28fa9a34e921872 @L26
+EDGE sym_e14334a58c603612 --contains[EXTRACTED]--> sym_34d9214d172e7abe @L44
+EDGE sym_e14334a58c603612 --contains[EXTRACTED]--> sym_4ff98ada5e485f6c @L38
+EDGE sym_e14334a58c603612 --contains[EXTRACTED]--> sym_79f3cca243124817 @L41
+EDGE sym_e8b718b5f45a0dc4 --calls[EXTRACTED]--> sym_3be20e8032a59066 @L229
+EDGE sym_f894bfdfddfca689 --calls[EXTRACTED]--> sym_3be20e8032a59066 @L195
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

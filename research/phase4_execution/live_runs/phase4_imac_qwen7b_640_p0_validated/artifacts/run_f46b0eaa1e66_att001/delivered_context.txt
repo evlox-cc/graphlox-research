@@ -1,0 +1,455 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3187
+
+## Issue Description
+Wrong legend values of large ranges
+As of 0.12.1, legends describing large numbers that were created using `ScalarFormatter` with an offset are formatted without their multiplicative offset value. An example:
+```python
+import seaborn as sns
+import seaborn.objects as so
+
+penguins = sns.load_dataset("Penguins")
+penguins["body_mass_mg"] = penguins["body_mass_g"]*1000
+(
+    so.Plot(
+        penguins, x="bill_length_mm", y="bill_depth_mm",
+        color="species", pointsize="body_mass_mg",
+    )
+    .add(so.Dot())
+)
+```
+The code creates the following plot:
+![image](https://user-images.githubusercontent.com/13831112/205512305-778966db-f8d8-43f3-a2c0-5e5ce95bae39.png)
+which is wrong because `body_mass_mg` is in the order of 1E6. The issue also reproduces if you create the mentioned plot using `scatterplot`.
+ 
+I believe the issue stems from not using the offset value of the `ScalarFormatter` used to generate the tick labels:
+https://github.com/mwaskom/seaborn/blob/ba786bc14eb255f6b4fb7619c8210c5a8016a26f/seaborn/_core/scales.py#L377-L382
+Examining the code of `ScalarFormatter` suggests the issue also depends on the following rcParam settings:
+`mpl.rcParams['axes.formatter.useoffset']`
+`mpl.rcParams['axes.formatter.offset_threshold']`
+However, I did not test it. 
+
+The offset value can be safely retrieved from all formatters and based on that it can be used to create the legend title and/or labels.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: body_mass_mg (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mpl.rcParams['axes.formatter.offset_threshold'] (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mpl.rcParams['axes.formatter.useoffset'] (not found in graph)]
+---
+[T3] seaborn/_core/scales.py L89-L93 | seaborn._core.scales.Scale._get_scale.InternalScale.set_default_locators_and_formatters
+def set_default_locators_and_formatters(self, axis):
+                axis.set_major_locator(major_locator)
+                if minor_locator is not None:
+                    axis.set_minor_locator(minor_locator)
+                axis.set_major_formatter(major_formatter)
+---
+[T3] seaborn/_core/scales.py L185-L190 | seaborn._core.scales.Nominal._setup.CatScale.set_default_locators_and_formatters
+def set_default_locators_and_formatters(self, axis):
+                ...
+                # axis.set_major_locator(major_locator)
+                # if minor_locator is not None:
+                #     axis.set_minor_locator(minor_locator)
+                # axis.set_major_formatter(major_formatter)
+---
+[T3] tests/test_objects.py L4-L4 | tests.test_objects.import:from seaborn._core.scales import Scale
+from seaborn._core.scales import Scale
+---
+[T3] seaborn/relational.py L529-L540 | seaborn.relational._ScatterPlotter.__init__
+def __init__(self, *, data=None, variables={}, legend=None):
+
+        # TODO this is messy, we want the mapping to be agnostic about
+        # the kind of plot to draw, but for the time being we need to set
+        # this information so the SizeMapping can use it
+        self._default_size_range = (
+            np.r_[.5, 2] * np.square(mpl.rcParams["lines.markersize"])
+        )
+
+        super().__init__(data=data, variables=variables)
+
+        self.legend = legend
+---
+[T3] seaborn/_core/plot.py L934-L934 | seaborn._core.plot.Plotter._repr_png_.import:from PIL import Image
+from PIL import Image
+---
+[T3] doc/sphinxext/tutorial_builder.py L10-L10 | doc.sphinxext.tutorial_builder.import:import seaborn.objects as so
+import seaborn.objects as so
+---
+[T3] seaborn/relational.py L732-L763 | seaborn.relational.scatterplot
+def scatterplot(
+    data=None, *,
+    x=None, y=None, hue=None, size=None, style=None,
+    palette=None, hue_order=None, hue_norm=None,
+    sizes=None, size_order=None, size_norm=None,
+    markers=True, style_order=None, legend="auto", ax=None,
+    **kwargs
+):
+
+    variables = _ScatterPlotter.get_semantics(locals())
+    p = _ScatterPlotter(data=data, variables=variables, legend=legend)
+
+    p.map_hue(palette=palette, order=hue_order, norm=hue_norm)
+    p.map_size(sizes=sizes, order=size_order, norm=size_norm)
+    p.map_style(markers=markers, order=style_order)
+
+    if ax is None:
+        ax = plt.gca()
+
+    if not p.has_xy_data:
+        return ax
+
+    p._attach(ax)
+
+    # Other functions have color as an explicit param,
+    # and we should probably do that here too
+    color = kwargs.pop("color", None)
+    kwargs["color"] = _default_color(ax.scatter, hue, color, kwargs)
+
+    p.plot(ax, kwargs)
+
+    return ax
+---
+[T3] seaborn/_core/scales.py L54-L140 | seaborn._core.scales.Scale
+class Scale:
+    """Base class for objects that map data values to visual properties."""
+
+    values: tuple | str | list | dict | None
+
+    _priority: ClassVar[int]
+    _pipeline: Pipeline
+    _matplotlib_scale: ScaleBase
+    _spacer: staticmethod
+    _legend: tuple[list[str], list[Any]] | None
+
+    def __post_init__(self):
+
+        self._tick_params = None
+        self._label_params = None
+        self._legend = None
+
+    def tick(self):
+        raise NotImplementedError()
+
+    def label(self):
+        raise NotImplementedError()
+
+    def _get_locators(self):
+        raise NotImplementedError()
+
+    def _get_formatter(self, locator: Locator | None = None):
+        raise NotImplementedError()
+
+    def _get_scale(self, name: str, forward: Callable, inverse: Callable):
+
+        major_locator, minor_locator = self._get_locators(**self._tick_params)
+        major_formatter = self._get_formatter(major_locator, **self._label_params)
+
+        class InternalScale(mpl.scale.FuncScale):
+            def set_default_locators_and_formatters(self, axis):
+                axis.set_major_locator(major_locator)
+                if minor_locator is not None:
+                    axis.set_minor_locator(minor_locator)
+                axis.set_major_formatter(major_formatter)
+
+        return InternalScale(name, (forward, inverse))
+
+    def _spacing(self, x: Series) -> float:
+        space = self._spacer(x)
+        if np.isnan(space):
+            # This happens when there is no variance in the orient coordinate data
+            # Not exactly clear what the right default is, but 1 seems reasonable?
+            return 1
+        return space
+
+    def _setup(
+        self, data: Series, prop: Property, axis: Axis | None = None,
+    ) -> Scale:
+        raise NotImplementedError()
+
+    def __call__(self, data: Series) -> ArrayLike:
+
+        trans_data: Series | NDArray | list
+
+        # TODO sometimes we need to handle scalars (e.g. for Line)
+        # but what is the best way to do that?
+        scalar_data = np.isscalar(data)
+        if scalar_data:
+            trans_data = np.array([data])
+        else:
+            trans_data = data
+
+        for func in self._pipeline:
+            if func is not None:
+                trans_data = func(trans_data)
+
+        if scalar_data:
+            return trans_data[0]
+        else:
+            return trans_data
+
+    @staticmethod
+    def _identity():
+
+        class Identity(Scale):
+            _pipeline = []
+            _spacer = None
+            _legend = None
+            _matplotlib_scale = None
+
+        return Identity()
+---
+[T3] seaborn/distributions.py L1989-L2066 | seaborn.distributions.rugplot
+def rugplot(
+    data=None, *, x=None, y=None, hue=None, height=.025, expand_margins=True,
+    palette=None, hue_order=None, hue_norm=None, legend=True, ax=None, **kwargs
+):
+
+    # A note: I think it would make sense to add multiple= to rugplot and allow
+    # rugs for different hue variables to be shifted orthogonal to the data axis
+    # But is this stacking, or dodging?
+
+    # A note: if we want to add a style semantic to rugplot,
+    # we could make an option that draws the rug using scatterplot
+
+    # A note, it would also be nice to offer some kind of histogram/density
+    # rugplot, since alpha blending doesn't work great in the large n regime
+
+    # --- Start with backwards compatability for versions < 0.11.0 ----------------
+
+    a = kwargs.pop("a", None)
+    axis = kwargs.pop("axis", None)
+
+    if a is not None:
+        data = a
+        msg = textwrap.dedent("""\n
+        The `a` parameter has been replaced; use `x`, `y`, and/or `data` instead.
+        Please update your code; This will become an error in seaborn v0.13.0.
+        """)
+        warnings.warn(msg, UserWarning, stacklevel=2)
+
+    if axis is not None:
+        if axis == "x":
+            x = data
+        elif axis == "y":
+            y = data
+        msg = textwrap.dedent(f"""\n
+        The `axis` parameter has been deprecated; use the `{axis}` parameter instead.
+        Please update your code; this will become an error in seaborn v0.13.0.
+        """)
+        warnings.warn(msg, UserWarning, stacklevel=2)
+
+    vertical = kwargs.pop("vertical", None)
+    if vertical is not None:
+        if vertical:
+            action_taken = "assigning data to `y`."
+            if x is None:
+                data, y = y, data
+            else:
+                x, y = y, x
+        else:
+            action_taken = "assigning data to `x`."
+        msg = textwrap.dedent(f"""\n
+        The `vertical` parameter is deprecated; {action_taken}
+        This will become an error in seaborn v0.13.0; please update your code.
+        """)
+        warnings.warn(msg, UserWarning, stacklevel=2)
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+    weights = None
+    p = _DistributionPlotter(
+        data=data,
+        variables=_DistributionPlotter.get_semantics(locals()),
+    )
+    p.map_hue(palette=palette, order=hue_order, norm=hue_norm)
+
+    if ax is None:
+        ax = plt.gca()
+
+    p._attach(ax)
+
+    color = kwargs.pop("color", kwargs.pop("c", None))
+    kwargs["color"] = _default_color(ax.plot, hue, color, kwargs)
+
+    if not p.has_xy_data:
+        return ax
+
+    p.plot_rug(height, expand_margins, legend, **kwargs)
+
+    return ax
+---
+[T3] seaborn/_core/scales.py L182-L190 | seaborn._core.scales.Nominal._setup.CatScale
+class CatScale(mpl.scale.LinearScale):
+            name = None  # To work around mpl<3.4 compat issues
+
+            def set_default_locators_and_formatters(self, axis):
+                ...
+                # axis.set_major_locator(major_locator)
+                # if minor_locator is not None:
+                #     axis.set_minor_locator(minor_locator)
+                # axis.set_major_formatter(major_formatter)
+---
+[T3] tests/test_objects.py L1-L1 | tests.test_objects.import:import seaborn.objects
+import seaborn.objects
+---
+[T3] seaborn/_core/plot.py L909-L946 | seaborn._core.plot.Plotter._repr_png_
+def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+
+        # TODO better to do this through a Jupyter hook? e.g.
+        # ipy = IPython.core.formatters.get_ipython()
+        # fmt = ipy.display_formatter.formatters["text/html"]
+        # fmt.for_type(Plot, ...)
+        # Would like to have a svg option too, not sure how to make that flexible
+
+        # TODO use matplotlib backend directly instead of going through savefig?
+
+        # TODO perhaps have self.show() flip a switch to disable this, so that
+        # user does not end up with two versions of the figure in the output
+
+        # TODO use bbox_inches="tight" like the inline backend?
+        # pro: better results,  con: (sometimes) confusing results
+        # Better solution would be to default (with option to change)
+        # to using constrained/tight layout.
+
+        # TODO need to decide what the right default behavior here is:
+        # - Use dpi=72 to match default InlineBackend figure size?
+        # - Accept a generic "scaling" somewhere and scale DPI from that,
+        #   either with 1x -> 72 or 1x -> 96 and the default scaling be .75?
+        # - Listen to rcParams? InlineBackend behavior makes that so complicated :(
+        # - Do we ever want to *not* use retina mode at this point?
+
+        from PIL import Image
+
+        dpi = 96
+        buffer = io.BytesIO()
+
+        with theme_context(self._theme):
+            self._figure.savefig(buffer, dpi=dpi * 2, format="png", bbox_inches="tight")
+        data = buffer.getvalue()
+
+        scaling = .85 / 2
+        w, h = Image.open(buffer).size
+        metadata = {"width": w * scaling, "height": h * scaling}
+        return data, metadata
+---
+[T3] seaborn/_core/scales.py L88-L93 | seaborn._core.scales.Scale._get_scale.InternalScale
+class InternalScale(mpl.scale.FuncScale):
+            def set_default_locators_and_formatters(self, axis):
+                axis.set_major_locator(major_locator)
+                if minor_locator is not None:
+                    axis.set_minor_locator(minor_locator)
+                axis.set_major_formatter(major_formatter)
+---
+[T3] seaborn/objects.py L1-L48 | seaborn.objects
+"""
+A declarative, object-oriented interface for creating statistical graphics.
+
+The seaborn.objects namespace contains a number of classes that can be composed
+together to build a customized visualization.
+
+The main object is :class:`Plot`, which is the starting point for all figures.
+Pass :class:`Plot` a dataset and specify assignments from its variables to
+roles in the plot. Build up the visualization by calling its methods.
+
+There are four other general types of objects in this interface:
+
+- :class:`Mark` subclasses, which create matplotlib artists for visualization
+- :class:`Stat` subclasses, which apply statistical transforms before plotting
+- :class:`Move` subclasses, which make further adjustments to reduce overplotting
+
+These classes are passed to :meth:`Plot.add` to define a layer in the plot.
+Each layer has a :class:`Mark` and optional :class:`Stat` and/or :class:`Move`.
+Plots can have multiple layers.
+
+The other general type of object is a :class:`Scale` subclass, which provide an
+interface for controlling the mappings between data values and visual properties.
+Pass :class:`Scale` objects to :meth:`Plot.scale`.
+
+See the documentation for other :class:`Plot` methods to learn about the many
+ways that a plot can be enhanced and customized.
+
+"""
+from seaborn._core.plot import Plot  # noqa: F401
+
+from seaborn._marks.base import Mark  # noqa: F401
+from seaborn._marks.area import Area, Band  # noqa: F401
+from seaborn._marks.bar import Bar, Bars  # noqa: F401
+from seaborn._marks.dot import Dot, Dots  # noqa: F401
+from seaborn._marks.line import Dash, Line, Lines, Path, Paths, Range  # noqa: F401
+from seaborn._marks.text import Text  # noqa: F401
+
+from seaborn._stats.base import Stat  # noqa: F401
+from seaborn._stats.aggregation import Agg, Est  # noqa: F401
+from seaborn._stats.counting import Count, Hist  # noqa: F401
+from seaborn._stats.density import KDE  # noqa: F401
+from seaborn._stats.order import Perc  # noqa: F401
+from seaborn._stats.regression import PolyFit  # noqa: F401
+
+from seaborn._core.moves import Dodge, Jitter, Norm, Shift, Stack, Move  # noqa: F401
+
+from seaborn._core.scales import Nominal, Continuous, Temporal, Scale  # noqa: F401
+
+---
+[T3] seaborn/_core/scales.py L83-L95 | seaborn._core.scales.Scale._get_scale
+def _get_scale(self, name: str, forward: Callable, inverse: Callable):
+
+        major_locator, minor_locator = self._get_locators(**self._tick_params)
+        major_formatter = self._get_formatter(major_locator, **self._label_params)
+
+        class InternalScale(mpl.scale.FuncScale):
+            def set_default_locators_and_formatters(self, axis):
+                axis.set_major_locator(major_locator)
+                if minor_locator is not None:
+                    axis.set_minor_locator(minor_locator)
+                axis.set_major_formatter(major_formatter)
+
+        return InternalScale(name, (forward, inverse))
+---
+[T3] seaborn/regression.py L376-L408 | seaborn.regression._RegressionPlotter.scatterplot
+def scatterplot(self, ax, kws):
+        """Draw the data."""
+        # Treat the line-based markers specially, explicitly setting larger
+        # linewidth than is provided by the seaborn style defaults.
+        # This would ideally be handled better in matplotlib (i.e., distinguish
+        # between edgewidth for solid glyphs and linewidth for line glyphs
+        # but this should do for now.
+        line_markers = ["1", "2", "3", "4", "+", "x", "|", "_"]
+        if self.x_estimator is None:
+            if "marker" in kws and kws["marker"] in line_markers:
+                lw = mpl.rcParams["lines.linewidth"]
+            else:
+                lw = mpl.rcParams["lines.markeredgewidth"]
+            kws.setdefault("linewidths", lw)
+
+            if not hasattr(kws['color'], 'shape') or kws['color'].shape[1] < 4:
+                kws.setdefault("alpha", .8)
+
+            x, y = self.scatter_data
+            ax.scatter(x, y, **kws)
+        else:
+            # TODO abstraction
+            ci_kws = {"color": kws["color"]}
+            if "alpha" in kws:
+                ci_kws["alpha"] = kws["alpha"]
+            ci_kws["linewidth"] = mpl.rcParams["lines.linewidth"] * 1.75
+            kws.setdefault("s", 50)
+
+            xs, ys, cis = self.estimate_data
+            if [ci for ci in cis if ci is not None]:
+                for x, ci in zip(xs, cis):
+                    ax.plot([x, x], ci, **ci_kws)
+            ax.scatter(xs, ys, **kws)
+---
+# Preserved Dependencies
+EDGE sym_6a2107606e633c03 --contains[EXTRACTED]--> sym_e1ef9d68ddf7a1de @L83
+EDGE sym_8c31c1fafa9edef2 --contains[EXTRACTED]--> sym_1da907caa4f22475 @L185
+EDGE sym_aa234057dfd29864 --contains[EXTRACTED]--> sym_5235fe2822a01143 @L934
+EDGE sym_c4ce22677c3283f5 --contains[EXTRACTED]--> sym_0f8848738188c56f @L89
+EDGE sym_db9bedf6c757b869 --imports[EXTRACTED]--> sym_6a2107606e633c03 @L47
+EDGE sym_e1ef9d68ddf7a1de --contains[EXTRACTED]--> sym_c4ce22677c3283f5 @L88
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

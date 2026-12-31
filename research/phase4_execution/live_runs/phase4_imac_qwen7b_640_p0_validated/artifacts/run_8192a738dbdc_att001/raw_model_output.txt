@@ -1,0 +1,38 @@
+```diff
+diff --git a/sympy/physics/quantum/dagger.py b/sympy/physics/quantum/dagger.py
+--- a/sympy/physics/quantum/dagger.py
++++ b/sympy/physics/quantum/dagger.py
+@@ -1,6 +1,7 @@
+ from sympy.physics.quantum.operator import Operator
+ from sympy.physics.quantum.adjoint import adjoint
+ 
++from sympy.physics.quantum.operator import IdentityOperator
+ 
+ class Dagger(adjoint):
+     """Hermitian conjugate of creation/annihilation operators."""
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -267,6 +267,7 @@ class IdentityOperator(Operator):
+     """An identity operator I that satisfies op * I == I * op == op for any operator op."""
+     def __init__(self, *args, **hints):
+         super().__init__(*args, **hints)
++        self.N = 1  # Assuming a default dimension for simplicity
+ 
+     @property
+     def dimension(self):
+@@ -287,6 +288,7 @@ class IdentityOperator(Operator):
+         return self
+ 
+     def _eval_adjoint(self):
++        return self
+         return self
+ 
+     def _apply_operator(self, ket, **options):
+@@ -296,6 +298,7 @@ class IdentityOperator(Operator):
+         return ket
+ 
+     def _eval_power(self, exp):
++        return self
+         return self
+```

@@ -1,0 +1,314 @@
+# GraphLox Selected Context | repo=repo_73b9e82efa94ff0f
+---
+[UNRESOLVED_SYMBOL_MENTION: docs.djangoproject]
+---
+[T2] django/contrib/postgres/constraints.py | django.contrib.postgres.constraints.ExclusionConstraint
+class ExclusionConstraint(BaseConstraint):
+    def __init__(
+            self,
+            *,
+            name,
+            expressions,
+            index_type=None,
+            condition=None,
+            deferrable=None,
+            include=None,
+            violation_error_message=None,
+        ): ...
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.import:from django.core.exceptions import FieldError, ValidationError
+from django.core.exceptions import FieldError, ValidationError
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.BaseConstraint
+class BaseConstraint:
+    default_violation_error_message = _('Constraint “%(name)s” is violated.')
+    violation_error_message = None
+    def __init__(self, *args, name=None, violation_error_message=None):
+            # RemovedInDjango60Warning.: ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.__init__
+class CheckConstraint(BaseConstraint):
+    def __init__(self, *, check, name, violation_error_message=None): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint
+class UniqueConstraint(BaseConstraint):
+    def __init__(
+            self,
+            *expressions,
+            fields=(),
+            name=None,
+            condition=None,
+            deferrable=None,
+            include=None,
+            opclasses=(),
+            violation_error_message=None,
+        ): ...
+---
+[T1] django/forms/utils.py L118-L184 | class django.forms.utils.ErrorList: class ErrorList(UserList, list, RenderableErrorMixin):
+---
+[T2] django/test/runner.py | django.test.runner.DebugSQLTextTestResult
+class DebugSQLTextTestResult(unittest.TextTestResult):
+    def __init__(self, stream, descriptions, verbosity): ...
+---
+[T2] django/test/runner.py | django.test.runner.PDBDebugResult
+class PDBDebugResult(unittest.TextTestResult):
+    """Custom result class that triggers a PDB session when an error or failure occurs."""
+---
+[T2] django/test/runner.py | django.test.runner.DiscoverRunner.load_tests_for_label
+class DiscoverRunner:
+    def load_tests_for_label(self, label, discover_kwargs): ...
+---
+[T3] django/test/runner.py L1076-L1097 | django.test.runner.find_top_level
+def find_top_level(top_level):
+    # Try to be a bit smarter than unittest about finding the default top-level
+    # for a given directory path, to avoid breaking relative imports.
+    # (Unittest's default is to set top-level equal to the path, which means
+    # relative imports will result in "Attempted relative import in
+    # non-package.").
+
+    # We'd be happy to skip this and require dotted module paths (which don't
+    # cause this problem) instead of file paths (which do), but in the case of
+    # a directory in the cwd, which would be equally valid if considered as a
+    # top-level module or as a directory path, unittest unfortunately prefers
+    # the latter.
+    while True:
+        init_py = os.path.join(top_level, "__init__.py")
+        if not os.path.exists(init_py):
+            break
+        try_next = os.path.dirname(top_level)
+        if try_next == top_level:
+            # __init__.py all the way down? give up.
+            break
+        top_level = try_next
+    return top_level
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/autoreload.py L442-L464 | django.utils.autoreload.WatchmanReloader._watch_root
+def _watch_root(self, root):
+        # In practice this shouldn't occur, however, it's possible that a
+        # directory that doesn't exist yet is being watched. If it's outside of
+        # sys.path then this will end up a new root. How to handle this isn't
+        # clear: Not adding the root will likely break when subscribing to the
+        # changes, however, as this is currently an internal API,  no files
+        # will be being watched outside of sys.path. Fixing this by checking
+        # inside watch_glob() and watch_dir() is expensive, instead this could
+        # could fall back to the StatReloader if this case is detected? For
+        # now, watching its parent, if possible, is sufficient.
+        if not root.exists():
+            if not root.parent.exists():
+                logger.warning(
+                    "Unable to watch root dir %s as neither it or its parent exist.",
+                    root,
+                )
+                return
+            root = root.parent
+        result = self.client.query("watch-project", str(root.absolute()))
+        if "warning" in result:
+            logger.warning("Watchman warning: %s", result["warning"])
+        logger.debug("Watchman watch-project result: %s", result)
+        return result["watch"], result.get("relative_path")
+---
+[T2] tests/constraints/tests.py | tests.constraints.tests.BaseConstraintTests
+class BaseConstraintTests(SimpleTestCase):
+    ...
+---
+[T3] tests/constraints/tests.py L58-L62 | tests.constraints.tests.BaseConstraintTests.test_default_violation_error_message
+def test_default_violation_error_message(self):
+        c = BaseConstraint(name="name")
+        self.assertEqual(
+            c.get_violation_error_message(), "Constraint “name” is violated."
+        )
+---
+[T3] tests/constraints/tests.py L64-L68 | tests.constraints.tests.BaseConstraintTests.test_custom_violation_error_message
+def test_custom_violation_error_message(self):
+        c = BaseConstraint(
+            name="base_name", violation_error_message="custom %(name)s message"
+        )
+        self.assertEqual(c.get_violation_error_message(), "custom base_name message")
+---
+[T3] tests/constraints/tests.py L70-L78 | tests.constraints.tests.BaseConstraintTests.test_custom_violation_error_message_clone
+def test_custom_violation_error_message_clone(self):
+        constraint = BaseConstraint(
+            name="base_name",
+            violation_error_message="custom %(name)s message",
+        ).clone()
+        self.assertEqual(
+            constraint.get_violation_error_message(),
+            "custom base_name message",
+        )
+---
+[T3] tests/constraints/tests.py L638-L640 | tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint
+class ValidateNoCodeErrorConstraint(UniqueConstraint):
+            def validate(self, model, instance, **kwargs):
+                raise ValidationError({"name": ValidationError("Already exists.")})
+---
+[T3] tests/forms_tests/tests/test_forms.py L57-L60 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L2450-L2452 | tests.forms_tests.tests.test_forms.FormsTestCase.test_dynamic_initial_data.UserRegistration
+class UserRegistration(Form):
+            username = CharField(max_length=10)
+            password = CharField(widget=PasswordInput)
+---
+[T3] tests/forms_tests/tests/test_forms.py L2516-L2518 | tests.forms_tests.tests.test_forms.FormsTestCase.test_dynamic_initial_data.UserRegistration
+class UserRegistration(Form):
+            username = CharField(max_length=10, initial="django")
+            password = CharField(widget=PasswordInput)
+---
+[T2] tests/forms_tests/tests/test_utils.py | tests.forms_tests.tests.test_utils.FormsUtilsTestCase
+class FormsUtilsTestCase(SimpleTestCase):
+    # Tests for forms/utils.py module.:
+    ...
+---
+[T3] tests/many_to_one/models.py L18-L27 | tests.many_to_one.models.Article
+class Article(models.Model):
+    headline = models.CharField(max_length=100)
+    pub_date = models.DateField()
+    reporter = models.ForeignKey(Reporter, models.CASCADE)
+
+    class Meta:
+        ordering = ("headline",)
+
+    def __str__(self):
+        return self.headline
+---
+[T2] tests/many_to_one/tests.py | tests.many_to_one.tests.ManyToOneTests
+class ManyToOneTests(TestCase):
+    ...
+---
+[T3] tests/many_to_one/tests.py L796-L800 | tests.many_to_one.tests.ManyToOneTests.test_hasattr_related_object
+def test_hasattr_related_object(self):
+        # The exception raised on attribute access when a related object
+        # doesn't exist should be an instance of a subclass of `AttributeError`
+        # refs #21563
+        self.assertFalse(hasattr(Article(), "reporter"))
+---
+[T3] tests/many_to_one/tests.py L857-L861 | tests.many_to_one.tests.ManyToOneTests.test_cached_foreign_key_with_to_field_not_cleared_by_save
+def test_cached_foreign_key_with_to_field_not_cleared_by_save(self):
+        parent = Parent.objects.create(name="a")
+        child = ToFieldChild.objects.create(parent=parent)
+        with self.assertNumQueries(0):
+            self.assertIs(child.parent, parent)
+---
+[T3] tests/one_to_one/models.py L98-L100 | tests.one_to_one.models.School
+class School(models.Model):
+    is_public = models.BooleanField(default=False)
+    objects = SchoolManager()
+---
+[T3] tests/one_to_one/models.py L108-L111 | tests.one_to_one.models.Director
+class Director(models.Model):
+    is_temp = models.BooleanField(default=False)
+    school = models.OneToOneField(School, models.CASCADE)
+    objects = DirectorManager()
+---
+[T2] tests/one_to_one/tests.py | tests.one_to_one.tests.OneToOneTests
+class OneToOneTests(TestCase):
+    ...
+---
+[T3] tests/one_to_one/tests.py L527-L532 | tests.one_to_one.tests.OneToOneTests.test_hasattr_related_object
+def test_hasattr_related_object(self):
+        # The exception raised on attribute access when a related object
+        # doesn't exist should be an instance of a subclass of `AttributeError`
+        # refs #21563
+        self.assertFalse(hasattr(Director(), "director"))
+        self.assertFalse(hasattr(School(), "school"))
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries1Tests
+class Queries1Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L304-L308 | tests.queries.tests.Queries1Tests.test_ticket6074
+def test_ticket6074(self):
+        # Merging two empty result sets shouldn't leave a queryset with no constraints
+        # (which would match everything).
+        self.assertSequenceEqual(Author.objects.filter(Q(id__in=[])), [])
+        self.assertSequenceEqual(Author.objects.filter(Q(id__in=[]) | Q(id__in=[])), [])
+---
+[T3] tests/queries/tests.py L679-L688 | tests.queries.tests.Queries1Tests.test_tickets_5321_7070
+def test_tickets_5321_7070(self):
+        # Ordering columns must be included in the output columns. Note that
+        # this means results that might otherwise be distinct are not (if there
+        # are multiple values in the ordering cols), as in this example. This
+        # isn't a bug; it's a warning to be careful with the selection of
+        # ordering columns.
+        self.assertSequenceEqual(
+            Note.objects.values("misc").distinct().order_by("note", "-misc"),
+            [{"misc": "foo"}, {"misc": "bar"}, {"misc": "foo"}],
+        )
+---
+[T3] tests/queries/tests.py L690-L704 | tests.queries.tests.Queries1Tests.test_ticket4358
+def test_ticket4358(self):
+        # If you don't pass any fields to values(), relation fields are
+        # returned as "foo_id" keys, not "foo". For consistency, you should be
+        # able to pass "foo_id" in the fields list and have it work, too. We
+        # actually allow both "foo" and "foo_id".
+        # The *_id version is returned by default.
+        self.assertIn("note_id", ExtraInfo.objects.values()[0])
+        # You can also pass it in explicitly.
+        self.assertSequenceEqual(
+            ExtraInfo.objects.values("note_id"), [{"note_id": 1}, {"note_id": 2}]
+        )
+        # ...or use the field name.
+        self.assertSequenceEqual(
+            ExtraInfo.objects.values("note"), [{"note": 1}, {"note": 2}]
+        )
+---
+[T3] tests/queries/tests.py L839-L842 | tests.queries.tests.Queries1Tests.test_tickets_7204_7506
+def test_tickets_7204_7506(self):
+        # Make sure querysets with related fields can be pickled. If this
+        # doesn't crash, it's a Good Thing.
+        pickle.dumps(Item.objects.all())
+---
+[T3] tests/validation/models.py L8-L12 | tests.validation.models.validate_answer_to_universe
+def validate_answer_to_universe(value):
+    if value != 42:
+        raise ValidationError(
+            "This is not the answer to life, universe and everything!", code="not42"
+        )
+---
+# Preserved Dependencies
+EDGE sym_1ce654c64ec42ebd --calls[EXTRACTED]--> sym_bebb0ef4235cbbbb @L10
+EDGE sym_3bc4751d7c817d5d --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L65
+EDGE sym_3bc4751d7c817d5d --tests[INFERRED]--> sym_04a9a09eb21b092f @L65
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_3bc4751d7c817d5d @L64
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_4594020d8d72bdd9 @L58
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_bcce309386cf10aa @L70
+EDGE sym_4594020d8d72bdd9 --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L59
+EDGE sym_4594020d8d72bdd9 --tests[INFERRED]--> sym_04a9a09eb21b092f @L59
+EDGE sym_4fccb08c10199b94 --calls[EXTRACTED]--> sym_40e674fa08bb3e5f @L531
+EDGE sym_4fccb08c10199b94 --calls[EXTRACTED]--> sym_e12c102a72848b7a @L532
+EDGE sym_4fccb08c10199b94 --tests[INFERRED]--> sym_40e674fa08bb3e5f @L531
+EDGE sym_4fccb08c10199b94 --tests[INFERRED]--> sym_e12c102a72848b7a @L532
+EDGE sym_88dcbf490f11f6d4 --calls[EXTRACTED]--> sym_bcef07da0176602b @L867
+EDGE sym_8ded485e6f8fb800 --contains[EXTRACTED]--> sym_fcd8c4b707f43011 @L442
+EDGE sym_95a1f1c4e4db0719 --inherits[EXTRACTED]--> sym_cca91f08e33212fe @L638
+EDGE sym_bcce309386cf10aa --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L71
+EDGE sym_bcce309386cf10aa --tests[INFERRED]--> sym_04a9a09eb21b092f @L71
+EDGE sym_c8e9b91d9b541125 --contains[EXTRACTED]--> sym_1eb7da2498f9a928 @L839
+EDGE sym_c8e9b91d9b541125 --contains[EXTRACTED]--> sym_1f9b1dd9e004841a @L679
+EDGE sym_c8e9b91d9b541125 --contains[EXTRACTED]--> sym_26b858bbab80f72f @L304
+EDGE sym_c8e9b91d9b541125 --contains[EXTRACTED]--> sym_d3bd642c8224b30e @L690
+EDGE sym_c98433910e3d1e61 --contains[EXTRACTED]--> sym_4fccb08c10199b94 @L527
+EDGE sym_cca91f08e33212fe --inherits[EXTRACTED]--> sym_04a9a09eb21b092f @L156
+EDGE sym_d3e93fe332d73e81 --contains[EXTRACTED]--> sym_7023b1b2468b4faf @L857
+EDGE sym_d3e93fe332d73e81 --contains[EXTRACTED]--> sym_e6f565027b54853e @L796
+EDGE sym_e6f565027b54853e --calls[EXTRACTED]--> sym_3086cb6a09d30690 @L800
+EDGE sym_e6f565027b54853e --tests[INFERRED]--> sym_3086cb6a09d30690 @L800

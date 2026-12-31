@@ -1,0 +1,359 @@
+# Repository: pallets/flask
+# Task ID: pallets__flask-5014
+
+## Issue Description
+Require a non-empty name for Blueprints
+Things do not work correctly if a Blueprint is given an empty name (e.g. #4944).
+It would be helpful if a `ValueError` was raised when trying to do that.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ce40b7aea718933e
+---
+[T2] src/flask/__init__.py | src.flask
+# module: src.flask
+def __getattr__(name): ...
+---
+[T2] src/flask/__init__.py | src.flask.import:from .blueprints import Blueprint as Blueprint
+from .blueprints import Blueprint as Blueprint
+---
+[T2] src/flask/app.py | src.flask.app.Flask
+class Flask(Scaffold):
+    """The flask object implements a WSGI application and acts as the central object.  It is passed the name of the module or package of the application.  Once it is created it will act as a central regis..."""
+    json_provider_class: t.Type[JSONProvider] = DefaultJSONProvider
+    jinja_options: dict = {}
+    test_client_class: t.Optional[t.Type["FlaskClient"]] = None
+    test_cli_runner_class: t.Optional[t.Type["FlaskCliRunner"]] = None
+    session_interface: SessionInterface = SecureCookieSessionInterface()
+    testing = ConfigAttribute('TESTING')
+    secret_key = ConfigAttribute('SECRET_KEY')
+    def __init__(
+            self,
+            import_name: str,
+            static_url_path: t.Optional[str] = None,
+            static_folder: t.Optional[t.Union[str, os.PathLike]] = "static",
+            static_host: t.Optional[str] = None,
+            host_matching: bool = False,
+            subdomain_matching: bool = False,
+            template_folder: t.Optional[t.Union[str, os.PathLike]] = "templates",
+            instance_path: t.Optional[str] = None,
+            instance_relative_config: bool = False,
+            root_path: t.Optional[str] = None,
+        ): ...
+---
+[T3] src/flask/app.py L534-L549 | src.flask.app.Flask.name
+@cached_property
+    def name(self) -> str:  # type: ignore
+        """The name of the application.  This is usually the import name
+        with the difference that it's guessed from the run file if the
+        import name is main.  This name is used as a display name when
+        Flask needs the name of the application.  It can be set and overridden
+        to change the value.
+
+        .. versionadded:: 0.8
+        """
+        if self.import_name == "__main__":
+            fn = getattr(sys.modules["__main__"], "__file__", None)
+            if fn is None:
+                return "__main__"
+            return os.path.splitext(os.path.basename(fn))[0]
+        return self.import_name
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints
+# module: src.flask.blueprints
+class BlueprintSetupState:
+class Blueprint(Scaffold):
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.BlueprintSetupState.__init__
+class BlueprintSetupState:
+    def __init__(
+        self,
+        blueprint: "Blueprint",
+        app: "Flask",
+        options: t.Any,
+        first_registration: bool,
+    ) -> None:
+        #: a reference to the current application: ...
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.Blueprint
+class Blueprint(Scaffold):
+    """Represents a blueprint, a collection of routes and other app-related functions that can be registered on a real application later."""
+    _got_registered_once = False
+    def __init__(
+            self,
+            name: str,
+            import_name: str,
+            static_folder: t.Optional[t.Union[str, os.PathLike]] = None,
+            static_url_path: t.Optional[str] = None,
+            template_folder: t.Optional[t.Union[str, os.PathLike]] = None,
+            url_prefix: t.Optional[str] = None,
+            subdomain: t.Optional[str] = None,
+            url_defaults: t.Optional[dict] = None,
+            root_path: t.Optional[str] = None,
+            cli_group: t.Optional[str] = _sentinel,  # type: ignore
+        ): ...
+---
+[T3] src/flask/blueprints.py L218-L225 | src.flask.blueprints.Blueprint.record
+@setupmethod
+    def record(self, func: t.Callable) -> None:
+        """Registers a function that is called when the blueprint is
+        registered on the application.  This function is called with the
+        state as argument as returned by the :meth:`make_setup_state`
+        method.
+        """
+        self.deferred_functions.append(func)
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.Blueprint.record_once
+class Blueprint(Scaffold):
+    @setupmethod
+    def record_once(self, func: t.Callable) -> None: ...
+---
+[T3] src/flask/blueprints.py L235-L237 | src.flask.blueprints.Blueprint.record_once.wrapper
+def wrapper(state: BlueprintSetupState) -> None:
+            if state.first_registration:
+                func(state)
+---
+[T3] src/flask/blueprints.py L446-L448 | src.flask.blueprints.Blueprint.app_template_filter.decorator
+def decorator(f: T_template_filter) -> T_template_filter:
+            self.add_app_template_filter(f, name=name)
+            return f
+---
+[T3] src/flask/blueprints.py L464-L465 | src.flask.blueprints.Blueprint.add_app_template_filter.register_template
+def register_template(state: BlueprintSetupState) -> None:
+            state.app.jinja_env.filters[name or f.__name__] = f
+---
+[T3] src/flask/blueprints.py L482-L484 | src.flask.blueprints.Blueprint.app_template_test.decorator
+def decorator(f: T_template_test) -> T_template_test:
+            self.add_app_template_test(f, name=name)
+            return f
+---
+[T3] src/flask/blueprints.py L502-L503 | src.flask.blueprints.Blueprint.add_app_template_test.register_template
+def register_template(state: BlueprintSetupState) -> None:
+            state.app.jinja_env.tests[name or f.__name__] = f
+---
+[T3] src/flask/blueprints.py L520-L522 | src.flask.blueprints.Blueprint.app_template_global.decorator
+def decorator(f: T_template_global) -> T_template_global:
+            self.add_app_template_global(f, name=name)
+            return f
+---
+[T3] src/flask/blueprints.py L595-L597 | src.flask.blueprints.Blueprint.app_errorhandler.decorator
+def decorator(f: T_error_handler) -> T_error_handler:
+            self.record_once(lambda s: s.app.errorhandler(code)(f))
+            return f
+---
+[T3] src/flask/blueprints.py L601-L611 | src.flask.blueprints.Blueprint.app_url_value_preprocessor
+@setupmethod
+    def app_url_value_preprocessor(
+        self, f: T_url_value_preprocessor
+    ) -> T_url_value_preprocessor:
+        """Like :meth:`url_value_preprocessor`, but for every request, not only those
+        handled by the blueprint. Equivalent to :meth:`.Flask.url_value_preprocessor`.
+        """
+        self.record_once(
+            lambda s: s.app.url_value_preprocessors.setdefault(None, []).append(f)
+        )
+        return f
+---
+[T2] src/flask/cli.py | src.flask.cli.ScriptInfo
+class ScriptInfo:
+    """Helper object to deal with Flask applications.  This is usually not necessary to interface with as it's used internally in the dispatching to click.  In future versions of Flask this object will mo..."""
+    def __init__(
+            self,
+            app_import_path: str | None = None,
+            create_app: t.Callable[..., Flask] | None = None,
+            set_debug_flag: bool = True,
+        ) -> None:
+            #: Optionally the import path for the Flask application.: ...
+---
+[T2] src/flask/cli.py | src.flask.cli.FlaskGroup
+class FlaskGroup(AppGroup):
+    """Special subclass of the :class:`AppGroup` group that supports loading more commands from the configured Flask app.  Normally a developer does not have to interface with this class but there are som..."""
+    def __init__(
+            self,
+            add_default_commands: bool = True,
+            create_app: t.Callable[..., Flask] | None = None,
+            add_version_option: bool = True,
+            load_dotenv: bool = True,
+            set_debug_flag: bool = True,
+            **extra: t.Any,
+        ) -> None: ...
+---
+[T3] src/flask/cli.py L612-L634 | src.flask.cli.FlaskGroup.make_context
+def make_context(
+        self,
+        info_name: str | None,
+        args: list[str],
+        parent: click.Context | None = None,
+        **extra: t.Any,
+    ) -> click.Context:
+        # Set a flag to tell app.run to become a no-op. If app.run was
+        # not in a __name__ == __main__ guard, it would start the server
+        # when importing, blocking whatever command is being called.
+        os.environ["FLASK_RUN_FROM_CLI"] = "true"
+
+        # Attempt to load .env and .flask env files. The --env-file
+        # option can cause another file to be loaded.
+        if get_load_dotenv(self.load_dotenv):
+            load_dotenv()
+
+        if "obj" not in extra and "obj" not in self.context_settings:
+            extra["obj"] = ScriptInfo(
+                create_app=self.create_app, set_debug_flag=self.set_debug_flag
+            )
+
+        return super().make_context(info_name, args, parent=parent, **extra)
+---
+[T2] src/flask/cli.py | src.flask.cli.load_dotenv
+def load_dotenv(path: str | os.PathLike | None = None) -> bool: ...
+---
+[T2] src/flask/debughelpers.py | src.flask.debughelpers.import:from .blueprints import Blueprint
+from .blueprints import Blueprint
+---
+[T3] src/flask/debughelpers.py L8-L11 | src.flask.debughelpers.UnexpectedUnicodeError
+class UnexpectedUnicodeError(AssertionError, UnicodeError):
+    """Raised in places where we want some better error reporting for
+    unexpected unicode or binary data.
+    """
+---
+[T2] src/flask/debughelpers.py | src.flask.debughelpers.attach_enctype_error_multidict
+def attach_enctype_error_multidict(request): ...
+---
+[T2] src/flask/helpers.py | src.flask.helpers.get_load_dotenv
+def get_load_dotenv(default: bool = True) -> bool: ...
+---
+[T3] src/flask/helpers.py L677-L684 | src.flask.helpers._split_blueprint_path
+@lru_cache(maxsize=None)
+def _split_blueprint_path(name: str) -> t.List[str]:
+    out: t.List[str] = [name]
+
+    if "." in name:
+        out.extend(_split_blueprint_path(name.rpartition(".")[0]))
+
+    return out
+---
+[T1] src/flask/scaffold.py L1-L922 | module src.flask.scaffold
+---
+[T2] src/flask/scaffold.py | src.flask.scaffold.Scaffold.name
+name: str
+---
+[T2] src/flask/scaffold.py | src.flask.scaffold.Scaffold.__init__
+class Scaffold:
+    def __init__(
+        self,
+        import_name: str,
+        static_folder: t.Optional[t.Union[str, os.PathLike]] = None,
+        static_url_path: t.Optional[str] = None,
+        template_folder: t.Optional[t.Union[str, os.PathLike]] = None,
+        root_path: t.Optional[str] = None,
+    ):
+        #: The name of the package or module that this object belongs
+        #: to. Do not change this once it is set by the constructor.: ...
+---
+[T2] src/flask/wrappers.py | src.flask.wrappers.Request
+class Request(RequestBase):
+    """The request object used by default in Flask.  Remembers the matched endpoint and view arguments."""
+    json_module: t.Any = json
+    url_rule: t.Optional["Rule"] = None
+    view_args: t.Optional[t.Dict[str, t.Any]] = None
+    routing_exception: t.Optional[Exception] = None
+---
+[T3] src/flask/wrappers.py L75-L92 | src.flask.wrappers.Request.blueprint
+@property
+    def blueprint(self) -> t.Optional[str]:
+        """The registered name of the current blueprint.
+
+        This will be ``None`` if the endpoint is not part of a
+        blueprint, or if URL matching failed or has not been performed
+        yet.
+
+        This does not necessarily match the name the blueprint was
+        created with. It may have been nested, or registered with a
+        different name.
+        """
+        endpoint = self.endpoint
+
+        if endpoint is not None and "." in endpoint:
+            return endpoint.rpartition(".")[0]
+
+        return None
+---
+[T3] src/flask/wrappers.py L94-L109 | src.flask.wrappers.Request.blueprints
+@property
+    def blueprints(self) -> t.List[str]:
+        """The registered names of the current blueprint upwards through
+        parent blueprints.
+
+        This will be an empty list if there is no current blueprint, or
+        if URL matching failed.
+
+        .. versionadded:: 2.0.1
+        """
+        name = self.blueprint
+
+        if name is None:
+            return []
+
+        return _split_blueprint_path(name)
+---
+[T3] src/flask/wrappers.py L126-L133 | src.flask.wrappers.Request.on_json_loading_failed
+def on_json_loading_failed(self, e: t.Optional[ValueError]) -> t.Any:
+        try:
+            return super().on_json_loading_failed(e)
+        except BadRequest as e:
+            if current_app and current_app.debug:
+                raise
+
+            raise BadRequest() from e
+---
+[T3] tests/test_basic.py L29-L36 | tests.test_basic.test_options_work
+def test_options_work(app, client):
+    @app.route("/", methods=["GET", "POST"])
+    def index():
+        return "Hello World"
+
+    rv = client.open("/", method="OPTIONS")
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS", "POST"]
+    assert rv.data == b""
+---
+[T2] tests/test_basic.py | tests.test_basic.test_error_handling
+def test_error_handling(app, client): ...
+---
+[T3] tests/test_basic.py L1906-L1919 | tests.test_basic.test_app_freed_on_zero_refcount
+@require_cpython_gc
+def test_app_freed_on_zero_refcount():
+    # A Flask instance should not create a reference cycle that prevents CPython
+    # from freeing it when all external references to it are released (see #3761).
+    gc.disable()
+    try:
+        app = flask.Flask(__name__)
+        assert app.view_functions["static"]
+        weak = weakref.ref(app)
+        assert weak() is not None
+        del app
+        assert weak() is None
+    finally:
+        gc.enable()
+---
+# Preserved Dependencies
+EDGE sym_222ebbef12e0f5df --contains[EXTRACTED]--> sym_c15db8e173cc7d86 @L534
+EDGE sym_4bb90f80bcd7265c --calls[EXTRACTED]--> sym_6fe44b7b292842ec @L627
+EDGE sym_4bb90f80bcd7265c --calls[EXTRACTED]--> sym_845e9f5bf89bc8ac @L630
+EDGE sym_4bb90f80bcd7265c --calls[EXTRACTED]--> sym_b3a6a3c64d03ffca @L626
+EDGE sym_6f79faf145504ec7 --calls[EXTRACTED]--> sym_a6708a0d7bdbd7b7 @L608
+EDGE sym_70253ac5154fc2c2 --contains[EXTRACTED]--> sym_c9cc4c53e460699a @L5
+EDGE sym_70253ac5154fc2c2 --imports[EXTRACTED]--> sym_222ebbef12e0f5df @L2
+EDGE sym_70253ac5154fc2c2 --imports[EXTRACTED]--> sym_e81b2bb9a8800c5f @L5
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_20656fd4f06befc2 @L75
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_5ae4944a01957a0a @L126
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_c2d93de6526d6675 @L94
+EDGE sym_a45651bd59cc013a --contains[EXTRACTED]--> sym_4bb90f80bcd7265c @L612
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_e81b2bb9a8800c5f @L117
+EDGE sym_a660246be1c6ece1 --calls[EXTRACTED]--> sym_a660246be1c6ece1 @L682
+EDGE sym_a6708a0d7bdbd7b7 --calls[EXTRACTED]--> sym_78837be58ffd5c39 @L239
+EDGE sym_a6708a0d7bdbd7b7 --contains[EXTRACTED]--> sym_1fdac0bcbed8a2ab @L235
+EDGE sym_c2d93de6526d6675 --calls[EXTRACTED]--> sym_a660246be1c6ece1 @L109
+EDGE sym_e81b2bb9a8800c5f --contains[EXTRACTED]--> sym_6f79faf145504ec7 @L601
+EDGE sym_e81b2bb9a8800c5f --contains[EXTRACTED]--> sym_78837be58ffd5c39 @L218
+EDGE sym_e81b2bb9a8800c5f --contains[EXTRACTED]--> sym_a6708a0d7bdbd7b7 @L227
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

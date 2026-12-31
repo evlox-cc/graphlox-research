@@ -1,0 +1,128 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-8399
+
+## Issue Description
+Starting v6.2.0, unittest setUpClass fixtures are no longer "private"
+<!--
+Thanks for submitting an issue!
+
+Quick check-list while reporting bugs:
+-->
+Minimal example:
+```
+import unittest
+
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pass
+
+    def test_1(self):
+        pass
+```
+```
+~$  pytest --fixtures
+...
+unittest_setUpClass_fixture_Tests [class scope] -- ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145
+    /home/ubuntu/src/Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145: no docstring available
+```
+The expected (and previously implemented behavior) is that this fixture's name would start with an underscore, and would therefore only get printed if the additional `-v` flag was used. As it stands, I don't see a way to hide such generated fixtures which will not have a docstring.
+
+This breaks a code-quality CI script that makes sure we don't have undocumented pytest fixtures (and the code-base has many legacy tests that use unittest, and that will not get upgraded).
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_03bb92dba2c49f1d
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: -v (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py (not found in graph)]
+---
+[T1] src/_pytest/fixtures.py L1399-L1692 | class src._pytest.fixtures.FixtureManager: class FixtureManager:
+---
+[T3] src/_pytest/fixtures.py L1552-L1558 | src._pytest.fixtures.FixtureManager.getfixtureclosure.sort_by_scope
+def sort_by_scope(arg_name: str) -> int:
+            try:
+                fixturedefs = arg2fixturedefs[arg_name]
+            except KeyError:
+                return scopes.index("function")
+            else:
+                return fixturedefs[-1].scopenum
+---
+[T2] src/pytest/__init__.py | src.pytest
+# module: src.pytest
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/test_in_sub1.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1
+# module: testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1
+def test_1(arg1): ...
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/test_in_sub1.py L1-L2 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1.test_1
+def test_1(arg1):
+    pass
+---
+[T3] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_1.py L1-L22 | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_1
+import warnings
+
+import pytest
+
+
+def func(msg):
+    warnings.warn(UserWarning(msg))
+
+
+@pytest.mark.parametrize("i", range(20))
+def test_foo(i):
+    func("foo")
+
+
+def test_foo_1():
+    func("foo")
+
+
+@pytest.mark.parametrize("i", range(20))
+def test_bar(i):
+    func("bar")
+
+---
+[T3] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_2.py L1-L6 | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_2
+from test_1 import func
+
+
+def test_2():
+    func("foo")
+
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_2.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_2.import:from test_1 import func
+from test_1 import func
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.flag_on
+class TestAssertionPass:
+    @pytest.fixture
+    def flag_on(self, pytester: Pytester): ...
+---
+[T1] testing/test_mark.py L16-L45 | class testing.test_mark.TestMark: class TestMark:
+---
+[T3] testing/test_mark.py L42-L45 | testing.test_mark.TestMark.test_pytest_mark_name_starts_with_underscore
+def test_pytest_mark_name_starts_with_underscore(self) -> None:
+        mark = MarkGenerator(_ispytest=True)
+        with pytest.raises(AttributeError):
+            mark._some_name
+---
+[T2] testing/test_nodes.py | testing.test_nodes.import:import pytest
+import pytest
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.many_tests_files
+class TestProgressOutputStyle:
+    @pytest.fixture
+    def many_tests_files(self, pytester: Pytester) -> None: ...
+---
+[T1] testing/test_tmpdir.py L1-L460 | module testing.test_tmpdir
+---
+# Preserved Dependencies
+EDGE sym_4f0140d514bccff1 --imports[EXTRACTED]--> sym_0c5f74489379ec18 @L11
+EDGE sym_5c40cfb23eccd848 --imports[EXTRACTED]--> sym_0c5f74489379ec18 @L3
+EDGE sym_93de6410b41b2007 --contains[EXTRACTED]--> sym_fe8f94740816be22 @L1
+EDGE sym_be88d1325a87d550 --contains[EXTRACTED]--> sym_f3c9f254c7805fda @L1
+EDGE sym_dc6d766e1bdeea59 --contains[EXTRACTED]--> sym_0c44c03ffa75758e @L42
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

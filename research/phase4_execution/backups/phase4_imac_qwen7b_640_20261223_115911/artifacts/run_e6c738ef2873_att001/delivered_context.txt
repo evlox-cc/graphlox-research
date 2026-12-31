@@ -1,0 +1,105 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-16597
+
+## Issue Description
+a.is_even does not imply a.is_finite
+I'm not sure what the right answer is here:
+```julia
+In [1]: m = Symbol('m', even=True)                                                                                                             
+
+In [2]: m.is_finite                                                                                                                            
+
+In [3]: print(m.is_finite)                                                                                                                     
+None
+```
+I would expect that a number should be finite before it can be even.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_db8426176dfe602c
+---
+[T2] sympy/assumptions/ask.py | sympy.assumptions.ask.AssumptionKeys.finite
+class AssumptionKeys(object):
+    @predicate_memo
+    def finite(self): ...
+---
+[T2] sympy/assumptions/ask.py | sympy.assumptions.ask.AssumptionKeys.even
+class AssumptionKeys(object):
+    @predicate_memo
+    def even(self): ...
+---
+[T2] sympy/assumptions/assume.py | sympy.assumptions.assume.Predicate
+class Predicate(Boolean):
+    def __new__(cls, name, handlers=None): ...
+    def _hashable_content(self): ...
+    def __getnewargs__(self): ...
+    def __call__(self, expr): ...
+    def add_handler(self, handler): ...
+    def remove_handler(self, handler): ...
+    @cacheit
+        def sort_key(self, order=None): ...
+    def eval(self, expr, assumptions=True): ...
+---
+[T1] sympy/assumptions/tests/test_query.py L1-L2254 | module sympy.assumptions.tests.test_query
+---
+[T2] sympy/calculus/finite_diff.py | sympy.calculus.finite_diff.differentiate_finite
+def differentiate_finite(expr, *symbols,
+                         # points=1, x0=None, wrt=None, evaluate=True, #Py2:
+                         **kwargs): ...
+---
+[T1] sympy/combinatorics/permutations.py L469-L2828 | class sympy.combinatorics.permutations.Permutation: class Permutation(Basic):
+---
+[T3] sympy/combinatorics/permutations.py L1840-L1861 | sympy.combinatorics.permutations.Permutation.is_even
+@property
+    def is_even(self):
+        """
+        Checks if a permutation is even.
+
+        Examples
+        ========
+
+        >>> from sympy.combinatorics.permutations import Permutation
+        >>> p = Permutation([0, 1, 2, 3])
+        >>> p.is_even
+        True
+        >>> p = Permutation([3, 2, 1, 0])
+        >>> p.is_even
+        True
+
+        See Also
+        ========
+
+        is_odd
+        """
+        return not self.is_odd
+---
+[T2] sympy/core/compatibility.py | sympy.core.compatibility.iterable
+def iterable(i, exclude=(string_types, dict, NotIterable)): ...
+---
+[T1] sympy/core/tests/test_arit.py L1-L2003 | module sympy.core.tests.test_arit
+---
+[T2] sympy/integrals/rubi/utility_function.py | sympy.integrals.rubi.utility_function.EvenQuotientQ
+def EvenQuotientQ(u, v):
+    # (* If u/v is even, EvenQuotientQ[u,v] returns True; else it returns False. *): ...
+---
+[T1] sympy/printing/repr.py L16-L255 | class sympy.printing.repr.ReprPrinter: class ReprPrinter(Printer):
+---
+[T3] sympy/printing/repr.py L247-L250 | sympy.printing.repr.ReprPrinter._print_MonogenicFiniteExtension
+def _print_MonogenicFiniteExtension(self, ext):
+        # The expanded tree shown by srepr(ext.modulus)
+        # is not practical.
+        return "FiniteExtension(%s)" % str(ext.modulus)
+---
+[T1] sympy/sets/tests/test_sets.py L1-L1099 | module sympy.sets.tests.test_sets
+---
+[T2] sympy/solvers/diophantine.py | sympy.solvers.diophantine._diop_general_sum_of_even_powers
+def _diop_general_sum_of_even_powers(var, p, n, limit=1):
+    # solves Eq(sum(i**2 for i in var), n): ...
+---
+# Preserved Dependencies
+EDGE sym_71daf02944a0e813 --contains[EXTRACTED]--> sym_64f9f19aa2640d45 @L247
+EDGE sym_e3db5d0485a1c95c --calls[EXTRACTED]--> sym_b3f72faedcd14ef3 @L625
+EDGE sym_f349c4e45ad47390 --contains[EXTRACTED]--> sym_b8a2a8e3cebf4c90 @L1840
+EDGE sym_fb77318a394bd119 --calls[EXTRACTED]--> sym_b3f72faedcd14ef3 @L357
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,504 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-4551
+
+## Issue Description
+Use Python type hints for UML generation
+It seems that pyreverse does not read python type hints (as defined by [PEP 484](https://www.python.org/dev/peps/pep-0484/)), and this does not help when you use `None` as a default value :
+
+### Code example
+```
+class C(object):
+    def __init__(self, a: str = None):
+        self.a = a
+```
+
+### Current behavior
+
+Output of pyreverse :
+
+![classes_test](https://user-images.githubusercontent.com/22218701/27432305-f10fe03e-574f-11e7-81fa-e2b59e493360.png)
+
+### Expected behavior
+
+I would like to see something like : `a : String` in the output.
+
+### pylint --version output
+pylint-script.py 1.6.5,
+astroid 1.4.9
+Python 3.6.0 |Anaconda custom (64-bit)| (default, Dec 23 2016, 11:57:41) [MSC v.1900 64 bit (AMD64)]
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: pylint-script.py (not found in graph)]
+---
+[T3] pylint/pyreverse/inspector.py L66-L67 | pylint.pyreverse.inspector.IdGeneratorMixIn.__init__
+def __init__(self, start_value=0):
+        self.id_count = start_value
+---
+[T3] script/fix_documentation.py L1-L102 | script.fix_documentation
+"""Small script to fix various issues with the documentation. Used by pre-commit."""
+import argparse
+import re
+import sys
+from typing import List, Optional, Union
+
+INVALID_CODE_BLOCK_PATTERN = (
+    r"(?<=\s`)([\w\-\.\(\)\=]+\s{0,1}[\w\-\.\(\)\=]*)(?=`[,\.]{0,1}\s|$)"
+)
+
+DEFAULT_CHANGELOG = "ChangeLog"
+DEFAULT_SUBTITLE_PREFIX = "What's New in"
+
+
+def fix_inline_code_blocks(file_content: str) -> str:
+    """Use double quotes for code blocks. RST style.
+
+    Example:
+        `hello-world` -> ``hello-world``
+    """
+    pattern = re.compile(INVALID_CODE_BLOCK_PATTERN)
+    return pattern.sub(r"`\g<0>`", file_content)
+
+
+def changelog_insert_empty_lines(file_content: str, subtitle_text: str) -> str:
+    """Insert up to two empty lines before `What's New` entry in ChangeLog"""
+    lines = file_content.split("\n")
+    subtitle_count = 0
+    for i, line in enumerate(lines):
+        if line.startswith(subtitle_text):
+            subtitle_count += 1
+            if (
+                subtitle_count == 1
+                or i < 2
+                or lines[i - 1] == ""
+                and lines[i - 2] == ""
+            ):
+                continue
+            lines.insert(i, "")
+    return "\n".join(lines)
+
+
+class CustomHelpFormatter(argparse.HelpFormatter):
+    def __init__(
+        self,
+        prog: str,
+        indent_increment: int = 2,
+        max_help_position: int = 24,
+        width: Optional[int] = None,
+    ) -> None:
+        max_help_position = 40
+        super().__init__(
+            prog,
+            indent_increment=indent_increment,
+            max_help_position=max_help_position,
+            width=width,
+        )
+
+
+def main(argv: Union[List[str], None] = None) -> int:
+    argv = argv or sys.argv[1:]
+    parser = argparse.ArgumentParser(formatter_class=CustomHelpFormatter)
+    parser.add_argument(
+        "--changelog",
+        metavar="file",
+        default=DEFAULT_CHANGELOG,
+        help="Changelog filename (default: '%(default)s')",
+    )
+    parser.add_argument(
+        "--subtitle-prefix",
+        metavar="prefix",
+        default=DEFAULT_SUBTITLE_PREFIX,
+        help="Subtitle prefix (default: '%(default)s')",
+    )
+    parser.add_argument(
+        "filenames",
+        nargs="*",
+        metavar="FILES",
+        help="File names to modify",
+    )
+    args = parser.parse_args(argv)
+
+    return_value: int = 0
+    for file_name in args.filenames:
+        with open(file_name) as fp:
+            orignal_content = fp.read()
+        content = orignal_content
+        # Modify files
+        content = fix_inline_code_blocks(content)
+        if file_name == args.changelog:
+            content = changelog_insert_empty_lines(content, args.subtitle_prefix)
+        # If modified, write changes and eventually return 1
+        if orignal_content != content:
+            with open(file_name, "w") as fp:
+                fp.write(content)
+            return_value |= 1
+    return return_value
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+---
+[T3] tests/test_self.py L97-L103 | tests.test_self.MultiReporter.__init__
+def __init__(self, reporters):
+        # pylint: disable=super-init-not-called
+        # We don't call it because there is an attribute "linter" that is set inside the base class
+        # and we have another setter here using yet undefined attribute.
+        # I don't think fixing the init order in a test class used once is worth it.
+        self._reporters = reporters
+        self.path_strip_prefix = os.getcwd() + os.sep
+---
+[T3] pylint/pyreverse/inspector.py L69-L71 | pylint.pyreverse.inspector.IdGeneratorMixIn.init_counter
+def init_counter(self, start_value=0):
+        """init the id counter"""
+        self.id_count = start_value
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L111-L113 | tests.functional.u.unpacking_non_sequence.Test.__init__
+def __init__(self):
+        # no error should be emitted here as `test` is overridden in this class
+        (self.aaa, self.bbb, self.ccc) = self.test(None)
+---
+[T3] tests/functional/u/unused/unused_private_member.py L7-L56 | tests.functional.u.unused.unused_private_member.HasUnusedInClass
+class HasUnusedInClass():
+    __my_secret = "I have no secrets"  # [unused-private-member]
+    __my_used_secret = "I have no secrets unused"
+
+    @classmethod
+    def __private_class_method_unused(cls):  # [unused-private-member]
+        print(cls.__my_used_secret)
+
+    @classmethod
+    def __private_class_method_used(cls):
+        pass
+
+    @staticmethod
+    def __private_static_method_unused():  # [unused-private-member]
+        pass
+
+    @staticmethod
+    def __private_static_method_used():
+        pass
+
+    def __init__(self):  # Will not trigger as it begins with __ and ends with __
+        self.__instance_secret = "I will never be initialized"  # [unused-private-member]
+        self.__another_secret = "hello world"
+
+    def __str__(self):  # Will not trigger as it begins with __ and ends with __
+        return "hello"
+
+    def __test(self, x, y, z):  # [unused-private-member]
+        fn = HasUnusedInClass.__private_class_method_used
+        fn()
+        fn2 = HasUnusedInClass.__private_static_method_used
+        fn2()
+
+    def __my_print(self, string):
+        print(self.__another_secret + string)
+        another_obj = AnotherClass()
+        another_obj.__test()  # this class's test should still be unused
+
+    def hey(self):  # Will not trigger as it does not begin with __
+        self.__my_print("!")
+
+    def __test_fn_as_var(self):
+        pass
+
+    def assign_fn_to_var(self):
+        fn = self.__test_fn_as_var
+        fn()
+
+    def __test_recursive(self):  # [unused-private-member]
+        self.__test_recursive()
+---
+[T3] pylint/config/option_manager_mixin.py L58-L69 | pylint.config.option_manager_mixin.OptionsManagerMixIn.__init__
+def __init__(self, usage, config_file=None):
+        self.config_file = config_file
+        self.reset_parsers(usage)
+        # list of registered options providers
+        self.options_providers = []
+        # dictionary associating option name to checker
+        self._all_options = collections.OrderedDict()
+        self._short_options = {}
+        self._nocallback_options = {}
+        self._mygroups = {}
+        # verbosity
+        self._maxlevel = 0
+---
+[T3] tests/functional/c/ctor_arguments.py L17-L18 | tests.functional.c.ctor_arguments.ClassDefaultArg.__init__
+def __init__(self, one=1, two=2):
+        """function with default value"""
+---
+[T3] tests/test_self.py L96-L128 | tests.test_self.MultiReporter
+class MultiReporter(BaseReporter):
+    def __init__(self, reporters):
+        # pylint: disable=super-init-not-called
+        # We don't call it because there is an attribute "linter" that is set inside the base class
+        # and we have another setter here using yet undefined attribute.
+        # I don't think fixing the init order in a test class used once is worth it.
+        self._reporters = reporters
+        self.path_strip_prefix = os.getcwd() + os.sep
+
+    def on_set_current_module(self, *args, **kwargs):
+        for rep in self._reporters:
+            rep.on_set_current_module(*args, **kwargs)
+
+    def handle_message(self, msg: Message) -> None:
+        for rep in self._reporters:
+            rep.handle_message(msg)
+
+    def _display(self, layout):
+        pass
+
+    @property
+    def out(self):
+        return self._reporters[0].out
+
+    @property
+    def linter(self):
+        return self._linter
+
+    @linter.setter
+    def linter(self, value):
+        self._linter = value
+        for rep in self._reporters:
+            rep.linter = value
+---
+[T3] tests/functional/u/unused/unused_private_member.py L27-L29 | tests.functional.u.unused.unused_private_member.HasUnusedInClass.__init__
+def __init__(self):  # Will not trigger as it begins with __ and ends with __
+        self.__instance_secret = "I will never be initialized"  # [unused-private-member]
+        self.__another_secret = "hello world"
+---
+[T3] pylint/config/man_help_formatter.py L21-L22 | pylint.config.man_help_formatter._ManHelpFormatter.format_description
+def format_description(self, description):
+        return description
+---
+[T3] script/fix_documentation.py L44-L57 | script.fix_documentation.CustomHelpFormatter.__init__
+def __init__(
+        self,
+        prog: str,
+        indent_increment: int = 2,
+        max_help_position: int = 24,
+        width: Optional[int] = None,
+    ) -> None:
+        max_help_position = 40
+        super().__init__(
+            prog,
+            indent_increment=indent_increment,
+            max_help_position=max_help_position,
+            width=width,
+        )
+---
+[T3] pylint/config/man_help_formatter.py L11-L16 | pylint.config.man_help_formatter._ManHelpFormatter.__init__
+def __init__(
+        self, indent_increment=0, max_help_position=24, width=79, short_first=0
+    ):
+        optparse.HelpFormatter.__init__(
+            self, indent_increment, max_help_position, width, short_first
+        )
+---
+[T3] tests/functional/u/unused/unused_private_member.py L31-L32 | tests.functional.u.unused.unused_private_member.HasUnusedInClass.__str__
+def __str__(self):  # Will not trigger as it begins with __ and ends with __
+        return "hello"
+---
+[T3] pylint/config/option_manager_mixin.py L358-L362 | pylint.config.option_manager_mixin.OptionsManagerMixIn.help
+def help(self, level=0):
+        """return the usage string for available options"""
+        self.cmdline_parser.formatter.output_level = level
+        with _patch_optparse():
+            return self.cmdline_parser.format_help()
+---
+[T3] pylint/pyreverse/diagrams.py L29-L34 | pylint.pyreverse.diagrams.Relationship.__init__
+def __init__(self, from_object, to_object, relation_type, name=None):
+        Figure.__init__(self)
+        self.from_object = from_object
+        self.to_object = to_object
+        self.type = relation_type
+        self.name = name
+---
+[T3] tests/functional/u/unused/unused_private_member.py L45-L46 | tests.functional.u.unused.unused_private_member.HasUnusedInClass.hey
+def hey(self):  # Will not trigger as it does not begin with __
+        self.__my_print("!")
+---
+[T3] tests/functional/a/access/access_attr_before_def_false_positive.py L17-L27 | tests.functional.a.access.access_attr_before_def_false_positive.SeeTelnet.__init__
+def __init__(self, host=None, port=0):
+        """
+        Constructor.
+        When called without arguments, create an unconnected instance.
+        With a hostname argument, it connects the instance; a port
+        number is optional.
+        Parameter:
+        - host: IP address of the host
+        - port: Port number
+        """
+        telnetlib.Telnet.__init__(self, host, port)
+---
+[T3] script/fix_documentation.py L43-L57 | script.fix_documentation.CustomHelpFormatter
+class CustomHelpFormatter(argparse.HelpFormatter):
+    def __init__(
+        self,
+        prog: str,
+        indent_increment: int = 2,
+        max_help_position: int = 24,
+        width: Optional[int] = None,
+    ) -> None:
+        max_help_position = 40
+        super().__init__(
+            prog,
+            indent_increment=indent_increment,
+            max_help_position=max_help_position,
+            width=width,
+        )
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L1-L140 | tests.functional.u.unpacking_non_sequence
+"""Check unpacking non-sequences in assignments. """
+
+# pylint: disable=too-few-public-methods, invalid-name, attribute-defined-outside-init, unused-variable, no-absolute-import
+# pylint: disable=using-constant-test, no-init, missing-docstring, wrong-import-order,wrong-import-position,no-else-return, useless-object-inheritance
+from os import rename as nonseq_func
+from functional.u.unpacking import nonseq
+
+__revision__ = 0
+
+# Working
+
+class Seq(object):
+    """ sequence """
+    def __init__(self):
+        self.items = range(2)
+
+    def __getitem__(self, item):
+        return self.items[item]
+
+    def __len__(self):
+        return len(self.items)
+
+class Iter(object):
+    """ Iterator """
+    def __iter__(self):
+        for number in range(2):
+            yield number
+
+def good_unpacking():
+    """ returns should be unpackable """
+    if True:
+        return [1, 2]
+    else:
+        return (3, 4)
+
+def good_unpacking2():
+    """ returns should be unpackable """
+    return good_unpacking()
+
+class MetaIter(type):
+    "metaclass that makes classes that use it iterables"
+    def __iter__(cls):
+        return iter((1, 2))
+
+class IterClass(metaclass=MetaIter):
+    "class that is iterable (and unpackable)"
+
+class AbstrClass(object):
+    "abstract class"
+    pair = None
+
+    def setup_pair(self):
+        "abstract method"
+        raise NotImplementedError
+
+    def __init__(self):
+        "error should not be emitted because setup_pair is abstract"
+        self.setup_pair()
+        x, y = self.pair
+
+a, b = [1, 2]
+a, b = (1, 2)
+a, b = set([1, 2])
+a, b = {1: 2, 2: 3}
+a, b = "xy"
+a, b = Seq()
+a, b = Iter()
+a, b = (number for number in range(2))
+a, b = good_unpacking()
+a, b = good_unpacking2()
+a, b = IterClass
+
+# Not working
+class NonSeq(object):
+    """ does nothing """
+
+a, b = NonSeq() # [unpacking-non-sequence]
+a, b = ValueError # [unpacking-non-sequence]
+a, b = None # [unpacking-non-sequence]
+a, b = 1 # [unpacking-non-sequence]
+a, b = nonseq # [unpacking-non-sequence]
+a, b = nonseq() # [unpacking-non-sequence]
+a, b = nonseq_func # [unpacking-non-sequence]
+
+class ClassUnpacking(object):
+    """ Check unpacking as instance attributes. """
+
+    def test(self):
+        """ test unpacking in instance attributes. """
+
+        self.a, self.b = 1, 2
+        self.a, self.b = {1: 2, 2: 3}
+        self.a, self.b = "xy"
+        self.a, c = "xy"
+        c, self.a = good_unpacking()
+        self.a, self.b = Iter()
+
+        self.a, self.b = NonSeq() # [unpacking-non-sequence]
+        self.a, self.b = ValueError # [unpacking-non-sequence]
+        self.a, c = nonseq_func # [unpacking-non-sequence]
+
+class TestBase(object):
+    'base class with `test` method implementation'
+    @staticmethod
+    def test(data):
+        'default implementation'
+        return data
+
+class Test(TestBase):
+    'child class that overrides `test` method'
+    def __init__(self):
+        # no error should be emitted here as `test` is overridden in this class
+        (self.aaa, self.bbb, self.ccc) = self.test(None)
+
+    @staticmethod
+    def test(data):
+        'overridden implementation'
+        return (1, 2, 3)
+
+
+import platform
+
+
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+
+
+def flow_control_unpacking(var=None):
+    if var is not None:
+        var0, var1 = var
+        return var0, var1
+    return None
+
+---
+# Preserved Dependencies
+EDGE sym_16d5dd7d53d15278 --contains[EXTRACTED]--> sym_e11c3f8a2d6ff91d @L43
+EDGE sym_467beff3940bc8f4 --contains[EXTRACTED]--> sym_5ce549d62756fb94 @L27
+EDGE sym_467beff3940bc8f4 --contains[EXTRACTED]--> sym_b0eec50692d27d80 @L31
+EDGE sym_467beff3940bc8f4 --contains[EXTRACTED]--> sym_d083f12dae3d05aa @L45
+EDGE sym_58f347689443cc6d --contains[EXTRACTED]--> sym_2ef73f389f5d7bed @L97
+EDGE sym_e11c3f8a2d6ff91d --contains[EXTRACTED]--> sym_9a3934b5aee9d8a7 @L44
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

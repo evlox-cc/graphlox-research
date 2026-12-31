@@ -1,0 +1,118 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-4604
+
+## Issue Description
+unused-import false positive for a module used in a type comment
+### Steps to reproduce
+
+```python
+"""Docstring."""
+
+import abc
+from abc import ABC
+
+X = ...  # type: abc.ABC
+Y = ...  # type: ABC
+```
+
+### Current behavior
+
+```
+************* Module a
+/tmp/a.py:3:0: W0611: Unused import abc (unused-import)
+
+-----------------------------------
+Your code has been rated at 7.50/10
+```
+
+### Expected behavior
+
+`unused-import` should not be emitted.
+
+### pylint --version output
+
+Result of `pylint --version` output:
+
+```
+pylint 2.8.3
+astroid 2.5.6
+Python 3.9.2 (default, Feb 28 2021, 17:03:44) 
+[GCC 10.2.1 20210110]
+```
+
+This is a follow up to #3112.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] tests/functional/u/unpacking_non_sequence.py | tests.functional.u.unpacking_non_sequence
+# module: tests.functional.u.unpacking_non_sequence
+class Seq(object):
+class Iter(object):
+def good_unpacking(): ...
+def good_unpacking2(): ...
+class MetaIter(type):
+class IterClass(metaclass=MetaIter):
+class AbstrClass(object):
+class NonSeq(object):
+class ClassUnpacking(object):
+class TestBase(object):
+class Test(TestBase):
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.: ...
+def flow_control_unpacking(var=None): ...
+---
+[T2] tests/test_numversion.py | tests.test_numversion
+# module: tests.test_numversion
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion): ...
+---
+[T2] tests/test_numversion.py | tests.test_numversion.test_numversion
+@pytest.mark.parametrize(
+    "version,expected_numversion",
+    [
+        ["2.8.1", (2, 8, 1)],
+        ["2.8.2+", (2, 8, 2)],
+        ["3.0.0a0", (3, 0, 0)],
+        ["3..0", (3, 0, 0)],
+        ["1.a", (1, 0, 0)],
+        ["", (0, 0, 0)],
+        ["3.0.0b1", (3, 0, 0)],
+        ["3.0.0rc1", (3, 0, 0)],
+        ["3.0.0dev-234324234234f23abc4", (3, 0, 0)],
+        ["pylint-2.4.7", (2, 4, 7)],
+        ["2.8.3.dev3+g28c093c2.d20210428", (2, 8, 3)],
+    ],
+)
+def test_numversion(version, expected_numversion): ...
+---
+[T2] pylint/__pkginfo__.py | pylint.__pkginfo__.get_numversion_from_version
+def get_numversion_from_version(v: str) -> Tuple: ...
+---
+# Preserved Dependencies
+EDGE sym_4ce13a5b2701beac --contains[EXTRACTED]--> sym_5a1a4d9d22387a0d @L9
+EDGE sym_4ce13a5b2701beac --imports[EXTRACTED]--> sym_de64dc27b4b97b63 @L6
+EDGE sym_5a1a4d9d22387a0d --calls[EXTRACTED]--> sym_de64dc27b4b97b63 @L26
+EDGE sym_5a1a4d9d22387a0d --tests[INFERRED]--> sym_de64dc27b4b97b63 @L26
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

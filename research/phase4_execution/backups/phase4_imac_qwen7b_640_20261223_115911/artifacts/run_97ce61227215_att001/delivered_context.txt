@@ -1,0 +1,329 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8593
+
+## Issue Description
+autodoc: `:meta public:` does not effect to variables
+**Describe the bug**
+autodoc: `:meta public:` does not effect to variables.
+
+**To Reproduce**
+
+```
+# example.py
+_foo = None  #: :meta public:
+```
+```
+# index.rst
+.. automodule:: example
+   :members:
+```
+
+I expect `_foo` is shown on the built document, but not shown.
+
+**Expected behavior**
+`_foo` should be shown on the built document.
+
+**Your project**
+No
+
+**Screenshots**
+No
+
+**Environment info**
+- OS: Mac
+- Python version: 3.9.1
+- Sphinx version: HEAD of 3.x
+- Sphinx extensions: sphinx.ext.autodoc
+- Extra tools: No
+
+**Additional context**
+No
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_1f7c486d1ae45bde
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: example.py (not found in graph)]
+---
+[T1] sphinx/domains/python.py L1-L1409 | module sphinx.domains.python
+---
+[T2] sphinx/ext/autosummary/generate.py | sphinx.ext.autosummary.generate.main
+def main(argv: List[str] = sys.argv[1:]) -> None: ...
+---
+[T2] sphinx/pycode/ast.py | sphinx.pycode.ast.parse
+def parse(code: str, mode: str = 'exec') -> "ast.AST": ...
+---
+[T2] sphinx/pycode/ast.py | sphinx.pycode.ast.unparse
+def unparse(node: Optional[ast.AST], code: str = '') -> Optional[str]: ...
+---
+[T3] sphinx/util/logging.py L344-L351 | sphinx.util.logging.InfoFilter
+class InfoFilter(logging.Filter):
+    """Filter error and warning messages."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno < logging.WARNING:
+            return True
+        else:
+            return False
+---
+[T1] sphinx/util/nodes.py L1-L628 | module sphinx.util.nodes
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests.ignore_insecure_warning
+@contextmanager
+def ignore_insecure_warning(**kwargs: Any) -> Generator[None, None, None]: ...
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests._get_tls_cacert
+def _get_tls_cacert(url: str, config: Config) -> Union[str, bool]: ...
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests._get_user_agent
+def _get_user_agent(config: Config) -> str: ...
+---
+[T3] sphinx/util/requests.py L119-L132 | sphinx.util.requests.head
+def head(url: str, **kwargs: Any) -> requests.Response:
+    """Sends a HEAD request like requests.head().
+
+    This sets up User-Agent header and TLS verification automatically."""
+    headers = kwargs.setdefault('headers', {})
+    config = kwargs.pop('config', None)
+    if config:
+        kwargs.setdefault('verify', _get_tls_cacert(url, config))
+        headers.setdefault('User-Agent', _get_user_agent(config))
+    else:
+        headers.setdefault('User-Agent', useragent_header[0][1])
+
+    with ignore_insecure_warning(**kwargs):
+        return requests.head(url, **kwargs)
+---
+[T2] sphinx/util/typing.py | sphinx.util.typing.restify
+def restify(cls: Optional["Type"]) -> str: ...
+---
+[T2] sphinx/util/typing.py | sphinx.util.typing.stringify
+def stringify(annotation: Any) -> str: ...
+---
+[T3] tests/test_build_linkcheck.py L298-L310 | tests.test_build_linkcheck.test_invalid_ssl
+@pytest.mark.sphinx('linkcheck', testroot='linkcheck-localserver-https', freshenv=True)
+def test_invalid_ssl(app):
+    # Link indicates SSL should be used (https) but the server does not handle it.
+    with http_server(OKHandler):
+        app.builder.build_all()
+
+    with open(app.outdir / 'output.json') as fp:
+        content = json.load(fp)
+    assert content["status"] == "broken"
+    assert content["filename"] == "index.rst"
+    assert content["lineno"] == 1
+    assert content["uri"] == "https://localhost:7777/"
+    assert "SSLError" in content["info"]
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+[T3] tests/test_ext_autodoc.py L652-L658 | tests.test_ext_autodoc.test_autodoc_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_imported_members(app):
+    options = {"members": None,
+               "imported-members": None,
+               "ignore-module-all": None}
+    actual = do_autodoc(app, 'module', 'target', options)
+    assert '.. py:function:: save_traceback(app: Sphinx) -> str' in actual
+---
+[T3] tests/test_ext_autodoc.py L1414-L1422 | tests.test_ext_autodoc.test_imported_partialfunction_should_not_shown_without_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_imported_partialfunction_should_not_shown_without_imported_members(app):
+    options = {"members": None}
+    actual = do_autodoc(app, 'module', 'target.imported_members', options)
+    assert list(actual) == [
+        '',
+        '.. py:module:: target.imported_members',
+        ''
+    ]
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_typed_instance_variables
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='py36+ is available since python3.6.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_typed_instance_variables(app): ...
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.test_autodoc_typed_inherited_instance_variables
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='py36+ is available since python3.6.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_typed_inherited_instance_variables(app): ...
+---
+[T3] tests/test_ext_autodoc.py L1847-L1862 | tests.test_ext_autodoc.test_autodoc_Annotated
+@pytest.mark.skipif(sys.version_info < (3, 9), reason='py39+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodoc_Annotated(app):
+    options = {"members": None}
+    actual = do_autodoc(app, 'module', 'target.annotated', options)
+    assert list(actual) == [
+        '',
+        '.. py:module:: target.annotated',
+        '',
+        '',
+        '.. py:function:: hello(name: str) -> None',
+        '   :module: target.annotated',
+        '',
+        '   docstring',
+        '',
+    ]
+---
+[T3] tests/test_ext_autodoc.py L1936-L1960 | tests.test_ext_autodoc.test_singledispatchmethod
+@pytest.mark.skipif(sys.version_info < (3, 8),
+                    reason='singledispatchmethod is available since python3.8')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_singledispatchmethod(app):
+    options = {"members": None}
+    actual = do_autodoc(app, 'module', 'target.singledispatchmethod', options)
+    assert list(actual) == [
+        '',
+        '.. py:module:: target.singledispatchmethod',
+        '',
+        '',
+        '.. py:class:: Foo()',
+        '   :module: target.singledispatchmethod',
+        '',
+        '   docstring',
+        '',
+        '',
+        '   .. py:method:: Foo.meth(arg, kwarg=None)',
+        '                  Foo.meth(arg: int, kwarg=None)',
+        '                  Foo.meth(arg: str, kwarg=None)',
+        '      :module: target.singledispatchmethod',
+        '',
+        '      A method for general use.',
+        '',
+    ]
+---
+[T3] tests/test_ext_autodoc_autoattribute.py L47-L57 | tests.test_ext_autodoc_autoattribute.test_autoattribute_typed_variable
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='python 3.6+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autoattribute_typed_variable(app):
+    actual = do_autodoc(app, 'attribute', 'target.typed_vars.Class.attr2')
+    assert list(actual) == [
+        '',
+        '.. py:attribute:: Class.attr2',
+        '   :module: target.typed_vars',
+        '   :type: int',
+        '',
+    ]
+---
+[T3] tests/test_ext_autodoc_autoattribute.py L60-L70 | tests.test_ext_autodoc_autoattribute.test_autoattribute_typed_variable_in_alias
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='python 3.6+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autoattribute_typed_variable_in_alias(app):
+    actual = do_autodoc(app, 'attribute', 'target.typed_vars.Alias.attr2')
+    assert list(actual) == [
+        '',
+        '.. py:attribute:: Alias.attr2',
+        '   :module: target.typed_vars',
+        '   :type: int',
+        '',
+    ]
+---
+[T3] tests/test_ext_autodoc_autoclass.py L161-L175 | tests.test_ext_autodoc_autoclass.test_show_inheritance_for_subclass_of_generic_type
+@pytest.mark.skipif(sys.version_info < (3, 7), reason='python 3.7+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_show_inheritance_for_subclass_of_generic_type(app):
+    options = {'show-inheritance': True}
+    actual = do_autodoc(app, 'class', 'target.classes.Quux', options)
+    assert list(actual) == [
+        '',
+        '.. py:class:: Quux(iterable=(), /)',
+        '   :module: target.classes',
+        '',
+        '   Bases: :class:`List`\\ [:obj:`Union`\\ [:class:`int`, :class:`float`]]',
+        '',
+        '   A subclass of List[Union[int, float]]',
+        '',
+    ]
+---
+[T3] tests/test_ext_autodoc_autodata.py L47-L59 | tests.test_ext_autodoc_autodata.test_autodata_typed_variable
+@pytest.mark.skipif(sys.version_info < (3, 6), reason='python 3.6+ is required.')
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_autodata_typed_variable(app):
+    actual = do_autodoc(app, 'data', 'target.typed_vars.attr2')
+    assert list(actual) == [
+        '',
+        '.. py:data:: attr2',
+        '   :module: target.typed_vars',
+        '   :type: str',
+        '',
+        '   attr2',
+        '',
+    ]
+---
+[T1] tests/test_pycode_ast.py L1-L78 | module tests.test_pycode_ast
+---
+[T3] tests/test_pycode_ast.py L68-L77 | tests.test_pycode_ast.test_unparse_py38
+@pytest.mark.skipif(sys.version_info < (3, 8), reason='python 3.8+ is required.')
+@pytest.mark.parametrize('source,expected', [
+    ("lambda x=0, /, y=1, *args, z, **kwargs: x + y + z",
+     "lambda x=0, /, y=1, *args, z, **kwargs: ..."),    # posonlyargs
+    ("0x1234", "0x1234"),                               # Constant
+    ("1_000_000", "1_000_000"),                         # Constant
+])
+def test_unparse_py38(source, expected):
+    module = ast.parse(source)
+    assert ast.unparse(module.body[0].value, source) == expected
+---
+[T1] tests/test_util_logging.py L1-L387 | module tests.test_util_logging
+---
+[T2] tests/test_util_logging.py | tests.test_util_logging.test_logging_in_ParallelTasks
+@pytest.mark.xfail(os.name != 'posix', reason="Not working on windows")
+@pytest.mark.xfail(platform.system() == 'Darwin' and sys.version_info > (3, 8),
+                   reason="Not working on macOS and py38")
+def test_logging_in_ParallelTasks(app, status, warning): ...
+---
+[T3] tests/test_util_typing.py L87-L97 | tests.test_util_typing.test_restify_type_hints_typevars
+@pytest.mark.skipif(sys.version_info < (3, 7), reason='python 3.7+ is required.')
+def test_restify_type_hints_typevars():
+    T = TypeVar('T')
+    T_co = TypeVar('T_co', covariant=True)
+    T_contra = TypeVar('T_contra', contravariant=True)
+
+    assert restify(T) == ":obj:`tests.test_util_typing.T`"
+    assert restify(T_co) == ":obj:`tests.test_util_typing.T_co`"
+    assert restify(T_contra) == ":obj:`tests.test_util_typing.T_contra`"
+    assert restify(List[T]) == ":class:`List`\\ [:obj:`tests.test_util_typing.T`]"
+    assert restify(MyInt) == ":class:`MyInt`"
+---
+[T3] tests/test_util_typing.py L112-L115 | tests.test_util_typing.test_restify_type_ForwardRef
+@pytest.mark.skipif(sys.version_info < (3, 7), reason='python 3.7+ is required.')
+def test_restify_type_ForwardRef():
+    from typing import ForwardRef  # type: ignore
+    assert restify(ForwardRef("myint")) == ":class:`myint`"
+---
+[T3] tests/test_util_typing.py L143-L146 | tests.test_util_typing.test_stringify_Annotated
+@pytest.mark.skipif(sys.version_info < (3, 9), reason='python 3.9+ is required.')
+def test_stringify_Annotated():
+    from typing import Annotated  # type: ignore
+    assert stringify(Annotated[str, "foo", "bar"]) == "str"  # NOQA
+---
+# Preserved Dependencies
+EDGE sym_0041d327cf644945 --calls[EXTRACTED]--> sym_c2d996295f3373dd @L93
+EDGE sym_0041d327cf644945 --tests[INFERRED]--> sym_c2d996295f3373dd @L93
+EDGE sym_05454466b672366a --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L50
+EDGE sym_24ece5c560f85e92 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1941
+EDGE sym_2505ff2eb63c3227 --calls[EXTRACTED]--> sym_40520890a192c0eb @L77
+EDGE sym_2505ff2eb63c3227 --calls[EXTRACTED]--> sym_814ac874110478cc @L76
+EDGE sym_2505ff2eb63c3227 --tests[INFERRED]--> sym_40520890a192c0eb @L77
+EDGE sym_2505ff2eb63c3227 --tests[INFERRED]--> sym_814ac874110478cc @L76
+EDGE sym_2db66dfb29bc396c --calls[EXTRACTED]--> sym_c2d996295f3373dd @L115
+EDGE sym_2db66dfb29bc396c --tests[INFERRED]--> sym_c2d996295f3373dd @L115
+EDGE sym_32dde2d134458b7b --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L657
+EDGE sym_3b3fef08f09963a5 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L50
+EDGE sym_3e4bc8ee9d890d96 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L63
+EDGE sym_43a4219c667bd89d --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L165
+EDGE sym_4536fe736b8dc08a --contains[EXTRACTED]--> sym_e95932cadb392a06 @L313
+EDGE sym_49bbcf5635c2c841 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1665
+EDGE sym_64411df569be03cc --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1417
+EDGE sym_6bc39b82a7618602 --calls[EXTRACTED]--> sym_1d1ae0e2bb2601ac @L127
+EDGE sym_6bc39b82a7618602 --calls[EXTRACTED]--> sym_86757dfc25618f01 @L131
+EDGE sym_6bc39b82a7618602 --calls[EXTRACTED]--> sym_d911210dc5634b72 @L126
+EDGE sym_8e0e1d0658d375b4 --calls[EXTRACTED]--> sym_975df3809066bcac @L146
+EDGE sym_8e0e1d0658d375b4 --tests[INFERRED]--> sym_975df3809066bcac @L146
+EDGE sym_a1c04fbe100a7756 --imports[EXTRACTED]--> sym_814ac874110478cc @L34
+EDGE sym_d1a5c3dfc2ba9277 --contains[EXTRACTED]--> sym_2505ff2eb63c3227 @L68
+EDGE sym_d1bdc135b7b53e65 --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1851
+EDGE sym_da1c27c2f65d652c --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1565
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

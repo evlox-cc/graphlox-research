@@ -1,0 +1,31 @@
+diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py
+--- a/django/db/models/constraints.py
++++ b/django/db/models/constraints.py
+@@ -10,6 +10,7 @@ class BaseConstraint:
+     def __init__(self, *args, name=None, violation_error_message=None):
+         self.name = name
+         self.violation_error_message = violation_error_message
++        self.violation_error_code = None
+ 
+     @property
+     def contains_expressions(self):
+diff --git a/django/core/exceptions.py b/django/core/exceptions.py
+--- a/django/core/exceptions.py
++++ b/django/core/exceptions.py
+@@ -10,6 +10,7 @@ class ValidationError(Exception):
+     def __init__(self, message, code=None, params=None):
+         self.message = message
+         self.code = code
++        self.params = params
+         self.params = params
+ 
+     @property
+diff --git a/tests/forms_tests/tests/test_formsets.py b/tests/forms_tests/tests/test_formsets.py
+--- a/tests/forms_tests/tests/test_formsets.py
++++ b/tests/forms_tests/tests/test_formsets.py
+@@ -10,6 +10,7 @@ class TestIsBoundBehavior(SimpleTestCase):
+     def test_no_data_error(self):
+         # ...
+ 
++    def test_custom_violation_error_code(self):
++        # ...

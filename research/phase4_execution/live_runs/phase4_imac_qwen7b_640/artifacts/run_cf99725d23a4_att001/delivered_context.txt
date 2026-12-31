@@ -1,0 +1,460 @@
+# GraphLox Selected Context
+---
+[T3] django/db/models/constraints.py L19-L81 | django.db.models.constraints.BaseConstraint
+class BaseConstraint:
+    default_violation_error_message = _("Constraint “%(name)s” is violated.")
+    violation_error_message = None
+
+    # RemovedInDjango60Warning: When the deprecation ends, replace with:
+    # def __init__(self, *, name, violation_error_message=None):
+    def __init__(self, *args, name=None, violation_error_message=None):
+        # RemovedInDjango60Warning.
+        if name is None and not args:
+            raise TypeError(
+                f"{self.__class__.__name__}.__init__() missing 1 required keyword-only "
+                f"argument: 'name'"
+            )
+        self.name = name
+        if violation_error_message is not None:
+            self.violation_error_message = violation_error_message
+        else:
+            self.violation_error_message = self.default_violation_error_message
+        # RemovedInDjango60Warning.
+        if args:
+            warnings.warn(
+                f"Passing positional arguments to {self.__class__.__name__} is "
+                f"deprecated.",
+                RemovedInDjango60Warning,
+                stacklevel=2,
+            )
+            for arg, attr in zip(args, ["name", "violation_error_message"]):
+                if arg:
+                    setattr(self, attr, arg)
+
+    @property
+    def contains_expressions(self):
+        return False
+
+    def constraint_sql(self, model, schema_editor):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def create_sql(self, model, schema_editor):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def remove_sql(self, model, schema_editor):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+
+    def get_violation_error_message(self):
+        return self.violation_error_message % {"name": self.name}
+
+    def deconstruct(self):
+        path = "%s.%s" % (self.__class__.__module__, self.__class__.__name__)
+        path = path.replace("django.db.models.constraints", "django.db.models")
+        kwargs = {"name": self.name}
+        if (
+            self.violation_error_message is not None
+            and self.violation_error_message != self.default_violation_error_message
+        ):
+            kwargs["violation_error_message"] = self.violation_error_message
+        return (path, (), kwargs)
+
+    def clone(self):
+        _, args, kwargs = self.deconstruct()
+        return self.__class__(*args, **kwargs)
+---
+[T3] tests/constraints/tests.py L64-L68 | tests.constraints.tests.BaseConstraintTests.test_custom_violation_error_message
+def test_custom_violation_error_message(self):
+        c = BaseConstraint(
+            name="base_name", violation_error_message="custom %(name)s message"
+        )
+        self.assertEqual(c.get_violation_error_message(), "custom base_name message")
+---
+[T3] tests/constraints/tests.py L29-L108 | tests.constraints.tests.BaseConstraintTests
+class BaseConstraintTests(SimpleTestCase):
+    def test_constraint_sql(self):
+        c = BaseConstraint(name="name")
+        msg = "This method must be implemented by a subclass."
+        with self.assertRaisesMessage(NotImplementedError, msg):
+            c.constraint_sql(None, None)
+
+    def test_contains_expressions(self):
+        c = BaseConstraint(name="name")
+        self.assertIs(c.contains_expressions, False)
+
+    def test_create_sql(self):
+        c = BaseConstraint(name="name")
+        msg = "This method must be implemented by a subclass."
+        with self.assertRaisesMessage(NotImplementedError, msg):
+            c.create_sql(None, None)
+
+    def test_remove_sql(self):
+        c = BaseConstraint(name="name")
+        msg = "This method must be implemented by a subclass."
+        with self.assertRaisesMessage(NotImplementedError, msg):
+            c.remove_sql(None, None)
+
+    def test_validate(self):
+        c = BaseConstraint(name="name")
+        msg = "This method must be implemented by a subclass."
+        with self.assertRaisesMessage(NotImplementedError, msg):
+            c.validate(None, None)
+
+    def test_default_violation_error_message(self):
+        c = BaseConstraint(name="name")
+        self.assertEqual(
+            c.get_violation_error_message(), "Constraint “name” is violated."
+        )
+
+    def test_custom_violation_error_message(self):
+        c = BaseConstraint(
+            name="base_name", violation_error_message="custom %(name)s message"
+        )
+        self.assertEqual(c.get_violation_error_message(), "custom base_name message")
+
+    def test_custom_violation_error_message_clone(self):
+        constraint = BaseConstraint(
+            name="base_name",
+            violation_error_message="custom %(name)s message",
+        ).clone()
+        self.assertEqual(
+            constraint.get_violation_error_message(),
+            "custom base_name message",
+        )
+
+    def test_deconstruction(self):
+        constraint = BaseConstraint(
+            name="base_name",
+            violation_error_message="custom %(name)s message",
+        )
+        path, args, kwargs = constraint.deconstruct()
+        self.assertEqual(path, "django.db.models.BaseConstraint")
+        self.assertEqual(args, ())
+        self.assertEqual(
+            kwargs,
+            {"name": "base_name", "violation_error_message": "custom %(name)s message"},
+        )
+
+    def test_deprecation(self):
+        msg = "Passing positional arguments to BaseConstraint is deprecated."
+        with self.assertRaisesMessage(RemovedInDjango60Warning, msg):
+            BaseConstraint("name", "violation error message")
+
+    def test_name_required(self):
+        msg = (
+            "BaseConstraint.__init__() missing 1 required keyword-only argument: 'name'"
+        )
+        with self.assertRaisesMessage(TypeError, msg):
+            BaseConstraint()
+
+    @ignore_warnings(category=RemovedInDjango60Warning)
+    def test_positional_arguments(self):
+        c = BaseConstraint("name", "custom %(name)s message")
+        self.assertEqual(c.get_violation_error_message(), "custom name message")
+---
+[T3] django/db/models/constraints.py L62-L63 | django.db.models.constraints.BaseConstraint.validate
+def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+---
+[T3] tests/constraints/tests.py L58-L62 | tests.constraints.tests.BaseConstraintTests.test_default_violation_error_message
+def test_default_violation_error_message(self):
+        c = BaseConstraint(name="name")
+        self.assertEqual(
+            c.get_violation_error_message(), "Constraint “name” is violated."
+        )
+---
+[T3] tests/constraints/tests.py L638-L640 | tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint
+class ValidateNoCodeErrorConstraint(UniqueConstraint):
+            def validate(self, model, instance, **kwargs):
+                raise ValidationError({"name": ValidationError("Already exists.")})
+---
+[T3] django/db/models/constraints.py L157-L216 | django.db.models.constraints.UniqueConstraint.__init__
+def __init__(
+        self,
+        *expressions,
+        fields=(),
+        name=None,
+        condition=None,
+        deferrable=None,
+        include=None,
+        opclasses=(),
+        violation_error_message=None,
+    ):
+        if not name:
+            raise ValueError("A unique constraint must be named.")
+        if not expressions and not fields:
+            raise ValueError(
+                "At least one field or expression is required to define a "
+                "unique constraint."
+            )
+        if expressions and fields:
+            raise ValueError(
+                "UniqueConstraint.fields and expressions are mutually exclusive."
+            )
+        if not isinstance(condition, (NoneType, Q)):
+            raise ValueError("UniqueConstraint.condition must be a Q instance.")
+        if condition and deferrable:
+            raise ValueError("UniqueConstraint with conditions cannot be deferred.")
+        if include and deferrable:
+            raise ValueError("UniqueConstraint with include fields cannot be deferred.")
+        if opclasses and deferrable:
+            raise ValueError("UniqueConstraint with opclasses cannot be deferred.")
+        if expressions and deferrable:
+            raise ValueError("UniqueConstraint with expressions cannot be deferred.")
+        if expressions and opclasses:
+            raise ValueError(
+                "UniqueConstraint.opclasses cannot be used with expressions. "
+                "Use django.contrib.postgres.indexes.OpClass() instead."
+            )
+        if not isinstance(deferrable, (NoneType, Deferrable)):
+            raise ValueError(
+                "UniqueConstraint.deferrable must be a Deferrable instance."
+            )
+        if not isinstance(include, (NoneType, list, tuple)):
+            raise ValueError("UniqueConstraint.include must be a list or tuple.")
+        if not isinstance(opclasses, (list, tuple)):
+            raise ValueError("UniqueConstraint.opclasses must be a list or tuple.")
+        if opclasses and len(fields) != len(opclasses):
+            raise ValueError(
+                "UniqueConstraint.fields and UniqueConstraint.opclasses must "
+                "have the same number of elements."
+            )
+        self.fields = tuple(fields)
+        self.condition = condition
+        self.deferrable = deferrable
+        self.include = tuple(include) if include else ()
+        self.opclasses = opclasses
+        self.expressions = tuple(
+            F(expression) if isinstance(expression, str) else expression
+            for expression in expressions
+        )
+        super().__init__(name=name, violation_error_message=violation_error_message)
+---
+[T3] django/forms/utils.py L118-L184 | django.forms.utils.ErrorList
+class ErrorList(UserList, list, RenderableErrorMixin):
+    """
+    A collection of errors that knows how to display itself in various formats.
+    """
+
+    template_name = "django/forms/errors/list/default.html"
+    template_name_text = "django/forms/errors/list/text.txt"
+    template_name_ul = "django/forms/errors/list/ul.html"
+
+    def __init__(self, initlist=None, error_class=None, renderer=None):
+        super().__init__(initlist)
+
+        if error_class is None:
+            self.error_class = "errorlist"
+        else:
+            self.error_class = "errorlist {}".format(error_class)
+        self.renderer = renderer or get_default_renderer()
+
+    def as_data(self):
+        return ValidationError(self.data).error_list
+
+    def copy(self):
+        copy = super().copy()
+        copy.error_class = self.error_class
+        return copy
+
+    def get_json_data(self, escape_html=False):
+        errors = []
+        for error in self.as_data():
+            message = next(iter(error))
+            errors.append(
+                {
+                    "message": escape(message) if escape_html else message,
+                    "code": error.code or "",
+                }
+            )
+        return errors
+
+    def get_context(self):
+        return {
+            "errors": self,
+            "error_class": self.error_class,
+        }
+
+    def __repr__(self):
+        return repr(list(self))
+
+    def __contains__(self, item):
+        return item in list(self)
+
+    def __eq__(self, other):
+        return list(self) == other
+
+    def __getitem__(self, i):
+        error = self.data[i]
+        if isinstance(error, ValidationError):
+            return next(iter(error))
+        return error
+
+    def __reduce_ex__(self, *args, **kwargs):
+        # The `list` reduce function returns an iterator as the fourth element
+        # that is normally used for repopulating. Since we only inherit from
+        # `list` for `isinstance` backward compatibility (Refs #17413) we
+        # nullify this iterator as it would otherwise result in duplicate
+        # entries. (Refs #23594)
+        info = super(UserList, self).__reduce_ex__(*args, **kwargs)
+        return info[:3] + (None, None)
+---
+[T3] tests/constraints/tests.py L70-L78 | tests.constraints.tests.BaseConstraintTests.test_custom_violation_error_message_clone
+def test_custom_violation_error_message_clone(self):
+        constraint = BaseConstraint(
+            name="base_name",
+            violation_error_message="custom %(name)s message",
+        ).clone()
+        self.assertEqual(
+            constraint.get_violation_error_message(),
+            "custom base_name message",
+        )
+---
+[T3] django/core/exceptions.py L133-L236 | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+
+    def __init__(self, message, code=None, params=None):
+        """
+        The `message` argument can be a single error, a list of errors, or a
+        dictionary that maps field names to lists of errors. What we define as
+        an "error" can be either a simple string or an instance of
+        ValidationError with its message attribute set, and what we define as
+        list or dictionary can be an actual `list` or `dict` or an instance
+        of ValidationError with its `error_list` or `error_dict` attribute set.
+        """
+        super().__init__(message, code, params)
+
+        if isinstance(message, ValidationError):
+            if hasattr(message, "error_dict"):
+                message = message.error_dict
+            elif not hasattr(message, "message"):
+                message = message.error_list
+            else:
+                message, code, params = message.message, message.code, message.params
+
+        if isinstance(message, dict):
+            self.error_dict = {}
+            for field, messages in message.items():
+                if not isinstance(messages, ValidationError):
+                    messages = ValidationError(messages)
+                self.error_dict[field] = messages.error_list
+
+        elif isinstance(message, list):
+            self.error_list = []
+            for message in message:
+                # Normalize plain strings to instances of ValidationError.
+                if not isinstance(message, ValidationError):
+                    message = ValidationError(message)
+                if hasattr(message, "error_dict"):
+                    self.error_list.extend(sum(message.error_dict.values(), []))
+                else:
+                    self.error_list.extend(message.error_list)
+
+        else:
+            self.message = message
+            self.code = code
+            self.params = params
+            self.error_list = [self]
+
+    @property
+    def message_dict(self):
+        # Trigger an AttributeError if this ValidationError
+        # doesn't have an error_dict.
+        getattr(self, "error_dict")
+
+        return dict(self)
+
+    @property
+    def messages(self):
+        if hasattr(self, "error_dict"):
+            return sum(dict(self).values(), [])
+        return list(self)
+
+    def update_error_dict(self, error_dict):
+        if hasattr(self, "error_dict"):
+            for field, error_list in self.error_dict.items():
+                error_dict.setdefault(field, []).extend(error_list)
+        else:
+            error_dict.setdefault(NON_FIELD_ERRORS, []).extend(self.error_list)
+        return error_dict
+
+    def __iter__(self):
+        if hasattr(self, "error_dict"):
+            for field, errors in self.error_dict.items():
+                yield field, list(ValidationError(errors))
+        else:
+            for error in self.error_list:
+                message = error.message
+                if error.params:
+                    message %= error.params
+                yield str(message)
+
+    def __str__(self):
+        if hasattr(self, "error_dict"):
+            return repr(dict(self))
+        return repr(list(self))
+
+    def __repr__(self):
+        return "ValidationError(%s)" % self
+
+    def __eq__(self, other):
+        if not isinstance(other, ValidationError):
+            return NotImplemented
+        return hash(self) == hash(other)
+
+    def __hash__(self):
+        if hasattr(self, "message"):
+            return hash(
+                (
+                    self.message,
+                    self.code,
+                    make_hashable(self.params),
+                )
+            )
+        if hasattr(self, "error_dict"):
+            return hash(make_hashable(self.error_dict))
+        return hash(tuple(sorted(self.error_list, key=operator.attrgetter("message"))))
+---
+[T3] django/db/models/constraints.py L5-L5 | django.db.models.constraints.import:from django.core.exceptions import FieldError, ValidationError
+from django.core.exceptions import FieldError, ValidationError
+---
+[T3] tests/forms_tests/tests/test_formsets.py L1759-L1765 | tests.forms_tests.tests.test_formsets.TestIsBoundBehavior.test_customize_management_form_error
+def test_customize_management_form_error(self):
+        formset = ArticleFormSet(
+            {}, error_messages={"missing_management_form": "customized"}
+        )
+        self.assertIs(formset.is_valid(), False)
+        self.assertEqual(formset.non_form_errors(), ["customized"])
+        self.assertEqual(formset.errors, [])
+---
+[T3] django/template/backends/django.py L79-L84 | django.template.backends.django.reraise
+def reraise(exc, backend):
+    """
+    Reraise TemplateDoesNotExist while maintaining template debug information.
+    """
+    new = copy_exception(exc, backend)
+    raise new from exc
+---
+[T3] django/db/models/constraints.py L85-L91 | django.db.models.constraints.CheckConstraint.__init__
+def __init__(self, *, check, name, violation_error_message=None):
+        self.check = check
+        if not getattr(check, "conditional", False):
+            raise TypeError(
+                "CheckConstraint.check must be a Q instance or boolean expression."
+            )
+        super().__init__(name=name, violation_error_message=violation_error_message)
+---
+# Preserved Dependencies
+EDGE sym_04a9a09eb21b092f --contains[EXTRACTED]--> sym_413cca65c176b719 @L62
+EDGE sym_3bc4751d7c817d5d --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L65
+EDGE sym_3bc4751d7c817d5d --tests[INFERRED]--> sym_04a9a09eb21b092f @L65
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_3bc4751d7c817d5d @L64
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_4594020d8d72bdd9 @L58
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_bcce309386cf10aa @L70
+EDGE sym_4594020d8d72bdd9 --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L59
+EDGE sym_4594020d8d72bdd9 --tests[INFERRED]--> sym_04a9a09eb21b092f @L59
+EDGE sym_bcce309386cf10aa --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L71
+EDGE sym_bcce309386cf10aa --tests[INFERRED]--> sym_04a9a09eb21b092f @L71

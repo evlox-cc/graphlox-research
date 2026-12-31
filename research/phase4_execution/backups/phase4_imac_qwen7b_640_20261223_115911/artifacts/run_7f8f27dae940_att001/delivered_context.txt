@@ -1,0 +1,131 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-10673
+
+## Issue Description
+toctree contains reference to nonexisting document 'genindex', 'modindex', 'search'
+**Is your feature request related to a problem? Please describe.**
+A lot of users try to add the following links to the toctree:
+```
+* :ref:`genindex`
+* :ref:`modindex`
+* :ref:`search`
+```
+like this:
+```
+.. toctree::
+   :maxdepth: 1
+   :caption: Indices and tables
+
+   genindex 
+   modindex
+   search
+```
+
+See:
+* https://stackoverflow.com/questions/36235578/how-can-i-include-the-genindex-in-a-sphinx-toc
+* https://stackoverflow.com/questions/25243482/how-to-add-sphinx-generated-index-to-the-sidebar-when-using-read-the-docs-theme
+* https://stackoverflow.com/questions/40556423/how-can-i-link-the-generated-index-page-in-readthedocs-navigation-bar
+
+And probably more.
+
+However when doing this we get:
+```
+$ make html
+...
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'genindex'
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'modindex'
+.../index.rst:30: WARNING: toctree contains reference to nonexisting document 'search'
+...
+```
+
+**Describe the solution you'd like**
+The following directive should be possible and do not rise errors:
+```
+.. toctree::
+   :maxdepth: 1
+   :caption: Indices and tables
+
+   genindex 
+   modindex
+   search
+``
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_131fc24b4791c9a2
+---
+[T2] sphinx/application.py | sphinx.application.Sphinx.add_search_language
+class Sphinx:
+    def add_search_language(self, cls: Any) -> None: ...
+---
+[T2] sphinx/builders/epub3.py | sphinx.builders.epub3.Epub3Builder.build_navigation_doc
+class Epub3Builder(_epub_base.EpubBuilder):
+    def build_navigation_doc(self) -> None: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.DefinitionParser._parse_type_using
+class DefinitionParser(BaseParser):
+    def _parse_type_using(self) -> ASTTypeUsing: ...
+---
+[T1] sphinx/search/__init__.py L1-L482 | module sphinx.search
+---
+[T2] sphinx/writers/texinfo.py | sphinx.writers.texinfo.TexinfoTranslator.visit_sidebar
+class TexinfoTranslator(SphinxTranslator):
+    def visit_sidebar(self, node: Element) -> None: ...
+---
+[T2] sphinx/writers/texinfo.py | sphinx.writers.texinfo.TexinfoTranslator.depart_sidebar
+class TexinfoTranslator(SphinxTranslator):
+    def depart_sidebar(self, node: Element) -> None: ...
+---
+[T1] tests/test_build_html.py L1-L1783 | module tests.test_build_html
+---
+[T2] tests/test_build_html.py | tests.test_build_html.test_html_sidebar
+@pytest.mark.sphinx('html', testroot='basic')
+def test_html_sidebar(app, status, warning): ...
+---
+[T2] tests/test_domain_rst.py | tests.test_domain_rst.test_rst_directive_and_directive_option
+def test_rst_directive_and_directive_option(app): ...
+---
+[T3] tests/test_ext_extlinks.py L1-L1 | tests.test_ext_extlinks.import:import pytest
+import pytest
+---
+[T2] tests/test_ext_extlinks.py | tests.test_ext_extlinks
+# module: tests.test_ext_extlinks
+@pytest.mark.sphinx('html', testroot='ext-extlinks-hardcoded-urls',
+                    confoverrides={'extlinks_detect_hardcoded_links': False})
+def test_extlinks_detect_candidates(app, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-extlinks-hardcoded-urls')
+def test_replaceable_uris_emit_extlinks_warnings(app, warning): ...
+@pytest.mark.sphinx('html', testroot='ext-extlinks-hardcoded-urls-multiple-replacements')
+def test_all_replacements_suggested_if_multiple_replacements_possible(app, warning): ...
+---
+[T3] tests/test_ext_extlinks.py L4-L8 | tests.test_ext_extlinks.test_extlinks_detect_candidates
+@pytest.mark.sphinx('html', testroot='ext-extlinks-hardcoded-urls',
+                    confoverrides={'extlinks_detect_hardcoded_links': False})
+def test_extlinks_detect_candidates(app, warning):
+    app.build()
+    assert warning.getvalue() == ''
+---
+[T2] tests/test_ext_extlinks.py | tests.test_ext_extlinks.test_all_replacements_suggested_if_multiple_replacements_possible
+@pytest.mark.sphinx('html', testroot='ext-extlinks-hardcoded-urls-multiple-replacements')
+def test_all_replacements_suggested_if_multiple_replacements_possible(app, warning): ...
+---
+[T2] tests/test_search.py | tests.test_search.test_IndexBuilder
+def test_IndexBuilder(): ...
+---
+[T2] tests/test_search.py | tests.test_search.test_IndexBuilder_lookup
+def test_IndexBuilder_lookup(): ...
+---
+[T1] tests/test_theming.py L1-L138 | module tests.test_theming
+---
+[T2] tests/test_theming.py | tests.test_theming.test_theme_sidebars
+@pytest.mark.sphinx(testroot='theming')
+def test_theme_sidebars(app, status, warning): ...
+---
+# Preserved Dependencies
+EDGE sym_8034e58cf4416a6d --contains[EXTRACTED]--> sym_4c032cedd3551cae @L1
+EDGE sym_8034e58cf4416a6d --contains[EXTRACTED]--> sym_9df7e89abeb87026 @L4
+EDGE sym_8034e58cf4416a6d --contains[EXTRACTED]--> sym_f428b2d3108e25e6 @L26
+EDGE sym_a61fcb68592b2eb9 --contains[EXTRACTED]--> sym_bed4ba52b6fd3e9b @L128
+EDGE sym_c553355e61b62b8e --contains[EXTRACTED]--> sym_60f8ac5ea54be8cc @L1408
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,45 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_count": 2,
+    "gold_symbol_count": 2,
+    "irrelevant_files_included": [],
+    "relevant_files_missed": [
+      "django/db/models/base.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/options.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4899.32,
+    "query_ms": 174.24,
+    "rendered_context": "FILE: django/db/models/options.py (python)\nLINES: 241-300\nSCORE: 81.0925\nSOURCE:\n 241 |         if self.pk is None:\n 242 |             if self.parents:\n 243 |                 # Promote the first parent link in lieu of adding yet another\n 244 |                 # field.\n 245 |                 field = next(iter(self.parents.values()))\n 246 |                 # Look for a local field with the same name as the\n 247 |                 # first parent link. If a local field has already been\n 248 |                 # created, use it instead of promoting the parent\n 249 |                 already_created = [fld for fld in self.local_fields if fld.name == field.name]\n 250 |                 if already_created:\n 251 |                     field = already_created[0]\n 252 |                 field.primary_key = True\n 253 |                 self.setup_pk(field)\n 254 |                 if not field.remote_field.parent_link:\n 255 |                     raise ImproperlyConfigured(\n 256 |                         'Add parent_link=True to %s.' % field,\n 257 |                     )\n 258 |             else:\n 259 |                 auto = AutoField(verbose_name='ID', primary_key=True, auto_created=True)\n 260 |                 model.add_to_class('id', auto)\n 261 | \n 262 |     def add_manager(self, manager):\n 263 |         self.local_managers.append(manager)\n 264 |         self._expire_cache()\n 265 | \n 266 |     def add_field(self, field, private=False):\n 267 |         # Insert the given field in the order in which it was created, using\n 268 |         # the \"creation_counter\" attribute of the field.\n 269 |         # Move many-to-many related fields from self.fields into\n 270 |         # self.many_to_many.\n 271 |         if private:\n 272 |             self.private_fields.append(field)\n 273 |         elif field.is_relation and field.many_to_many:\n 274 |             bisect.insort(self.local_many_to_many, field)\n 275 |         else:\n 276 |             bisect.insort(self.local_fields, field)\n 277 |             self.setup_pk(field)\n 278 | \n 279 |         # If the field being added is a relation to another known field,\n 280 |         # expire the cache on this field and the forward cache on the field\n 281 |         # being referenced, because there will be new relationships in the\n 282 |         # cache. Otherwise, expire the cache of references *to* this field.\n 283 |         # The mechanism for getting at the related model is slightly odd -\n 284 |         # ideally, we'd just ask for field.related_model. However, related_model\n 285 |         # is a cached property, and all the models haven't been loaded yet, so\n 286 |         # we need to make sure we don't cache a string reference.\n 287 |         if field.is_relation and hasattr(field.remote_field, 'model') and field.remote_field.model:\n 288 |             try:\n 289 |                 field.remote_field.model._meta._expire_cache(forward=False)\n 290 |             except AttributeError:\n 291 |                 pass\n 292 |             self._expire_cache()\n 293 |         else:\n 294 |             self._expire_cache(reverse=False)\n 295 | \n 296 |     def setup_pk(self, field):\n 297 |         if not self.pk and field.primary_key:\n 298 |             self.pk = field\n 299 |             field.serialize = False",
+    "selected_files": [
+      "django/db/models/options.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 300,
+        "file_path": "django/db/models/options.py",
+        "qualified_name": "django/db/models/options.py:241-300",
+        "score": 81.0925,
+        "start_line": 241
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 754
+  },
+  "run_id": "django__django-12325__A_bm25_baseline__b1000",
+  "task_id": "django__django-12325",
+  "timestamp_utc": "2026-12-27T10:34:25.683988+00:00",
+  "token_budget": 1000
+}

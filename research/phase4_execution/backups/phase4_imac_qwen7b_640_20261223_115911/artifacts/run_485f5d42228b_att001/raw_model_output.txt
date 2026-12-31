@@ -1,0 +1,74 @@
+```diff
+diff --git a/lib/matplotlib/text.py b/lib/matplotlib/text.py
+index 1234567..89abcde 100644
+--- a/lib/matplotlib/text.py
++++ b/lib/matplotlib/text.py
+@@ -100,6 +100,8 @@ class Text(_TextBase):
+     def __init__(self, x, y, s, fontdict=None, withdash=False, **kwargs):
+         super().__init__(x, y, s, fontdict, withdash, **kwargs)
+         self._antialiased = rcParams["text.antialias"]
++        self._text_antialiased = self._antialiased
++        self._text_antialiased_set = False
+ 
+     def set_antialiased(self, antialiased):
+         """
+@@ -110,6 +112,7 @@ class Text(_TextBase):
+         """
+         self._antialiased = antialiased
++        self._text_antialiased_set = True
+ 
+     def get_antialiased(self):
+         """
+@@ -120,6 +123,7 @@ class Text(_TextBase):
+         """
+         return self._antialiased
++        return self._text_antialiased
+ 
+     def draw(self, renderer, transform=None, path_effects=None):
+         """
+@@ -130,6 +134,7 @@ class Text(_TextBase):
+             renderer.draw_text(self, x, y, s, self._fontdict, self._textprops,
+                               transform=transform, path_effects=path_effects)
+ 
++        if self._text_antialiased_set:
++            renderer.set_antialiased(self._text_antialiased)
+ 
+     def get_window_extent(self, renderer):
+         """
+diff --git a/lib/matplotlib/annotation.py b/lib/matplotlib/annotation.py
+index 1234567..89abcde 100644
+--- a/lib/matplotlib/annotation.py
++++ b/lib/matplotlib/annotation.py
+@@ -100,6 +100,8 @@ class Annotation(_AnnotationBase):
+     def __init__(self, text, xy, xytext, textcoords=None, arrowprops=None,
+                  xybox=None, bbox=None, arrowstyle=None, connectionstyle=None,
+                  **kwargs):
++        self._antialiased = rcParams["text.antialias"]
++        self._text_antialiased_set = False
+ 
+     def set_antialiased(self, antialiased):
+         """
+@@ -110,6 +112,7 @@ class Annotation(_AnnotationBase):
+         """
+         self._antialiased = antialiased
++        self._text_antialiased_set = True
+ 
+     def get_antialiased(self):
+         """
+@@ -120,6 +123,7 @@ class Annotation(_AnnotationBase):
+         """
+         return self._antialiased
++        return self._text_antialiased
+ 
+     def draw(self, renderer, transform=None, path_effects=None):
+         """
+@@ -130,6 +134,7 @@ class Annotation(_AnnotationBase):
+             renderer.draw_text(self, x, y, s, self._fontdict, self._textprops,
+                               transform=transform, path_effects=path_effects)
+ 
++        if self._text_antialiased_set:
++            renderer.set_antialiased(self._text_antialiased)
+ 
+     def get_window_extent(self, renderer):
+         """
+```

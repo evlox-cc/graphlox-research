@@ -1,0 +1,327 @@
+# GraphLox Selected Context | repo=repo_8f3152730ec86fa5
+---
+[T2] django/contrib/auth/base_user.py | django.contrib.auth.base_user.import:from django.contrib.auth.hashers import (
+    check_password,
+    is_password_usable,
+    make_password,
+)
+from django.contrib.auth.hashers import (
+    check_password,
+    is_password_usable,
+    make_password,
+)
+---
+[T2] django/contrib/auth/base_user.py | django.contrib.auth.base_user.import:from django.utils.crypto import get_random_string, salted_hmac
+from django.utils.crypto import get_random_string, salted_hmac
+---
+[T2] django/contrib/auth/base_user.py | django.contrib.auth.base_user.AbstractBaseUser
+class AbstractBaseUser(models.Model):
+    class Meta:
+    def __str__(self): ...
+    def save(self, *args, **kwargs): ...
+    def get_username(self): ...
+    def clean(self): ...
+    def natural_key(self): ...
+    @property
+        def is_anonymous(self): ...
+    @property
+        def is_authenticated(self): ...
+    def set_password(self, raw_password): ...
+    def check_password(self, raw_password): ...
+    def set_unusable_password(self):
+            # Set a value that will never be a valid hash: ...
+    def has_usable_password(self): ...
+    def get_session_auth_hash(self): ...
+    @classmethod
+        def get_email_field_name(cls): ...
+    @classmethod
+        def normalize_username(cls, username): ...
+---
+[T3] django/contrib/auth/base_user.py L68-L69 | django.contrib.auth.base_user.AbstractBaseUser.Meta
+class Meta:
+        abstract = True
+---
+[T3] django/contrib/auth/base_user.py L71-L72 | django.contrib.auth.base_user.AbstractBaseUser.__str__
+def __str__(self):
+        return self.get_username()
+---
+[T3] django/contrib/auth/base_user.py L80-L82 | django.contrib.auth.base_user.AbstractBaseUser.get_username
+def get_username(self):
+        """Return the username for this User."""
+        return getattr(self, self.USERNAME_FIELD)
+---
+[T3] django/contrib/auth/base_user.py L87-L88 | django.contrib.auth.base_user.AbstractBaseUser.natural_key
+def natural_key(self):
+        return (self.get_username(),)
+---
+[T3] django/contrib/auth/base_user.py L90-L96 | django.contrib.auth.base_user.AbstractBaseUser.is_anonymous
+@property
+    def is_anonymous(self):
+        """
+        Always return False. This is a way of comparing User objects to
+        anonymous users.
+        """
+        return False
+---
+[T3] django/contrib/auth/base_user.py L98-L104 | django.contrib.auth.base_user.AbstractBaseUser.is_authenticated
+@property
+    def is_authenticated(self):
+        """
+        Always return True. This is a way to tell if the user has been
+        authenticated in templates.
+        """
+        return True
+---
+[T3] django/contrib/auth/base_user.py L106-L108 | django.contrib.auth.base_user.AbstractBaseUser.set_password
+def set_password(self, raw_password):
+        self.password = make_password(raw_password)
+        self._password = raw_password
+---
+[T3] django/contrib/auth/base_user.py L116-L120 | django.contrib.auth.base_user.AbstractBaseUser.check_password.setter
+def setter(raw_password):
+            self.set_password(raw_password)
+            # Password hash upgrades shouldn't be considered password changes.
+            self._password = None
+            self.save(update_fields=["password"])
+---
+[T3] django/contrib/auth/base_user.py L124-L126 | django.contrib.auth.base_user.AbstractBaseUser.set_unusable_password
+def set_unusable_password(self):
+        # Set a value that will never be a valid hash
+        self.password = make_password(None)
+---
+[T3] django/contrib/auth/base_user.py L134-L143 | django.contrib.auth.base_user.AbstractBaseUser.get_session_auth_hash
+def get_session_auth_hash(self):
+        """
+        Return an HMAC of the password field.
+        """
+        key_salt = "django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash"
+        return salted_hmac(
+            key_salt,
+            self.password,
+            algorithm="sha256",
+        ).hexdigest()
+---
+[T3] django/contrib/auth/base_user.py L145-L150 | django.contrib.auth.base_user.AbstractBaseUser.get_email_field_name
+@classmethod
+    def get_email_field_name(cls):
+        try:
+            return cls.EMAIL_FIELD
+        except AttributeError:
+            return "email"
+---
+[T3] django/contrib/auth/base_user.py L152-L158 | django.contrib.auth.base_user.AbstractBaseUser.normalize_username
+@classmethod
+    def normalize_username(cls, username):
+        return (
+            unicodedata.normalize("NFKC", username)
+            if isinstance(username, str)
+            else username
+        )
+---
+[T2] django/contrib/auth/hashers.py | django.contrib.auth.hashers.check_password
+def check_password(password, encoded, setter=None, preferred="default"): ...
+---
+[T2] django/contrib/auth/hashers.py | django.contrib.auth.hashers.make_password
+def make_password(password, salt=None, hasher="default"): ...
+---
+[T2] django/contrib/auth/tokens.py | django.contrib.auth.tokens
+# module: django.contrib.auth.tokens
+class PasswordResetTokenGenerator:
+---
+[T3] django/contrib/auth/tokens.py L4-L4 | django.contrib.auth.tokens.import:from django.utils.crypto import constant_time_compare, salted_hmac
+from django.utils.crypto import constant_time_compare, salted_hmac
+---
+[T2] django/contrib/auth/tokens.py | django.contrib.auth.tokens.PasswordResetTokenGenerator.make_token
+class PasswordResetTokenGenerator:
+    def make_token(self, user): ...
+---
+[T2] django/contrib/auth/tokens.py | django.contrib.auth.tokens.PasswordResetTokenGenerator.check_token
+class PasswordResetTokenGenerator:
+    def check_token(self, user, token): ...
+---
+[T2] django/contrib/auth/tokens.py | django.contrib.auth.tokens.PasswordResetTokenGenerator._make_hash_value
+class PasswordResetTokenGenerator:
+    def _make_hash_value(self, user, timestamp): ...
+---
+[T2] django/contrib/auth/views.py | django.contrib.auth.views.logout_then_login
+def logout_then_login(request, login_url=None): ...
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase.get
+class SessionBase:
+    def get(self, key, default=None): ...
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase.pop
+class SessionBase:
+    def pop(self, key, default=__not_given): ...
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase.setdefault
+class SessionBase:
+    def setdefault(self, key, value): ...
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase._get_session_key
+class SessionBase:
+    def _get_session_key(self): ...
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase.get_expire_at_browser_close
+class SessionBase:
+    def get_expire_at_browser_close(self): ...
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase.delete
+class SessionBase:
+    def delete(self, session_key=None): ...
+---
+[T1] django/contrib/sessions/backends/cache.py L8-L85 | class django.contrib.sessions.backends.cache.SessionStore: class SessionStore(SessionBase):
+---
+[T2] django/core/signing.py | django.core.signing._cookie_signer_key
+def _cookie_signer_key(key):
+    # SECRET_KEYS items may be str or bytes.: ...
+---
+[T1] django/db/models/options.py L87-L1014 | class django.db.models.options.Options: class Options:
+---
+[T3] django/db/models/options.py L833-L844 | django.db.models.options.Options._expire_cache
+def _expire_cache(self, forward=True, reverse=True):
+        # This method is usually called by apps.cache_clear(), when the
+        # registry is finalized, or when a new field is added.
+        if forward:
+            for cache_key in self.FORWARD_PROPERTIES:
+                if cache_key in self.__dict__:
+                    delattr(self, cache_key)
+        if reverse and not self.abstract:
+            for cache_key in self.REVERSE_PROPERTIES:
+                if cache_key in self.__dict__:
+                    delattr(self, cache_key)
+        self._get_fields_cache = {}
+---
+[T2] django/utils/crypto.py | django.utils.crypto.salted_hmac
+def salted_hmac(key_salt, value, secret=None, *, algorithm="sha1"): ...
+---
+[T1] tests/auth_tests/models/custom_user.py L1-L120 | module tests.auth_tests.models.custom_user
+---
+[T3] tests/auth_tests/models/with_last_login_attr.py L1-L6 | tests.auth_tests.models.with_last_login_attr
+from django.contrib.auth.base_user import AbstractBaseUser
+
+
+class UserWithDisabledLastLoginField(AbstractBaseUser):
+    last_login = None
+
+---
+[T2] tests/auth_tests/test_views.py | tests.auth_tests.test_views.PasswordResetTest._test_confirm_start
+class PasswordResetTest(AuthViewsTestCase):
+    def _test_confirm_start(self):
+        # Start by creating the email: ...
+---
+[T2] tests/auth_tests/test_views.py | tests.auth_tests.test_views.PasswordResetTest.test_confirm_login_post_reset_already_logged_in
+class PasswordResetTest(AuthViewsTestCase):
+    def test_confirm_login_post_reset_already_logged_in(self): ...
+---
+[T2] tests/auth_tests/test_views.py | tests.auth_tests.test_views.LogoutThenLoginTests
+class LogoutThenLoginTests(AuthViewsTestCase):
+    def confirm_logged_out(self): ...
+    @override_settings(LOGIN_URL="/login/")
+        def test_default_logout_then_login(self): ...
+    def test_logout_then_login_with_custom_login(self): ...
+    @override_settings(LOGIN_URL="/login/")
+        def test_default_logout_then_login_get(self): ...
+---
+[T3] tests/auth_tests/test_views.py L990-L991 | tests.auth_tests.test_views.LogoutThenLoginTests.confirm_logged_out
+def confirm_logged_out(self):
+        self.assertNotIn(SESSION_KEY, self.client.session)
+---
+[T1] tests/sessions_tests/tests.py L43-L389 | class tests.sessions_tests.tests.SessionTestsMixin: class SessionTestsMixin:
+    # This does not inherit from TestCase to avoid any tests being run with this
+    # class, which wouldn't work, and to allow different TestCase subclasses to
+    # be used.:
+---
+[T3] tests/sessions_tests/tests.py L53-L57 | tests.sessions_tests.tests.SessionTestsMixin.tearDown
+def tearDown(self):
+        # NB: be careful to delete any sessions created; stale sessions fill up
+        # the /tmp (with some backends) and eventually overwhelm it after lots
+        # of runs (think buildbots)
+        self.session.delete()
+---
+[T2] tests/sessions_tests/tests.py | tests.sessions_tests.tests.SessionTestsMixin.test_get_expire_at_browser_close
+class SessionTestsMixin:
+    # This does not inherit from TestCase to avoid any tests being run with this
+    # class, which wouldn't work, and to allow different TestCase subclasses to
+    # be used.:
+    def test_get_expire_at_browser_close(self):
+        # Tests get_expire_at_browser_close with different settings and different
+        # set_expiry calls: ...
+---
+[T2] tests/sessions_tests/tests.py | tests.sessions_tests.tests.SessionTestsMixin.test_session_save_does_not_resurrect_session_logged_out_in_other_context
+class SessionTestsMixin:
+    # This does not inherit from TestCase to avoid any tests being run with this
+    # class, which wouldn't work, and to allow different TestCase subclasses to
+    # be used.:
+    def test_session_save_does_not_resurrect_session_logged_out_in_other_context(self): ...
+---
+[T2] tests/sessions_tests/tests.py | tests.sessions_tests.tests.CookieSessionTests
+class CookieSessionTests(SessionTestsMixin, SimpleTestCase):
+    def test_save(self): ...
+    def test_cycle(self): ...
+    @unittest.expectedFailure
+        def test_actual_expiry(self):
+            # The cookie backend doesn't handle non-default expiry dates, see #19201: ...
+    def test_unpickling_exception(self):
+            # signed_cookies backend should handle unpickle exceptions gracefully
+            # by creating a new session: ...
+    @unittest.skip(
+            "Cookie backend doesn't have an external store to create records in."
+        )
+        def test_session_load_does_not_create_record(self): ...
+    @unittest.skip(
+            "CookieSession is stored in the client and there is no way to query it."
+        )
+        def test_session_save_does_not_resurrect_session_logged_out_in_other_context(self): ...
+---
+[T3] tests/sessions_tests/tests.py L897-L900 | tests.sessions_tests.tests.CookieSessionTests.test_actual_expiry
+@unittest.expectedFailure
+    def test_actual_expiry(self):
+        # The cookie backend doesn't handle non-default expiry dates, see #19201
+        super().test_actual_expiry()
+---
+[T3] tests/sessions_tests/tests.py L910-L914 | tests.sessions_tests.tests.CookieSessionTests.test_session_load_does_not_create_record
+@unittest.skip(
+        "Cookie backend doesn't have an external store to create records in."
+    )
+    def test_session_load_does_not_create_record(self):
+        pass
+---
+[T3] tests/sessions_tests/tests.py L916-L920 | tests.sessions_tests.tests.CookieSessionTests.test_session_save_does_not_resurrect_session_logged_out_in_other_context
+@unittest.skip(
+        "CookieSession is stored in the client and there is no way to query it."
+    )
+    def test_session_save_does_not_resurrect_session_logged_out_in_other_context(self):
+        pass
+---
+# Preserved Dependencies
+EDGE sym_0a2a82ab55ac693a --calls[EXTRACTED]--> sym_d30f748af93ba15a @L285
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_3cafa56e6200c286 @L124
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_3ed68cbc03f4abd5 @L80
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_41eff3178255a911 @L71
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_461a72f2e9cd068b @L152
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_8706dbe8e5cc5a09 @L90
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_97903755168bb998 @L145
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_a7cc99b61b096b48 @L68
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_c48563e23c00d49c @L134
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_cd2f1c1b0779847f @L87
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_d1e111fcefa65f2a @L106
+EDGE sym_19701c60086e73ce --contains[EXTRACTED]--> sym_d4e5e47d9e529456 @L98
+EDGE sym_39cf5d60efa71f6d --calls[EXTRACTED]--> sym_7e3dbe466da36d93 @L416
+EDGE sym_3cafa56e6200c286 --calls[EXTRACTED]--> sym_59c7a13f0ffc4264 @L126
+EDGE sym_41eff3178255a911 --calls[EXTRACTED]--> sym_3ed68cbc03f4abd5 @L72
+EDGE sym_46fb499d79937c54 --contains[EXTRACTED]--> sym_217c899725a61f97 @L291
+EDGE sym_46fb499d79937c54 --contains[EXTRACTED]--> sym_3919704c68d6f9c4 @L53
+EDGE sym_46fb499d79937c54 --contains[EXTRACTED]--> sym_a7d847ec4e4e79db @L369
+EDGE sym_8f1ef60a4caa52be --contains[EXTRACTED]--> sym_c28b229846e01a1f @L833
+EDGE sym_bd32a3d5118891dc --inherits[EXTRACTED]--> sym_46fb499d79937c54 @L878
+EDGE sym_bd32a3d5118891dc --contains[EXTRACTED]--> sym_59c9103a78a8a495 @L910
+EDGE sym_bd32a3d5118891dc --contains[EXTRACTED]--> sym_59f9257c3262f65a @L897
+EDGE sym_bd32a3d5118891dc --contains[EXTRACTED]--> sym_724ed7a194e2df0b @L916
+EDGE sym_bf5b8f7383d2b79a --imports[EXTRACTED]--> sym_19701c60086e73ce @L1
+EDGE sym_c3ceb3da0039865b --contains[EXTRACTED]--> sym_869aa4243612d76c @L4
+EDGE sym_c3ceb3da0039865b --imports[EXTRACTED]--> sym_bd95170db0717fdb @L4
+EDGE sym_c48563e23c00d49c --calls[EXTRACTED]--> sym_bd95170db0717fdb @L139
+EDGE sym_cd2f1c1b0779847f --calls[EXTRACTED]--> sym_3ed68cbc03f4abd5 @L88
+EDGE sym_d1e111fcefa65f2a --calls[EXTRACTED]--> sym_59c7a13f0ffc4264 @L107
+EDGE sym_f0179270371be6d7 --contains[EXTRACTED]--> sym_329a2097f2b57dfc @L990

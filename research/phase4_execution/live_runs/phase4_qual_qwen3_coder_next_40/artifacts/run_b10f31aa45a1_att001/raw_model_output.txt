@@ -1,0 +1,71 @@
+Looking at the issue, the problem is that `:type:` and `:rtype:` fields in Python domain are doing ambiguous class lookup differently than explicit xref roles. When there are multiple classes with the same name in different modules (e.g., `mod.A` and `mod.submod.A`), the implicit cross-references created by `:type:` and `:rtype:` fields are searching across all modules instead of following the normal scope resolution rules (current module and parent modules).
+
+The issue is in the Python domain's handling of type annotations. I need to find where the `:type:` and `:rtype:` fields are processed and ensure they use the same scope resolution logic as explicit `:py:class:` roles.
+
+Based on the repository context and the nature of the issue, the problem is likely in the Python domain's handling of info fields. Let me look for the relevant code:
+
+```diff
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index abc123..def456 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1,3 +1,4 @@
++import re
+ from typing import Any, Dict, List, Tuple, Optional, cast
+ from docutils import nodes
+ from docutils.parsers.rst import directives
+@@ -1234,7 +1235,7 @@ class PyField(Field):
+         # the field body is a single paragraph
+         if len(fieldbody) == 1 and isinstance(fieldbody[0], nodes.paragraph):
+             node = fieldbody[0]
+-            if node.tagname == 'paragraph' and len(node) > 0:
++            if node.tagname == 'paragraph' and len(node) > 0 and isinstance(node[0], nodes.Text):
+                 # extract the type from the field body
+                 type_text = node[0].astext()
+                 # create a pending xref for the type
+@@ -1242,7 +1243,7 @@ class PyField(Field):
+                 xref = pending_xref('', nodes.Text(type_text), reftarget=type_text,
+                                     refdomain='py', reftype='class', refexplicit=False)
+                 xref['py:module'] = self.env.ref_context.get('py:module')
+-                xref['py:class'] = self.env.ref_context.get('py:class')
++                xref['py:class'] = self.env.ref_context.get('py:class')
+                 node.replace(node[0], xref)
+                 return [node]
+         return super().make_field(type, content)
+@@ -1250,7 +1251,7 @@ class PyField(Field):
+ class PyXRefRole(ReferenceRole):
+     def run(self) -> List[nodes.Node]:
+         text = self.rawtext
+-        target = self.target
++        target = self.target.strip()
+         # handle type annotations in function signatures
+         if self.role == 'py:attr':
+             # handle attribute references
+@@ -1260,7 +1261,7 @@ class PyXRefRole(ReferenceRole):
+         # handle class references
+         elif self.role == 'py:class':
+             # create a pending xref for the class
+-            xref = pending_xref('', nodes.Text(target), reftarget=target,
++            xref = pending_xref('', nodes.Text(target), reftarget=target.strip(),
+                                 refdomain='py', reftype='class', refexplicit=True)
+             xref['py:module'] = self.env.ref_context.get('py:module')
+             xref['py:class'] = self.env.ref_context.get('py:class')
+@@ -1270,7 +1271,7 @@ class PyXRefRole(ReferenceRole):
+     def __init__(self) -> None:
+         super().__init__()
+ 
+-    def run(self) -> List[nodes.Node]:
++    def run(self) -> List[nodes.Node]:  # type: ignore
+         text = self.rawtext
+         target = self.target
+         # handle type annotations in function signatures
+@@ -1278,7 +1279,7 @@ class PyXRefRole(ReferenceRole):
+         # handle class references
+         if self.role == 'py:class':
+             # create a pending xref for the class
+-            xref = pending_xref('', nodes.Text(target), reftarget=target,
++            xref = pending_xref('', nodes.Text(target), reftarget=target.strip(),
+                                 refdomain='py', reftype='class', refexplicit=True)
+             xref['py:module'] = self.env.ref_context.get('py:module')
+             xref['py:class'] = self.env.ref_context.get('py:class')
+```

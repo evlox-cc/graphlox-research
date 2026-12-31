@@ -1,0 +1,596 @@
+# Repository: django/django
+# Task ID: django__django-16263
+
+## Issue Description
+Strip unused annotations from count queries
+Description
+	
+The query below produces a SQL statement that includes the Count('chapters'), despite not not being used in any filter operations.
+Book.objects.annotate(Count('chapters')).count()
+It produces the same results as:
+Book.objects.count()
+Django could be more intelligent about what annotations to include in the query produced by queryset.count(), stripping out any annotations that are not referenced by filters, other annotations or ordering. This should speed up calls to count() with complex annotations.
+There seems to be precedent for this: select_related calls are ignored with count() queries.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/admin_views/admin.py L22-L142 | tests.admin_views.admin.import:from .models import (
+    Actor,
+    AdminOrderedAdminMethod,
+    AdminOrderedCallable,
+    AdminOrderedField,
+    AdminOrderedModelMethod,
+    Album,
+    Answer,
+    Answer2,
+    Article,
+    BarAccount,
+    Book,
+    Bookmark,
+    Box,
+    Category,
+    Chapter,
+    ChapterXtra1,
+    Child,
+    ChildOfReferer,
+    Choice,
+    City,
+    Collector,
+    Color,
+    Color2,
+    ComplexSortedPerson,
+    Country,
+    CoverLetter,
+    CustomArticle,
+    CyclicOne,
+    CyclicTwo,
+    DependentChild,
+    DooHickey,
+    EmptyModel,
+    EmptyModelHidden,
+    EmptyModelMixin,
+    EmptyModelVisible,
+    ExplicitlyProvidedPK,
+    ExternalSubscriber,
+    Fabric,
+    FancyDoodad,
+    FieldOverridePost,
+    FilteredManager,
+    FooAccount,
+    FoodDelivery,
+    FunkyTag,
+    Gadget,
+    Gallery,
+    GenRelReference,
+    Grommet,
+    ImplicitlyGeneratedPK,
+    Ingredient,
+    InlineReference,
+    InlineReferer,
+    Inquisition,
+    Language,
+    Link,
+    MainPrepopulated,
+    ModelWithStringPrimaryKey,
+    NotReferenced,
+    OldSubscriber,
+    OtherStory,
+    Paper,
+    Parent,
+    ParentWithDependentChildren,
+    ParentWithUUIDPK,
+    Person,
+    Persona,
+    Picture,
+    Pizza,
+    Plot,
+    PlotDetails,
+    PlotProxy,
+    PluggableSearchPerson,
+    Podcast,
+    Post,
+    PrePopulatedPost,
+    PrePopulatedPostLargeSlug,
+    PrePopulatedSubPost,
+    Promo,
+    Question,
+    ReadablePizza,
+    ReadOnlyPizza,
+    ReadOnlyRelatedField,
+    Recipe,
+    Recommendation,
+    Recommender,
+    ReferencedByGenRel,
+    ReferencedByInline,
+    ReferencedByParent,
+    RelatedPrepopulated,
+    RelatedWithUUIDPKModel,
+    Report,
+    Reservation,
+    Restaurant,
+    RowLevelChangePermissionModel,
+    Section,
+    ShortMessage,
+    Simple,
+    Sketch,
+    Song,
+    State,
+    Story,
+    StumpJoke,
+    Subscriber,
+    SuperVillain,
+    Telegram,
+    Thing,
+    Topping,
+    Traveler,
+    UnchangeableObject,
+    UndeletableObject,
+    UnorderedObject,
+    UserMessenger,
+    UserProxy,
+    Villain,
+    Vodcast,
+    Whatsit,
+    Widget,
+    Worker,
+    WorkHour,
+)
+from .models import (
+    Actor,
+    AdminOrderedAdminMethod,
+    AdminOrderedCallable,
+    AdminOrderedField,
+    AdminOrderedModelMethod,
+    Album,
+    Answer,
+    Answer2,
+    Article,
+    BarAccount,
+    Book,
+    Bookmark,
+    Box,
+    Category,
+    Chapter,
+    ChapterXtra1,
+    Child,
+    ChildOfReferer,
+    Choice,
+    City,
+    Collector,
+    Color,
+    Color2,
+    ComplexSortedPerson,
+    Country,
+    CoverLetter,
+    CustomArticle,
+    CyclicOne,
+    CyclicTwo,
+    DependentChild,
+    DooHickey,
+    EmptyModel,
+    EmptyModelHidden,
+    EmptyModelMixin,
+    EmptyModelVisible,
+    ExplicitlyProvidedPK,
+    ExternalSubscriber,
+    Fabric,
+    FancyDoodad,
+    FieldOverridePost,
+    FilteredManager,
+    FooAccount,
+    FoodDelivery,
+    FunkyTag,
+    Gadget,
+    Gallery,
+    GenRelReference,
+    Grommet,
+    ImplicitlyGeneratedPK,
+    Ingredient,
+    InlineReference,
+    InlineReferer,
+    Inquisition,
+    Language,
+    Link,
+    MainPrepopulated,
+    ModelWithStringPrimaryKey,
+    NotReferenced,
+    OldSubscriber,
+    OtherStory,
+    Paper,
+    Parent,
+    ParentWithDependentChildren,
+    ParentWithUUIDPK,
+    Person,
+    Persona,
+    Picture,
+    Pizza,
+    Plot,
+    PlotDetails,
+    PlotProxy,
+    PluggableSearchPerson,
+    Podcast,
+    Post,
+    PrePopulatedPost,
+    PrePopulatedPostLargeSlug,
+    PrePopulatedSubPost,
+    Promo,
+    Question,
+    ReadablePizza,
+    ReadOnlyPizza,
+    ReadOnlyRelatedField,
+    Recipe,
+    Recommendation,
+    Recommender,
+    ReferencedByGenRel,
+    ReferencedByInline,
+    ReferencedByParent,
+    RelatedPrepopulated,
+    RelatedWithUUIDPKModel,
+    Report,
+    Reservation,
+    Restaurant,
+    RowLevelChangePermissionModel,
+    Section,
+    ShortMessage,
+    Simple,
+    Sketch,
+    Song,
+    State,
+    Story,
+    StumpJoke,
+    Subscriber,
+    SuperVillain,
+    Telegram,
+    Thing,
+    Topping,
+    Traveler,
+    UnchangeableObject,
+    UndeletableObject,
+    UnorderedObject,
+    UserMessenger,
+    UserProxy,
+    Villain,
+    Vodcast,
+    Whatsit,
+    Widget,
+    Worker,
+    WorkHour,
+)
+---
+[T3] tests/aggregation_regress/tests.py L1021-L1156 | tests.aggregation_regress.tests.AggregationTests.test_more_more_more
+def test_more_more_more(self):
+        # Regression for #10199 - Aggregate calls clone the original query so
+        # the original query can still be used
+        books = Book.objects.all()
+        books.aggregate(Avg("authors__age"))
+        self.assertQuerySetEqual(
+            books.all(),
+            [
+                "Artificial Intelligence: A Modern Approach",
+                "Paradigms of Artificial Intelligence Programming: Case Studies in "
+                "Common Lisp",
+                "Practical Django Projects",
+                "Python Web Development with Django",
+                "Sams Teach Yourself Django in 24 Hours",
+                "The Definitive Guide to Django: Web Development Done Right",
+            ],
+            lambda b: b.name,
+        )
+
+        # Regression for #10248 - Annotations work with dates()
+        qs = (
+            Book.objects.annotate(num_authors=Count("authors"))
+            .filter(num_authors=2)
+            .dates("pubdate", "day")
+        )
+        self.assertSequenceEqual(
+            qs,
+            [
+                datetime.date(1995, 1, 15),
+                datetime.date(2007, 12, 6),
+            ],
+        )
+
+        # Regression for #10290 - extra selects with parameters can be used for
+        # grouping.
+        qs = (
+            Book.objects.annotate(mean_auth_age=Avg("authors__age"))
+            .extra(select={"sheets": "(pages + %s) / %s"}, select_params=[1, 2])
+            .order_by("sheets")
+            .values("sheets")
+        )
+        self.assertQuerySetEqual(
+            qs, [150, 175, 224, 264, 473, 566], lambda b: int(b["sheets"])
+        )
+
+        # Regression for 10425 - annotations don't get in the way of a count()
+        # clause
+        self.assertEqual(
+            Book.objects.values("publisher").annotate(Count("publisher")).count(), 4
+        )
+        self.assertEqual(
+            Book.objects.annotate(Count("publisher")).values("publisher").count(), 6
+        )
+
+        # Note: intentionally no order_by(), that case needs tests, too.
+        publishers = Publisher.objects.filter(id__in=[self.p1.id, self.p2.id])
+        self.assertEqual(sorted(p.name for p in publishers), ["Apress", "Sams"])
+
+        publishers = publishers.annotate(n_books=Count("book"))
+        sorted_publishers = sorted(publishers, key=lambda x: x.name)
+        self.assertEqual(sorted_publishers[0].n_books, 2)
+        self.assertEqual(sorted_publishers[1].n_books, 1)
+
+        self.assertEqual(sorted(p.name for p in publishers), ["Apress", "Sams"])
+
+        books = Book.objects.filter(publisher__in=publishers)
+        self.assertQuerySetEqual(
+            books,
+            [
+                "Practical Django Projects",
+                "Sams Teach Yourself Django in 24 Hours",
+                "The Definitive Guide to Django: Web Development Done Right",
+            ],
+            lambda b: b.name,
+        )
+        self.assertEqual(sorted(p.name for p in publishers), ["Apress", "Sams"])
+
+        # Regression for 10666 - inherited fields work with annotations and
+        # aggregations
+        self.assertEqual(
+            HardbackBook.objects.aggregate(n_pages=Sum("book_ptr__pages")),
+            {"n_pages": 2078},
+        )
+
+        self.assertEqual(
+            HardbackBook.objects.aggregate(n_pages=Sum("pages")),
+            {"n_pages": 2078},
+        )
+
+        qs = (
+            HardbackBook.objects.annotate(
+                n_authors=Count("book_ptr__authors"),
+            )
+            .values("name", "n_authors")
+            .order_by("name")
+        )
+        self.assertSequenceEqual(
+            qs,
+            [
+                {"n_authors": 2, "name": "Artificial Intelligence: A Modern Approach"},
+                {
+                    "n_authors": 1,
+                    "name": (
+                        "Paradigms of Artificial Intelligence Programming: Case "
+                        "Studies in Common Lisp"
+                    ),
+                },
+            ],
+        )
+
+        qs = (
+            HardbackBook.objects.annotate(n_authors=Count("authors"))
+            .values("name", "n_authors")
+            .order_by("name")
+        )
+        self.assertSequenceEqual(
+            qs,
+            [
+                {"n_authors": 2, "name": "Artificial Intelligence: A Modern Approach"},
+                {
+                    "n_authors": 1,
+                    "name": (
+                        "Paradigms of Artificial Intelligence Programming: Case "
+                        "Studies in Common Lisp"
+                    ),
+                },
+            ],
+        )
+
+        # Regression for #10766 - Shouldn't be able to reference an aggregate
+        # fields in an aggregate() call.
+        msg = "Cannot compute Avg('mean_age'): 'mean_age' is an aggregate"
+        with self.assertRaisesMessage(FieldError, msg):
+            Book.objects.annotate(mean_age=Avg("authors__age")).annotate(
+                Avg("mean_age")
+            )
+---
+[T3] tests/aggregation_regress/tests.py L1680-L1691 | tests.aggregation_regress.tests.AggregationTests.test_name_expressions
+def test_name_expressions(self):
+        # Aggregates are spotted correctly from F objects.
+        # Note that Adrian's age is 34 in the fixtures, and he has one book
+        # so both conditions match one author.
+        qs = (
+            Author.objects.annotate(Count("book"))
+            .filter(Q(name="Peter Norvig") | Q(age=F("book__count") + 33))
+            .order_by("name")
+        )
+        self.assertQuerySetEqual(
+            qs, ["Adrian Holovaty", "Peter Norvig"], lambda b: b.name
+        )
+---
+[T3] tests/admin_views/admin.py L343-L358 | tests.admin_views.admin.PersonAdmin
+class PersonAdmin(admin.ModelAdmin):
+    list_display = ("name", "gender", "alive")
+    list_editable = ("gender", "alive")
+    list_filter = ("gender",)
+    search_fields = ("^name",)
+    save_as = True
+
+    def get_changelist_formset(self, request, **kwargs):
+        return super().get_changelist_formset(
+            request, formset=BasePersonModelFormSet, **kwargs
+        )
+
+    def get_queryset(self, request):
+        # Order by a field that isn't in list display, to be able to test
+        # whether ordering is preserved.
+        return super().get_queryset(request).order_by("age")
+---
+[T3] tests/expressions/tests.py L338-L351 | tests.expressions.tests.BasicExpressionsTests.test_object_update_fk
+def test_object_update_fk(self):
+        # F expressions cannot be used to update attributes which are foreign
+        # keys, or attributes which involve joins.
+        test_gmbh = Company.objects.get(pk=self.gmbh.pk)
+        msg = 'F(ceo)": "Company.point_of_contact" must be a "Employee" instance.'
+        with self.assertRaisesMessage(ValueError, msg):
+            test_gmbh.point_of_contact = F("ceo")
+
+        test_gmbh.point_of_contact = self.gmbh.ceo
+        test_gmbh.save()
+        test_gmbh.name = F("ceo__lastname")
+        msg = "Joined field references are not permitted in this query"
+        with self.assertRaisesMessage(FieldError, msg):
+            test_gmbh.save()
+---
+[T3] django/db/models/query.py L1529-L1533 | django.db.models.query.QuerySet.difference
+def difference(self, *other_qs):
+        # If the query is an EmptyQuerySet, return it.
+        if isinstance(self, EmptyQuerySet):
+            return self
+        return self._combinator_query("difference", *other_qs)
+---
+[T3] tests/expressions_case/tests.py L391-L406 | tests.expressions_case.tests.CaseExpressionTests.test_annotate_values_not_in_order_by
+def test_annotate_values_not_in_order_by(self):
+        self.assertEqual(
+            list(
+                CaseTestModel.objects.annotate(
+                    test=Case(
+                        When(integer=1, then=Value("one")),
+                        When(integer=2, then=Value("two")),
+                        When(integer=3, then=Value("three")),
+                        default=Value("other"),
+                    )
+                )
+                .order_by("test")
+                .values_list("integer", flat=True)
+            ),
+            [1, 4, 3, 3, 3, 2, 2],
+        )
+---
+[T3] tests/aggregation_regress/tests.py L1789-L1799 | tests.aggregation_regress.tests.AggregationTests.test_annotate_distinct_aggregate
+def test_annotate_distinct_aggregate(self):
+        # There are three books with rating of 4.0 and two of the books have
+        # the same price. Hence, the distinct removes one rating of 4.0
+        # from the results.
+        vals1 = (
+            Book.objects.values("rating", "price")
+            .distinct()
+            .aggregate(result=Sum("rating"))
+        )
+        vals2 = Book.objects.aggregate(result=Sum("rating") - Value(4.0))
+        self.assertEqual(vals1, vals2)
+---
+[T3] django/db/models/query.py L1089-L1090 | django.db.models.query.QuerySet.alast
+async def alast(self):
+        return await sync_to_async(self.last)()
+---
+[T3] tests/aggregation_regress/tests.py L1208-L1219 | tests.aggregation_regress.tests.AggregationTests.test_having_group_by
+def test_having_group_by(self):
+        # When a field occurs on the LHS of a HAVING clause that it
+        # appears correctly in the GROUP BY clause
+        qs = (
+            Book.objects.values_list("name")
+            .annotate(n_authors=Count("authors"))
+            .filter(pages__gt=F("n_authors"))
+            .values_list("name", flat=True)
+            .order_by("name")
+        )
+        # Results should be the same, all Books have more pages than authors
+        self.assertEqual(list(qs), list(Book.objects.values_list("name", flat=True)))
+---
+[T3] django/db/models/query.py L1551-L1573 | django.db.models.query.QuerySet.select_related
+def select_related(self, *fields):
+        """
+        Return a new QuerySet instance that will select related objects.
+
+        If fields are specified, they must be ForeignKey fields and only those
+        related objects are included in the selection.
+
+        If select_related(None) is called, clear the list.
+        """
+        self._not_support_combined_queries("select_related")
+        if self._fields is not None:
+            raise TypeError(
+                "Cannot call select_related() after .values() or .values_list()"
+            )
+
+        obj = self._chain()
+        if fields == (None,):
+            obj.query.select_related = False
+        elif fields:
+            obj.query.add_select_related(fields)
+        else:
+            obj.query.select_related = True
+        return obj
+---
+[T3] django/db/models/query.py L614-L625 | django.db.models.query.QuerySet.count
+def count(self):
+        """
+        Perform a SELECT COUNT() and return the number of records as an
+        integer.
+
+        If the QuerySet is already fully cached, return the length of the
+        cached results set to avoid multiple SELECT COUNT(*) calls.
+        """
+        if self._result_cache is not None:
+            return len(self._result_cache)
+
+        return self.query.get_count(using=self.db)
+---
+[T3] django/db/models/query.py L1496-L1507 | django.db.models.query.QuerySet._combinator_query
+def _combinator_query(self, combinator, *other_qs, all=False):
+        # Clone the query to inherit the select list and everything
+        clone = self._chain()
+        # Clear limits and ordering so they can be reapplied
+        clone.query.clear_ordering(force=True)
+        clone.query.clear_limits()
+        clone.query.combined_queries = (self.query,) + tuple(
+            qs.query for qs in other_qs
+        )
+        clone.query.combinator = combinator
+        clone.query.combinator_all = all
+        return clone
+---
+[T3] tests/expressions/tests.py L150-L161 | tests.expressions.tests.BasicExpressionsTests.test_filtering_on_annotate_that_uses_q
+@skipUnlessDBFeature("supports_boolean_expr_in_select_clause")
+    def test_filtering_on_annotate_that_uses_q(self):
+        self.assertEqual(
+            Company.objects.annotate(
+                num_employees_check=ExpressionWrapper(
+                    Q(num_employees__gt=3), output_field=BooleanField()
+                )
+            )
+            .filter(num_employees_check=True)
+            .count(),
+            2,
+        )
+---
+[T3] tests/model_inheritance/tests.py L579-L581 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referenced
+class Referenced(models.Model):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T3] django/db/models/query.py L1600-L1606 | django.db.models.query.QuerySet.annotate
+def annotate(self, *args, **kwargs):
+        """
+        Return a query set in which the returned objects have been annotated
+        with extra data or aggregations.
+        """
+        self._not_support_combined_queries("annotate")
+        return self._annotate(args, kwargs, select=True)
+---
+[T3] tests/admin_views/models.py L1028-L1030 | tests.admin_views.models.NotReferenced
+class NotReferenced(models.Model):
+    # Don't point any FK at this model.
+    pass
+---
+[T3] tests/select_related/__init__.py L1-L1 | tests.select_related
+
+---
+# Preserved Dependencies
+EDGE sym_1d513f1be084c947 --calls[EXTRACTED]--> sym_63161d625b3e212b @L1533
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

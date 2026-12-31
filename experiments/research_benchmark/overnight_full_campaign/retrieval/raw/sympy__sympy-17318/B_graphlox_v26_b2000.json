@@ -1,0 +1,122 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sympy/simplify/radsimp.py",
+      "sympy/simplify/sqrtdenest.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 42965.49,
+    "query_ms": 980.71,
+    "rendered_context": "FILE: sympy/concrete/expr_with_intlimits.py (python)\nSYMBOL: sympy.concrete.expr_with_intlimits.ExprWithIntLimits.index\nTYPE: method\nLINES: 133-168 (context: 130-171)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f5bc5f54c868bbd2bf09f697bd68ac328fce1eb9a046fe151b287554d1df2936\nREASON: Matched terms: expr, index, py, sympy\nSOURCE:\n 130 |         return self.func(function, *limits)\n 131 | \n 132 | \n 133 |     def index(expr, x):\n 134 |         \"\"\"\n 135 |         Return the index of a dummy variable in the list of limits.\n 136 | \n 137 |         Usage\n 138 |         =====\n 139 | \n 140 |         ``index(expr, x)``  returns the index of the dummy variable ``x`` in the\n 141 |         limits of ``expr``. Note that we start counting with 0 at the inner-most\n 142 |         limits tuple.\n 143 | \n 144 |         Examples\n 145 |         ========\n 146 | \n 147 |         >>> from sympy.abc import x, y, a, b, c, d\n 148 |         >>> from sympy import Sum, Product\n 149 |         >>> Sum(x*y, (x, a, b), (y, c, d)).index(x)\n 150 |         0\n 151 |         >>> Sum(x*y, (x, a, b), (y, c, d)).index(y)\n 152 |         1\n 153 |         >>> Product(x*y, (x, a, b), (y, c, d)).index(x)\n 154 |         0\n 155 |         >>> Product(x*y, (x, a, b), (y, c, d)).index(y)\n 156 |         1\n 157 | \n 158 |         See Also\n 159 |         ========\n 160 | \n 161 |         reorder_limit, reorder, reverse_order\n 162 |         \"\"\"\n 163 |         variables = [limit[0] for limit in expr.limits]\n 164 | \n 165 |         if variables.count(x) != 1:\n 166 |             raise ValueError(expr, \"Number of instances of variable not equal to one\")\n 167 |         else:\n 168 |             return variables.index(x)\n 169 | \n 170 |     def reorder(expr, *arg):\n 171 |         \"\"\"\n---\nFILE: sympy/core/containers.py (python)\nSYMBOL: sympy.core.containers.Tuple.index\nTYPE: method\nLINES: 123-144 (context: 120-147)\nPROVENANCE: disk_verified | FRESH: True | SHA256: fe9f3b596d2030d7e126e7f97350f2f66fad8227b07afc730f79b8c14c954508\nREASON: Matched terms: index, py, sympy, tuple\nSOURCE:\n 120 |         \"\"\"T.count(value) -> integer -- return number of occurrences of value\"\"\"\n 121 |         return self.args.count(value)\n 122 | \n 123 |     def index(self, value, start=None, stop=None):\n 124 |         \"\"\"T.index(value, [start, [stop]]) -> integer -- return first index of value.\n 125 |            Raises ValueError if the value is not present.\"\"\"\n 126 |         # XXX: One would expect:\n 127 |         #\n 128 |         # return self.args.index(value, start, stop)\n 129 |         #\n 130 |         # here. Any trouble with that? Yes:\n 131 |         #\n 132 |         # >>> (1,).index(1, None, None)\n 133 |         # Traceback (most recent call last):\n 134 |         #   File \"<stdin>\", line 1, in <module>\n 135 |         # TypeError: slice indices must be integers or None or have an __index__ method\n 136 |         #\n 137 |         # See: http://bugs.python.org/issue13340\n 138 | \n 139 |         if start is None and stop is None:\n 140 |             return self.args.index(value)\n 141 |         elif stop is None:\n 142 |             return self.args.index(value, start)\n 143 |         else:\n 144 |             return self.args.index(value, start, stop)\n 145 | \n 146 | converter[tuple] = lambda tup: Tuple(*tup)\n 147 | \n---\nFILE: sympy/core/expr.py (python)\nSYMBOL: sympy.core.expr.Expr.radsimp\nTYPE: method\nLINES: 3433-3436 (context: 3430-3439)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 394f4388142b73d0964edc212f561e0a4d9ccb2e941c9f2a910dfca049a1a7cd\nREASON: Matched terms: expr, py, radsimp, sympy\nSOURCE:\n3430 |         from sympy.simplify import trigsimp\n3431 |         return trigsimp(self, **args)\n3432 | \n3433 |     def radsimp(self, **kwargs):\n3434 |         \"\"\"See the radsimp function in sympy.simplify\"\"\"\n3435 |         from sympy.simplify import radsimp\n3436 |         return radsimp(self, **kwargs)\n3437 | \n3438 |     def powsimp(self, *args, **kwargs):\n3439 |         \"\"\"See the powsimp function in sympy.simplify\"\"\"\n---\nFILE: sympy/core/expr.py (python)\nSYMBOL: sympy.core.expr.Expr.simplify\nTYPE: method\nLINES: 3393-3396 (context: 3390-3399)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 394f4388142b73d0964edc212f561e0a4d9ccb2e941c9f2a910dfca049a1a7cd\nREASON: Matched terms: expr, py, simplify, sympy\nSOURCE:\n3390 |         from sympy.integrals import integrate\n3391 |         return integrate(self, *args, **kwargs)\n3392 | \n3393 |     def simplify(self, **kwargs):\n3394 |         \"\"\"See the simplify function in sympy.simplify\"\"\"\n3395 |         from sympy.simplify import simplify\n3396 |         return simplify(self, **kwargs)\n3397 | \n3398 |     def nsimplify(self, constants=[], tolerance=None, full=False):\n3399 |         \"\"\"See the nsimplify function in sympy.simplify\"\"\"\n---\nFILE: sympy/core/expr.py (python)\nSYMBOL: sympy.core.expr.unchanged\nTYPE: function\nLINES: 3776-3802 (context: 3773-3805)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 394f4388142b73d0964edc212f561e0a4d9ccb2e941c9f2a910dfca049a1a7cd\nREASON: Matched terms: expr, py, sympy, unchanged\nSOURCE:\n3773 |             return dif\n3774 | \n3775 | \n3776 | def unchanged(func, *args):\n3777 |     \"\"\"Return True if `func` applied to the `args` is unchanged.\n3778 |     Can be used instead of `assert foo == foo`.\n3779 | \n3780 |     Examples\n3781 |     ========\n3782 | \n3783 |     >>> from sympy import Piecewise, cos, pi\n3784 |     >>> from sympy.core.expr import unchanged\n3785 |     >>> from sympy.abc import x\n3786 | \n3787 |     >>> unchanged(cos, 1)  # instead of assert cos(1) == cos(1)\n3788 |     True\n3789 | \n3790 |     >>> unchanged(cos, pi)\n3791 |     False\n3792 | \n3793 |     Comparison of args uses the builtin capabilities of the object's\n3794 |     arguments to test for equality so args can be defined loosely. Here,\n3795 |     the ExprCondPair arguments of Piecewise compare as equal to the\n3796 |     tuples that can be used to create the Piecewise:\n3797 | \n3798 |     >>> unchanged(Piecewise, (x, x > 1), (0, True))\n3799 |     True\n3800 |     \"\"\"\n3801 |     f = func(*args)\n3802 |     return f.func == func and f.args == args\n3803 | \n3804 | \n3805 | class ExprBuilder(object):",
+    "selected_files": [
+      "sympy/concrete/expr_with_intlimits.py",
+      "sympy/core/containers.py",
+      "sympy/core/expr.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 171,
+        "context_start_line": 130,
+        "end_line": 168,
+        "file_path": "sympy/concrete/expr_with_intlimits.py",
+        "file_sha256": "f5bc5f54c868bbd2bf09f697bd68ac328fce1eb9a046fe151b287554d1df2936",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_c06eb1e6bc300025",
+        "qualified_name": "sympy.concrete.expr_with_intlimits.ExprWithIntLimits.index",
+        "reason": "Matched terms: expr, index, py, sympy",
+        "score": 1.08,
+        "start_line": 133
+      },
+      {
+        "context_end_line": 147,
+        "context_start_line": 120,
+        "end_line": 144,
+        "file_path": "sympy/core/containers.py",
+        "file_sha256": "fe9f3b596d2030d7e126e7f97350f2f66fad8227b07afc730f79b8c14c954508",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_4ad0232441a23088",
+        "qualified_name": "sympy.core.containers.Tuple.index",
+        "reason": "Matched terms: index, py, sympy, tuple",
+        "score": 1.08,
+        "start_line": 123
+      },
+      {
+        "context_end_line": 3439,
+        "context_start_line": 3430,
+        "end_line": 3436,
+        "file_path": "sympy/core/expr.py",
+        "file_sha256": "394f4388142b73d0964edc212f561e0a4d9ccb2e941c9f2a910dfca049a1a7cd",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_f2e492d7016a8afa",
+        "qualified_name": "sympy.core.expr.Expr.radsimp",
+        "reason": "Matched terms: expr, py, radsimp, sympy",
+        "score": 1.08,
+        "start_line": 3433
+      },
+      {
+        "context_end_line": 3399,
+        "context_start_line": 3390,
+        "end_line": 3396,
+        "file_path": "sympy/core/expr.py",
+        "file_sha256": "394f4388142b73d0964edc212f561e0a4d9ccb2e941c9f2a910dfca049a1a7cd",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_07e37c541dcc1b52",
+        "qualified_name": "sympy.core.expr.Expr.simplify",
+        "reason": "Matched terms: expr, py, simplify, sympy",
+        "score": 1.08,
+        "start_line": 3393
+      },
+      {
+        "context_end_line": 3805,
+        "context_start_line": 3773,
+        "end_line": 3802,
+        "file_path": "sympy/core/expr.py",
+        "file_sha256": "394f4388142b73d0964edc212f561e0a4d9ccb2e941c9f2a910dfca049a1a7cd",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_d435638e5fc19d38",
+        "qualified_name": "sympy.core.expr.unchanged",
+        "reason": "Matched terms: expr, py, sympy, unchanged",
+        "score": 1.08,
+        "start_line": 3776
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1935,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "sympy__sympy-17318__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-17318",
+  "timestamp_utc": "2026-12-27T20:32:12.076542+00:00",
+  "token_budget": 2000
+}

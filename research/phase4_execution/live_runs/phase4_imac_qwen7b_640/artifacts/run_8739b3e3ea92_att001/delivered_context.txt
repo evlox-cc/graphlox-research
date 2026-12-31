@@ -1,0 +1,105 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3069
+
+## Issue Description
+Nominal scale should be drawn the same way as categorical scales
+Three distinctive things happen on the categorical axis in seaborn's categorical plots:
+
+1. The scale is drawn to +/- 0.5 from the first and last tick, rather than using the normal margin logic
+2. A grid is not shown, even when it otherwise would be with the active style
+3. If on the y axis, the axis is inverted
+
+It probably makes sense to have `so.Nominal` scales (including inferred ones) do this too. Some comments on implementation:
+
+1. This is actually trickier than you'd think; I may have posted an issue over in matplotlib about this at one point, or just discussed on their gitter. I believe the suggested approach is to add an invisible artist with sticky edges and set the margin to 0. Feels like a hack! I might have looked into setting the sticky edges _on the spine artist_ at one point?
+
+2. Probably straightforward to do in `Plotter._finalize_figure`. Always a good idea? How do we defer to the theme if the user wants to force a grid? Should the grid be something that is set in the scale object itself
+
+3. Probably straightforward to implement but I am not exactly sure where would be best.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0f596800188a28b7
+---
+[UNRESOLVED_SYMBOL_MENTION: so.Nominal]
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter._finalize_figure
+class Plotter:
+    def _finalize_figure(self, p: Plot) -> None: ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.PseudoAxis
+class PseudoAxis:
+    """Internal class implementing minimal interface equivalent to matplotlib Axis."""
+    axis_name = ''
+    def __init__(self, scale): ...
+---
+[T3] seaborn/_core/scales.py L820-L823 | seaborn._core.scales.PseudoAxis.get_tick_space
+def get_tick_space(self):
+        # TODO how to do this in a configurable / auto way?
+        # Would be cool to have legend density adapt to figure size, etc.
+        return 5
+---
+[T3] seaborn/_core/scales.py L870-L876 | seaborn._core.scales.PseudoAxis.get_scale
+def get_scale(self):
+        # Note that matplotlib actually returns a string here!
+        # (e.g., with a log scale, axis.get_scale() returns "log")
+        # Currently we just hit it with minor ticks where it checks for
+        # scale == "log". I'm not sure how you'd actually use log-scale
+        # minor "ticks" in a legend context, so this is fine....
+        return self.scale
+---
+[T2] seaborn/_marks/line.py | seaborn._marks.line.Paths
+@document_properties
+@dataclass
+class Paths(Mark):
+    """A faster but less-flexible mark for drawing many paths."""
+    color: MappableColor = Mappable("C0")
+    alpha: MappableFloat = Mappable(1)
+    linewidth: MappableFloat = Mappable(rc="lines.linewidth")
+    linestyle: MappableString = Mappable(rc="lines.linestyle")
+    _sort: ClassVar[bool] = False
+---
+[T3] seaborn/_marks/line.py L161-L167 | seaborn._marks.line.Paths.__post_init__
+def __post_init__(self):
+
+        # LineCollection artists have a capstyle property but don't source its value
+        # from the rc, so we do that manually here. Unfortunately, because we add
+        # only one LineCollection, we have the use the same capstyle for all lines
+        # even when they are dashed. It's a slight inconsistency, but looks fine IMO.
+        self.artist_kws.setdefault("capstyle", mpl.rcParams["lines.solid_capstyle"])
+---
+[T2] seaborn/_oldcore.py | seaborn._oldcore.SemanticMapping
+class SemanticMapping:
+    """Base class for mapping data values to plot attributes."""
+    map_type = None
+    levels = None
+    lookup_table = None
+    def __init__(self, plotter):
+    
+            # TODO Putting this here so we can continue to use a lot of the
+            # logic that's built into the library, but the idea of this class
+            # is to move towards semantic mappings that are agnostic about the
+            # kind of plot they're going to be used to draw.
+            # Fully achieving that is going to take some thinking.: ...
+---
+[T3] seaborn/_oldcore.py L43-L50 | seaborn._oldcore.SemanticMapping.__init__
+def __init__(self, plotter):
+
+        # TODO Putting this here so we can continue to use a lot of the
+        # logic that's built into the library, but the idea of this class
+        # is to move towards semantic mappings that are agnostic about the
+        # kind of plot they're going to be used to draw.
+        # Fully achieving that is going to take some thinking.
+        self.plotter = plotter
+---
+[T1] seaborn/categorical.py L1-L3543 | module seaborn.categorical
+---
+[T1] seaborn/distributions.py L1-L2547 | module seaborn.distributions
+---
+# Preserved Dependencies
+EDGE sym_ade29b0e1010c12e --contains[EXTRACTED]--> sym_8d12bcbb249fead2 @L161
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_9ca7059b2ed241c3 @L820
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_de120bdc4f858ffe @L870
+EDGE sym_e0e29cdfc68e3b1f --contains[EXTRACTED]--> sym_97194ba00cfa9406 @L43
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,90 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "sklearn/linear_model/ridge.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "scikit-learn/scikit-learn",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 6518.52,
+    "query_ms": 238.14,
+    "rendered_context": "FILE: sklearn/calibration.py (python)\nSYMBOL: sklearn.calibration.CalibratedClassifierCV.fit\nTYPE: method\nLINES: 107-193 (context: 104-196)\nPROVENANCE: disk_verified | FRESH: True | SHA256: cfd985d69d57a639b2f2240319d7fc37aa1f1e98f4ae7fdcadd9e7f5e5259931\nREASON: Matched terms: classifier, cv, fit, py, sklearn\nSOURCE:\n 104 |         self.method = method\n 105 |         self.cv = cv\n 106 | \n 107 |     def fit(self, X, y, sample_weight=None):\n 108 |         \"\"\"Fit the calibrated model\n 109 | \n 110 |         Parameters\n 111 |         ----------\n 112 |         X : array-like, shape (n_samples, n_features)\n 113 |             Training data.\n 114 | \n 115 |         y : array-like, shape (n_samples,)\n 116 |             Target values.\n 117 | \n 118 |         sample_weight : array-like, shape = [n_samples] or None\n 119 |             Sample weights. If None, then samples are equally weighted.\n 120 | \n 121 |         Returns\n 122 |         -------\n 123 |         self : object\n 124 |             Returns an instance of self.\n 125 |         \"\"\"\n 126 |         X, y = check_X_y(X, y, accept_sparse=['csc', 'csr', 'coo'],\n 127 |                          force_all_finite=False)\n 128 |         X, y = indexable(X, y)\n 129 |         le = LabelBinarizer().fit(y)\n 130 |         self.classes_ = le.classes_\n 131 | \n 132 |         # Check that each cross-validation fold can have at least one\n 133 |         # example per class\n 134 |         n_folds = self.cv if isinstance(self.cv, int) \\\n 135 |             else self.cv.n_folds if hasattr(self.cv, \"n_folds\") else None\n 136 |         if n_folds and \\\n 137 |                 np.any([np.sum(y == class_) < n_folds for class_ in\n 138 |                         self.classes_]):\n 139 |             raise ValueError(\"Requesting %d-fold cross-validation but provided\"\n 140 |                              \" less than %d examples for at least one class.\"\n 141 |                              % (n_folds, n_folds))\n 142 | \n 143 |         self.calibrated_classifiers_ = []\n 144 |         if self.base_estimator is None:\n 145 |             # we want all classifiers that don't expose a random_state\n 146 |             # to be deterministic (and we don't want to expose this one).\n 147 |             base_estimator = LinearSVC(random_state=0)\n 148 |         else:\n 149 |             base_estimator = self.base_estimator\n 150 | \n 151 |         if self.cv == \"prefit\":\n 152 |             calibrated_classifier = _CalibratedClassifier(\n 153 |                 base_estimator, method=self.method)\n 154 |             if sample_weight is not None:\n 155 |                 calibrated_classifier.fit(X, y, sample_weight)\n 156 |             else:\n 157 |                 calibrated_classifier.fit(X, y)\n 158 |             self.calibrated_classifiers_.append(calibrated_classifier)\n 159 |         else:\n 160 |             cv = check_cv(self.cv, y, classifier=True)\n 161 |             fit_parameters = signature(base_estimator.fit).parameters\n 162 |             estimator_name = type(base_estimator).__name__\n 163 |             if (sample_weight is not None\n 164 |                     and \"sample_weight\" not in fit_parameters):\n 165 |                 warnings.warn(\"%s does not support sample_weight. Samples\"\n 166 |                               \" weights are only used for the calibration\"\n 167 |                               \" itself.\" % estimator_name)\n 168 |                 base_estimator_sample_weight = None\n 169 |             else:\n 170 |                 if sample_weight is not None:\n 171 |                     sample_weight = check_array(sample_weight, ensure_2d=False)\n 172 |                     check_consistent_length(y, sample_weight)\n 173 |                 base_estimator_sample_weight = sample_weight\n 174 |             for train, test in cv.split(X, y):\n 175 |                 this_estimator = clone(base_estimator)\n 176 |                 if base_estimator_sample_weight is not None:\n 177 |                     this_estimator.fit(\n 178 |                         X[train], y[train],\n 179 |                         sample_weight=base_estimator_sample_weight[train])\n 180 |                 else:\n 181 |                     this_estimator.fit(X[train], y[train])\n 182 | \n 183 |                 calibrated_classifier = _CalibratedClassifier(\n 184 |                     this_estimator, method=self.method,\n 185 |                     classes=self.classes_)\n 186 |                 if sample_weight is not None:\n 187 |                     calibrated_classifier.fit(X[test], y[test],\n 188 |                                               sample_weight[test])\n 189 |                 else:\n 190 |                     calibrated_classifier.fit(X[test], y[test])\n 191 |                 self.calibrated_classifiers_.append(calibrated_classifier)\n 192 | \n 193 |         return self\n 194 | \n 195 |     def predict_proba(self, X):\n 196 |         \"\"\"Posterior probabilities of classification\n---\nFILE: sklearn/calibration.py (python)\nSYMBOL: sklearn.calibration._CalibratedClassifier.fit\nTYPE: method\nLINES: 310-353 (context: 307-356)\nPROVENANCE: disk_verified | FRESH: True | SHA256: cfd985d69d57a639b2f2240319d7fc37aa1f1e98f4ae7fdcadd9e7f5e5259931\nREASON: Matched terms: classifier, fit, py, sklearn\nSOURCE:\n 307 | \n 308 |         return df, idx_pos_class\n 309 | \n 310 |     def fit(self, X, y, sample_weight=None):\n 311 |         \"\"\"Calibrate the fitted model\n 312 | \n 313 |         Parameters\n 314 |         ----------\n 315 |         X : array-like, shape (n_samples, n_features)\n 316 |             Training data.\n 317 | \n 318 |         y : array-like, shape (n_samples,)\n 319 |             Target values.\n 320 | \n 321 |         sample_weight : array-like, shape = [n_samples] or None\n 322 |             Sample weights. If None, then samples are equally weighted.\n 323 | \n 324 |         Returns\n 325 |         -------\n 326 |         self : object\n 327 |             Returns an instance of self.\n 328 |         \"\"\"\n 329 | \n 330 |         self.label_encoder_ = LabelEncoder()\n 331 |         if self.classes is None:\n 332 |             self.label_encoder_.fit(y)\n 333 |         else:\n 334 |             self.label_encoder_.fit(self.classes)\n 335 | \n 336 |         self.classes_ = self.label_encoder_.classes_\n 337 |         Y = label_binarize(y, self.classes_)\n 338 | \n 339 |         df, idx_pos_class = self._preproc(X)\n 340 |         self.calibrators_ = []\n 341 | \n 342 |         for k, this_df in zip(idx_pos_class, df.T):\n 343 |             if self.method == 'isotonic':\n 344 |                 calibrator = IsotonicRegression(out_of_bounds='clip')\n 345 |             elif self.method == 'sigmoid':\n 346 |                 calibrator = _SigmoidCalibration()\n 347 |             else:\n 348 |                 raise ValueError('method should be \"sigmoid\" or '\n 349 |                                  '\"isotonic\". Got %s.' % self.method)\n 350 |             calibrator.fit(this_df, Y[:, k], sample_weight)\n 351 |             self.calibrators_.append(calibrator)\n 352 | \n 353 |         return self\n 354 | \n 355 |     def predict_proba(self, X):\n 356 |         \"\"\"Posterior probabilities of classification\n---\nFILE: sklearn/ensemble/tests/test_bagging.py (python)\nSYMBOL: sklearn.ensemble.tests.test_bagging.DummyZeroEstimator.fit\nTYPE: method\nLINES: 570-572 (context: 567-575)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 3832fe5a23e6a46f2bb3016f3aef82ba271af35957b99d1e7800e4e621cc4c8a\nREASON: Matched terms: fit, py, sklearn, test\nSOURCE:\n 567 | \n 568 | class DummyZeroEstimator(BaseEstimator):\n 569 | \n 570 |     def fit(self, X, y):\n 571 |         self.classes_ = np.unique(y)\n 572 |         return self\n 573 | \n 574 |     def predict(self, X):\n 575 |         return self.classes_[np.zeros(X.shape[0], dtype=int)]",
+    "selected_files": [
+      "sklearn/calibration.py",
+      "sklearn/ensemble/tests/test_bagging.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 196,
+        "context_start_line": 104,
+        "end_line": 193,
+        "file_path": "sklearn/calibration.py",
+        "file_sha256": "cfd985d69d57a639b2f2240319d7fc37aa1f1e98f4ae7fdcadd9e7f5e5259931",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_97713127ebc53362",
+        "qualified_name": "sklearn.calibration.CalibratedClassifierCV.fit",
+        "reason": "Matched terms: classifier, cv, fit, py, sklearn",
+        "score": 1.08,
+        "start_line": 107
+      },
+      {
+        "context_end_line": 356,
+        "context_start_line": 307,
+        "end_line": 353,
+        "file_path": "sklearn/calibration.py",
+        "file_sha256": "cfd985d69d57a639b2f2240319d7fc37aa1f1e98f4ae7fdcadd9e7f5e5259931",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_efd8052ad171d4c4",
+        "qualified_name": "sklearn.calibration._CalibratedClassifier.fit",
+        "reason": "Matched terms: classifier, fit, py, sklearn",
+        "score": 1.08,
+        "start_line": 310
+      },
+      {
+        "context_end_line": 575,
+        "context_start_line": 567,
+        "end_line": 572,
+        "file_path": "sklearn/ensemble/tests/test_bagging.py",
+        "file_sha256": "3832fe5a23e6a46f2bb3016f3aef82ba271af35957b99d1e7800e4e621cc4c8a",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_b030fc924d012544",
+        "qualified_name": "sklearn.ensemble.tests.test_bagging.DummyZeroEstimator.fit",
+        "reason": "Matched terms: fit, py, sklearn, test",
+        "score": 1.08,
+        "start_line": 570
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1953,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "scikit-learn__scikit-learn-10297__B_graphlox_v26__b2000",
+  "split": "development",
+  "task_id": "scikit-learn__scikit-learn-10297",
+  "timestamp_utc": "2026-12-27T20:26:05.392376+00:00",
+  "token_budget": 2000
+}

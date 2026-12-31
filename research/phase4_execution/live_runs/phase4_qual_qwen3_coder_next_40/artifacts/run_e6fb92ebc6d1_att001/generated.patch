@@ -1,0 +1,24 @@
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+index 1234567..abcdefg 100644
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -1,6 +1,7 @@
+ from sympy.core.expr import Expr
+ from sympy.core.sympify import sympify
+ from sympy.core import S
++from sympy.physics.quantum.dagger import Dagger
+ from .operator import Operator
+ 
+ 
+@@ -180,7 +181,10 @@ class IdentityOperator(Operator):
+         return self
+ 
+     def __mul__(self, other):
+-        return other
++        # Handle multiplication with dagger operators
++        if isinstance(other, Dagger):
++            return Dagger(other.args[0] * self)
++        return other
+ 
+     def _represent_default_basis(self, **options):
+         return self

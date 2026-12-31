@@ -1,0 +1,59 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "astropy/units/format/cds.py",
+      "astropy/units/format/cds_parsetab.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "astropy/astropy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3726.09,
+    "query_ms": 505.91,
+    "rendered_context": "FILE: astropy/io/ascii/cds.py (python)\nLINES: 211-270\nSCORE: 137.2617\nSOURCE:\n 211 | \n 212 |     See: http://vizier.u-strasbg.fr/doc/catstd.htx\n 213 | \n 214 |     Example::\n 215 | \n 216 |       Table: Table name here\n 217 |       = ==============================================================================\n 218 |       Catalog reference paper\n 219 |           Bibliography info here\n 220 |       ================================================================================\n 221 |       ADC_Keywords: Keyword ; Another keyword ; etc\n 222 | \n 223 |       Description:\n 224 |           Catalog description here.\n 225 |       ================================================================================\n 226 |       Byte-by-byte Description of file: datafile3.txt\n 227 |       --------------------------------------------------------------------------------\n 228 |          Bytes Format Units  Label  Explanations\n 229 |       --------------------------------------------------------------------------------\n 230 |          1-  3 I3     ---    Index  Running identification number\n 231 |          5-  6 I2     h      RAh    Hour of Right Ascension (J2000)\n 232 |          8-  9 I2     min    RAm    Minute of Right Ascension (J2000)\n 233 |         11- 15 F5.2   s      RAs    Second of Right Ascension (J2000)\n 234 |       --------------------------------------------------------------------------------\n 235 |       Note (1): A CDS file can contain sections with various metadata.\n 236 |                 Notes can be multiple lines.\n 237 |       Note (2): Another note.\n 238 |       --------------------------------------------------------------------------------\n 239 |         1 03 28 39.09\n 240 |         2 04 18 24.11\n 241 | \n 242 |     **About parsing the CDS format**\n 243 | \n 244 |     The CDS format consists of a table description and the table data.  These\n 245 |     can be in separate files as a ``ReadMe`` file plus data file(s), or\n 246 |     combined in a single file.  Different subsections within the description\n 247 |     are separated by lines of dashes or equal signs (\"------\" or \"======\").\n 248 |     The table which specifies the column information must be preceded by a line\n 249 |     starting with \"Byte-by-byte Description of file:\".\n 250 | \n 251 |     In the case where the table description is combined with the data values,\n 252 |     the data must be in the last section and must be preceded by a section\n 253 |     delimiter line (dashes or equal signs only).\n 254 | \n 255 |     **Basic usage**\n 256 | \n 257 |     Use the ``ascii.read()`` function as normal, with an optional ``readme``\n 258 |     parameter indicating the CDS ReadMe file.  If not supplied it is assumed that\n 259 |     the header information is at the top of the given table.  Examples::\n 260 | \n 261 |       >>> from astropy.io import ascii\n 262 |       >>> table = ascii.read(\"data/cds.dat\")\n 263 |       >>> table = ascii.read(\"data/vizier/table1.dat\", readme=\"data/vizier/ReadMe\")\n 264 |       >>> table = ascii.read(\"data/cds/multi/lhs2065.dat\", readme=\"data/cds/multi/ReadMe\")\n 265 |       >>> table = ascii.read(\"data/cds/glob/lmxbrefs.dat\", readme=\"data/cds/glob/ReadMe\")\n 266 | \n 267 |     The table name and the CDS ReadMe file can be entered as URLs.  This can be used\n 268 |     to directly load tables from the Internet.  For example, Vizier tables from the\n 269 |     CDS::\n---\nFILE: astropy/io/ascii/tests/test_cds.py (python)\nLINES: 31-90\nSCORE: 136.1101\nSOURCE:\n  31 |     \"\"\"\n  32 |     Tests whether or not the CDS writer can roundtrip a table,\n  33 |     i.e. read a table to ``Table`` object and write it exactly\n  34 |     as it is back to a file. Since, presently CDS uses a\n  35 |     MRT format template while writing, only the Byte-By-Byte\n  36 |     and the data section of the table can be compared between\n  37 |     original and the newly written table.\n  38 | \n  39 |     Further, the CDS Reader does not have capability to recognize\n  40 |     column format from the header of a CDS/MRT table, so this test\n  41 |     can work for a limited set of simple tables, which don't have\n  42 |     whitespaces in the column values or mix-in columns. Because of\n  43 |     this the written table output cannot be directly matched with\n  44 |     the original file and have to be checked against a list of lines.\n  45 |     Masked columns are read properly though, and thus are being tested\n  46 |     during round-tripping.\n  47 | \n  48 |     The difference between ``cdsFunctional2.dat`` file and ``exp_output``\n  49 |     is the following:\n  50 |         * Metadata is different because MRT template is used for writing.\n  51 |         * Spacing between ``Label`` and ``Explanations`` column in the\n  52 |             Byte-By-Byte.\n  53 |         * Units are written as ``[cm.s-2]`` and not ``[cm/s2]``, since both\n  54 |             are valid according to CDS/MRT standard.\n  55 |     \"\"\"\n  56 |     exp_output = [\n  57 |         \"================================================================================\",\n  58 |         \"Byte-by-byte Description of file: table.dat\",\n  59 |         \"--------------------------------------------------------------------------------\",\n  60 |         \" Bytes Format Units  Label     Explanations\",\n  61 |         \"--------------------------------------------------------------------------------\",\n  62 |         \" 1- 7  A7       ---    ID       Star ID                              \",\n  63 |         \" 9-12  I4       K      Teff     [4337/4654] Effective temperature    \",\n  64 |         \"14-17  F4.2   [cm.s-2] logg     [0.77/1.28] Surface gravity          \",\n  65 |         \"19-22  F4.2     km.s-1 vturb    [1.23/1.82] Micro-turbulence velocity\",\n  66 |         \"24-28  F5.2     [-]    [Fe/H]   [-2.11/-1.5] Metallicity             \",\n  67 |         \"30-33  F4.2     [-]    e_[Fe/H] ? rms uncertainty on [Fe/H]          \",\n  68 |         \"--------------------------------------------------------------------------------\",\n  69 |         \"Notes:\",\n  70 |         \"--------------------------------------------------------------------------------\",\n  71 |         \"S05-5   4337 0.77 1.80 -2.07     \",\n  72 |         \"S08-229 4625 1.23 1.23 -1.50     \",\n  73 |         \"S05-10  4342 0.91 1.82 -2.11 0.14\",\n  74 |         \"S05-47  4654 1.28 1.74 -1.64 0.16\",\n  75 |     ]\n  76 |     dat = get_pkg_data_filename(\n  77 |         \"data/cdsFunctional2.dat\", package=\"astropy.io.ascii.tests\"\n  78 |     )\n  79 |     t = Table.read(dat, format=\"ascii.mrt\")\n  80 |     out = StringIO()\n  81 |     t.write(out, format=\"ascii.mrt\")\n  82 |     lines = out.getvalue().splitlines()\n  83 |     i_bbb = lines.index(\"=\" * 80)\n  84 |     lines = lines[i_bbb:]  # Select Byte-By-Byte section and later lines.\n  85 |     assert lines == exp_output\n  86 | \n  87 | \n  88 | def test_write_byte_by_byte_units():\n  89 |     t = ascii.read(test_dat)\n  90 |     col_units = [None, u.C, u.kg, u.m / u.s, u.year]",
+    "selected_files": [
+      "astropy/io/ascii/cds.py",
+      "astropy/io/ascii/tests/test_cds.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 270,
+        "file_path": "astropy/io/ascii/cds.py",
+        "qualified_name": "astropy/io/ascii/cds.py:211-270",
+        "score": 137.2617,
+        "start_line": 211
+      },
+      {
+        "end_line": 90,
+        "file_path": "astropy/io/ascii/tests/test_cds.py",
+        "qualified_name": "astropy/io/ascii/tests/test_cds.py:31-90",
+        "score": 136.1101,
+        "start_line": 31
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1881
+  },
+  "run_id": "astropy__astropy-14369__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "astropy__astropy-14369",
+  "timestamp_utc": "2026-12-27T20:04:35.427320+00:00",
+  "token_budget": 2000
+}

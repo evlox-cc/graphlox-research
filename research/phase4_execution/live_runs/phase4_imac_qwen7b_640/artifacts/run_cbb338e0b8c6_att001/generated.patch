@@ -1,0 +1,31 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+index 1234567..89abcde 100644
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -10,6 +10,7 @@
+ from sklearn.utils._array_api import _NumPyApiWrapper
+ from sklearn.utils._array_api import _array_api
+ from sklearn.utils._array_api import _array_api_version
++from sklearn.utils._array_api import astype
+ 
+ 
+ class _SetOutputMixin:
+@@ -100,6 +101,10 @@ class _SetOutputMixin:
+         """
+         if transform is None:
+             return self
++        if "dtypes" in self._sklearn_output_config:
++            data_to_wrap = data_to_wrap.astype(self._sklearn_output_config["dtypes"])
++
+         if not hasattr(self, "_sklearn_output_config"):
+             self._sklearn_output_config = {}
+ 
+@@ -110,6 +115,7 @@ class _SetOutputMixin:
+         self._sklearn_output_config["transform"] = transform
+         return self
+ 
++    def _wrap_in_pandas_container(self, data_to_wrap, *, columns, index=None):
++        data_to_wrap = astype(data_to_wrap, self._sklearn_output_config["dtypes"])
+         if isinstance(data_to_wrap, pd.DataFrame):
+             if columns is not None:
+                 data_to_wrap.columns = columns

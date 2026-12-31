@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/physics/quantum/dagger.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/physics/quantum/operator.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 8409.61,
+    "query_ms": 168.35,
+    "rendered_context": "FILE: sympy/physics/quantum/operator.py (python)\nLINES: 211-270\nSCORE: 65.6269\nSOURCE:\n 211 |         else:\n 212 |             return Operator._eval_inverse(self)\n 213 | \n 214 |     def _eval_power(self, exp):\n 215 |         if isinstance(self, UnitaryOperator):\n 216 |             if exp == -1:\n 217 |                 return Operator._eval_power(self, exp)\n 218 |             elif abs(exp) % 2 == 0:\n 219 |                 return self*(Operator._eval_inverse(self))\n 220 |             else:\n 221 |                 return self\n 222 |         else:\n 223 |             return Operator._eval_power(self, exp)\n 224 | \n 225 | \n 226 | class UnitaryOperator(Operator):\n 227 |     \"\"\"A unitary operator that satisfies U*Dagger(U) == 1.\n 228 | \n 229 |     Parameters\n 230 |     ==========\n 231 | \n 232 |     args : tuple\n 233 |         The list of numbers or parameters that uniquely specify the\n 234 |         operator. For time-dependent operators, this will include the time.\n 235 | \n 236 |     Examples\n 237 |     ========\n 238 | \n 239 |     >>> from sympy.physics.quantum import Dagger, UnitaryOperator\n 240 |     >>> U = UnitaryOperator('U')\n 241 |     >>> U*Dagger(U)\n 242 |     1\n 243 |     \"\"\"\n 244 | \n 245 |     def _eval_adjoint(self):\n 246 |         return self._eval_inverse()\n 247 | \n 248 | \n 249 | class IdentityOperator(Operator):\n 250 |     \"\"\"An identity operator I that satisfies op * I == I * op == op for any\n 251 |     operator op.\n 252 | \n 253 |     Parameters\n 254 |     ==========\n 255 | \n 256 |     N : Integer\n 257 |         Optional parameter that specifies the dimension of the Hilbert space\n 258 |         of operator. This is used when generating a matrix representation.\n 259 | \n 260 |     Examples\n 261 |     ========\n 262 | \n 263 |     >>> from sympy.physics.quantum import IdentityOperator\n 264 |     >>> IdentityOperator()\n 265 |     I\n 266 |     \"\"\"\n 267 |     @property\n 268 |     def dimension(self):\n 269 |         return self.N\n---\nFILE: sympy/physics/quantum/operator.py (python)\nLINES: 1-60\nSCORE: 63.4077\nSOURCE:\n   1 | \"\"\"Quantum mechanical operators.\n   2 | \n   3 | TODO:\n   4 | \n   5 | * Fix early 0 in apply_operators.\n   6 | * Debug and test apply_operators.\n   7 | * Get cse working with classes in this file.\n   8 | * Doctests and documentation of special methods for InnerProduct, Commutator,\n   9 |   AntiCommutator, represent, apply_operators.\n  10 | \"\"\"\n  11 | \n  12 | from __future__ import print_function, division\n  13 | \n  14 | from sympy import Derivative, Expr, Integer, oo, Mul, expand, Add\n  15 | from sympy.printing.pretty.stringpict import prettyForm\n  16 | from sympy.physics.quantum.dagger import Dagger\n  17 | from sympy.physics.quantum.qexpr import QExpr, dispatch_method\n  18 | from sympy.matrices import eye\n  19 | \n  20 | __all__ = [\n  21 |     'Operator',\n  22 |     'HermitianOperator',\n  23 |     'UnitaryOperator',\n  24 |     'IdentityOperator',\n  25 |     'OuterProduct',\n  26 |     'DifferentialOperator'\n  27 | ]\n  28 | \n  29 | #-----------------------------------------------------------------------------\n  30 | # Operators and outer products\n  31 | #-----------------------------------------------------------------------------\n  32 | \n  33 | \n  34 | class Operator(QExpr):\n  35 |     \"\"\"Base class for non-commuting quantum operators.\n  36 | \n  37 |     An operator maps between quantum states [1]_. In quantum mechanics,\n  38 |     observables (including, but not limited to, measured physical values) are\n  39 |     represented as Hermitian operators [2]_.\n  40 | \n  41 |     Parameters\n  42 |     ==========\n  43 | \n  44 |     args : tuple\n  45 |         The list of numbers or parameters that uniquely specify the\n  46 |         operator. For time-dependent operators, this will include the time.\n  47 | \n  48 |     Examples\n  49 |     ========\n  50 | \n  51 |     Create an operator and examine its attributes::\n  52 | \n  53 |         >>> from sympy.physics.quantum import Operator\n  54 |         >>> from sympy import I\n  55 |         >>> A = Operator('A')\n  56 |         >>> A\n  57 |         A\n  58 |         >>> A.hilbert_space\n  59 |         H\n  60 |         >>> A.label\n---\nFILE: sympy/physics/quantum/qapply.py (python)\nLINES: 1-60\nSCORE: 55.9243\nSOURCE:\n   1 | \"\"\"Logic for applying operators to states.\n   2 | \n   3 | Todo:\n   4 | * Sometimes the final result needs to be expanded, we should do this by hand.\n   5 | \"\"\"\n   6 | \n   7 | from __future__ import print_function, division\n   8 | \n   9 | from sympy import Add, Mul, Pow, sympify, S\n  10 | \n  11 | from sympy.physics.quantum.anticommutator import AntiCommutator\n  12 | from sympy.physics.quantum.commutator import Commutator\n  13 | from sympy.physics.quantum.dagger import Dagger\n  14 | from sympy.physics.quantum.innerproduct import InnerProduct\n  15 | from sympy.physics.quantum.operator import OuterProduct, Operator\n  16 | from sympy.physics.quantum.state import State, KetBase, BraBase, Wavefunction\n  17 | from sympy.physics.quantum.tensorproduct import TensorProduct\n  18 | \n  19 | __all__ = [\n  20 |     'qapply'\n  21 | ]\n  22 | \n  23 | \n  24 | #-----------------------------------------------------------------------------\n  25 | # Main code\n  26 | #-----------------------------------------------------------------------------\n  27 | \n  28 | def qapply(e, **options):\n  29 |     \"\"\"Apply operators to states in a quantum expression.\n  30 | \n  31 |     Parameters\n  32 |     ==========\n  33 | \n  34 |     e : Expr\n  35 |         The expression containing operators and states. This expression tree\n  36 |         will be walked to find operators acting on states symbolically.\n  37 |     options : dict\n  38 |         A dict of key/value pairs that determine how the operator actions\n  39 |         are carried out.\n  40 | \n  41 |         The following options are valid:\n  42 | \n  43 |         * ``dagger``: try to apply Dagger operators to the left\n  44 |           (default: False).\n  45 |         * ``ip_doit``: call ``.doit()`` in inner products when they are\n  46 |           encountered (default: True).\n  47 | \n  48 |     Returns\n  49 |     =======\n  50 | \n  51 |     e : Expr\n  52 |         The original expression, but with the operators applied to states.\n  53 | \n  54 |     Examples\n  55 |     ========\n  56 | \n  57 |         >>> from sympy.physics.quantum import qapply, Ket, Bra\n  58 |         >>> b = Bra('b')\n  59 |         >>> k = Ket('k')\n  60 |         >>> A = k * b",
+    "selected_files": [
+      "sympy/physics/quantum/operator.py",
+      "sympy/physics/quantum/qapply.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 270,
+        "file_path": "sympy/physics/quantum/operator.py",
+        "qualified_name": "sympy/physics/quantum/operator.py:211-270",
+        "score": 65.6269,
+        "start_line": 211
+      },
+      {
+        "end_line": 60,
+        "file_path": "sympy/physics/quantum/operator.py",
+        "qualified_name": "sympy/physics/quantum/operator.py:1-60",
+        "score": 63.4077,
+        "start_line": 1
+      },
+      {
+        "end_line": 60,
+        "file_path": "sympy/physics/quantum/qapply.py",
+        "qualified_name": "sympy/physics/quantum/qapply.py:1-60",
+        "score": 55.9243,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1851
+  },
+  "run_id": "sympy__sympy-19783__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "sympy__sympy-19783",
+  "timestamp_utc": "2026-12-27T20:33:13.977047+00:00",
+  "token_budget": 2000
+}

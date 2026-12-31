@@ -1,0 +1,282 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-5840
+
+## Issue Description
+5.1.2 ImportError while loading conftest (windows import folder casing issues)
+5.1.1 works fine. after upgrade to 5.1.2, the path was converted to lower case
+```
+Installing collected packages: pytest
+  Found existing installation: pytest 5.1.1
+    Uninstalling pytest-5.1.1:
+      Successfully uninstalled pytest-5.1.1
+Successfully installed pytest-5.1.2
+PS C:\Azure\KMS\ComponentTest\Python> pytest --collect-only .\PIsys -m smoke
+ImportError while loading conftest 'c:\azure\kms\componenttest\python\pisys\conftest.py'.
+ModuleNotFoundError: No module named 'python'
+PS C:\Azure\KMS\ComponentTest\Python>
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fc46b8f292620415
+---
+[UNRESOLVED_SYMBOL_MENTION: ComponentTest]
+---
+[UNRESOLVED_SYMBOL_MENTION: ModuleNotFoundError]
+---
+[T2] doc/en/example/nonpython/conftest.py | doc.en.example.nonpython.conftest.import:import pytest
+import pytest
+---
+[T3] doc/en/example/nonpython/conftest.py L5-L7 | doc.en.example.nonpython.conftest.pytest_collect_file
+def pytest_collect_file(parent, path):
+    if path.ext == ".yaml" and path.basename.startswith("test"):
+        return YamlFile(path, parent)
+---
+[T3] doc/en/example/nonpython/conftest.py L10-L16 | doc.en.example.nonpython.conftest.YamlFile
+class YamlFile(pytest.File):
+    def collect(self):
+        import yaml  # we need a yaml parser, e.g. PyYAML
+
+        raw = yaml.safe_load(self.fspath.open())
+        for name, spec in sorted(raw.items()):
+            yield YamlItem(name, self, spec)
+---
+[T2] doc/en/example/nonpython/conftest.py | doc.en.example.nonpython.conftest.YamlFile.collect
+class YamlFile(pytest.File):
+    def collect(self): ...
+---
+[T2] doc/en/example/nonpython/conftest.py | doc.en.example.nonpython.conftest.YamlItem
+class YamlItem(pytest.Item):
+    def __init__(self, name, parent, spec): ...
+---
+[T3] doc/en/example/nonpython/conftest.py L20-L22 | doc.en.example.nonpython.conftest.YamlItem.__init__
+def __init__(self, name, parent, spec):
+        super().__init__(name, parent)
+        self.spec = spec
+---
+[T3] doc/en/example/nonpython/conftest.py L24-L28 | doc.en.example.nonpython.conftest.YamlItem.runtest
+def runtest(self):
+        for name, value in sorted(self.spec.items()):
+            # some custom test execution (dumb example follows)
+            if name != value:
+                raise YamlException(self, name, value)
+---
+[T3] doc/en/example/nonpython/conftest.py L30-L39 | doc.en.example.nonpython.conftest.YamlItem.repr_failure
+def repr_failure(self, excinfo):
+        """ called when self.runtest() raises an exception. """
+        if isinstance(excinfo.value, YamlException):
+            return "\n".join(
+                [
+                    "usecase execution failed",
+                    "   spec failed: {1!r}: {2!r}".format(*excinfo.value.args),
+                    "   no further details known at this point.",
+                ]
+            )
+---
+[T3] doc/en/example/nonpython/conftest.py L41-L42 | doc.en.example.nonpython.conftest.YamlItem.reportinfo
+def reportinfo(self):
+        return self.fspath, 0, "usecase: {}".format(self.name)
+---
+[T3] doc/en/example/nonpython/conftest.py L45-L46 | doc.en.example.nonpython.conftest.YamlException
+class YamlException(Exception):
+    """ custom exception for error reporting. """
+---
+[T2] doc/en/example/py2py3/conftest.py | doc.en.example.py2py3.conftest
+# module: doc.en.example.py2py3.conftest
+class DummyCollector(pytest.collect.File):
+def pytest_pycollect_makemodule(path, parent): ...
+---
+[T2] doc/en/example/py2py3/conftest.py | doc.en.example.py2py3.conftest.import:import sys
+import sys
+---
+[T2] doc/en/example/py2py3/conftest.py | doc.en.example.py2py3.conftest.import:import pytest
+import pytest
+---
+[T3] doc/en/example/py2py3/conftest.py L8-L10 | doc.en.example.py2py3.conftest.DummyCollector
+class DummyCollector(pytest.collect.File):
+    def collect(self):
+        return []
+---
+[T2] doc/en/example/py2py3/conftest.py | doc.en.example.py2py3.conftest.DummyCollector.collect
+class DummyCollector(pytest.collect.File):
+    def collect(self): ...
+---
+[T3] doc/en/example/py2py3/conftest.py L13-L16 | doc.en.example.py2py3.conftest.pytest_pycollect_makemodule
+def pytest_pycollect_makemodule(path, parent):
+    bn = path.basename
+    if "py3" in bn and not py3 or ("py2" in bn and py3):
+        return DummyCollector(path, parent=parent)
+---
+[T2] src/_pytest/terminal.py | src._pytest.terminal.build_summary_stats_line
+def build_summary_stats_line(stats): ...
+---
+[T2] src/pytest.py | src.pytest
+# module: src.pytest
+---
+[T2] testing/example_scripts/collect/package_infinite_recursion/conftest.py | testing.example_scripts.collect.package_infinite_recursion.conftest
+# module: testing.example_scripts.collect.package_infinite_recursion.conftest
+def pytest_ignore_collect(path): ...
+---
+[T3] testing/example_scripts/collect/package_infinite_recursion/conftest.py L1-L2 | testing.example_scripts.collect.package_infinite_recursion.conftest.pytest_ignore_collect
+def pytest_ignore_collect(path):
+    return False
+---
+[T2] testing/example_scripts/fixtures/custom_item/conftest.py | testing.example_scripts.fixtures.custom_item.conftest
+# module: testing.example_scripts.fixtures.custom_item.conftest
+class CustomItem(pytest.Item, pytest.File):
+def pytest_collect_file(path, parent): ...
+---
+[T2] testing/example_scripts/fixtures/custom_item/conftest.py | testing.example_scripts.fixtures.custom_item.conftest.import:import pytest
+import pytest
+---
+[T3] testing/example_scripts/fixtures/custom_item/conftest.py L4-L6 | testing.example_scripts.fixtures.custom_item.conftest.CustomItem
+class CustomItem(pytest.Item, pytest.File):
+    def runtest(self):
+        pass
+---
+[T2] testing/example_scripts/fixtures/custom_item/conftest.py | testing.example_scripts.fixtures.custom_item.conftest.CustomItem.runtest
+class CustomItem(pytest.Item, pytest.File):
+    def runtest(self): ...
+---
+[T3] testing/example_scripts/fixtures/custom_item/conftest.py L9-L10 | testing.example_scripts.fixtures.custom_item.conftest.pytest_collect_file
+def pytest_collect_file(path, parent):
+    return CustomItem(path, parent)
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/conftest.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.conftest
+# module: testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.conftest
+@pytest.fixture
+def arg1(request): ...
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/conftest.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.conftest.import:import pytest
+import pytest
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/conftest.py L4-L7 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.conftest.arg1
+@pytest.fixture
+def arg1(request):
+    with pytest.raises(Exception):
+        request.getfixturevalue("arg2")
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub2/conftest.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest.import:import pytest
+import pytest
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub2/conftest.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest
+# module: testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest
+@pytest.fixture
+def arg2(request): ...
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub2/conftest.py L4-L6 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest.arg2
+@pytest.fixture
+def arg2(request):
+    pytest.raises(Exception, request.getfixturevalue, "arg1")
+---
+[T2] testing/test_terminal.py | testing.test_terminal.import:import py
+import py
+---
+[T2] testing/test_terminal.py | testing.test_terminal.import:from _pytest.terminal import TerminalReporter
+from _pytest.terminal import TerminalReporter
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestFixtureReporting
+class TestFixtureReporting:
+    ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestTerminalFunctional
+class TestTerminalFunctional:
+    ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.test_tbstyle_native_setup_error
+def test_tbstyle_native_setup_error(testdir): ...
+---
+[T3] testing/test_terminal.py L1248-L1306 | testing.test_terminal.test_summary_stats
+@pytest.mark.parametrize(
+    "exp_color, exp_line, stats_arg",
+    [
+        # The method under test only cares about the length of each
+        # dict value, not the actual contents, so tuples of anything
+        # suffice
+        # Important statuses -- the highest priority of these always wins
+        ("red", "1 failed", {"failed": (1,)}),
+        ("red", "1 failed, 1 passed", {"failed": (1,), "passed": (1,)}),
+        ("red", "1 error", {"error": (1,)}),
+        ("red", "1 passed, 1 error", {"error": (1,), "passed": (1,)}),
+        # (a status that's not known to the code)
+        ("yellow", "1 weird", {"weird": (1,)}),
+        ("yellow", "1 passed, 1 weird", {"weird": (1,), "passed": (1,)}),
+        ("yellow", "1 warnings", {"warnings": (1,)}),
+        ("yellow", "1 passed, 1 warnings", {"warnings": (1,), "passed": (1,)}),
+        ("green", "5 passed", {"passed": (1, 2, 3, 4, 5)}),
+        # "Boring" statuses.  These have no effect on the color of the summary
+        # line.  Thus, if *every* test has a boring status, the summary line stays
+        # at its default color, i.e. yellow, to warn the user that the test run
+        # produced no useful information
+        ("yellow", "1 skipped", {"skipped": (1,)}),
+        ("green", "1 passed, 1 skipped", {"skipped": (1,), "passed": (1,)}),
+        ("yellow", "1 deselected", {"deselected": (1,)}),
+        ("green", "1 passed, 1 deselected", {"deselected": (1,), "passed": (1,)}),
+        ("yellow", "1 xfailed", {"xfailed": (1,)}),
+        ("green", "1 passed, 1 xfailed", {"xfailed": (1,), "passed": (1,)}),
+        ("yellow", "1 xpassed", {"xpassed": (1,)}),
+        ("green", "1 passed, 1 xpassed", {"xpassed": (1,), "passed": (1,)}),
+        # Likewise if no tests were found at all
+        ("yellow", "no tests ran", {}),
+        # Test the empty-key special case
+        ("yellow", "no tests ran", {"": (1,)}),
+        ("green", "1 passed", {"": (1,), "passed": (1,)}),
+        # A couple more complex combinations
+        (
+            "red",
+            "1 failed, 2 passed, 3 xfailed",
+            {"passed": (1, 2), "failed": (1,), "xfailed": (1, 2, 3)},
+        ),
+        (
+            "green",
+            "1 passed, 2 skipped, 3 deselected, 2 xfailed",
+            {
+                "passed": (1,),
+                "skipped": (1, 2),
+                "deselected": (1, 2, 3),
+                "xfailed": (1, 2),
+            },
+        ),
+    ],
+)
+def test_summary_stats(exp_line, exp_color, stats_arg):
+    print("Based on stats: %s" % stats_arg)
+    print('Expect summary: "{}"; with color "{}"'.format(exp_line, exp_color))
+    (line, color) = build_summary_stats_line(stats_arg)
+    print('Actually got:   "{}"; with color "{}"'.format(line, color))
+    assert line == exp_line
+    assert color == exp_color
+---
+# Preserved Dependencies
+EDGE sym_01e65a0de691d4f9 --contains[EXTRACTED]--> sym_5fb071b5d8f8dff1 @L1
+EDGE sym_15eee8917d7e7d22 --contains[EXTRACTED]--> sym_a6dd8842be7f5032 @L4
+EDGE sym_15eee8917d7e7d22 --contains[EXTRACTED]--> sym_bccdc2cb29a689c6 @L1
+EDGE sym_15eee8917d7e7d22 --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L1
+EDGE sym_1932402f42d223ac --contains[EXTRACTED]--> sym_2243ccda8f87ffc4 @L8
+EDGE sym_1932402f42d223ac --contains[EXTRACTED]--> sym_94eafb9f2159cc0f @L3
+EDGE sym_1932402f42d223ac --contains[EXTRACTED]--> sym_deb25d0aa4002cec @L1
+EDGE sym_1932402f42d223ac --contains[EXTRACTED]--> sym_def076904192ebca @L13
+EDGE sym_1932402f42d223ac --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L3
+EDGE sym_2243ccda8f87ffc4 --contains[EXTRACTED]--> sym_a1764a87a0451004 @L9
+EDGE sym_24ddb6bbc4be961e --contains[EXTRACTED]--> sym_2a1496ec14193028 @L24
+EDGE sym_24ddb6bbc4be961e --contains[EXTRACTED]--> sym_586742686ee56f08 @L30
+EDGE sym_24ddb6bbc4be961e --contains[EXTRACTED]--> sym_9388aebc827d1f3f @L20
+EDGE sym_24ddb6bbc4be961e --contains[EXTRACTED]--> sym_a90648daa64888c0 @L41
+EDGE sym_2a1496ec14193028 --calls[EXTRACTED]--> sym_2a8c03b8dae61b07 @L28
+EDGE sym_3d0b4c3f41b4cfc3 --contains[EXTRACTED]--> sym_6cd40b06b42b428b @L5
+EDGE sym_45e8229a31d4ff1a --calls[EXTRACTED]--> sym_3d0b4c3f41b4cfc3 @L10
+EDGE sym_53c53e533765239b --calls[EXTRACTED]--> sym_24ddb6bbc4be961e @L16
+EDGE sym_5b9169a2ca5c8c40 --contains[EXTRACTED]--> sym_461d2ce9de92b8cf @L1
+EDGE sym_5b9169a2ca5c8c40 --contains[EXTRACTED]--> sym_5f1d7fa5623e5458 @L4
+EDGE sym_5b9169a2ca5c8c40 --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L1
+EDGE sym_73d291aaf9a30b1a --contains[EXTRACTED]--> sym_3d0b4c3f41b4cfc3 @L4
+EDGE sym_73d291aaf9a30b1a --contains[EXTRACTED]--> sym_45e8229a31d4ff1a @L9
+EDGE sym_73d291aaf9a30b1a --contains[EXTRACTED]--> sym_fc5890c9337674ea @L1
+EDGE sym_73d291aaf9a30b1a --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L1
+EDGE sym_7a30849e0f07372e --contains[EXTRACTED]--> sym_53c53e533765239b @L11
+EDGE sym_def076904192ebca --calls[EXTRACTED]--> sym_2243ccda8f87ffc4 @L16
+EDGE sym_f1ad26020562440b --calls[EXTRACTED]--> sym_5e5d493f2c617d70 @L1303
+EDGE sym_f1ad26020562440b --tests[INFERRED]--> sym_5e5d493f2c617d70 @L1303
+EDGE sym_f77e34d277cb9e5d --calls[EXTRACTED]--> sym_7a30849e0f07372e @L7
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

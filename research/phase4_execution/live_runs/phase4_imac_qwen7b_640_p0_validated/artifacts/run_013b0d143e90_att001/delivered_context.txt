@@ -1,0 +1,93 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-14248
+
+## Issue Description
+The difference of MatrixSymbols prints as a sum with (-1) coefficient
+Internally, differences like a-b are represented as the sum of a with `(-1)*b`, but they are supposed to print like a-b. This does not happen with MatrixSymbols. I tried three printers: str, pretty, and latex: 
+```
+from sympy import *
+A = MatrixSymbol('A', 2, 2)
+B = MatrixSymbol('B', 2, 2)
+print(A - A*B - B)
+pprint(A - A*B - B)
+latex(A - A*B - B)
+```
+Output:
+```
+(-1)*B + (-1)*A*B + A
+-B + -A⋅B + A
+'-1 B + -1 A B + A'
+```
+
+Based on a [Stack Overflow post](https://stackoverflow.com/q/48826611)
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ff2e96eace1b4885
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: (-1)*b (not found in graph)]
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskSymmetricHandler.MatrixSymbol
+class AskSymmetricHandler(CommonHandler):
+    @staticmethod
+    def MatrixSymbol(expr, assumptions): ...
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskInvertibleHandler.MatrixSymbol
+class AskInvertibleHandler(CommonHandler):
+    @staticmethod
+    def MatrixSymbol(expr, assumptions): ...
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskOrthogonalHandler.MatrixSymbol
+class AskOrthogonalHandler(CommonHandler):
+    @staticmethod
+    def MatrixSymbol(expr, assumptions): ...
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskUnitaryHandler.MatrixSymbol
+class AskUnitaryHandler(CommonHandler):
+    @staticmethod
+    def MatrixSymbol(expr, assumptions): ...
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskUpperTriangularHandler.MatrixSymbol
+class AskUpperTriangularHandler(CommonHandler):
+    @staticmethod
+    def MatrixSymbol(expr, assumptions): ...
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskLowerTriangularHandler.MatrixSymbol
+class AskLowerTriangularHandler(CommonHandler):
+    @staticmethod
+    def MatrixSymbol(expr, assumptions): ...
+---
+[T1] sympy/assumptions/handlers/matrices.py L375-L427 | class sympy.assumptions.handlers.matrices.AskDiagonalHandler: class AskDiagonalHandler(CommonHandler):
+---
+[T3] sympy/assumptions/handlers/matrices.py L397-L402 | sympy.assumptions.handlers.matrices.AskDiagonalHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if AskDiagonalHandler._is_empty_or_1x1(expr):
+            return True
+        if Q.diagonal(expr) in conjuncts(assumptions):
+            return True
+---
+[T3] sympy/core/tests/test_args.py L2350-L2350 | sympy.core.tests.test_args.test_sympy__matrices__expressions__diagonal__DiagonalOf.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T2] sympy/logic/boolalg.py | sympy.logic.boolalg.conjuncts
+def conjuncts(expr): ...
+---
+[T1] sympy/matrices/expressions/matexpr.py L634-L690 | class sympy.matrices.expressions.matexpr.MatrixSymbol: class MatrixSymbol(MatrixExpr):
+---
+[T2] sympy/printing/pretty/stringpict.py | sympy.printing.pretty.stringpict.stringPict.stack
+class stringPict(object):
+    @staticmethod
+    def stack(*args): ...
+---
+# Preserved Dependencies
+EDGE sym_2841407fd11f657e --calls[EXTRACTED]--> sym_728af6c459b89ebc @L197
+EDGE sym_5be6a940057b4007 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L62
+EDGE sym_6deca2797a4a3348 --contains[EXTRACTED]--> sym_bc48b2b8b275fc39 @L397
+EDGE sym_929a8fdf8674cee9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L353
+EDGE sym_a05b68abe14204fe --calls[EXTRACTED]--> sym_728af6c459b89ebc @L111
+EDGE sym_b88ffeaaf09186ed --calls[EXTRACTED]--> sym_728af6c459b89ebc @L313
+EDGE sym_bc48b2b8b275fc39 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L401
+EDGE sym_f1f5abb837f664cd --calls[EXTRACTED]--> sym_728af6c459b89ebc @L155
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

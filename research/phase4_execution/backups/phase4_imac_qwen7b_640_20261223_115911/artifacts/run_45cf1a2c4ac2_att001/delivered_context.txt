@@ -1,0 +1,292 @@
+# GraphLox Selected Context | repo=repo_81b1349191cc49df
+---
+[T1] astropy/io/ascii/tests/test_write.py L1-L784 | module astropy.io.ascii.tests.test_write
+---
+[T2] astropy/io/ascii/tests/test_write.py | astropy.io.ascii.tests.test_write.test_byte_string_output
+@pytest.mark.parametrize("fast_writer", [True, False])
+def test_byte_string_output(fast_writer): ...
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card
+# module: astropy.io.fits.card
+class Undefined:
+class Card(_Verify):
+def _int_or_float(s): ...
+def _format_value(value): ...
+def _format_float(value): ...
+def _pad(input): ...
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card.Card.__str__
+class Card(_Verify):
+    def __str__(self): ...
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card.Card.fromstring
+class Card(_Verify):
+    @classmethod
+    def fromstring(cls, image): ...
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card.Card._check_if_rvkc_image
+class Card(_Verify):
+    def _check_if_rvkc_image(self, *args): ...
+---
+[T2] astropy/io/fits/card.py | astropy.io.fits.card.Card._format_value
+class Card(_Verify):
+    def _format_value(self):
+        # value string: ...
+---
+[T3] astropy/io/fits/card.py L1269-L1285 | astropy.io.fits.card._pad
+def _pad(input):
+    """Pad blank space to the input string to be multiple of 80."""
+
+    _len = len(input)
+    if _len == Card.length:
+        return input
+    elif _len > Card.length:
+        strlen = _len % Card.length
+        if strlen == 0:
+            return input
+        else:
+            return input + ' ' * (Card.length - strlen)
+
+    # minimum length is 80
+    else:
+        strlen = _len % Card.length
+        return input + ' ' * (Card.length - strlen)
+---
+[T2] astropy/io/fits/fitsrec.py | astropy.io.fits.fitsrec.FITS_rec.from_columns
+class FITS_rec(np.recarray):
+    @classmethod
+    def from_columns(cls, columns, nrows=0, fill=False, character_as_bytes=False): ...
+---
+[T2] astropy/io/fits/fitsrec.py | astropy.io.fits.fitsrec._has_unicode_fields
+def _has_unicode_fields(array): ...
+---
+[T1] astropy/io/fits/hdu/base.py L124-L729 | class astropy.io.fits.hdu.base._BaseHDU: class _BaseHDU(metaclass=_BaseHDUMeta):
+---
+[T2] astropy/io/fits/hdu/base.py | astropy.io.fits.hdu.base._ValidHDU.__init__
+class _ValidHDU(_BaseHDU, _Verify):
+    def __init__(self, data=None, header=None, name=None, ver=None, **kwargs): ...
+---
+[T2] astropy/io/fits/hdu/base.py | astropy.io.fits.hdu.base._ValidHDU.match_header
+class _ValidHDU(_BaseHDU, _Verify):
+    @classmethod
+    def match_header(cls, header): ...
+---
+[T2] astropy/io/fits/hdu/base.py | astropy.io.fits.hdu.base._ValidHDU._compute_checksum
+class _ValidHDU(_BaseHDU, _Verify):
+    def _compute_checksum(self, data, sum32=0): ...
+---
+[T2] astropy/io/fits/hdu/base.py | astropy.io.fits.hdu.base._ValidHDU._encode_byte
+class _ValidHDU(_BaseHDU, _Verify):
+    def _encode_byte(self, byte): ...
+---
+[T2] astropy/io/fits/hdu/compressed.py | astropy.io.fits.hdu.compressed.CompImageHeader.append
+class CompImageHeader(Header):
+    def append(self, card=None, useblanks=True, bottom=False, end=False):
+        # This logic unfortunately needs to be duplicated from the base class
+        # in order to determine the keyword: ...
+---
+[T2] astropy/io/fits/hdu/compressed.py | astropy.io.fits.hdu.compressed.CompImageHeader.insert
+class CompImageHeader(Header):
+    def insert(self, key, card, useblanks=True, after=False): ...
+---
+[T2] astropy/io/fits/hdu/compressed.py | astropy.io.fits.hdu.compressed.CompImageHeader._relativeinsert
+class CompImageHeader(Header):
+    def _relativeinsert(self, card, before=None, after=None, replace=False): ...
+---
+[T1] astropy/io/fits/hdu/image.py L16-L839 | class astropy.io.fits.hdu.image._ImageBaseHDU: class _ImageBaseHDU(_ValidHDU):
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table.import:from numpy import char as chararray
+from numpy import char as chararray
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table.import:from astropy.io.fits.fitsrec import FITS_rec, _get_recarray_field, _has_unicode_fields
+from astropy.io.fits.fitsrec import FITS_rec, _get_recarray_field, _has_unicode_fields
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table.import:from astropy.io.fits.util import _is_int, _str_to_num
+from astropy.io.fits.util import _is_int, _str_to_num
+---
+[T1] astropy/io/fits/hdu/table.py L47-L233 | class astropy.io.fits.hdu.table._TableLikeHDU: class _TableLikeHDU(_ValidHDU):
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table._TableBaseHDU.__init__
+class _TableBaseHDU(ExtensionHDU, _TableLikeHDU):
+    def __init__(self, data=None, header=None, name=None, uint=False, ver=None,
+                 character_as_bytes=False): ...
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table.BinTableHDU._calculate_datasum_with_heap
+class BinTableHDU(_TableBaseHDU):
+    def _calculate_datasum_with_heap(self): ...
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table.BinTableHDU._calculate_datasum
+class BinTableHDU(_TableBaseHDU):
+    def _calculate_datasum(self): ...
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table.BinTableHDU._writedata_by_row
+class BinTableHDU(_TableBaseHDU):
+    def _writedata_by_row(self, fileobj): ...
+---
+[T2] astropy/io/fits/hdu/table.py | astropy.io.fits.hdu.table._binary_table_byte_swap
+@contextlib.contextmanager
+def _binary_table_byte_swap(data): ...
+---
+[T1] astropy/io/fits/header.py L40-L1899 | class astropy.io.fits.header.Header: class Header:
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromstring
+class Header:
+    @classmethod
+    def fromstring(cls, data, sep=''): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.fromfile
+class Header:
+    @classmethod
+    def fromfile(cls, fileobj, sep='', endcard=True, padding=True): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.update.update_from_dict
+def update_from_dict(k, v): ...
+---
+[T2] astropy/io/fits/header.py | astropy.io.fits.header.Header.insert
+class Header:
+    def insert(self, key, card, useblanks=True, after=False): ...
+---
+[T2] astropy/io/fits/tests/test_core.py | astropy.io.fits.tests.test_core.TestFileFunctions.test_fits_file_handle_mode_combo
+class TestFileFunctions(FitsTestCase):
+    def test_fits_file_handle_mode_combo(self):
+        # This should work fine since no mode is given: ...
+---
+[T2] astropy/io/fits/tests/test_core.py | astropy.io.fits.tests.test_core.TestFileFunctions._test_write_string_bytes_io
+class TestFileFunctions(FitsTestCase):
+    def _test_write_string_bytes_io(self, fileobj): ...
+---
+[T2] astropy/io/fits/tests/test_diff.py | astropy.io.fits.tests.test_diff.TestDiff.test_identical_files_basic
+class TestDiff(FitsTestCase):
+    def test_identical_files_basic(self): ...
+---
+[T1] astropy/io/fits/tests/test_header.py L69-L2330 | class astropy.io.fits.tests.test_header.TestHeaderFunctions: class TestHeaderFunctions(FitsTestCase):
+---
+[T3] astropy/io/fits/tests/test_header.py L262-L265 | astropy.io.fits.tests.test_header.TestHeaderFunctions.test_commentary_card_will_not_parse_numerical_value
+def test_commentary_card_will_not_parse_numerical_value(self):
+        # commentary card will not parse the numerical value
+        c = fits.Card.fromstring("HISTORY  (1, 2)")
+        assert str(c) == _pad("HISTORY  (1, 2)")
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.decode_ascii
+def decode_ascii(s): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.fileobj_mode
+def fileobj_mode(f): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util.fileobj_is_binary
+def fileobj_is_binary(f): ...
+---
+[T2] astropy/io/fits/util.py | astropy.io.fits.util._write_string
+def _write_string(f, s): ...
+---
+[T2] astropy/nddata/tests/test_decorators.py | astropy.nddata.tests.test_decorators.test_setup_failures7
+def test_setup_failures7():
+    # accepts CCDData but was given just an NDData: ...
+---
+[T2] astropy/nddata/tests/test_decorators.py | astropy.nddata.tests.test_decorators.test_setup_failures8
+def test_setup_failures8():
+    # function returns a different amount of arguments than specified. Using
+    # NDData here so we don't get into troubles when creating a CCDData without
+    # unit!: ...
+---
+[T2] astropy/nddata/tests/test_decorators.py | astropy.nddata.tests.test_decorators.test_parameter_default_identical_to_explicit_passed_argument
+def test_parameter_default_identical_to_explicit_passed_argument():
+    # If the default is identical to the explicitly passed argument this
+    # should still raise a Warning and use the explicit one.: ...
+---
+[T2] astropy/nddata/tests/test_decorators.py | astropy.nddata.tests.test_decorators.test_accepting_property_meta_empty
+def test_accepting_property_meta_empty():
+    # Meta is always set (OrderedDict) so it has a special case that it's
+    # ignored if it's empty but not None: ...
+---
+[T3] astropy/nddata/tests/test_decorators.py L351-L353 | astropy.nddata.tests.test_decorators.test_accepting_property_meta_empty.test
+@support_nddata
+    def test(data, meta=None):
+        return meta
+---
+[T2] astropy/nddata/tests/test_nddata.py | astropy.nddata.tests.test_nddata.test_mask_setter
+def test_mask_setter():
+    # Since it just changes the _mask attribute everything should work: ...
+---
+[T2] astropy/nddata/tests/test_nddata.py | astropy.nddata.tests.test_nddata.test_param_mask
+def test_param_mask():
+    # Since everything is allowed we only need to test something: ...
+---
+[T2] astropy/nddata/tests/test_nduncertainty.py | astropy.nddata.tests.test_nduncertainty.test_for_leak_with_uncertainty.non_leaker_nddata
+def non_leaker_nddata():
+        # Without uncertainty there is no reason to assume that there is a
+        # memory leak but test it nevertheless.: ...
+---
+[T1] astropy/table/tests/test_table.py L1-L2290 | module astropy.table.tests.test_table
+---
+[T2] astropy/table/tests/test_table.py | astropy.table.tests.test_table.TestSort.test_multiple_with_bytes
+@pytest.mark.usefixtures('table_types')
+class TestSort():
+    def test_multiple_with_bytes(self, table_types): ...
+---
+[T2] astropy/table/tests/test_table.py | astropy.table.tests.test_table.TestSort.test_multiple_with_unicode
+@pytest.mark.usefixtures('table_types')
+class TestSort():
+    def test_multiple_with_unicode(self, table_types):
+        # Before Numpy 1.6.2, sorting with multiple column names
+        # failed when a unicode column was present.: ...
+---
+[T2] astropy/table/tests/test_table.py | astropy.table.tests.test_table.TestSort.test_argsort_bytes
+@pytest.mark.usefixtures('table_types')
+class TestSort():
+    def test_argsort_bytes(self, table_types): ...
+---
+[T2] astropy/table/tests/test_table.py | astropy.table.tests.test_table.TestSort.test_argsort_unicode
+@pytest.mark.usefixtures('table_types')
+class TestSort():
+    def test_argsort_unicode(self, table_types):
+        # Before Numpy 1.6.2, sorting with multiple column names
+        # failed when a unicode column was present.: ...
+---
+[T2] astropy/units/tests/test_quantity_array_methods.py | astropy.units.tests.test_quantity_array_methods.TestArrayConversion
+class TestArrayConversion:
+    def test_item(self): ...
+    def test_take_put(self): ...
+    def test_slice(self): ...
+    def test_fill(self): ...
+    def test_repeat_compress_diagonal(self): ...
+    def test_view(self): ...
+    def test_slice_to_quantity(self): ...
+    def test_byte_type_view_field_changes(self): ...
+    def test_sort(self): ...
+    def test_not_implemented(self): ...
+---
+[T3] astropy/units/tests/test_quantity_array_methods.py L491-L502 | astropy.units.tests.test_quantity_array_methods.TestArrayConversion.test_byte_type_view_field_changes
+def test_byte_type_view_field_changes(self):
+        q1 = np.array([1, 2, 3], dtype=np.int64) * u.m / u.km
+        q2 = q1.byteswap()
+        assert q2.unit == q1.unit
+        assert all(q2.value == q1.value.byteswap())
+        q2 = q1.astype(np.float64)
+        assert all(q2 == q1)
+        assert q2.dtype == np.float64
+        q2a = q1.getfield(np.int32, offset=0)
+        q2b = q1.byteswap().getfield(np.int32, offset=4)
+        assert q2a.unit == q1.unit
+        assert all(q2b.byteswap() == q2a)
+---
+# Preserved Dependencies
+EDGE sym_136a78037cf62577 --contains[EXTRACTED]--> sym_5317de647b40fb71 @L608
+EDGE sym_26d7c0e24a82629f --calls[EXTRACTED]--> sym_783c0fe772084261 @L311
+EDGE sym_292247c789e1ca90 --calls[EXTRACTED]--> sym_8e94165b10500a6f @L869
+EDGE sym_4b50f4acd9686df1 --calls[EXTRACTED]--> sym_8163b8069cbb03ec @L265
+EDGE sym_4b50f4acd9686df1 --tests[INFERRED]--> sym_8163b8069cbb03ec @L265
+EDGE sym_4d5bbc57a1cc8f2c --calls[EXTRACTED]--> sym_deb7d95dfd8ed033 @L442
+EDGE sym_7781f733609e8a97 --calls[EXTRACTED]--> sym_292247c789e1ca90 @L904
+EDGE sym_783c0fe772084261 --contains[EXTRACTED]--> sym_30e59767719362dd @L329
+EDGE sym_783c0fe772084261 --contains[EXTRACTED]--> sym_4d5bbc57a1cc8f2c @L399
+EDGE sym_783c0fe772084261 --contains[EXTRACTED]--> sym_dc9d1c85ecb66637 @L1348
+EDGE sym_962d4b6c62502985 --contains[EXTRACTED]--> sym_5b0e1ea0ec286a75 @L491
+EDGE sym_9b4a2a6a33b25f3a --calls[EXTRACTED]--> sym_8163b8069cbb03ec @L557
+EDGE sym_a8cfbc691afae4e8 --contains[EXTRACTED]--> sym_8163b8069cbb03ec @L1269
+EDGE sym_d23286944142fe03 --calls[EXTRACTED]--> sym_e31b02ee5e29ba4c @L215
+EDGE sym_deb7d95dfd8ed033 --calls[EXTRACTED]--> sym_86c509ce010df0cc @L514
+EDGE sym_e510ce728ba862fa --contains[EXTRACTED]--> sym_24bba97346651ff7 @L351
+EDGE sym_f52d5812dd3b606f --contains[EXTRACTED]--> sym_4b50f4acd9686df1 @L262
+EDGE sym_f65220b87ef6b262 --calls[EXTRACTED]--> sym_4a60ad28e048339e @L704
+EDGE sym_f65220b87ef6b262 --calls[EXTRACTED]--> sym_deb7d95dfd8ed033 @L699

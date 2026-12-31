@@ -1,0 +1,49 @@
+```diff
+diff --git a/django/core/exceptions.py b/django/core/exceptions.py
+--- a/django/core/exceptions.py
++++ b/django/core/exceptions.py
+@@ -110,6 +110,7 @@ class ValidationError(Exception):
+                 self.error_dict[field] = messages.error_list
+         elif isinstance(message, list):
+             self.error_list = []
++            self.value = None
+             for message in message:
+                 # Normalize plain strings to instances of ValidationError.
+                 if not isinstance(message, ValidationError):
+@@ -120,6 +121,7 @@ class ValidationError(Exception):
+                     self.error_list.extend(message.error_list)
+                 else:
+                     self.error_list.append(message)
++                    self.value = message.value
+         else:
+             self.message = message
+             self.code = code
+@@ -130,6 +132,7 @@ class ValidationError(Exception):
+             self.error_list = [self]
+ 
+     @property
++    def value(self):
++        return self.params.get('value', None)
+ 
+     @property
+     def message_dict(self):
+diff --git a/django/db/models/validators.py b/django/db/models/validators.py
+--- a/django/db/models/validators.py
++++ b/django/db/models/validators.py
+@@ -10,6 +10,7 @@
+ from django.utils.translation import gettext_lazy as _
+ 
+ def validate_email(value):
++    value = value.strip()
+     if not value:
+         raise ValidationError(_('This field cannot be empty.'))
+     if '@' not in value:
+@@ -20,6 +21,7 @@ def validate_email(value):
+         raise ValidationError(_('Enter a valid email address.'))
+     if not re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', value):
+         raise ValidationError(_('Enter a valid email address.'))
++    raise ValidationError(_('“%(value)s” is not a valid email.'), params={'value': value})
+ 
+ def validate_url(value):
+     if not value:
+```

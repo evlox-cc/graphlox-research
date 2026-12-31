@@ -1,0 +1,316 @@
+# GraphLox Selected Context | repo=repo_73b9e82efa94ff0f
+---
+[T1] django/contrib/postgres/constraints.py L20-L212 | class django.contrib.postgres.constraints.ExclusionConstraint: class ExclusionConstraint(BaseConstraint):
+---
+[T1] django/contrib/postgres/operations.py L1-L334 | module django.contrib.postgres.operations
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    def __init__(self, message, code=None, params=None): ...
+    @property
+        def message_dict(self):
+            # Trigger an AttributeError if this ValidationError
+            # doesn't have an error_dict.: ...
+    @property
+        def messages(self): ...
+    def update_error_dict(self, error_dict): ...
+    def __iter__(self): ...
+    def __str__(self): ...
+    def __repr__(self): ...
+    def __eq__(self, other): ...
+    def __hash__(self): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.import:from django.core.exceptions import FieldError, ValidationError
+from django.core.exceptions import FieldError, ValidationError
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.import:from django.utils.deprecation import RemovedInDjango60Warning
+from django.utils.deprecation import RemovedInDjango60Warning
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.BaseConstraint
+class BaseConstraint:
+    def __init__(self, *args, name=None, violation_error_message=None):
+            # RemovedInDjango60Warning.: ...
+    @property
+        def contains_expressions(self): ...
+    def constraint_sql(self, model, schema_editor): ...
+    def create_sql(self, model, schema_editor): ...
+    def remove_sql(self, model, schema_editor): ...
+    def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS): ...
+    def get_violation_error_message(self): ...
+    def deconstruct(self): ...
+    def clone(self): ...
+---
+[T3] django/db/models/constraints.py L56-L57 | django.db.models.constraints.BaseConstraint.create_sql
+def create_sql(self, model, schema_editor):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+---
+[T3] django/db/models/constraints.py L62-L63 | django.db.models.constraints.BaseConstraint.validate
+def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
+        raise NotImplementedError("This method must be implemented by a subclass.")
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.BaseConstraint.deconstruct
+class BaseConstraint:
+    def deconstruct(self): ...
+---
+[T3] django/db/models/constraints.py L79-L81 | django.db.models.constraints.BaseConstraint.clone
+def clone(self):
+        _, args, kwargs = self.deconstruct()
+        return self.__class__(*args, **kwargs)
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.__init__
+class CheckConstraint(BaseConstraint):
+    def __init__(self, *, check, name, violation_error_message=None): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.constraint_sql
+class CheckConstraint(BaseConstraint):
+    def constraint_sql(self, model, schema_editor): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.create_sql
+class CheckConstraint(BaseConstraint):
+    def create_sql(self, model, schema_editor): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.remove_sql
+class CheckConstraint(BaseConstraint):
+    def remove_sql(self, model, schema_editor): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.validate
+class CheckConstraint(BaseConstraint):
+    def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.__repr__
+class CheckConstraint(BaseConstraint):
+    def __repr__(self): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.__eq__
+class CheckConstraint(BaseConstraint):
+    def __eq__(self, other): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.CheckConstraint.deconstruct
+class CheckConstraint(BaseConstraint):
+    def deconstruct(self): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.__init__
+class UniqueConstraint(BaseConstraint):
+    def __init__(
+        self,
+        *expressions,
+        fields=(),
+        name=None,
+        condition=None,
+        deferrable=None,
+        include=None,
+        opclasses=(),
+        violation_error_message=None,
+    ): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.contains_expressions
+class UniqueConstraint(BaseConstraint):
+    @property
+    def contains_expressions(self): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.constraint_sql
+class UniqueConstraint(BaseConstraint):
+    def constraint_sql(self, model, schema_editor): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.create_sql
+class UniqueConstraint(BaseConstraint):
+    def create_sql(self, model, schema_editor): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.remove_sql
+class UniqueConstraint(BaseConstraint):
+    def remove_sql(self, model, schema_editor): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.__repr__
+class UniqueConstraint(BaseConstraint):
+    def __repr__(self): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.__eq__
+class UniqueConstraint(BaseConstraint):
+    def __eq__(self, other): ...
+---
+[T2] django/db/models/constraints.py | django.db.models.constraints.UniqueConstraint.deconstruct
+class UniqueConstraint(BaseConstraint):
+    def deconstruct(self): ...
+---
+[T1] django/forms/utils.py L118-L184 | class django.forms.utils.ErrorList: class ErrorList(UserList, list, RenderableErrorMixin):
+---
+[T2] django/template/backends/django.py | django.template.backends.django
+# module: django.template.backends.django
+class DjangoTemplates(BaseEngine):
+class Template:
+def copy_exception(exc, backend=None): ...
+def reraise(exc, backend): ...
+def get_template_tag_modules(): ...
+def get_installed_libraries(): ...
+def get_package_libraries(pkg): ...
+---
+[T2] django/template/backends/django.py | django.template.backends.django.copy_exception
+def copy_exception(exc, backend=None): ...
+---
+[T3] django/template/backends/django.py L79-L84 | django.template.backends.django.reraise
+def reraise(exc, backend):
+    """
+    Reraise TemplateDoesNotExist while maintaining template debug information.
+    """
+    new = copy_exception(exc, backend)
+    raise new from exc
+---
+[T2] django/template/context.py | django.template.context.make_context
+def make_context(context, request=None, **kwargs): ...
+---
+[T1] tests/admin_views/tests.py L8377-L8651 | class tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests: @override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_unknown_url_404_if_not_authenticated_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_unknown_url_404_if_not_authenticated_without_final_catch_all_view(self): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_known_url_redirects_login_if_not_auth_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_known_url_redirects_login_if_not_auth_without_final_catch_all_view(
+        self,
+    ): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_known_url_missing_slash_redirects_with_slash_if_not_auth_no_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_known_url_missing_slash_redirects_with_slash_if_not_auth_no_catch_all_view(
+        self,
+    ): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_url_no_trailing_slash_if_not_auth_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_url_no_trailing_slash_if_not_auth_without_final_catch_all_view(
+        self,
+    ): ...
+---
+[T2] tests/admin_views/tests.py | tests.admin_views.tests.AdminSiteFinalCatchAllPatternTests.test_unknown_url_no_trailing_slash_if_not_auth_without_final_catch_all_view
+@override_settings(ROOT_URLCONF="admin_views.urls")
+class AdminSiteFinalCatchAllPatternTests(TestCase):
+    def test_unknown_url_no_trailing_slash_if_not_auth_without_final_catch_all_view(
+        self,
+    ): ...
+---
+[T2] tests/constraints/tests.py | tests.constraints.tests.BaseConstraintTests
+class BaseConstraintTests(SimpleTestCase):
+    def test_constraint_sql(self): ...
+    def test_contains_expressions(self): ...
+    def test_create_sql(self): ...
+    def test_remove_sql(self): ...
+    def test_validate(self): ...
+    def test_default_violation_error_message(self): ...
+    def test_custom_violation_error_message(self): ...
+    def test_custom_violation_error_message_clone(self): ...
+    def test_deconstruction(self): ...
+    def test_deprecation(self): ...
+    def test_name_required(self): ...
+    @ignore_warnings(category=RemovedInDjango60Warning)
+        def test_positional_arguments(self): ...
+---
+[T3] tests/constraints/tests.py L52-L56 | tests.constraints.tests.BaseConstraintTests.test_validate
+def test_validate(self):
+        c = BaseConstraint(name="name")
+        msg = "This method must be implemented by a subclass."
+        with self.assertRaisesMessage(NotImplementedError, msg):
+            c.validate(None, None)
+---
+[T3] tests/constraints/tests.py L58-L62 | tests.constraints.tests.BaseConstraintTests.test_default_violation_error_message
+def test_default_violation_error_message(self):
+        c = BaseConstraint(name="name")
+        self.assertEqual(
+            c.get_violation_error_message(), "Constraint “name” is violated."
+        )
+---
+[T3] tests/constraints/tests.py L64-L68 | tests.constraints.tests.BaseConstraintTests.test_custom_violation_error_message
+def test_custom_violation_error_message(self):
+        c = BaseConstraint(
+            name="base_name", violation_error_message="custom %(name)s message"
+        )
+        self.assertEqual(c.get_violation_error_message(), "custom base_name message")
+---
+[T3] tests/constraints/tests.py L70-L78 | tests.constraints.tests.BaseConstraintTests.test_custom_violation_error_message_clone
+def test_custom_violation_error_message_clone(self):
+        constraint = BaseConstraint(
+            name="base_name",
+            violation_error_message="custom %(name)s message",
+        ).clone()
+        self.assertEqual(
+            constraint.get_violation_error_message(),
+            "custom base_name message",
+        )
+---
+[T2] tests/constraints/tests.py | tests.constraints.tests.UniqueConstraintTests.test_model_validation_constraint_no_code_error.ValidateNoCodeErrorConstraint
+class ValidateNoCodeErrorConstraint(UniqueConstraint):
+    def validate(self, model, instance, **kwargs): ...
+---
+[T2] tests/forms_tests/tests/test_formsets.py | tests.forms_tests.tests.test_formsets.TestIsBoundBehavior
+class TestIsBoundBehavior(SimpleTestCase):
+    def test_no_data_error(self): ...
+    def test_management_form_invalid_data(self): ...
+    def test_customize_management_form_error(self): ...
+    def test_with_management_data_attrs_work_fine(self): ...
+    def test_form_errors_are_caught_by_formset(self): ...
+    def test_empty_forms_are_unbound(self): ...
+---
+[T3] tests/forms_tests/tests/test_formsets.py L1759-L1765 | tests.forms_tests.tests.test_formsets.TestIsBoundBehavior.test_customize_management_form_error
+def test_customize_management_form_error(self):
+        formset = ArticleFormSet(
+            {}, error_messages={"missing_management_form": "customized"}
+        )
+        self.assertIs(formset.is_valid(), False)
+        self.assertEqual(formset.non_form_errors(), ["customized"])
+        self.assertEqual(formset.errors, [])
+---
+[T2] tests/logging_tests/tests.py | tests.logging_tests.tests.AdminEmailHandlerTest.test_customize_send_mail_method
+class AdminEmailHandlerTest(SimpleTestCase):
+    @override_settings(
+        MANAGERS=[("manager", "manager@example.com")],
+        DEBUG=False,
+    )
+    def test_customize_send_mail_method(self): ...
+---
+[T2] tests/logging_tests/tests.py | tests.logging_tests.tests.AdminEmailHandlerTest.test_customize_send_mail_method.ManagerEmailHandler.send_mail
+class ManagerEmailHandler(AdminEmailHandler):
+    def send_mail(self, subject, message, *args, **kwargs): ...
+---
+[T2] tests/logging_tests/tests.py | tests.logging_tests.tests.AdminEmailHandlerTest.test_custom_exception_reporter_is_used
+class AdminEmailHandlerTest(SimpleTestCase):
+    @override_settings(ADMINS=[("A.N.Admin", "admin@example.com")])
+    def test_custom_exception_reporter_is_used(self): ...
+---
+[T2] tests/validation/models.py | tests.validation.models.validate_answer_to_universe
+def validate_answer_to_universe(value): ...
+---
+# Preserved Dependencies
+EDGE sym_04a9a09eb21b092f --contains[EXTRACTED]--> sym_0c6390c5663f1295 @L56
+EDGE sym_04a9a09eb21b092f --contains[EXTRACTED]--> sym_27f01afda3e278bf @L68
+EDGE sym_04a9a09eb21b092f --contains[EXTRACTED]--> sym_309aea4764b8823b @L79
+EDGE sym_04a9a09eb21b092f --contains[EXTRACTED]--> sym_413cca65c176b719 @L62
+EDGE sym_1ce654c64ec42ebd --calls[EXTRACTED]--> sym_bebb0ef4235cbbbb @L10
+EDGE sym_234d33f5c494fefd --calls[EXTRACTED]--> sym_bebb0ef4235cbbbb @L115
+EDGE sym_309aea4764b8823b --calls[EXTRACTED]--> sym_27f01afda3e278bf @L80
+EDGE sym_37726846b5e352b3 --contains[EXTRACTED]--> sym_e3529c7c74528c44 @L1759
+EDGE sym_3bc4751d7c817d5d --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L65
+EDGE sym_3bc4751d7c817d5d --tests[INFERRED]--> sym_04a9a09eb21b092f @L65
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_3bc4751d7c817d5d @L64
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_4594020d8d72bdd9 @L58
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_aedfb40e83f004a6 @L52
+EDGE sym_3e28988f09d163ab --contains[EXTRACTED]--> sym_bcce309386cf10aa @L70
+EDGE sym_4594020d8d72bdd9 --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L59
+EDGE sym_4594020d8d72bdd9 --tests[INFERRED]--> sym_04a9a09eb21b092f @L59
+EDGE sym_50353acbdd473ddf --contains[EXTRACTED]--> sym_63f6111b951f62ca @L66
+EDGE sym_50353acbdd473ddf --imports[EXTRACTED]--> sym_9b03e752c764620a @L7
+EDGE sym_50353acbdd473ddf --contains[EXTRACTED]--> sym_e8fb942a23549c08 @L79
+EDGE sym_aedfb40e83f004a6 --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L53
+EDGE sym_aedfb40e83f004a6 --tests[INFERRED]--> sym_04a9a09eb21b092f @L53
+EDGE sym_bcce309386cf10aa --calls[EXTRACTED]--> sym_04a9a09eb21b092f @L71
+EDGE sym_bcce309386cf10aa --tests[INFERRED]--> sym_04a9a09eb21b092f @L71
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_02606b7c558eb6b7 @L8585
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_c48606e8ffbe908b @L8562
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_ccd1b33c35626009 @L8571
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_d91de1aa4c778671 @L8592
+EDGE sym_dde6adb7a149f5aa --contains[EXTRACTED]--> sym_fae3363cddb1ea56 @L8546
+EDGE sym_e8fb942a23549c08 --calls[EXTRACTED]--> sym_63f6111b951f62ca @L83

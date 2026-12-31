@@ -1,0 +1,56 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5714,
+    "file_precision": 1.0,
+    "file_recall": 0.4,
+    "gold_file_count": 5,
+    "gold_symbol_count": 8,
+    "irrelevant_files_included": [],
+    "relevant_files_missed": [
+      "django/core/validators.py",
+      "django/utils/encoding.py",
+      "django/utils/html.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/core/mail/message.py",
+      "django/core/mail/utils.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_hits": 1,
+    "symbol_recall": 0.125
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4697.19,
+    "query_ms": 231.24,
+    "rendered_context": "FILE: django/core/mail/message.py (python)\nLINES: 1-60\nSCORE: 154.4857\nSOURCE:\n   1 | import mimetypes\n   2 | from email import (\n   3 |     charset as Charset, encoders as Encoders, generator, message_from_string,\n   4 | )\n   5 | from email.errors import HeaderParseError\n   6 | from email.header import Header\n   7 | from email.headerregistry import Address, parser\n   8 | from email.message import Message\n   9 | from email.mime.base import MIMEBase\n  10 | from email.mime.message import MIMEMessage\n  11 | from email.mime.multipart import MIMEMultipart\n  12 | from email.mime.text import MIMEText\n  13 | from email.utils import formatdate, getaddresses, make_msgid\n  14 | from io import BytesIO, StringIO\n  15 | from pathlib import Path\n  16 | \n  17 | from django.conf import settings\n  18 | from django.core.mail.utils import DNS_NAME\n  19 | from django.utils.encoding import force_str\n  20 | \n  21 | # Don't BASE64-encode UTF-8 messages so that we avoid unwanted attention from\n  22 | # some spam filters.\n  23 | utf8_charset = Charset.Charset('utf-8')\n  24 | utf8_charset.body_encoding = None  # Python defaults to BASE64\n  25 | utf8_charset_qp = Charset.Charset('utf-8')\n  26 | utf8_charset_qp.body_encoding = Charset.QP\n  27 | \n  28 | # Default MIME type to use on attachments (if it is not explicitly given\n  29 | # and cannot be guessed).\n  30 | DEFAULT_ATTACHMENT_MIME_TYPE = 'application/octet-stream'\n  31 | \n  32 | RFC5322_EMAIL_LINE_LENGTH_LIMIT = 998\n  33 | \n  34 | \n  35 | class BadHeaderError(ValueError):\n  36 |     pass\n  37 | \n  38 | \n  39 | # Header names that contain structured address data (RFC #5322)\n  40 | ADDRESS_HEADERS = {\n  41 |     'from',\n  42 |     'sender',\n  43 |     'reply-to',\n  44 |     'to',\n  45 |     'cc',\n  46 |     'bcc',\n  47 |     'resent-from',\n  48 |     'resent-sender',\n  49 |     'resent-to',\n  50 |     'resent-cc',\n  51 |     'resent-bcc',\n  52 | }\n  53 | \n  54 | \n  55 | def forbid_multi_line_headers(name, val, encoding):\n  56 |     \"\"\"Forbid multi-line headers to prevent header injection.\"\"\"\n  57 |     encoding = encoding or settings.DEFAULT_CHARSET\n  58 |     val = str(val)  # val may be lazy\n  59 |     if '\\n' in val or '\\r' in val:\n  60 |         raise BadHeaderError(\"Header values can't contain newlines (got %r for header %r)\" % (val, name))\n---\nFILE: django/core/mail/utils.py (python)\nLINES: 1-20\nSCORE: 71.4735\nSOURCE:\n   1 | \"\"\"\n   2 | Email message and email sending related helper functions.\n   3 | \"\"\"\n   4 | \n   5 | import socket\n   6 | \n   7 | \n   8 | # Cache the hostname, but do it lazily: socket.getfqdn() can take a couple of\n   9 | # seconds, which slows down the restart of the server.\n  10 | class CachedDnsName:\n  11 |     def __str__(self):\n  12 |         return self.get_fqdn()\n  13 | \n  14 |     def get_fqdn(self):\n  15 |         if not hasattr(self, '_fqdn'):\n  16 |             self._fqdn = socket.getfqdn()\n  17 |         return self._fqdn\n  18 | \n  19 | \n  20 | DNS_NAME = CachedDnsName()",
+    "selected_files": [
+      "django/core/mail/message.py",
+      "django/core/mail/utils.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 60,
+        "file_path": "django/core/mail/message.py",
+        "qualified_name": "django/core/mail/message.py:1-60",
+        "score": 154.4857,
+        "start_line": 1
+      },
+      {
+        "end_line": 20,
+        "file_path": "django/core/mail/utils.py",
+        "qualified_name": "django/core/mail/utils.py:1-20",
+        "score": 71.4735,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 932
+  },
+  "run_id": "django__django-11532__A_bm25_baseline__b1000",
+  "task_id": "django__django-11532",
+  "timestamp_utc": "2026-12-27T10:33:00.940985+00:00",
+  "token_budget": 1000
+}

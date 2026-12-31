@@ -1,0 +1,55 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_count": 2,
+    "gold_symbol_count": 4,
+    "irrelevant_files_included": [
+      "django/db/models/query.py",
+      "django/db/models/sql/constants.py"
+    ],
+    "relevant_files_missed": [
+      "django/db/models/sql/compiler.py",
+      "django/db/models/sql/query.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4845.3,
+    "query_ms": 233.62,
+    "rendered_context": "FILE: django/db/models/query.py (python)\nLINES: 151-210\nSCORE: 170.4152\nSOURCE:\n 151 |     Iterable returned by QuerySet.values_list(named=True) that yields a\n 152 |     namedtuple for each row.\n 153 |     \"\"\"\n 154 | \n 155 |     @staticmethod\n 156 |     @lru_cache()\n 157 |     def create_namedtuple_class(*names):\n 158 |         # Cache namedtuple() with @lru_cache() since it's too slow to be\n 159 |         # called for every QuerySet evaluation.\n 160 |         return namedtuple('Row', names)\n 161 | \n 162 |     def __iter__(self):\n 163 |         queryset = self.queryset\n 164 |         if queryset._fields:\n 165 |             names = queryset._fields\n 166 |         else:\n 167 |             query = queryset.query\n 168 |             names = [*query.extra_select, *query.values_select, *query.annotation_select]\n 169 |         tuple_class = self.create_namedtuple_class(*names)\n 170 |         new = tuple.__new__\n 171 |         for row in super().__iter__():\n 172 |             yield new(tuple_class, row)\n 173 | \n 174 | \n 175 | class FlatValuesListIterable(BaseIterable):\n 176 |     \"\"\"\n 177 |     Iterable returned by QuerySet.values_list(flat=True) that yields single\n 178 |     values.\n 179 |     \"\"\"\n 180 | \n 181 |     def __iter__(self):\n 182 |         queryset = self.queryset\n 183 |         compiler = queryset.query.get_compiler(queryset.db)\n 184 |         for row in compiler.results_iter(chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size):\n 185 |             yield row[0]\n 186 | \n 187 | \n 188 | class QuerySet:\n 189 |     \"\"\"Represent a lazy database lookup for a set of objects.\"\"\"\n 190 | \n 191 |     def __init__(self, model=None, query=None, using=None, hints=None):\n 192 |         self.model = model\n 193 |         self._db = using\n 194 |         self._hints = hints or {}\n 195 |         self.query = query or sql.Query(self.model)\n 196 |         self._result_cache = None\n 197 |         self._sticky_filter = False\n 198 |         self._for_write = False\n 199 |         self._prefetch_related_lookups = ()\n 200 |         self._prefetch_done = False\n 201 |         self._known_related_objects = {}  # {rel_field: {pk: rel_obj}}\n 202 |         self._iterable_class = ModelIterable\n 203 |         self._fields = None\n 204 | \n 205 |     def as_manager(cls):\n 206 |         # Address the circular dependency between `Queryset` and `Manager`.\n 207 |         from django.db.models.manager import Manager\n 208 |         manager = Manager.from_queryset(cls)()\n 209 |         manager._built_with_as_manager = True\n 210 |         return manager\n---\nFILE: django/db/models/sql/constants.py (python)\nLINES: 1-27\nSCORE: 79.0255\nSOURCE:\n   1 | \"\"\"\n   2 | Constants specific to the SQL storage portion of the ORM.\n   3 | \"\"\"\n   4 | \n   5 | import re\n   6 | \n   7 | # Size of each \"chunk\" for get_iterator calls.\n   8 | # Larger values are slightly faster at the expense of more storage space.\n   9 | GET_ITERATOR_CHUNK_SIZE = 100\n  10 | \n  11 | # Namedtuples for sql.* internal use.\n  12 | \n  13 | # How many results to expect from a cursor.execute call\n  14 | MULTI = 'multi'\n  15 | SINGLE = 'single'\n  16 | CURSOR = 'cursor'\n  17 | NO_RESULTS = 'no results'\n  18 | \n  19 | ORDER_PATTERN = re.compile(r'\\?|[-+]?[.\\w]+$')\n  20 | ORDER_DIR = {\n  21 |     'ASC': ('ASC', 'DESC'),\n  22 |     'DESC': ('DESC', 'ASC'),\n  23 | }\n  24 | \n  25 | # SQL join types.\n  26 | INNER = 'INNER JOIN'\n  27 | LOUTER = 'LEFT OUTER JOIN'",
+    "selected_files": [
+      "django/db/models/query.py",
+      "django/db/models/sql/constants.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 210,
+        "file_path": "django/db/models/query.py",
+        "qualified_name": "django/db/models/query.py:151-210",
+        "score": 170.4152,
+        "start_line": 151
+      },
+      {
+        "end_line": 27,
+        "file_path": "django/db/models/sql/constants.py",
+        "qualified_name": "django/db/models/sql/constants.py:1-27",
+        "score": 79.0255,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 971
+  },
+  "run_id": "django__django-10554__A_bm25_baseline__b1000",
+  "task_id": "django__django-10554",
+  "timestamp_utc": "2026-12-27T10:31:32.984808+00:00",
+  "token_budget": 1000
+}

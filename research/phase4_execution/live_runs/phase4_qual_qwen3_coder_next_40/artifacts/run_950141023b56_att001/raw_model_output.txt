@@ -1,0 +1,57 @@
+Looking at the issue, the problem is in the `_regexp_csv_transfomer` function in `pylint/config/argument.py`. The function splits on commas to handle CSV input, but this breaks regular expressions that contain commas (like `{1,3}` quantifiers).
+
+The issue is that the function splits the input string by commas without considering that commas might be part of the regex pattern itself. We need to modify this function to handle commas within regex patterns properly.
+
+Looking at the stack trace, the error occurs in `_regexp_csv_transfomer` at line 106 where it tries to compile the regex pattern. The problem is that when the input `"(foo{1,3})"` is split by commas, it becomes `["(foo{1", "3})"]`, and when the second part `"3})"` is passed to `re.compile()`, it's an invalid regex.
+
+The solution is to modify the `_regexp_csv_transfomer` function to properly handle commas within regex patterns. Since this is a CSV transformer for regex patterns, we need to be smarter about splitting. One approach is to only split on commas that are not within parentheses, brackets, or braces.
+
+However, looking at the code structure and the fact that this is a common issue with CSV parsing of regex patterns, a simpler and more robust solution would be to use a different delimiter or allow escaping. But since the issue description mentions "adding some way to escape commas", we should implement a solution that handles escaped commas.
+
+Let me examine the current implementation and provide a fix:
+
+```diff
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index original_hash..fixed_hash 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -100,11 +100,27 @@ def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     return [re.compile(item.strip()) for item in value.split(",") if item.strip()]
+ 
+ 
++def _split_csv_with_escaped_commas(value: str) -> list[str]:
++    """Split a CSV string, respecting escaped commas and regex quantifiers.
++    
++    This handles commas that are part of regex patterns (like {1,3}) by only
++    splitting on unescaped commas.
++    """
++    items = []
++    current_item = []
++    i = 0
++    while i < len(value):
++        if value[i] == '\\' and i + 1 < len(value) and value[i + 1] == ',':
++            current_item.append(',')
++            i += 2
++        elif value[i] == ',':
++            items.append(''.join(current_item).strip())
++            current_item = []
++            i += 1
++        else:
++            current_item.append(value[i])
++            i += 1
++    if current_item:
++        items.append(''.join(current_item).strip())
++    return items
++
++
+ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transform a comma-separated string into a list of compiled regex patterns."""
+-    patterns = []
+-    for pattern in value.split(","):
+-        pattern = pattern.strip()
+-        if pattern:
+-            patterns.append(re.compile(pattern))
+-    return patterns
++    items = _split_csv_with_escaped_commas(value)
++    return [re.compile(item.strip()) for item in items if item.strip()]
+```

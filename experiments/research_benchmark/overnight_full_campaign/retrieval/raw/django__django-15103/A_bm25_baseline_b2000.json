@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.8,
+    "file_precision": 0.6667,
+    "file_recall": 1.0,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 2,
+    "relevant_files_missed": [],
+    "relevant_files_retrieved": [
+      "django/template/defaultfilters.py",
+      "django/utils/html.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.8,
+    "symbol_hits": 2,
+    "symbol_precision": 1.0,
+    "symbol_recall": 0.6667
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4052.4,
+    "query_ms": 208.13,
+    "rendered_context": "FILE: django/utils/html.py (python)\nLINES: 61-120\nSCORE: 66.5866\nSOURCE:\n  61 | }\n  62 | \n  63 | \n  64 | def json_script(value, element_id):\n  65 |     \"\"\"\n  66 |     Escape all the HTML/XML special characters with their unicode escapes, so\n  67 |     value is safe to be output anywhere except for inside a tag attribute. Wrap\n  68 |     the escaped JSON in a script tag.\n  69 |     \"\"\"\n  70 |     from django.core.serializers.json import DjangoJSONEncoder\n  71 |     json_str = json.dumps(value, cls=DjangoJSONEncoder).translate(_json_script_escapes)\n  72 |     return format_html(\n  73 |         '<script id=\"{}\" type=\"application/json\">{}</script>',\n  74 |         element_id, mark_safe(json_str)\n  75 |     )\n  76 | \n  77 | \n  78 | def conditional_escape(text):\n  79 |     \"\"\"\n  80 |     Similar to escape(), except that it doesn't operate on pre-escaped strings.\n  81 | \n  82 |     This function relies on the __html__ convention used both by Django's\n  83 |     SafeData class and by third-party libraries like markupsafe.\n  84 |     \"\"\"\n  85 |     if isinstance(text, Promise):\n  86 |         text = str(text)\n  87 |     if hasattr(text, '__html__'):\n  88 |         return text.__html__()\n  89 |     else:\n  90 |         return escape(text)\n  91 | \n  92 | \n  93 | def format_html(format_string, *args, **kwargs):\n  94 |     \"\"\"\n  95 |     Similar to str.format, but pass all arguments through conditional_escape(),\n  96 |     and call mark_safe() on the result. This function should be used instead\n  97 |     of str.format or % interpolation to build up small HTML fragments.\n  98 |     \"\"\"\n  99 |     args_safe = map(conditional_escape, args)\n 100 |     kwargs_safe = {k: conditional_escape(v) for (k, v) in kwargs.items()}\n 101 |     return mark_safe(format_string.format(*args_safe, **kwargs_safe))\n 102 | \n 103 | \n 104 | def format_html_join(sep, format_string, args_generator):\n 105 |     \"\"\"\n 106 |     A wrapper of format_html, for the common case of a group of arguments that\n 107 |     need to be formatted using the same format string, and then joined using\n 108 |     'sep'. 'sep' is also passed through conditional_escape.\n 109 | \n 110 |     'args_generator' should be an iterator that returns the sequence of 'args'\n 111 |     that will be passed to format_html.\n 112 | \n 113 |     Example:\n 114 | \n 115 |       format_html_join('\\n', \"<li>{} {}</li>\", ((u.first_name, u.last_name)\n 116 |                                                   for u in users))\n 117 |     \"\"\"\n 118 |     return mark_safe(conditional_escape(sep).join(\n 119 |         format_html(format_string, *args)\n 120 |         for args in args_generator\n---\nFILE: django/template/defaultfilters.py (python)\nLINES: 61-120\nSCORE: 62.8691\nSOURCE:\n  61 | @stringfilter\n  62 | def addslashes(value):\n  63 |     \"\"\"\n  64 |     Add slashes before quotes. Useful for escaping strings in CSV, for\n  65 |     example. Less useful for escaping JavaScript; use the ``escapejs``\n  66 |     filter instead.\n  67 |     \"\"\"\n  68 |     return value.replace('\\\\', '\\\\\\\\').replace('\"', '\\\\\"').replace(\"'\", \"\\\\'\")\n  69 | \n  70 | \n  71 | @register.filter(is_safe=True)\n  72 | @stringfilter\n  73 | def capfirst(value):\n  74 |     \"\"\"Capitalize the first character of the value.\"\"\"\n  75 |     return value and value[0].upper() + value[1:]\n  76 | \n  77 | \n  78 | @register.filter(\"escapejs\")\n  79 | @stringfilter\n  80 | def escapejs_filter(value):\n  81 |     \"\"\"Hex encode characters for use in JavaScript strings.\"\"\"\n  82 |     return escapejs(value)\n  83 | \n  84 | \n  85 | @register.filter(is_safe=True)\n  86 | def json_script(value, element_id):\n  87 |     \"\"\"\n  88 |     Output value JSON-encoded, wrapped in a <script type=\"application/json\">\n  89 |     tag.\n  90 |     \"\"\"\n  91 |     return _json_script(value, element_id)\n  92 | \n  93 | \n  94 | @register.filter(is_safe=True)\n  95 | def floatformat(text, arg=-1):\n  96 |     \"\"\"\n  97 |     Display a float to a specified number of decimal places.\n  98 | \n  99 |     If called without an argument, display the floating point number with one\n 100 |     decimal place -- but only if there's a decimal place to be displayed:\n 101 | \n 102 |     * num1 = 34.23234\n 103 |     * num2 = 34.00000\n 104 |     * num3 = 34.26000\n 105 |     * {{ num1|floatformat }} displays \"34.2\"\n 106 |     * {{ num2|floatformat }} displays \"34\"\n 107 |     * {{ num3|floatformat }} displays \"34.3\"\n 108 | \n 109 |     If arg is positive, always display exactly arg number of decimal places:\n 110 | \n 111 |     * {{ num1|floatformat:3 }} displays \"34.232\"\n 112 |     * {{ num2|floatformat:3 }} displays \"34.000\"\n 113 |     * {{ num3|floatformat:3 }} displays \"34.260\"\n 114 | \n 115 |     If arg is negative, display arg number of decimal places -- but only if\n 116 |     there are places to be displayed:\n 117 | \n 118 |     * {{ num1|floatformat:\"-3\" }} displays \"34.232\"\n 119 |     * {{ num2|floatformat:\"-3\" }} displays \"34\"\n 120 |     * {{ num3|floatformat:\"-3\" }} displays \"34.260\"\n---\nFILE: django/views/csrf.py (python)\nLINES: 121-154\nSCORE: 39.1630\nSOURCE:\n 121 |             'please re-enable them, at least for this site, or for HTTPS '\n 122 |             'connections, or for \u201csame-origin\u201d requests.'),\n 123 |         'no_referer3': _(\n 124 |             'If you are using the <meta name=\"referrer\" '\n 125 |             'content=\\\"no-referrer\\\"> tag or including the \u201cReferrer-Policy: '\n 126 |             'no-referrer\u201d header, please remove them. The CSRF protection '\n 127 |             'requires the \u201cReferer\u201d header to do strict referer checking. If '\n 128 |             'you\u2019re concerned about privacy, use alternatives like '\n 129 |             '<a rel=\\\"noreferrer\\\" \u2026> for links to third-party sites.'),\n 130 |         'no_cookie': reason == REASON_NO_CSRF_COOKIE,\n 131 |         'no_cookie1': _(\n 132 |             \"You are seeing this message because this site requires a CSRF \"\n 133 |             \"cookie when submitting forms. This cookie is required for \"\n 134 |             \"security reasons, to ensure that your browser is not being \"\n 135 |             \"hijacked by third parties.\"),\n 136 |         'no_cookie2': _(\n 137 |             'If you have configured your browser to disable cookies, please '\n 138 |             're-enable them, at least for this site, or for \u201csame-origin\u201d '\n 139 |             'requests.'),\n 140 |         'DEBUG': settings.DEBUG,\n 141 |         'docs_version': get_docs_version(),\n 142 |         'more': _(\"More information is available with DEBUG=True.\"),\n 143 |     }\n 144 |     try:\n 145 |         t = loader.get_template(template_name)\n 146 |     except TemplateDoesNotExist:\n 147 |         if template_name == CSRF_FAILURE_TEMPLATE_NAME:\n 148 |             # If the default template doesn't exist, use the string template.\n 149 |             t = Engine().from_string(CSRF_FAILURE_TEMPLATE)\n 150 |             c = Context(c)\n 151 |         else:\n 152 |             # Raise if a developer-specified template doesn't exist.\n 153 |             raise\n 154 |     return HttpResponseForbidden(t.render(c), content_type='text/html')",
+    "selected_files": [
+      "django/template/defaultfilters.py",
+      "django/utils/html.py",
+      "django/views/csrf.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 120,
+        "file_path": "django/utils/html.py",
+        "qualified_name": "django/utils/html.py:61-120",
+        "score": 66.5866,
+        "start_line": 61
+      },
+      {
+        "end_line": 120,
+        "file_path": "django/template/defaultfilters.py",
+        "qualified_name": "django/template/defaultfilters.py:61-120",
+        "score": 62.8691,
+        "start_line": 61
+      },
+      {
+        "end_line": 154,
+        "file_path": "django/views/csrf.py",
+        "qualified_name": "django/views/csrf.py:121-154",
+        "score": 39.163,
+        "start_line": 121
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1968
+  },
+  "run_id": "django__django-15103__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-15103",
+  "timestamp_utc": "2026-12-27T20:16:44.629620+00:00",
+  "token_budget": 2000
+}

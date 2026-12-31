@@ -1,0 +1,12 @@
+diff --git a/django/core/mail/message.py b/django/core/mail/message.py
+--- a/django/core/mail/message.py
++++ b/django/core/mail/message.py
+@@ -258,7 +258,7 @@ def message(self):
+         msg['Subject'] = self.subject
+         msg['From'] = self.extra_headers.get('From', self.from_email)
+         self._set_list_header_if_not_empty(msg, 'To', self.to)
+-        self._set_list_header_if_not_empty(msg, 'Cc', self.cc)
++        self._set_list_header_if_not_empty(msg, 'Cc', [email.encode('idna').decode('ascii') for email in self.cc])
+         self._set_list_header_if_not_empty(msg, 'Reply-To', self.reply_to)
+ 
+         # Email header names are case-insensitive (RFC 2045), so we have to

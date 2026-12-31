@@ -1,0 +1,16 @@
+```diff
+diff --git a/seaborn/_core/scales.py b/seaborn/_core/scales.py
+--- a/seaborn/_core/scales.py
++++ b/seaborn/_core/scales.py
+@@ -377,6 +377,10 @@ class InternalScale(mpl.scale.FuncScale):
+         """
+         locators = self.get_default_locators()
+         formatters = self.get_default_formatters()
++        if isinstance(self.axis.get_major_formatter(), mpl.ticker.ScalarFormatter):
++            offset = self.axis.get_major_formatter().get_offset()
++            if offset:
++                formatters[0] = mpl.ticker.FuncFormatter(lambda x, pos: f"{x / 10**offset:.2f}e{offset}")
+         axis.set_major_locator(locators[0])
+         axis.set_major_formatter(formatters[0])
+         axis.set_minor_locator(locators[1])
+```

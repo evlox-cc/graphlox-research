@@ -1,0 +1,131 @@
+# Repository: django/django
+# Task ID: django__django-14315
+
+## Issue Description
+database client runshell doesn't respect os.environ values in some cases
+Description
+	 
+		(last modified by Konstantin Alekseev)
+	 
+postgresql client returns empty dict instead of None for env
+as a result os.environ is not used and empty env passed
+to subprocess.
+Bug introduced in ​https://github.com/django/django/commit/bbe6fbb8768e8fb1aecb96d51c049d7ceaf802d3#diff-e98866ed4d445fbc94bb60bedffd5d8cf07af55dca6e8ffa4945931486efc3eeR23-R26
+PR ​https://github.com/django/django/pull/14315
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] django/template/defaultfilters.py L552-L558 | django.template.defaultfilters.last
+@register.filter(is_safe=True)
+def last(value):
+    """Return the last item in a list."""
+    try:
+        return value[-1]
+    except IndexError:
+        return ''
+---
+[T3] django/db/backends/base/client.py L22-L26 | django.db.backends.base.client.BaseDatabaseClient.runshell
+def runshell(self, parameters):
+        args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)
+        if env:
+            env = {**os.environ, **env}
+        subprocess.run(args, env=env, check=True)
+---
+[T3] django/db/backends/sqlite3/client.py L7-L10 | django.db.backends.sqlite3.client.DatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, settings_dict['NAME'], *parameters]
+        return args, None
+---
+[T3] django/db/backends/postgresql/client.py L56-L64 | django.db.backends.postgresql.client.DatabaseClient.runshell
+def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T3] django/db/models/query.py L678-L681 | django.db.models.query.QuerySet.last
+def last(self):
+        """Return the last object of a query or None if no match is found."""
+        for obj in (self.reverse() if self.ordered else self.order_by('-pk'))[:1]:
+            return obj
+---
+[T3] django/db/backends/postgresql/client.py L6-L64 | django.db.backends.postgresql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    executable_name = 'psql'
+
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name]
+        options = settings_dict.get('OPTIONS', {})
+
+        host = settings_dict.get('HOST')
+        port = settings_dict.get('PORT')
+        dbname = settings_dict.get('NAME')
+        user = settings_dict.get('USER')
+        passwd = settings_dict.get('PASSWORD')
+        passfile = options.get('passfile')
+        service = options.get('service')
+        sslmode = options.get('sslmode')
+        sslrootcert = options.get('sslrootcert')
+        sslcert = options.get('sslcert')
+        sslkey = options.get('sslkey')
+
+        if not dbname and not service:
+            # Connect to the default 'postgres' db.
+            dbname = 'postgres'
+        if user:
+            args += ['-U', user]
+        if host:
+            args += ['-h', host]
+        if port:
+            args += ['-p', str(port)]
+        if dbname:
+            args += [dbname]
+        args.extend(parameters)
+
+        env = {}
+        if passwd:
+            env['PGPASSWORD'] = str(passwd)
+        if service:
+            env['PGSERVICE'] = str(service)
+        if sslmode:
+            env['PGSSLMODE'] = str(sslmode)
+        if sslrootcert:
+            env['PGSSLROOTCERT'] = str(sslrootcert)
+        if sslcert:
+            env['PGSSLCERT'] = str(sslcert)
+        if sslkey:
+            env['PGSSLKEY'] = str(sslkey)
+        if passfile:
+            env['PGPASSFILE'] = str(passfile)
+        return args, env
+
+    def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T3] django/db/backends/postgresql/operations.py L212-L217 | django.db.backends.postgresql.operations.DatabaseOperations.last_executed_query
+def last_executed_query(self, cursor, sql, params):
+        # https://www.psycopg.org/docs/cursor.html#cursor.query
+        # The query attribute is a Psycopg extension to the DB API 2.0.
+        if cursor.query is not None:
+            return cursor.query.decode()
+        return None
+---
+# Preserved Dependencies
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_aef842ba7b5357c9 @L56
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

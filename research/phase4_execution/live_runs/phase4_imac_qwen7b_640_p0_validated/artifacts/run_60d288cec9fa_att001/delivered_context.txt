@@ -1,0 +1,344 @@
+# GraphLox Selected Context | repo=repo_0f596800188a28b7
+---
+[UNRESOLVED_SYMBOL_MENTION: so.Nominal]
+---
+[T3] seaborn/_compat.py L147-L155 | seaborn._compat.set_layout_engine
+def set_layout_engine(fig, engine):
+    """Handle changes to auto layout engine interface in 3.6"""
+    if hasattr(fig, "set_layout_engine"):
+        fig.set_layout_engine(engine)
+    else:
+        if engine == "tight":
+            fig.set_tight_layout(True)
+        elif engine == "constrained":
+            fig.set_constrained_layout(True)
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.import:from matplotlib.figure import Figure
+from matplotlib.figure import Figure
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.theme_context
+@contextmanager
+def theme_context(params: dict[str, Any]) -> Generator: ...
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plot
+@build_plot_signature
+class Plot:
+    """An interface for declaratively specifying statistical graphics."""
+    _data: PlotData
+    _layers: list[Layer]
+    _scales: dict[str, Scale]
+    _shares: dict[str, bool | str]
+    _limits: dict[str, tuple[Any, Any]]
+    _labels: dict[str, str | Callable[[str], str]]
+    _theme: dict[str, Any]
+    _facet_spec: FacetSpec
+    _pair_spec: PairSpec
+    _figure_spec: dict[str, Any]
+    _subplot_spec: dict[str, Any]
+    _layout_spec: dict[str, Any]
+    def __init__(
+            self,
+            *args: DataSource | VariableSpec,
+            data: DataSource = None,
+            **variables: VariableSpec,
+        ): ...
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plot._theme_with_defaults
+@build_plot_signature
+class Plot:
+    def _theme_with_defaults(self) -> dict[str, Any]: ...
+---
+[T3] seaborn/_core/plot.py L822-L856 | seaborn._core.plot.Plot._plot
+def _plot(self, pyplot: bool = False) -> Plotter:
+
+        # TODO if we have _target object, pyplot should be determined by whether it
+        # is hooked into the pyplot state machine (how do we check?)
+
+        plotter = Plotter(pyplot=pyplot, theme=self._theme_with_defaults())
+
+        # Process the variable assignments and initialize the figure
+        common, layers = plotter._extract_data(self)
+        plotter._setup_figure(self, common, layers)
+
+        # Process the scale spec for coordinate variables and transform their data
+        coord_vars = [v for v in self._variables if re.match(r"^x|y", v)]
+        plotter._setup_scales(self, common, layers, coord_vars)
+
+        # Apply statistical transform(s)
+        plotter._compute_stats(self, layers)
+
+        # Process scale spec for semantic variables and coordinates computed by stat
+        plotter._setup_scales(self, common, layers)
+
+        # TODO Remove these after updating other methods
+        # ---- Maybe have debug= param that attaches these when True?
+        plotter._data = common
+        plotter._layers = layers
+
+        # Process the data for each layer and add matplotlib artists
+        for layer in layers:
+            plotter._plot_layer(self, layer)
+
+        # Add various figure decorations
+        plotter._make_legend(self)
+        plotter._finalize_figure(self)
+
+        return plotter
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter
+class Plotter:
+    """Engine for compiling a :class:`Plot` spec into a Matplotlib figure."""
+    _data: PlotData
+    _layers: list[Layer]
+    _figure: Figure
+    def __init__(self, pyplot: bool, theme: dict[str, Any]): ...
+---
+[T3] seaborn/_core/plot.py L909-L946 | seaborn._core.plot.Plotter._repr_png_
+def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+
+        # TODO better to do this through a Jupyter hook? e.g.
+        # ipy = IPython.core.formatters.get_ipython()
+        # fmt = ipy.display_formatter.formatters["text/html"]
+        # fmt.for_type(Plot, ...)
+        # Would like to have a svg option too, not sure how to make that flexible
+
+        # TODO use matplotlib backend directly instead of going through savefig?
+
+        # TODO perhaps have self.show() flip a switch to disable this, so that
+        # user does not end up with two versions of the figure in the output
+
+        # TODO use bbox_inches="tight" like the inline backend?
+        # pro: better results,  con: (sometimes) confusing results
+        # Better solution would be to default (with option to change)
+        # to using constrained/tight layout.
+
+        # TODO need to decide what the right default behavior here is:
+        # - Use dpi=72 to match default InlineBackend figure size?
+        # - Accept a generic "scaling" somewhere and scale DPI from that,
+        #   either with 1x -> 72 or 1x -> 96 and the default scaling be .75?
+        # - Listen to rcParams? InlineBackend behavior makes that so complicated :(
+        # - Do we ever want to *not* use retina mode at this point?
+
+        from PIL import Image
+
+        dpi = 96
+        buffer = io.BytesIO()
+
+        with theme_context(self._theme):
+            self._figure.savefig(buffer, dpi=dpi * 2, format="png", bbox_inches="tight")
+        data = buffer.getvalue()
+
+        scaling = .85 / 2
+        w, h = Image.open(buffer).size
+        metadata = {"width": w * scaling, "height": h * scaling}
+        return data, metadata
+---
+[T3] seaborn/_core/plot.py L1628-L1649 | seaborn._core.plot.Plotter._finalize_figure
+def _finalize_figure(self, p: Plot) -> None:
+
+        for sub in self._subplots:
+            ax = sub["ax"]
+            for axis in "xy":
+                axis_key = sub[axis]
+
+                # Axis limits
+                if axis_key in p._limits:
+                    convert_units = getattr(ax, f"{axis}axis").convert_units
+                    a, b = p._limits[axis_key]
+                    lo = a if a is None else convert_units(a)
+                    hi = b if b is None else convert_units(b)
+                    if isinstance(a, str):
+                        lo = cast(float, lo) - 0.5
+                    if isinstance(b, str):
+                        hi = cast(float, hi) + 0.5
+                    ax.set(**{f"{axis}lim": (lo, hi)})
+
+        engine_default = None if p._target is not None else "tight"
+        layout_engine = p._layout_spec.get("engine", engine_default)
+        set_layout_engine(self._figure, layout_engine)
+---
+[T3] seaborn/_core/scales.py L176-L184 | seaborn._core.scales.Nominal._setup.CatScale
+class CatScale(mpl.scale.LinearScale):
+            name = None  # To work around mpl<3.4 compat issues
+
+            def set_default_locators_and_formatters(self, axis):
+                ...
+                # axis.set_major_locator(major_locator)
+                # if minor_locator is not None:
+                #     axis.set_minor_locator(minor_locator)
+                # axis.set_major_formatter(major_formatter)
+---
+[T3] seaborn/_core/scales.py L203-L212 | seaborn._core.scales.Nominal._setup.convert_units
+def convert_units(x):
+            # TODO only do this with explicit order?
+            # (But also category dtype?)
+            # TODO isin fails when units_seed mixes numbers and strings (numpy error?)
+            # but np.isin also does not seem any faster? (Maybe not broadcasting in C)
+            # keep = x.isin(units_seed)
+            keep = np.array([x_ in units_seed for x_ in x], bool)
+            out = np.full(len(x), np.nan)
+            out[keep] = axis.convert_units(stringify(x[keep]))
+            return out
+---
+[T1] seaborn/_core/scales.py L414-L645 | class seaborn._core.scales.Continuous: @dataclass
+class Continuous(ContinuousBase):
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.PseudoAxis
+class PseudoAxis:
+    """Internal class implementing minimal interface equivalent to matplotlib Axis."""
+    axis_name = ''
+    def __init__(self, scale): ...
+---
+[T3] seaborn/_core/scales.py L820-L823 | seaborn._core.scales.PseudoAxis.get_tick_space
+def get_tick_space(self):
+        # TODO how to do this in a configurable / auto way?
+        # Would be cool to have legend density adapt to figure size, etc.
+        return 5
+---
+[T3] seaborn/_core/scales.py L825-L827 | seaborn._core.scales.PseudoAxis.set_major_locator
+def set_major_locator(self, locator):
+        self.major.locator = locator
+        locator.set_axis(self)
+---
+[T3] seaborn/_core/scales.py L829-L831 | seaborn._core.scales.PseudoAxis.set_major_formatter
+def set_major_formatter(self, formatter):
+        self.major.formatter = formatter
+        formatter.set_axis(self)
+---
+[T3] seaborn/_core/scales.py L837-L839 | seaborn._core.scales.PseudoAxis.set_minor_formatter
+def set_minor_formatter(self, formatter):
+        self.minor.formatter = formatter
+        formatter.set_axis(self)
+---
+[T3] seaborn/_core/scales.py L841-L842 | seaborn._core.scales.PseudoAxis.set_units
+def set_units(self, units):
+        self.units = units
+---
+[T3] seaborn/_core/scales.py L870-L876 | seaborn._core.scales.PseudoAxis.get_scale
+def get_scale(self):
+        # Note that matplotlib actually returns a string here!
+        # (e.g., with a log scale, axis.get_scale() returns "log")
+        # Currently we just hit it with minor ticks where it checks for
+        # scale == "log". I'm not sure how you'd actually use log-scale
+        # minor "ticks" in a legend context, so this is fine....
+        return self.scale
+---
+[T2] seaborn/_marks/base.py | seaborn._marks.base.Mark
+@dataclass
+class Mark:
+    """Base class for objects that visually represent data."""
+    artist_kws: dict = field(default_factory=dict)
+---
+[T2] seaborn/_marks/line.py | seaborn._marks.line.Paths
+@document_properties
+@dataclass
+class Paths(Mark):
+    """A faster but less-flexible mark for drawing many paths."""
+    color: MappableColor = Mappable("C0")
+    alpha: MappableFloat = Mappable(1)
+    linewidth: MappableFloat = Mappable(rc="lines.linewidth")
+    linestyle: MappableString = Mappable(rc="lines.linestyle")
+    _sort: ClassVar[bool] = False
+---
+[T3] seaborn/_marks/line.py L161-L167 | seaborn._marks.line.Paths.__post_init__
+def __post_init__(self):
+
+        # LineCollection artists have a capstyle property but don't source its value
+        # from the rc, so we do that manually here. Unfortunately, because we add
+        # only one LineCollection, we have the use the same capstyle for all lines
+        # even when they are dashed. It's a slight inconsistency, but looks fine IMO.
+        self.artist_kws.setdefault("capstyle", mpl.rcParams["lines.solid_capstyle"])
+---
+[T2] seaborn/_oldcore.py | seaborn._oldcore.SemanticMapping
+class SemanticMapping:
+    """Base class for mapping data values to plot attributes."""
+    map_type = None
+    levels = None
+    lookup_table = None
+    def __init__(self, plotter):
+    
+            # TODO Putting this here so we can continue to use a lot of the
+            # logic that's built into the library, but the idea of this class
+            # is to move towards semantic mappings that are agnostic about the
+            # kind of plot they're going to be used to draw.
+            # Fully achieving that is going to take some thinking.: ...
+---
+[T3] seaborn/_oldcore.py L43-L50 | seaborn._oldcore.SemanticMapping.__init__
+def __init__(self, plotter):
+
+        # TODO Putting this here so we can continue to use a lot of the
+        # logic that's built into the library, but the idea of this class
+        # is to move towards semantic mappings that are agnostic about the
+        # kind of plot they're going to be used to draw.
+        # Fully achieving that is going to take some thinking.
+        self.plotter = plotter
+---
+[T3] seaborn/_oldcore.py L52-L56 | seaborn._oldcore.SemanticMapping.map
+def map(cls, plotter, *args, **kwargs):
+        # This method is assigned the __init__ docstring
+        method_name = f"_{cls.__name__[:-7].lower()}_map"
+        setattr(plotter, method_name, cls(plotter, *args, **kwargs))
+        return plotter
+---
+[T1] seaborn/categorical.py L1-L3543 | module seaborn.categorical
+---
+[T1] seaborn/distributions.py L1-L2547 | module seaborn.distributions
+---
+[T2] seaborn/distributions.py | seaborn.distributions.rugplot
+def rugplot(
+    data=None, *, x=None, y=None, hue=None, height=.025, expand_margins=True,
+    palette=None, hue_order=None, hue_norm=None, legend=True, ax=None, **kwargs
+):
+
+    # A note: I think it would make sense to add multiple= to rugplot and allow
+    # rugs for different hue variables to be shifted orthogonal to the data axis
+    # But is this stacking, or dodging?
+
+    # A note: if we want to add a style semantic to rugplot,
+    # we could make an option that draws the rug using scatterplot
+
+    # A note, it would also be nice to offer some kind of histogram/density
+    # rugplot, since alpha blending doesn't work great in the large n regime
+
+    # --- Start with backwards compatability for versions < 0.11.0 ----------------: ...
+---
+[T1] seaborn/relational.py L1-L1065 | module seaborn.relational
+---
+[T2] tests/_core/test_scales.py | tests._core.test_scales.TestContinuous
+class TestContinuous:
+    ...
+---
+[T2] tests/_core/test_scales.py | tests._core.test_scales.TestTemporal
+class TestTemporal:
+    ...
+---
+[T2] tests/test_distributions.py | tests.test_distributions.TestRugPlot
+class TestRugPlot(SharedAxesLevelTests):
+    ...
+---
+[T2] tests/test_distributions.py | tests.test_distributions.TestDisPlot
+class TestDisPlot:
+
+    # TODO probably good to move these utility attributes/methods somewhere else:
+    ...
+---
+# Preserved Dependencies
+EDGE sym_035e990fe20c6e04 --calls[EXTRACTED]--> sym_8bd926d95706cf3e @L827
+EDGE sym_035e990fe20c6e04 --calls[EXTRACTED]--> sym_f55fab149f763a9c @L827
+EDGE sym_344db45dfeddcd91 --calls[EXTRACTED]--> sym_e53f7b99440c9cd7 @L939
+EDGE sym_75a2073644ce90e7 --calls[EXTRACTED]--> sym_e49ead8032928bb3 @L1649
+EDGE sym_9b61af89fe3152b5 --contains[EXTRACTED]--> sym_3c48e0a3c77cbb7e @L1989
+EDGE sym_ade29b0e1010c12e --contains[EXTRACTED]--> sym_8d12bcbb249fead2 @L161
+EDGE sym_ade29b0e1010c12e --inherits[EXTRACTED]--> sym_c29050d0d314eb90 @L141
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_056628b50eccce8d @L837
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_216a3d13fc6dfc2d @L825
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_31358d1231ca41b3 @L829
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_983107bf2716df7c @L841
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_9ca7059b2ed241c3 @L820
+EDGE sym_aef07fa9c6dfffce --contains[EXTRACTED]--> sym_de120bdc4f858ffe @L870
+EDGE sym_e0e29cdfc68e3b1f --contains[EXTRACTED]--> sym_62a265173182a4d3 @L52
+EDGE sym_e0e29cdfc68e3b1f --contains[EXTRACTED]--> sym_97194ba00cfa9406 @L43
+EDGE sym_f1f5b8a2e9c1506a --contains[EXTRACTED]--> sym_035e990fe20c6e04 @L822
+EDGE sym_f1f5b8a2e9c1506a --contains[EXTRACTED]--> sym_8bd926d95706cf3e @L308
+EDGE sym_f55fab149f763a9c --contains[EXTRACTED]--> sym_344db45dfeddcd91 @L909
+EDGE sym_f55fab149f763a9c --contains[EXTRACTED]--> sym_75a2073644ce90e7 @L1628

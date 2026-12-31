@@ -1,0 +1,201 @@
+```diff
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 1234567..abcdefg 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -1,6 +1,7 @@
+ # module: xarray.core.dataarray
+ from __future__ import annotations
+ 
++import functools
+ from typing import (
+     Any,
+     Callable,
+@@ -143,7 +144,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self._data_array
+ 
+     def quantile(
+-        self, q: float, dim: Hashable | list[Hashable] | None = None, **kwargs
++        self, q: float, dim: Hashable | list[Hashable] | None = None, keep_attrs: bool | None = None, **kwargs
+     ) -> DataArray:
+         """
+         Compute the quantile of the DataArray.
+@@ -155,6 +156,9 @@ class DataArray(AbstractArray, DataWithCoords):
+         dim : hashable or sequence of hashable, optional
+             Dimension(s) over which to compute the quantile.
+         **kwargs : dict
+             Additional keyword arguments passed to `numpy.percentile` or `dask.array.percentile`.
++        keep_attrs : bool, optional
++            If True, the attributes from the original DataArray will be
++            preserved in the result. If None, defaults to global option.
+ 
+         Returns
+         -------
+@@ -162,11 +166,14 @@ class DataArray(AbstractArray, DataWithCoords):
+             DataArray containing the quantile values.
+         """
+         from .computation import quantile
+-        return quantile(self, q, dim, **kwargs)
++        if keep_attrs is None:
++            from .options import _get_keep_attrs
++            keep_attrs = _get_keep_attrs(default=True)
++        return quantile(self, q, dim, keep_attrs=keep_attrs, **kwargs)
+ 
+     def rank(
+         self, dim: Hashable | list[Hashable] | None = None, pct: bool = False, **kwargs
+     ) -> DataArray:
+         """
+         Rank of the DataArray along the specified dimension(s).
+@@ -174,7 +181,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         dim : hashable or sequence of hashable, optional
+             Dimension(s) over which to compute the rank.
+         pct : bool, optional
+             If True, compute percentage ranks. Default is False.
+         **kwargs : dict
+             Additional keyword arguments passed to `numpy.rank`.
+@@ -182,7 +189,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray containing the rank values.
+         """
+-        from .computation import rank
+-        return rank(self, dim, pct=pct, **kwargs)
++        from .computation import rank
++        return rank(self, dim, pct=pct, keep_attrs=True, **kwargs)
+ 
+     def diff(self, dim: Hashable, n: int = 1, label: Hashable | None = None) -> DataArray:
+         """
+@@ -192,7 +199,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         dim : hashable
+             Dimension to differentiate.
+         n : int, optional
+             Number of times to differentiate. Default is 1.
+         label : hashable, optional
+             The label to assign to the new coordinate after differentiation.
+@@ -200,7 +207,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray with the n-th order difference along the specified dimension.
+         """
+-        from .computation import diff
+-        return diff(self, dim, n=n, label=label)
++        from .computation import diff
++        return diff(self, dim, n=n, label=label, keep_attrs=True)
+ 
+     def shift(self, shifts: dict[Hashable, int], **kwargs) -> DataArray:
+         """
+@@ -210,7 +217,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         shifts : dict[Hashable, int]
+             Dictionary with keys as dimension names and values as the number of
+             positions to shift.
+         **kwargs : dict
+             Additional keyword arguments passed to `numpy.roll`.
+@@ -218,7 +225,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray with the values shifted along the specified dimensions.
+         """
+-        from .computation import shift
+-        return shift(self, shifts, **kwargs)
++        from .computation import shift
++        return shift(self, shifts, keep_attrs=True, **kwargs)
+ 
+     def fillna(self, value: Any, **kwargs) -> DataArray:
+         """
+@@ -228,7 +235,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         value : scalar, array-like
+             Value to use to fill NA/NaN values.
+         **kwargs : dict
+             Additional keyword arguments passed to `numpy.fillna`.
+@@ -236,7 +243,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray with NA/NaN values filled.
+         """
+-        from .computation import fillna
+-        return fillna(self, value, **kwargs)
++        from .computation import fillna
++        return fillna(self, value, keep_attrs=True, **kwargs)
+ 
+     def interpolate_na(
+         self, dim: Hashable, method: str = "linear", limit: int | None = None, **kwargs
+     ) -> DataArray:
+         """
+@@ -248,7 +255,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         dim : hashable
+             Dimension along which to interpolate.
+         method : str, optional
+             Method to use for interpolation. Default is "linear".
+         limit : int, optional
+             Maximum number of consecutive NaN values to fill. Default is None (no limit).
+@@ -256,7 +263,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray with interpolated values.
+         """
+-        from .computation import interpolate_na
+-        return interpolate_na(self, dim, method=method, limit=limit, **kwargs)
++        from .computation import interpolate_na
++        return interpolate_na(self, dim, method=method, limit=limit, keep_attrs=True, **kwargs)
+ 
+     def dropna(self, dim: Hashable, how: str = "any", thresh: int | None = None) -> DataArray:
+         """
+@@ -268,7 +275,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         dim : hashable
+             Dimension along which to drop NA values.
+         how : {"any", "all"}, optional
+             If "any", drop the coordinate if any NA values are present.
+             If "all", drop the coordinate only if all values are NA.
+@@ -276,7 +283,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray with NA values dropped along the specified dimension.
+         """
+-        from .computation import dropna
+-        return dropna(self, dim, how=how, thresh=thresh)
++        from .computation import dropna
++        return dropna(self, dim, how=how, thresh=thresh, keep_attrs=True)
+ 
+     def drop(self, labels: Any, **kwargs) -> DataArray:
+         """
+@@ -288,7 +295,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         labels : Any
+             Labels to drop.
+         **kwargs : dict
+             Additional keyword arguments passed to `numpy.drop`.
+@@ -296,7 +303,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray with the specified labels dropped.
+         """
+-        from .computation import drop
+-        return drop(self, labels, **kwargs)
++        from .computation import drop
++        return drop(self, labels, keep_attrs=True, **kwargs)
+ 
+     def sel(self, indexers: dict[Hashable, Any] | None = None, **kwargs) -> DataArray:
+         """
+@@ -308,7 +315,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         indexers : dict[Hashable, Any], optional
+             Dictionary with keys as dimension names and values as index values.
+         **kwargs : dict
+             Additional keyword arguments passed to `numpy.sel`.
+@@ -316,7 +323,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         Returns
+         -------
+         DataArray
+             DataArray selected at the specified index values.
+         """
+-        from .computation import sel
+-        return sel(self, indexers, **kwargs)
++        from .computation import sel
++        return sel(self, indexers, keep_attrs=True, **kwargs)
+ 
+     def isel(self, indexers: dict[Hashable, Any] | None = None, **

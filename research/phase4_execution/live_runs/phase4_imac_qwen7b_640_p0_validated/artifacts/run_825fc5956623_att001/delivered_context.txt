@@ -1,0 +1,346 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3069
+
+## Issue Description
+Nominal scale should be drawn the same way as categorical scales
+Three distinctive things happen on the categorical axis in seaborn's categorical plots:
+
+1. The scale is drawn to +/- 0.5 from the first and last tick, rather than using the normal margin logic
+2. A grid is not shown, even when it otherwise would be with the active style
+3. If on the y axis, the axis is inverted
+
+It probably makes sense to have `so.Nominal` scales (including inferred ones) do this too. Some comments on implementation:
+
+1. This is actually trickier than you'd think; I may have posted an issue over in matplotlib about this at one point, or just discussed on their gitter. I believe the suggested approach is to add an invisible artist with sticky edges and set the margin to 0. Feels like a hack! I might have looked into setting the sticky edges _on the spine artist_ at one point?
+
+2. Probably straightforward to do in `Plotter._finalize_figure`. Always a good idea? How do we defer to the theme if the user wants to force a grid? Should the grid be something that is set in the scale object itself
+
+3. Probably straightforward to implement but I am not exactly sure where would be best.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_0f596800188a28b7
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: so.Nominal (not found in graph)]
+---
+[T2] seaborn/_compat.py | seaborn._compat
+# module: seaborn._compat
+def MarkerStyle(marker=None, fillstyle=None): ...
+def norm_from_scale(scale, norm): ...
+def scale_factory(scale, axis, **kwargs): ...
+def set_scale_obj(ax, axis, scale): ...
+def get_colormap(name): ...
+def register_colormap(name, cmap): ...
+def set_layout_engine(fig, engine): ...
+def share_axis(ax0, ax1, which): ...
+---
+[T3] seaborn/_compat.py L147-L155 | seaborn._compat.set_layout_engine
+def set_layout_engine(fig, engine):
+    """Handle changes to auto layout engine interface in 3.6"""
+    if hasattr(fig, "set_layout_engine"):
+        fig.set_layout_engine(engine)
+    else:
+        if engine == "tight":
+            fig.set_tight_layout(True)
+        elif engine == "constrained":
+            fig.set_constrained_layout(True)
+---
+[T1] seaborn/_core/plot.py L148-L856 | class seaborn._core.plot.Plot: @build_plot_signature
+class Plot:
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plot._plot
+@build_plot_signature
+class Plot:
+    def _plot(self, pyplot: bool = False) -> Plotter:
+
+        # TODO if we have _target object, pyplot should be determined by whether it
+        # is hooked into the pyplot state machine (how do we check?): ...
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter
+class Plotter:
+    _data: PlotData
+    _layers: list[Layer]
+    _figure: Figure
+    def __init__(self, pyplot: bool, theme: dict[str, Any]): ...
+    def save(self, loc, **kwargs) -> Plotter:  # TODO type args: ...
+    def show(self, **kwargs) -> None: ...
+    def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+    
+            # TODO better to do this through a Jupyter hook? e.g.
+            # ipy = IPython.core.formatters.get_ipython()
+            # fmt = ipy.display_formatter.formatters["text/html"]
+            # fmt.for_type(Plot, ...)
+            # Would like to have a svg option too, not sure how to make that flexible
+    
+            # TODO use matplotlib backend directly instead of going through savefig?
+    
+            # TODO perhaps have self.show() flip a switch to disable this, so that
+            # user does not end up with two versions of the figure in the output
+    
+            # TODO use bbox_inches="tight" like the inline backend?
+            # pro: better results,  con: (sometimes) confusing results
+            # Better solution would be to default (with option to change)
+            # to using constrained/tight layout.
+    
+            # TODO need to decide what the right default behavior here is:
+            # - Use dpi=72 to match default InlineBackend figure size?
+            # - Accept a generic "scaling" somewhere and scale DPI from that,
+            #   either with 1x -> 72 or 1x -> 96 and the default scaling be .75?
+            # - Listen to rcParams? InlineBackend behavior makes that so complicated :(
+            # - Do we ever want to *not* use retina mode at this point?: ...
+    def _extract_data(self, p: Plot) -> tuple[PlotData, list[Layer]]: ...
+    def _resolve_label(self, p: Plot, var: str, auto_label: str | None) -> str: ...
+    def _setup_figure(self, p: Plot, common: PlotData, layers: list[Layer]) -> None:
+    
+            # --- Parsing the faceting/pairing parameterization to specify figure grid: ...
+    def _compute_stats(self, spec: Plot, layers: list[Layer]) -> None: ...
+    def _get_scale(
+            self, spec: Plot, var: str, prop: Property, values: Series
+        ) -> Scale: ...
+    def _get_subplot_data(self, df, var, view, share_state): ...
+    def _setup_scales(
+            self, p: Plot,
+            common: PlotData,
+            layers: list[Layer],
+            variables: list[str] | None = None,
+        ) -> None: ...
+    def _plot_layer(self, p: Plot, layer: Layer) -> None: ...
+    def _unscale_coords(
+            self, subplots: list[dict], df: DataFrame, orient: str,
+        ) -> DataFrame:
+            # TODO do we still have numbers in the variable name at this point?: ...
+    def _generate_pairings(
+            self, data: PlotData, pair_variables: dict,
+        ) -> Generator[
+            tuple[list[dict], DataFrame, dict[str, Scale]], None, None
+        ]:
+            # TODO retype return with subplot_spec or similar: ...
+    def _get_subplot_index(self, df: DataFrame, subplot: dict) -> Index: ...
+    def _filter_subplot_data(self, df: DataFrame, subplot: dict) -> DataFrame:
+            # TODO note redundancies with preceding function ... needs refactoring: ...
+    def _setup_split_generator(
+            self, grouping_vars: list[str], df: DataFrame, subplots: list[dict[str, Any]],
+        ) -> Callable[[], Generator]: ...
+    def _update_legend_contents(
+            self,
+            p: Plot,
+            mark: Mark,
+            data: PlotData,
+            scales: dict[str, Scale],
+        ) -> None: ...
+    def _make_legend(self, p: Plot) -> None: ...
+    def _finalize_figure(self, p: Plot) -> None: ...
+---
+[T3] seaborn/_core/plot.py L872-L872 | seaborn._core.plot.Plotter._figure
+_figure: Figure
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter._unscale_coords
+class Plotter:
+    def _unscale_coords(
+        self, subplots: list[dict], df: DataFrame, orient: str,
+    ) -> DataFrame:
+        # TODO do we still have numbers in the variable name at this point?: ...
+---
+[T3] seaborn/_core/plot.py L1628-L1649 | seaborn._core.plot.Plotter._finalize_figure
+def _finalize_figure(self, p: Plot) -> None:
+
+        for sub in self._subplots:
+            ax = sub["ax"]
+            for axis in "xy":
+                axis_key = sub[axis]
+
+                # Axis limits
+                if axis_key in p._limits:
+                    convert_units = getattr(ax, f"{axis}axis").convert_units
+                    a, b = p._limits[axis_key]
+                    lo = a if a is None else convert_units(a)
+                    hi = b if b is None else convert_units(b)
+                    if isinstance(a, str):
+                        lo = cast(float, lo) - 0.5
+                    if isinstance(b, str):
+                        hi = cast(float, hi) + 0.5
+                    ax.set(**{f"{axis}lim": (lo, hi)})
+
+        engine_default = None if p._target is not None else "tight"
+        layout_engine = p._layout_spec.get("engine", engine_default)
+        set_layout_engine(self._figure, layout_engine)
+---
+[T2] seaborn/_core/rules.py | seaborn._core.rules.categorical_order
+def categorical_order(vector: Series, order: list | None = None) -> list: ...
+---
+[T1] seaborn/regression.py L1-L925 | module seaborn.regression
+---
+[T2] seaborn/utils.py | seaborn.utils.despine
+def despine(fig=None, ax=None, top=True, right=True, left=False,
+            bottom=False, offset=None, trim=False): ...
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.MockMark
+class MockMark(Mark):
+    def __init__(self, *args, **kwargs): ...
+    def _plot(self, split_gen, scales, orient): ...
+    def _legend_artist(self, variables, value, scales): ...
+---
+[T1] tests/_core/test_plot.py L332-L646 | class tests._core.test_plot.TestScaling: class TestScaling:
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.TestScaling.test_inferred_nominal_passed_to_stat
+class TestScaling:
+    def test_inferred_nominal_passed_to_stat(self): ...
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.TestScaling.test_inferred_nominal_passed_to_stat.MockStat
+class MockStat(Stat):
+    def __call__(self, data, groupby, orient, scales): ...
+---
+[T3] tests/_core/test_plot.py L607-L609 | tests._core.test_plot.TestScaling.test_inferred_nominal_passed_to_stat.MockStat.__call__
+def __call__(self, data, groupby, orient, scales):
+                self.scales = scales
+                return data
+---
+[T1] tests/_core/test_plot.py L649-L1212 | class tests._core.test_plot.TestPlotting: class TestPlotting:
+---
+[T2] tests/_core/test_plot.py | tests._core.test_plot.TestPlotting.test_on_subfigure
+class TestPlotting:
+    @pytest.mark.skipif(
+        Version(mpl.__version__) < Version("3.4"),
+        reason="mpl<3.4 does not have SubFigure",
+    )
+    @pytest.mark.parametrize("facet", [True, False])
+    def test_on_subfigure(self, facet): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_self_figure
+class TestFacetGrid:
+    def test_self_figure(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_normal_axes
+class TestFacetGrid:
+    def test_normal_axes(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_set
+class TestFacetGrid:
+    def test_set(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_set_titles
+class TestFacetGrid:
+    def test_set_titles(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_set_titles_margin_titles
+class TestFacetGrid:
+    def test_set_titles_margin_titles(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_set_ticklabels
+class TestFacetGrid:
+    def test_set_ticklabels(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestFacetGrid.test_set_axis_labels
+class TestFacetGrid:
+    def test_set_axis_labels(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_margin_grid_from_lists
+class TestJointGrid:
+    def test_margin_grid_from_lists(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_margin_grid_from_arrays
+class TestJointGrid:
+    def test_margin_grid_from_arrays(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_margin_grid_from_series
+class TestJointGrid:
+    def test_margin_grid_from_series(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_margin_grid_from_dataframe
+class TestJointGrid:
+    def test_margin_grid_from_dataframe(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_margin_grid_from_dataframe_bad_variable
+class TestJointGrid:
+    def test_margin_grid_from_dataframe_bad_variable(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_margin_grid_axis_labels
+class TestJointGrid:
+    def test_margin_grid_axis_labels(self): ...
+---
+[T2] tests/test_axisgrid.py | tests.test_axisgrid.TestJointGrid.test_univariate_plot_matplotlib
+class TestJointGrid:
+    def test_univariate_plot_matplotlib(self): ...
+---
+[T1] tests/test_distributions.py L1-L2457 | module tests.test_distributions
+---
+[T2] tests/test_distributions.py | tests.test_distributions.TestKDEPlotUnivariate.test_sticky_edges
+class TestKDEPlotUnivariate(SharedAxesLevelTests):
+    def test_sticky_edges(self, long_df): ...
+---
+[T2] tests/test_distributions.py | tests.test_distributions.TestHistPlotBivariate.test_mesh_sticky_edges
+class TestHistPlotBivariate:
+    def test_mesh_sticky_edges(self, long_df): ...
+---
+[T2] tests/test_regression.py | tests.test_regression.TestRegressionPlots.test_regplot_basic
+class TestRegressionPlots:
+    def test_regplot_basic(self): ...
+---
+[T2] tests/test_regression.py | tests.test_regression.TestRegressionPlots.test_regplot_selective
+class TestRegressionPlots:
+    def test_regplot_selective(self): ...
+---
+[T2] tests/test_regression.py | tests.test_regression.TestRegressionPlots.test_regplot_scatter_kws_alpha
+class TestRegressionPlots:
+    def test_regplot_scatter_kws_alpha(self): ...
+---
+[T2] tests/test_regression.py | tests.test_regression.TestRegressionPlots.test_three_point_colors
+class TestRegressionPlots:
+    def test_three_point_colors(self): ...
+---
+[T2] tests/test_regression.py | tests.test_regression.TestRegressionPlots.test_regplot_xlim
+class TestRegressionPlots:
+    def test_regplot_xlim(self): ...
+---
+[T1] tests/test_utils.py L1-L576 | module tests.test_utils
+---
+[T2] tests/test_utils.py | tests.test_utils.TestSpineUtils
+class TestSpineUtils:
+    def test_despine(self): ...
+    def test_despine_specific_axes(self): ...
+    def test_despine_with_offset(self): ...
+    def test_despine_side_specific_offset(self): ...
+    def test_despine_with_offset_specific_axes(self): ...
+    def test_despine_trim_spines(self): ...
+    def test_despine_trim_inverted(self): ...
+    def test_despine_trim_noticks(self): ...
+    def test_despine_trim_categorical(self): ...
+    def test_despine_moved_ticks(self): ...
+---
+[T3] tests/test_utils.py L218-L228 | tests.test_utils.TestSpineUtils.test_despine_trim_inverted
+def test_despine_trim_inverted(self):
+
+        f, ax = plt.subplots()
+        ax.plot([1, 2, 3], [1, 2, 3])
+        ax.set_ylim(.85, 3.15)
+        ax.invert_yaxis()
+
+        utils.despine(trim=True)
+        for side in self.inner_sides:
+            bounds = ax.spines[side].get_bounds()
+            assert bounds == (1, 3)
+---
+# Preserved Dependencies
+EDGE sym_035e990fe20c6e04 --calls[EXTRACTED]--> sym_f55fab149f763a9c @L827
+EDGE sym_04e1df7fe8aff3aa --contains[EXTRACTED]--> sym_30f61d7cb2792213 @L607
+EDGE sym_0daf10fa1a11d6d3 --contains[EXTRACTED]--> sym_81047b1ab77aa30c @L125
+EDGE sym_19578789849b3316 --contains[EXTRACTED]--> sym_f9487719fd79d751 @L604
+EDGE sym_295156a7a6d8d22f --contains[EXTRACTED]--> sym_daaeeec86be678ba @L1069
+EDGE sym_337c0a40f8d8df86 --contains[EXTRACTED]--> sym_e49ead8032928bb3 @L147
+EDGE sym_75a2073644ce90e7 --calls[EXTRACTED]--> sym_e49ead8032928bb3 @L1649
+EDGE sym_81047b1ab77aa30c --contains[EXTRACTED]--> sym_8bc88187ab4e0814 @L218
+EDGE sym_8bc88187ab4e0814 --calls[EXTRACTED]--> sym_617e8d411af09bae @L225
+EDGE sym_8bc88187ab4e0814 --tests[INFERRED]--> sym_617e8d411af09bae @L225
+EDGE sym_daaeeec86be678ba --calls[EXTRACTED]--> sym_4999bb4dcc73f720 @L1078
+EDGE sym_daaeeec86be678ba --calls[EXTRACTED]--> sym_f1f5b8a2e9c1506a @L1079
+EDGE sym_daaeeec86be678ba --tests[INFERRED]--> sym_f1f5b8a2e9c1506a @L1079
+EDGE sym_f1f5b8a2e9c1506a --contains[EXTRACTED]--> sym_035e990fe20c6e04 @L822
+EDGE sym_f55fab149f763a9c --contains[EXTRACTED]--> sym_0d69be60d88c8c41 @L1360
+EDGE sym_f55fab149f763a9c --contains[EXTRACTED]--> sym_6af4479721c58433 @L872
+EDGE sym_f55fab149f763a9c --contains[EXTRACTED]--> sym_75a2073644ce90e7 @L1628
+EDGE sym_f9487719fd79d751 --contains[EXTRACTED]--> sym_04e1df7fe8aff3aa @L606
+EDGE sym_f9487719fd79d751 --calls[EXTRACTED]--> sym_4999bb4dcc73f720 @L613
+EDGE sym_f9487719fd79d751 --calls[EXTRACTED]--> sym_f1f5b8a2e9c1506a @L613
+EDGE sym_f9487719fd79d751 --tests[INFERRED]--> sym_f1f5b8a2e9c1506a @L613
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

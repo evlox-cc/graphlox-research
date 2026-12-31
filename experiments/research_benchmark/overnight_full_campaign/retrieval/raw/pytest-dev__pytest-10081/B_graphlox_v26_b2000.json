@@ -1,0 +1,91 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.3333,
+    "file_recall": 1.0,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [],
+    "relevant_files_retrieved": [
+      "src/_pytest/unittest.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 2585.82,
+    "query_ms": 217.66,
+    "rendered_context": "FILE: src/_pytest/config/argparsing.py (python)\nSYMBOL: src._pytest.config.argparsing.MyOptionParser.error\nTYPE: method\nLINES: 406-414 (context: 403-417)\nPROVENANCE: disk_verified | FRESH: True | SHA256: c867debab70d980e06a19d918d8f074ca77b0901345129196d181c462b733f47\nREASON: Matched terms: error, my, py, pytest\nSOURCE:\n 403 |         # an usage error to provide more contextual information to the user.\n 404 |         self.extra_info = extra_info if extra_info else {}\n 405 | \n 406 |     def error(self, message: str) -> NoReturn:\n 407 |         \"\"\"Transform argparse error message into UsageError.\"\"\"\n 408 |         msg = f\"{self.prog}: error: {message}\"\n 409 | \n 410 |         if hasattr(self._parser, \"_config_source_hint\"):\n 411 |             # Type ignored because the attribute is set dynamically.\n 412 |             msg = f\"{msg} ({self._parser._config_source_hint})\"  # type: ignore\n 413 | \n 414 |         raise UsageError(self.format_usage() + msg)\n 415 | \n 416 |     # Type ignored because typeshed has a very complex type in the superclass.\n 417 |     def parse_args(  # type: ignore\n---\nFILE: src/_pytest/python.py (python)\nSYMBOL: src._pytest.python.Class\nTYPE: class\nLINES: 800-908 (context: 797-911)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 053cf2a0b0e173574aa6a6ef7cd383df618bb31e343e64b57b576100bad13fa9\nREASON: Matched terms: class, py, pytest, python\nSOURCE:\n 797 |     return None\n 798 | \n 799 | \n 800 | class Class(PyCollector):\n 801 |     \"\"\"Collector for test methods.\"\"\"\n 802 | \n 803 |     @classmethod\n 804 |     def from_parent(cls, parent, *, name, obj=None, **kw):\n 805 |         \"\"\"The public constructor.\"\"\"\n 806 |         return super().from_parent(name=name, parent=parent, **kw)\n 807 | \n 808 |     def newinstance(self):\n 809 |         return self.obj()\n 810 | \n 811 |     def collect(self) -> Iterable[Union[nodes.Item, nodes.Collector]]:\n 812 |         if not safe_getattr(self.obj, \"__test__\", True):\n 813 |             return []\n 814 |         if hasinit(self.obj):\n 815 |             assert self.parent is not None\n 816 |             self.warn(\n 817 |                 PytestCollectionWarning(\n 818 |                     \"cannot collect test class %r because it has a \"\n 819 |                     \"__init__ constructor (from: %s)\"\n 820 |                     % (self.obj.__name__, self.parent.nodeid)\n 821 |                 )\n 822 |             )\n 823 |             return []\n 824 |         elif hasnew(self.obj):\n 825 |             assert self.parent is not None\n 826 |             self.warn(\n 827 |                 PytestCollectionWarning(\n 828 |                     \"cannot collect test class %r because it has a \"\n 829 |                     \"__new__ constructor (from: %s)\"\n 830 |                     % (self.obj.__name__, self.parent.nodeid)\n 831 |                 )\n 832 |             )\n 833 |             return []\n 834 | \n 835 |         self._inject_setup_class_fixture()\n 836 |         self._inject_setup_method_fixture()\n 837 | \n 838 |         self.session._fixturemanager.parsefactories(self.newinstance(), self.nodeid)\n 839 | \n 840 |         return super().collect()\n 841 | \n 842 |     def _inject_setup_class_fixture(self) -> None:\n 843 |         \"\"\"Inject a hidden autouse, class scoped fixture into the collected class object\n 844 |         that invokes setup_class/teardown_class if either or both are available.\n 845 | \n 846 |         Using a fixture to invoke this methods ensures we play nicely and unsurprisingly with\n 847 |         other fixtures (#517).\n 848 |         \"\"\"\n 849 |         setup_class = _get_first_non_fixture_func(self.obj, (\"setup_class\",))\n 850 |         teardown_class = getattr(self.obj, \"teardown_class\", None)\n 851 |         if setup_class is None and teardown_class is None:\n 852 |             return\n 853 | \n 854 |         @fixtures.fixture(\n 855 |             autouse=True,\n 856 |             scope=\"class\",\n 857 |             # Use a unique name to speed up lookup.\n 858 |             name=f\"_xunit_setup_class_fixture_{self.obj.__qualname__}\",\n 859 |         )\n 860 |         def xunit_setup_class_fixture(cls) -> Generator[None, None, None]:\n 861 |             if setup_class is not None:\n 862 |                 func = getimfunc(setup_class)\n 863 |                 _call_with_optional_argument(func, self.obj)\n 864 |             yield\n 865 |             if teardown_class is not None:\n 866 |                 func = getimfunc(teardown_class)\n 867 |                 _call_with_optional_argument(func, self.obj)\n 868 | \n 869 |         self.obj.__pytest_setup_class = xunit_setup_class_fixture\n 870 | \n 871 |     def _inject_setup_method_fixture(self) -> None:\n 872 |         \"\"\"Inject a hidden autouse, function scoped fixture into the collected class object\n 873 |         that invokes setup_method/teardown_method if either or both are available.\n 874 | \n 875 |         Using a fixture to invoke this methods ensures we play nicely and unsurprisingly with\n 876 |         other fixtures (#517).\n 877 |         \"\"\"\n 878 |         has_nose = self.config.pluginmanager.has_plugin(\"nose\")\n 879 |         setup_name = \"setup_method\"\n 880 |         setup_method = _get_first_non_fixture_func(self.obj, (setup_name,))\n 881 |         if setup_method is None and has_nose:\n 882 |             setup_name = \"setup\"\n 883 |             setup_method = _get_first_non_fixture_func(self.obj, (setup_name,))\n 884 |         teardown_name = \"teardown_method\"\n 885 |         teardown_method = getattr(self.obj, teardown_name, None)\n 886 |         if teardown_method is None and has_nose:\n 887 |             teardown_name = \"teardown\"\n 888 |             teardown_method = getattr(self.obj, teardown_name, None)\n 889 |         if setup_method is None and teardown_method is None:\n 890 |             return\n 891 | \n 892 |         @fixtures.fixture(\n 893 |             autouse=True,\n 894 |             scope=\"function\",\n 895 |             # Use a unique name to speed up lookup.\n 896 |             name=f\"_xunit_setup_method_fixture_{self.obj.__qualname__}\",\n 897 |         )\n 898 |         def xunit_setup_method_fixture(self, request) -> Generator[None, None, None]:\n 899 |             method = request.function\n 900 |             if setup_method is not None:\n 901 |                 func = getattr(self, setup_name)\n 902 |                 _call_with_optional_argument(func, method)\n 903 |             yield\n 904 |             if teardown_method is not None:\n 905 |                 func = getattr(self, teardown_name)\n 906 |                 _call_with_optional_argument(func, method)\n 907 | \n 908 |         self.obj.__pytest_setup_method = xunit_setup_method_fixture\n 909 | \n 910 | \n 911 | class InstanceDummy:\n---\nFILE: src/_pytest/unittest.py (python)\nSYMBOL: src._pytest.unittest.TestCaseFunction.teardown\nTYPE: method\nLINES: 206-211 (context: 203-214)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 6a6995ff2584169db14eef86b93543179e2bbb3a2bbf8a5f6d59f6c023adcb2a\nREASON: Matched terms: case, function, py, pytest, teardown\nSOURCE:\n 203 |         if hasattr(self, \"_request\"):\n 204 |             self._request._fillfixtures()\n 205 | \n 206 |     def teardown(self) -> None:\n 207 |         if self._explicit_tearDown is not None:\n 208 |             self._explicit_tearDown()\n 209 |             self._explicit_tearDown = None\n 210 |         self._testcase = None\n 211 |         self._obj = None\n 212 | \n 213 |     def startTest(self, testcase: \"unittest.TestCase\") -> None:\n 214 |         pass",
+    "selected_files": [
+      "src/_pytest/config/argparsing.py",
+      "src/_pytest/python.py",
+      "src/_pytest/unittest.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 417,
+        "context_start_line": 403,
+        "end_line": 414,
+        "file_path": "src/_pytest/config/argparsing.py",
+        "file_sha256": "c867debab70d980e06a19d918d8f074ca77b0901345129196d181c462b733f47",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_209d4a3e274b3f3c",
+        "qualified_name": "src._pytest.config.argparsing.MyOptionParser.error",
+        "reason": "Matched terms: error, my, py, pytest",
+        "score": 1.08,
+        "start_line": 406
+      },
+      {
+        "context_end_line": 911,
+        "context_start_line": 797,
+        "end_line": 908,
+        "file_path": "src/_pytest/python.py",
+        "file_sha256": "053cf2a0b0e173574aa6a6ef7cd383df618bb31e343e64b57b576100bad13fa9",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_87e54c5c579b2465",
+        "qualified_name": "src._pytest.python.Class",
+        "reason": "Matched terms: class, py, pytest, python",
+        "score": 1.08,
+        "start_line": 800
+      },
+      {
+        "context_end_line": 214,
+        "context_start_line": 203,
+        "end_line": 211,
+        "file_path": "src/_pytest/unittest.py",
+        "file_sha256": "6a6995ff2584169db14eef86b93543179e2bbb3a2bbf8a5f6d59f6c023adcb2a",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_00ccb121062c8158",
+        "qualified_name": "src._pytest.unittest.TestCaseFunction.teardown",
+        "reason": "Matched terms: case, function, py, pytest, teardown",
+        "score": 1.08,
+        "start_line": 206
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1924,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "pytest-dev__pytest-10081__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "pytest-dev__pytest-10081",
+  "timestamp_utc": "2026-12-27T20:25:43.975875+00:00",
+  "token_budget": 2000
+}

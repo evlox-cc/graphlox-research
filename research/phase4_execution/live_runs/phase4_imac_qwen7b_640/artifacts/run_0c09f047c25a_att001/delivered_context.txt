@@ -1,0 +1,330 @@
+# GraphLox Selected Context | repo=repo_dcd13b9554fa38b8
+---
+[UNRESOLVED_SYMBOL_MENTION: AuthenticAMD]
+---
+[UNRESOLVED_SYMBOL_MENTION: ds.swap_dims]
+---
+[T1] xarray/coding/times.py L1-L720 | module xarray.coding.times
+---
+[T3] xarray/coding/times.py L121-L152 | xarray.coding.times._ensure_padded_year
+def _ensure_padded_year(ref_date):
+    # Reference dates without a padded year (e.g. since 1-1-1 or since 2-3-4)
+    # are ambiguous (is it YMD or DMY?). This can lead to some very odd
+    # behaviour e.g. pandas (via dateutil) passes '1-1-1 00:00:0.0' as
+    # '2001-01-01 00:00:00' (because it assumes a) DMY and b) that year 1 is
+    # shorthand for 2001 (like 02 would be shorthand for year 2002)).
+
+    # Here we ensure that there is always a four-digit year, with the
+    # assumption being that year comes first if we get something ambiguous.
+    matches_year = re.match(r".*\d{4}.*", ref_date)
+    if matches_year:
+        # all good, return
+        return ref_date
+
+    # No four-digit strings, assume the first digits are the year and pad
+    # appropriately
+    matches_start_digits = re.match(r"(\d+)(.*)", ref_date)
+    if not matches_start_digits:
+        raise ValueError(f"invalid reference date for time units: {ref_date}")
+    ref_year, everything_else = (s for s in matches_start_digits.groups())
+    ref_date_padded = f"{int(ref_year):04d}{everything_else}"
+
+    warning_msg = (
+        f"Ambiguous reference date string: {ref_date}. The first value is "
+        "assumed to be the year hence will be padded with zeros to remove "
+        f"the ambiguity (the padded reference date string is: {ref_date_padded}). "
+        "To remove this message, remove the ambiguity by padding your reference "
+        "date strings with zeros."
+    )
+    warnings.warn(warning_msg, SerializationWarning)
+
+    return ref_date_padded
+---
+[T3] xarray/coding/times.py L155-L167 | xarray.coding.times._unpack_netcdf_time_units
+def _unpack_netcdf_time_units(units):
+    # CF datetime units follow the format: "UNIT since DATE"
+    # this parses out the unit and date allowing for extraneous
+    # whitespace. It also ensures that the year is padded with zeros
+    # so it will be correctly understood by pandas (via dateutil).
+    matches = re.match(r"(.+) since (.+)", units)
+    if not matches:
+        raise ValueError(f"invalid time units: {units}")
+
+    delta_units, ref_date = (s.strip() for s in matches.groups())
+    ref_date = _ensure_padded_year(ref_date)
+
+    return delta_units, ref_date
+---
+[T2] xarray/core/dataarray.py | xarray.core.dataarray.DataArray
+class DataArray(
+    AbstractArray, DataWithCoords, DataArrayArithmetic, DataArrayReductions
+):
+    """N-dimensional array with labeled coordinates and dimensions."""
+    _cache: dict[str, Any]
+    _coords: dict[Any, Variable]
+    _close: Callable[[], None] | None
+    _indexes: dict[Hashable, Index]
+    _name: Hashable | None
+    _variable: Variable
+    __hash__ = None
+    def __init__(
+            self,
+            data: Any = dtypes.NA,
+            coords: Sequence[Sequence[Any] | pd.Index | DataArray]
+            | Mapping[Any, Any]
+            | None = None,
+            dims: Hashable | Sequence[Hashable] | None = None,
+            name: Hashable = None,
+            attrs: Mapping = None,
+            # internal parameters
+            indexes: dict[Hashable, Index] = None,
+            fastpath: bool = False,
+        ) -> None: ...
+---
+[T3] xarray/core/dataarray.py L447-L462 | xarray.core.dataarray.DataArray._replace
+def _replace(
+        self: T_DataArray,
+        variable: Variable = None,
+        coords=None,
+        name: Hashable | None | Default = _default,
+        indexes=None,
+    ) -> T_DataArray:
+        if variable is None:
+            variable = self.variable
+        if coords is None:
+            coords = self._coords
+        if indexes is None:
+            indexes = self._indexes
+        if name is _default:
+            name = self.name
+        return type(self)(variable, coords, name=name, indexes=indexes, fastpath=True)
+---
+[T3] xarray/core/dataarray.py L524-L525 | xarray.core.dataarray.DataArray._to_temp_dataset
+def _to_temp_dataset(self) -> Dataset:
+        return self._to_dataset_whole(name=_THIS_ARRAY, shallow_copy=False)
+---
+[T3] xarray/core/dataarray.py L527-L533 | xarray.core.dataarray.DataArray._from_temp_dataset
+def _from_temp_dataset(
+        self: T_DataArray, dataset: Dataset, name: Hashable | None | Default = _default
+    ) -> T_DataArray:
+        variable = dataset._variables.pop(_THIS_ARRAY)
+        coords = dataset._variables
+        indexes = dataset._indexes
+        return self._replace(variable, coords, name, indexes=indexes)
+---
+[T2] xarray/core/dataarray.py | xarray.core.dataarray.DataArray._to_dataset_whole
+class DataArray(
+    AbstractArray, DataWithCoords, DataArrayArithmetic, DataArrayReductions
+):
+    def _to_dataset_whole(
+        self, name: Hashable = None, shallow_copy: bool = True
+    ) -> Dataset: ...
+---
+[T3] xarray/core/dataarray.py L2222-L2249 | xarray.core.dataarray.DataArray.reset_index
+def reset_index(
+        self,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> DataArray:
+        """Reset the specified index(es) or multi-index level(s).
+
+        Parameters
+        ----------
+        dims_or_levels : Hashable or sequence of Hashable
+            Name(s) of the dimension(s) and/or multi-index level(s) that will
+            be reset.
+        drop : bool, default: False
+            If True, remove the specified indexes and/or multi-index levels
+            instead of extracting them as new coordinates (default: False).
+
+        Returns
+        -------
+        obj : DataArray
+            Another dataarray, with this dataarray's data but replaced
+            coordinates.
+
+        See Also
+        --------
+        DataArray.set_index
+        """
+        ds = self._to_temp_dataset().reset_index(dims_or_levels, drop=drop)
+        return self._from_temp_dataset(ds)
+---
+[T1] xarray/core/dataset.py L1-L8883 | module xarray.core.dataset
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.rename_dims
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def rename_dims(
+        self: T_Dataset,
+        dims_dict: Mapping[Any, Hashable] | None = None,
+        **dims: Hashable,
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.swap_dims
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def swap_dims(
+        self: T_Dataset, dims_dict: Mapping[Any, Hashable] = None, **dims_kwargs
+    ) -> T_Dataset: ...
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset.reset_index
+class Dataset(
+    DataWithCoords, DatasetReductions, DatasetArithmetic, Mapping[Hashable, "DataArray"]
+):
+    def reset_index(
+        self: T_Dataset,
+        dims_or_levels: Hashable | Sequence[Hashable],
+        drop: bool = False,
+    ) -> T_Dataset: ...
+---
+[T1] xarray/core/groupby.py L1-L1358 | module xarray.core.groupby
+---
+[T1] xarray/core/indexes.py L1-L1409 | module xarray.core.indexes
+---
+[T2] xarray/core/indexing.py | xarray.core.indexing.IndexSelResult.variables
+variables: dict[Any, Variable] = field(default_factory=dict)
+---
+[T2] xarray/core/indexing.py | xarray.core.indexing.IndexSelResult.rename_dims
+rename_dims: dict[Any, Hashable] = field(default_factory=dict)
+---
+[T1] xarray/core/merge.py L1-L1108 | module xarray.core.merge
+---
+[T2] xarray/tests/__init__.py | xarray.tests.CountingScheduler
+class CountingScheduler:
+    """Simple dask scheduler counting the number of computes."""
+    def __init__(self, max_computes=0): ...
+---
+[T3] xarray/tests/__init__.py L121-L126 | xarray.tests.raise_if_dask_computes
+def raise_if_dask_computes(max_computes=0):
+    # return a dummy context manager so that this can be used for non-dask objects
+    if not has_dask:
+        return nullcontext()
+    scheduler = CountingScheduler(max_computes)
+    return dask.config.set(scheduler=scheduler)
+---
+[T3] xarray/tests/__init__.py L185-L189 | xarray.tests.assert_equal
+def assert_equal(a, b, check_default_indexes=True):
+    __tracebackhide__ = True
+    xarray.testing.assert_equal(a, b)
+    xarray.testing._assert_internal_invariants(a, check_default_indexes)
+    xarray.testing._assert_internal_invariants(b, check_default_indexes)
+---
+[T3] xarray/tests/__init__.py L192-L196 | xarray.tests.assert_identical
+def assert_identical(a, b, check_default_indexes=True):
+    __tracebackhide__ = True
+    xarray.testing.assert_identical(a, b)
+    xarray.testing._assert_internal_invariants(a, check_default_indexes)
+    xarray.testing._assert_internal_invariants(b, check_default_indexes)
+---
+[T3] xarray/tests/__init__.py L199-L203 | xarray.tests.assert_allclose
+def assert_allclose(a, b, check_default_indexes=True, **kwargs):
+    __tracebackhide__ = True
+    xarray.testing.assert_allclose(a, b, **kwargs)
+    xarray.testing._assert_internal_invariants(a, check_default_indexes)
+    xarray.testing._assert_internal_invariants(b, check_default_indexes)
+---
+[T3] xarray/tests/test_backends.py L1201-L1212 | xarray.tests.test_backends.create_tmp_file
+@contextlib.contextmanager
+def create_tmp_file(suffix=".nc", allow_cleanup_failure=False):
+    temp_dir = tempfile.mkdtemp()
+    path = os.path.join(temp_dir, f"temp-{next(_counter)}{suffix}")
+    try:
+        yield path
+    finally:
+        try:
+            shutil.rmtree(temp_dir)
+        except OSError:
+            if not allow_cleanup_failure:
+                raise
+---
+[T2] xarray/tests/test_backends.py | xarray.tests.test_backends.TestPseudoNetCDFFormat
+@requires_pseudonetcdf
+@pytest.mark.filterwarnings("ignore:IOAPI_ISPH is assumed to be 6370000")
+class TestPseudoNetCDFFormat:
+    ...
+---
+[T3] xarray/tests/test_backends.py L4285-L4301 | xarray.tests.test_backends.TestPseudoNetCDFFormat.save
+def save(self, dataset, path, **save_kwargs):
+        import PseudoNetCDF as pnc
+
+        pncf = pnc.PseudoNetCDFFile()
+        pncf.dimensions = {
+            k: pnc.PseudoNetCDFDimension(pncf, k, v) for k, v in dataset.dims.items()
+        }
+        pncf.variables = {
+            k: pnc.PseudoNetCDFVariable(
+                pncf, k, v.dtype.char, v.dims, values=v.data[...], **v.attrs
+            )
+            for k, v in dataset.variables.items()
+        }
+        for pk, pv in dataset.attrs.items():
+            setattr(pncf, pk, pv)
+
+        pnc.pncwrite(pncf, path, **save_kwargs)
+---
+[T2] xarray/tests/test_backends.py | xarray.tests.test_backends.TestPseudoNetCDFFormat.save.import:import PseudoNetCDF as pnc
+import PseudoNetCDF as pnc
+---
+[T2] xarray/tests/test_backends.py | xarray.tests.test_backends.TestRasterio
+@requires_rasterio
+class TestRasterio:
+    ...
+---
+[T3] xarray/tests/test_backends.py L4763-L4776 | xarray.tests.test_backends.TestRasterio.test_http_url
+@network
+    def test_http_url(self):
+        # more examples urls here
+        # http://download.osgeo.org/geotiff/samples/
+        url = "http://download.osgeo.org/geotiff/samples/made_up/ntf_nord.tif"
+        with pytest.warns(DeprecationWarning), xr.open_rasterio(url) as actual:
+            assert actual.shape == (1, 512, 512)
+        # make sure chunking works
+        with pytest.warns(DeprecationWarning), xr.open_rasterio(
+            url, chunks=(1, 256, 256)
+        ) as actual:
+            import dask.array as da
+
+            assert isinstance(actual.data, da.Array)
+---
+[T2] xarray/tests/test_backends.py | xarray.tests.test_backends.TestRasterio.test_rasterio_vrt_with_transform_and_size.import:from rasterio.warp import calculate_default_transform
+from rasterio.warp import calculate_default_transform
+---
+[T1] xarray/tests/test_computation.py L1-L2233 | module xarray.tests.test_computation
+---
+[T2] xarray/tests/test_computation.py | xarray.tests.test_computation.assert_identical
+def assert_identical(a, b): ...
+---
+[T2] xarray/tests/test_computation.py | xarray.tests.test_computation.test_apply_output_core_dimension.original_and_stack_negative
+def original_and_stack_negative(obj): ...
+---
+[T2] xarray/tests/test_indexing.py | xarray.tests.test_indexing.TestIndexers.test_map_index_queries
+class TestIndexers:
+    def test_map_index_queries(self) -> None: ...
+---
+[T1] xarray/tests/test_weighted.py L1-L773 | module xarray.tests.test_weighted
+---
+# Preserved Dependencies
+EDGE sym_0be964bb0a5cee5f --contains[EXTRACTED]--> sym_865a8d3fb911bfb3 @L4286
+EDGE sym_3cac3bff7bece1f3 --calls[EXTRACTED]--> sym_58309e099fe41837 @L2249
+EDGE sym_3cac3bff7bece1f3 --calls[EXTRACTED]--> sym_f1e8d324efbd5e22 @L2248
+EDGE sym_5403b69018998260 --contains[EXTRACTED]--> sym_0be964bb0a5cee5f @L4285
+EDGE sym_58309e099fe41837 --calls[EXTRACTED]--> sym_3f73e3141c5fd233 @L533
+EDGE sym_95f92c7b7e3ed9c3 --contains[EXTRACTED]--> sym_6b0605a19fb829bf @L121
+EDGE sym_95f92c7b7e3ed9c3 --contains[EXTRACTED]--> sym_e321398feb709a4d @L155
+EDGE sym_ba86aeddf7adcd37 --contains[EXTRACTED]--> sym_171868b00284e4cc @L31
+EDGE sym_ba86aeddf7adcd37 --imports[EXTRACTED]--> sym_ddf2958bfa27f85d @L28
+EDGE sym_c26af92f70609964 --imports[EXTRACTED]--> sym_53f2c3ce1d4f2387 @L8
+EDGE sym_c26af92f70609964 --imports[EXTRACTED]--> sym_80401dac65af47b6 @L8
+EDGE sym_c26af92f70609964 --imports[EXTRACTED]--> sym_ddf2958bfa27f85d @L10
+EDGE sym_cf602319fa4bc47d --contains[EXTRACTED]--> sym_3cac3bff7bece1f3 @L2222
+EDGE sym_cf602319fa4bc47d --contains[EXTRACTED]--> sym_3f73e3141c5fd233 @L447
+EDGE sym_cf602319fa4bc47d --contains[EXTRACTED]--> sym_58309e099fe41837 @L527
+EDGE sym_cf602319fa4bc47d --contains[EXTRACTED]--> sym_aad83784434e7a01 @L552
+EDGE sym_cf602319fa4bc47d --contains[EXTRACTED]--> sym_f1e8d324efbd5e22 @L524
+EDGE sym_d18ca8b8e95477a5 --contains[EXTRACTED]--> sym_26e123303667f358 @L4763
+EDGE sym_ddf2958bfa27f85d --calls[EXTRACTED]--> sym_4ea73e21e730a1c9 @L125
+EDGE sym_e321398feb709a4d --calls[EXTRACTED]--> sym_6b0605a19fb829bf @L165
+EDGE sym_f1e8d324efbd5e22 --calls[EXTRACTED]--> sym_aad83784434e7a01 @L525

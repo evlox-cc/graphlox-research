@@ -1,0 +1,34 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -126,6 +126,10 @@ def can_fast_delete(self, objs, from_field=None):
+                 return False
+             if self._has_signal_listeners(model):
+                 return False
++            # Combine fast delete queries by table
++            if not self._can_combine_fast_delete(objs, from_field):
++                return False
++
+             # The use of from_field comes from the need to avoid cascade back to
+             # parent when parent delete is cascading to child.
+             opts = model._meta
+@@ -160,6 +164,18 @@ def can_fast_delete(self, objs, from_field=None):
+                 )
+             )
+ 
++    def _can_combine_fast_delete(self, objs, from_field):
++        """
++        Determine if the objects in the given queryset-like or single object
++        can be combined for fast-deletion.
++        """
++        if from_field and from_field.remote_field.on_delete is not CASCADE:
++            return False
++        opts = type(objs)._meta
++        return all(
++            related.field.remote_field.on_delete is DO_NOTHING
++            for related in get_candidate_relations_to_delete(opts)
++        )
++
+     def _has_signal_listeners(self, model):
+         """
+         Determine if there are any signal listeners for the given model.

@@ -1,0 +1,332 @@
+# Repository: django/django
+# Task ID: django__django-12325
+
+## Issue Description
+pk setup for MTI to parent get confused by multiple OneToOne references.
+Description
+	
+class Document(models.Model):
+	pass
+class Picking(Document):
+	document_ptr = models.OneToOneField(Document, on_delete=models.CASCADE, parent_link=True, related_name='+')
+	origin = models.OneToOneField(Document, related_name='picking', on_delete=models.PROTECT)
+produces django.core.exceptions.ImproperlyConfigured: Add parent_link=True to appname.Picking.origin.
+class Picking(Document):
+	origin = models.OneToOneField(Document, related_name='picking', on_delete=models.PROTECT)
+	document_ptr = models.OneToOneField(Document, on_delete=models.CASCADE, parent_link=True, related_name='+')
+Works
+First issue is that order seems to matter?
+Even if ordering is required "by design"(It shouldn't be we have explicit parent_link marker) shouldn't it look from top to bottom like it does with managers and other things?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ab277158b6e62829
+---
+[T2] django/contrib/auth/management/__init__.py | django.contrib.auth.management
+# module: django.contrib.auth.management
+def _get_all_permissions(opts): ...
+def _get_builtin_permissions(opts): ...
+def create_permissions(app_config, verbosity=2, interactive=True, using=DEFAULT_DB_ALIAS, apps=global_apps, **kwargs): ...
+def get_system_username(): ...
+def get_default_username(check_db=True): ...
+---
+[T3] django/contrib/auth/management/__init__.py L10-L10 | django.contrib.auth.management.import:from django.core import exceptions
+from django.core import exceptions
+---
+[T2] django/contrib/sites/managers.py | django.contrib.sites.managers
+# module: django.contrib.sites.managers
+class CurrentSiteManager(models.Manager):
+---
+[T3] django/contrib/sites/managers.py L1-L1 | django.contrib.sites.managers.import:from django.conf import settings
+from django.conf import settings
+---
+[T3] django/contrib/sites/managers.py L2-L2 | django.contrib.sites.managers.import:from django.core import checks
+from django.core import checks
+---
+[T3] django/contrib/sites/managers.py L3-L3 | django.contrib.sites.managers.import:from django.core.exceptions import FieldDoesNotExist
+from django.core.exceptions import FieldDoesNotExist
+---
+[T3] django/contrib/sites/managers.py L4-L4 | django.contrib.sites.managers.import:from django.db import models
+from django.db import models
+---
+[T2] django/core/exceptions.py | django.core.exceptions
+# module: django.core.exceptions
+class FieldDoesNotExist(Exception):
+class AppRegistryNotReady(Exception):
+class ObjectDoesNotExist(Exception):
+class MultipleObjectsReturned(Exception):
+class SuspiciousOperation(Exception):
+class SuspiciousMultipartForm(SuspiciousOperation):
+class SuspiciousFileOperation(SuspiciousOperation):
+class DisallowedHost(SuspiciousOperation):
+class DisallowedRedirect(SuspiciousOperation):
+class TooManyFieldsSent(SuspiciousOperation):
+class RequestDataTooBig(SuspiciousOperation):
+class RequestAborted(Exception):
+class PermissionDenied(Exception):
+class ViewDoesNotExist(Exception):
+class MiddlewareNotUsed(Exception):
+class ImproperlyConfigured(Exception):
+class FieldError(Exception):
+class ValidationError(Exception):
+class EmptyResultSet(Exception):
+class SynchronousOnlyOperation(Exception):
+---
+[T3] django/core/exceptions.py L6-L8 | django.core.exceptions.FieldDoesNotExist
+class FieldDoesNotExist(Exception):
+    """The requested model field does not exist"""
+    pass
+---
+[T3] django/core/exceptions.py L86-L88 | django.core.exceptions.ImproperlyConfigured
+class ImproperlyConfigured(Exception):
+    """Django is somehow improperly configured"""
+    pass
+---
+[T3] django/core/exceptions.py L91-L93 | django.core.exceptions.FieldError
+class FieldError(Exception):
+    """Some kind of problem with a model field."""
+    pass
+---
+[T2] django/db/models/__init__.py | django.db.models.import:from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist
+---
+[T2] django/db/models/deletion.py | django.db.models.deletion
+# module: django.db.models.deletion
+class ProtectedError(IntegrityError):
+class RestrictedError(IntegrityError):
+def CASCADE(collector, field, sub_objs, using): ...
+def PROTECT(collector, field, sub_objs, using): ...
+def RESTRICT(collector, field, sub_objs, using): ...
+def SET(value): ...
+def SET_NULL(collector, field, sub_objs, using): ...
+def SET_DEFAULT(collector, field, sub_objs, using): ...
+def DO_NOTHING(collector, field, sub_objs, using): ...
+def get_candidate_relations_to_delete(opts):
+    # The candidate relations are the ones that come from N-1 and 1-1 relations.
+    # N-N  (i.e., many-to-many) relations aren't candidates for deletion.: ...
+class Collector:
+---
+[T3] django/db/models/deletion.py L11-L14 | django.db.models.deletion.ProtectedError
+class ProtectedError(IntegrityError):
+    def __init__(self, msg, protected_objects):
+        self.protected_objects = protected_objects
+        super().__init__(msg, protected_objects)
+---
+[T3] django/db/models/deletion.py L32-L39 | django.db.models.deletion.PROTECT
+def PROTECT(collector, field, sub_objs, using):
+    raise ProtectedError(
+        "Cannot delete some instances of model '%s' because they are "
+        "referenced through a protected foreign key: '%s.%s'" % (
+            field.remote_field.model.__name__, sub_objs[0].__class__.__name__, field.name
+        ),
+        sub_objs
+    )
+---
+[T3] django/db/models/deletion.py L70-L76 | django.db.models.deletion.get_candidate_relations_to_delete
+def get_candidate_relations_to_delete(opts):
+    # The candidate relations are the ones that come from N-1 and 1-1 relations.
+    # N-N  (i.e., many-to-many) relations aren't candidates for deletion.
+    return (
+        f for f in opts.get_fields(include_hidden=True)
+        if f.auto_created and not f.concrete and (f.one_to_one or f.one_to_many)
+    )
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields
+# module: django.db.models.fields
+class Empty:
+class NOT_PROVIDED:
+def _load_field(app_label, model_name, field_name): ...
+def _empty(of_cls): ...
+def return_None(): ...
+@total_ordering
+class Field(RegisterLookupMixin):
+class BooleanField(Field):
+class CharField(Field):
+class CommaSeparatedIntegerField(CharField):
+class DateTimeCheckMixin:
+class DateField(DateTimeCheckMixin, Field):
+class DateTimeField(DateField):
+class DecimalField(Field):
+class DurationField(Field):
+class EmailField(CharField):
+class FilePathField(Field):
+class FloatField(Field):
+class IntegerField(Field):
+class BigIntegerField(IntegerField):
+class IPAddressField(Field):
+class GenericIPAddressField(Field):
+class NullBooleanField(BooleanField):
+class PositiveIntegerRelDbTypeMixin:
+class PositiveBigIntegerField(PositiveIntegerRelDbTypeMixin, IntegerField):
+class PositiveIntegerField(PositiveIntegerRelDbTypeMixin, IntegerField):
+class PositiveSmallIntegerField(PositiveIntegerRelDbTypeMixin, IntegerField):
+class SlugField(CharField):
+class SmallIntegerField(IntegerField):
+class TextField(Field):
+class TimeField(DateTimeCheckMixin, Field):
+class URLField(CharField):
+class BinaryField(Field):
+class UUIDField(Field):
+class AutoFieldMixin:
+class AutoFieldMeta(type):
+class AutoField(AutoFieldMixin, IntegerField, metaclass=AutoFieldMeta):
+class BigAutoField(AutoFieldMixin, BigIntegerField):
+class SmallAutoField(AutoFieldMixin, SmallIntegerField):
+---
+[T3] django/db/models/fields/__init__.py L14-L14 | django.db.models.fields.import:from django.core import checks, exceptions, validators
+from django.core import checks, exceptions, validators
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related
+# module: django.db.models.fields.related
+def resolve_relation(scope_model, relation): ...
+def lazy_related_operation(function, model, *related_models, **kwargs): ...
+class RelatedField(FieldCacheMixin, Field):
+class ForeignObject(RelatedField):
+class ForeignKey(ForeignObject):
+class OneToOneField(ForeignKey):
+def create_many_to_many_intermediary_model(field, klass): ...
+class ManyToManyField(RelatedField):
+---
+[T3] django/db/models/fields/related.py L8-L8 | django.db.models.fields.related.import:from django.core import checks, exceptions
+from django.core import checks, exceptions
+---
+[T3] django/db/models/fields/related.py L13-L13 | django.db.models.fields.related.import:from django.db.models.deletion import CASCADE, SET_DEFAULT, SET_NULL
+from django.db.models.deletion import CASCADE, SET_DEFAULT, SET_NULL
+---
+[T3] django/db/models/fields/related.py L19-L19 | django.db.models.fields.related.import:from . import Field
+from . import Field
+---
+[T3] django/db/models/fields/related.py L30-L32 | django.db.models.fields.related.import:from .reverse_related import (
+    ForeignObjectRel, ManyToManyRel, ManyToOneRel, OneToOneRel,
+)
+from .reverse_related import (
+    ForeignObjectRel, ManyToManyRel, ManyToOneRel, OneToOneRel,
+)
+---
+[T2] django/db/models/fields/reverse_related.py | django.db.models.fields.reverse_related
+# module: django.db.models.fields.reverse_related
+class ForeignObjectRel(FieldCacheMixin):
+class ManyToOneRel(ForeignObjectRel):
+class OneToOneRel(ManyToOneRel):
+class ManyToManyRel(ForeignObjectRel):
+---
+[T3] django/db/models/fields/reverse_related.py L12-L12 | django.db.models.fields.reverse_related.import:from django.core import exceptions
+from django.core import exceptions
+---
+[T3] django/db/models/fields/reverse_related.py L13-L13 | django.db.models.fields.reverse_related.import:from django.utils.functional import cached_property
+from django.utils.functional import cached_property
+---
+[T3] django/db/models/fields/reverse_related.py L15-L15 | django.db.models.fields.reverse_related.import:from . import BLANK_CHOICE_DASH
+from . import BLANK_CHOICE_DASH
+---
+[T3] django/db/models/fields/reverse_related.py L16-L16 | django.db.models.fields.reverse_related.import:from .mixins import FieldCacheMixin
+from .mixins import FieldCacheMixin
+---
+[T2] django/db/models/fields/reverse_related.py | django.db.models.fields.reverse_related.OneToOneRel
+class OneToOneRel(ManyToOneRel):
+    def __init__(self, field, to, field_name, related_name=None, related_query_name=None,
+                     limit_choices_to=None, parent_link=False, on_delete=None): ...
+---
+[T2] django/db/models/query.py | django.db.models.query
+# module: django.db.models.query
+class BaseIterable:
+class ModelIterable(BaseIterable):
+class ValuesIterable(BaseIterable):
+class ValuesListIterable(BaseIterable):
+class NamedValuesListIterable(ValuesListIterable):
+class FlatValuesListIterable(BaseIterable):
+class QuerySet:
+class InstanceCheckMeta(type):
+class EmptyQuerySet(metaclass=InstanceCheckMeta):
+class RawQuerySet:
+class Prefetch:
+def normalize_prefetch_lookups(lookups, prefix=None): ...
+def prefetch_related_objects(model_instances, *related_lookups): ...
+def get_prefetcher(instance, through_attr, to_attr): ...
+def prefetch_one_level(instances, prefetcher, lookup, level): ...
+class RelatedPopulator:
+def get_related_populators(klass_info, select, db): ...
+---
+[T3] django/db/models/query.py L13-L13 | django.db.models.query.import:from django.core import exceptions
+from django.core import exceptions
+---
+[T2] tests/model_fields/models.py | tests.model_fields.models.DurationModel
+class DurationModel(models.Model):
+    ...
+---
+[T2] tests/model_fields/test_durationfield.py | tests.model_fields.test_durationfield
+# module: tests.model_fields.test_durationfield
+class TestSaveLoad(TestCase):
+class TestQuerying(TestCase):
+class TestSerialization(SimpleTestCase):
+class TestValidation(SimpleTestCase):
+class TestFormField(SimpleTestCase):
+    # Tests for forms.DurationField are in the forms_tests app.:
+---
+[T3] tests/model_fields/test_durationfield.py L5-L5 | tests.model_fields.test_durationfield.import:from django.core import exceptions, serializers
+from django.core import exceptions, serializers
+---
+[T2] tests/model_fields/test_uuid.py | tests.model_fields.test_uuid
+# module: tests.model_fields.test_uuid
+class TestSaveLoad(TestCase):
+class TestMethods(SimpleTestCase):
+class TestQuerying(TestCase):
+class TestSerialization(SimpleTestCase):
+class TestValidation(SimpleTestCase):
+class TestAsPrimaryKey(TestCase):
+class TestAsPrimaryKeyTransactionTests(TransactionTestCase):
+    # Need a TransactionTestCase to avoid deferring FK constraint checking.:
+---
+[T3] tests/model_fields/test_uuid.py L4-L4 | tests.model_fields.test_uuid.import:from django.core import exceptions, serializers
+from django.core import exceptions, serializers
+---
+[T2] tests/schema/tests.py | tests.schema.tests.import:from django.db.models.deletion import CASCADE, PROTECT
+from django.db.models.deletion import CASCADE, PROTECT
+---
+[T2] tests/schema/tests.py | tests.schema.tests.import:from django.db.models.fields.related import (
+    ForeignKey, ForeignObject, ManyToManyField, OneToOneField,
+)
+from django.db.models.fields.related import (
+    ForeignKey, ForeignObject, ManyToManyField, OneToOneField,
+)
+---
+[T1] tests/schema/tests.py L45-L3153 | class tests.schema.tests.SchemaTests: class SchemaTests(TransactionTestCase):
+---
+# Preserved Dependencies
+EDGE sym_0099b89626ec5e6f --contains[EXTRACTED]--> sym_5b0a431f4d9576af @L3
+EDGE sym_0099b89626ec5e6f --contains[EXTRACTED]--> sym_6288d38da708cdf7 @L2
+EDGE sym_0099b89626ec5e6f --imports[EXTRACTED]--> sym_66cfd6bdd3bfea14 @L3
+EDGE sym_0099b89626ec5e6f --contains[EXTRACTED]--> sym_9bad1414796814c4 @L4
+EDGE sym_0099b89626ec5e6f --contains[EXTRACTED]--> sym_c5ff25187eb04811 @L1
+EDGE sym_071269f231c8c210 --contains[EXTRACTED]--> sym_0ad274e175b1b80d @L11
+EDGE sym_071269f231c8c210 --contains[EXTRACTED]--> sym_96779a26cc92f5ac @L70
+EDGE sym_071269f231c8c210 --contains[EXTRACTED]--> sym_b74de740c63c7ce1 @L32
+EDGE sym_29b34098f9409a3e --contains[EXTRACTED]--> sym_1b6498e24fa7bdbf @L86
+EDGE sym_29b34098f9409a3e --contains[EXTRACTED]--> sym_66cfd6bdd3bfea14 @L6
+EDGE sym_29b34098f9409a3e --contains[EXTRACTED]--> sym_f958a449c174389c @L91
+EDGE sym_2c130ee85cad0555 --imports[EXTRACTED]--> sym_0719fe0c0cf0c2d3 @L9
+EDGE sym_2c130ee85cad0555 --imports[EXTRACTED]--> sym_29b34098f9409a3e @L5
+EDGE sym_2c130ee85cad0555 --contains[EXTRACTED]--> sym_686d9f7df116d7db @L5
+EDGE sym_356468e0604870c7 --imports[EXTRACTED]--> sym_29b34098f9409a3e @L4
+EDGE sym_356468e0604870c7 --contains[EXTRACTED]--> sym_cd6f531db99115c8 @L4
+EDGE sym_8481bce6c1e61459 --imports[EXTRACTED]--> sym_29b34098f9409a3e @L13
+EDGE sym_8481bce6c1e61459 --contains[EXTRACTED]--> sym_2a9150ca073e11e9 @L13
+EDGE sym_907f10d0f1397753 --contains[EXTRACTED]--> sym_044534f591a2c024 @L12
+EDGE sym_907f10d0f1397753 --imports[EXTRACTED]--> sym_29b34098f9409a3e @L12
+EDGE sym_907f10d0f1397753 --contains[EXTRACTED]--> sym_60e4293277c0ce69 @L230
+EDGE sym_907f10d0f1397753 --contains[EXTRACTED]--> sym_6e35d494a193564c @L13
+EDGE sym_907f10d0f1397753 --contains[EXTRACTED]--> sym_7b2be9025e58f075 @L16
+EDGE sym_907f10d0f1397753 --contains[EXTRACTED]--> sym_a055ab51c18fe38d @L15
+EDGE sym_b74de740c63c7ce1 --calls[EXTRACTED]--> sym_0ad274e175b1b80d @L33
+EDGE sym_babf5961391c9ab7 --contains[EXTRACTED]--> sym_26b931da1e54c731 @L13
+EDGE sym_babf5961391c9ab7 --imports[EXTRACTED]--> sym_29b34098f9409a3e @L8
+EDGE sym_babf5961391c9ab7 --contains[EXTRACTED]--> sym_34a476f7e686508d @L30
+EDGE sym_babf5961391c9ab7 --contains[EXTRACTED]--> sym_38a8bb027bb20f1a @L19
+EDGE sym_babf5961391c9ab7 --contains[EXTRACTED]--> sym_5936beffa67525a9 @L8
+EDGE sym_babf5961391c9ab7 --imports[EXTRACTED]--> sym_60e4293277c0ce69 @L30
+EDGE sym_d8ac411a008f965d --imports[EXTRACTED]--> sym_29b34098f9409a3e @L10
+EDGE sym_d8ac411a008f965d --contains[EXTRACTED]--> sym_555f6aba0d9addb6 @L10
+EDGE sym_e241ad90c061099f --imports[EXTRACTED]--> sym_29b34098f9409a3e @L14
+EDGE sym_e241ad90c061099f --contains[EXTRACTED]--> sym_4dc577d8c70c624d @L14
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

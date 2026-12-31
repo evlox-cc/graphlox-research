@@ -1,0 +1,121 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 12,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/forms/boundfield.py",
+      "django/forms/forms.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 18386.28,
+    "query_ms": 1080.55,
+    "rendered_context": "FILE: django/forms/fields.py (python)\nSYMBOL: django.forms.fields.MultiValueField.clean\nTYPE: method\nLINES: 1000-1052 (context: 997-1055)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 30bff2133ce868aa460f17ba28214936e286e73985affb82b53b55945a527ef8\nREASON: Matched terms: clean, field, fields, value\nSOURCE:\n 997 |     def validate(self, value):\n 998 |         pass\n 999 | \n1000 |     def clean(self, value):\n1001 |         \"\"\"\n1002 |         Validate every value in the given list. A value is validated against\n1003 |         the corresponding Field in self.fields.\n1004 | \n1005 |         For example, if this MultiValueField was instantiated with\n1006 |         fields=(DateField(), TimeField()), clean() would call\n1007 |         DateField.clean(value[0]) and TimeField.clean(value[1]).\n1008 |         \"\"\"\n1009 |         clean_data = []\n1010 |         errors = []\n1011 |         if self.disabled and not isinstance(value, list):\n1012 |             value = self.widget.decompress(value)\n1013 |         if not value or isinstance(value, (list, tuple)):\n1014 |             if not value or not [v for v in value if v not in self.empty_values]:\n1015 |                 if self.required:\n1016 |                     raise ValidationError(self.error_messages['required'], code='required')\n1017 |                 else:\n1018 |                     return self.compress([])\n1019 |         else:\n1020 |             raise ValidationError(self.error_messages['invalid'], code='invalid')\n1021 |         for i, field in enumerate(self.fields):\n1022 |             try:\n1023 |                 field_value = value[i]\n1024 |             except IndexError:\n1025 |                 field_value = None\n1026 |             if field_value in self.empty_values:\n1027 |                 if self.require_all_fields:\n1028 |                     # Raise a 'required' error if the MultiValueField is\n1029 |                     # required and any field is empty.\n1030 |                     if self.required:\n1031 |                         raise ValidationError(self.error_messages['required'], code='required')\n1032 |                 elif field.required:\n1033 |                     # Otherwise, add an 'incomplete' error to the list of\n1034 |                     # collected errors and skip field cleaning, if a required\n1035 |                     # field is empty.\n1036 |                     if field.error_messages['incomplete'] not in errors:\n1037 |                         errors.append(field.error_messages['incomplete'])\n1038 |                     continue\n1039 |             try:\n1040 |                 clean_data.append(field.clean(field_value))\n1041 |             except ValidationError as e:\n1042 |                 # Collect all validation errors in a single list, which we'll\n1043 |                 # raise at the end of clean(), rather than raising a single\n1044 |                 # exception for the first error we encounter. Skip duplicates.\n1045 |                 errors.extend(m for m in e.error_list if m not in errors)\n1046 |         if errors:\n1047 |             raise ValidationError(errors)\n1048 | \n1049 |         out = self.compress(clean_data)\n1050 |         self.validate(out)\n1051 |         self.run_validators(out)\n1052 |         return out\n1053 | \n1054 |     def compress(self, data_list):\n1055 |         \"\"\"\n---\nFILE: tests/auth_tests/test_management.py (python)\nSYMBOL: tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_existing_username_provided_via_option_and_interactive.test\nTYPE: function\nLINES: 871-881 (context: 868-884)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379\nREASON: Matched terms: and, case, test, via\nSOURCE:\n 868 |             'username': 'janet1',\n 869 |             'email': 'test@test.com'\n 870 |         })\n 871 |         def test(self):\n 872 |             call_command(\n 873 |                 'createsuperuser',\n 874 |                 username='janet',\n 875 |                 interactive=True,\n 876 |                 stdin=MockTTY(),\n 877 |                 stdout=new_io,\n 878 |                 stderr=new_io,\n 879 |             )\n 880 |             msg = 'Error: That username is already taken.\\nSuperuser created successfully.'\n 881 |             self.assertEqual(new_io.getvalue().strip(), msg)\n 882 | \n 883 |         test(self)\n 884 | \n---\nFILE: tests/auth_tests/test_management.py (python)\nSYMBOL: tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_fields_with_fk_interactive.test\nTYPE: function\nLINES: 492-504 (context: 489-507)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379\nREASON: Matched terms: case, fields, test, with\nSOURCE:\n 489 |             'Email (Email.email): ': email.email,\n 490 |             'Group (Group.id): ': group.pk,\n 491 |         })\n 492 |         def test(self):\n 493 |             call_command(\n 494 |                 'createsuperuser',\n 495 |                 interactive=True,\n 496 |                 stdout=new_io,\n 497 |                 stdin=MockTTY(),\n 498 |             )\n 499 | \n 500 |             command_output = new_io.getvalue().strip()\n 501 |             self.assertEqual(command_output, 'Superuser created successfully.')\n 502 |             u = CustomUserWithFK._default_manager.get(email=email)\n 503 |             self.assertEqual(u.username, email)\n 504 |             self.assertEqual(u.group, group)\n 505 | \n 506 |         test(self)\n 507 | \n---\nFILE: tests/auth_tests/test_management.py (python)\nSYMBOL: tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_fields_with_m2m_interactive.test\nTYPE: function\nLINES: 536-546 (context: 533-549)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379\nREASON: Matched terms: case, fields, test, with\nSOURCE:\n 533 |             'Username: ': 'joe',\n 534 |             'Orgs (Organization.id): ': '%s, %s' % (org_id_1, org_id_2),\n 535 |         })\n 536 |         def test(self):\n 537 |             call_command(\n 538 |                 'createsuperuser',\n 539 |                 interactive=True,\n 540 |                 stdout=new_io,\n 541 |                 stdin=MockTTY(),\n 542 |             )\n 543 |             command_output = new_io.getvalue().strip()\n 544 |             self.assertEqual(command_output, 'Superuser created successfully.')\n 545 |             user = CustomUserWithM2M._default_manager.get(username='joe')\n 546 |             self.assertEqual(user.orgs.count(), 2)\n 547 | \n 548 |         test(self)\n 549 | \n---\nFILE: tests/auth_tests/test_management.py (python)\nSYMBOL: tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_fields_with_m2m_interactive_blank.test\nTYPE: function\nLINES: 564-576 (context: 561-579)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379\nREASON: Matched terms: case, fields, test, with\nSOURCE:\n 561 |             'Username: ': 'joe',\n 562 |             'Orgs (Organization.id): ': return_orgs,\n 563 |         })\n 564 |         def test(self):\n 565 |             call_command(\n 566 |                 'createsuperuser',\n 567 |                 interactive=True,\n 568 |                 stdout=new_io,\n 569 |                 stderr=new_io,\n 570 |                 stdin=MockTTY(),\n 571 |             )\n 572 |             self.assertEqual(\n 573 |                 new_io.getvalue().strip(),\n 574 |                 'Error: This field cannot be blank.\\n'\n 575 |                 'Superuser created successfully.',\n 576 |             )\n 577 | \n 578 |         test(self)\n 579 | ",
+    "selected_files": [
+      "django/forms/fields.py",
+      "tests/auth_tests/test_management.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 1055,
+        "context_start_line": 997,
+        "end_line": 1052,
+        "file_path": "django/forms/fields.py",
+        "file_sha256": "30bff2133ce868aa460f17ba28214936e286e73985affb82b53b55945a527ef8",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_cafcf31153b73ff7",
+        "qualified_name": "django.forms.fields.MultiValueField.clean",
+        "reason": "Matched terms: clean, field, fields, value",
+        "score": 1.08,
+        "start_line": 1000
+      },
+      {
+        "context_end_line": 884,
+        "context_start_line": 868,
+        "end_line": 881,
+        "file_path": "tests/auth_tests/test_management.py",
+        "file_sha256": "221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_596aa3099ce9200c",
+        "qualified_name": "tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_existing_username_provided_via_option_and_interactive.test",
+        "reason": "Matched terms: and, case, test, via",
+        "score": 1.08,
+        "start_line": 871
+      },
+      {
+        "context_end_line": 507,
+        "context_start_line": 489,
+        "end_line": 504,
+        "file_path": "tests/auth_tests/test_management.py",
+        "file_sha256": "221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_f233e0c402e66b5b",
+        "qualified_name": "tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_fields_with_fk_interactive.test",
+        "reason": "Matched terms: case, fields, test, with",
+        "score": 1.08,
+        "start_line": 492
+      },
+      {
+        "context_end_line": 549,
+        "context_start_line": 533,
+        "end_line": 546,
+        "file_path": "tests/auth_tests/test_management.py",
+        "file_sha256": "221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_745f086d074f608d",
+        "qualified_name": "tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_fields_with_m2m_interactive.test",
+        "reason": "Matched terms: case, fields, test, with",
+        "score": 1.08,
+        "start_line": 536
+      },
+      {
+        "context_end_line": 579,
+        "context_start_line": 561,
+        "end_line": 576,
+        "file_path": "tests/auth_tests/test_management.py",
+        "file_sha256": "221c843722bf8c7182bc9d12112c70a98a098152f24fc6cb8a51a9cde9345379",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_1c244ae57f63c690",
+        "qualified_name": "tests.auth_tests.test_management.CreatesuperuserManagementCommandTestCase.test_fields_with_m2m_interactive_blank.test",
+        "reason": "Matched terms: case, fields, test, with",
+        "score": 1.08,
+        "start_line": 564
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1918,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-14631__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-14631",
+  "timestamp_utc": "2026-12-27T20:16:11.486332+00:00",
+  "token_budget": 2000
+}

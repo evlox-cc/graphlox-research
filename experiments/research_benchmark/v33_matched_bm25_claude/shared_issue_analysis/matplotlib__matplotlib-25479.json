@@ -1,0 +1,44 @@
+{
+  "bug_summary": "A colormap registered under a name that differs from its `cmap.name` can be passed to `plt.set_cmap`, but later plotting calls such as `plt.imshow` raise ValueError.",
+  "constraints": [
+    "`cm.register_cmap(name=..., cmap=...)` must keep supporting a registration name that differs from `cmap.name`.",
+    "Existing colormap lookup by registered name or Colormap instance through `get_cmap` and `set_cmap` should keep working.",
+    "Avoid unexpected side effects on the caller's Colormap object if it is renamed or copied during registration."
+  ],
+  "current_behavior": "`plt.set_cmap('my_cmap_name')` succeeds, but `plt.imshow` then fails, likely because `set_cmap` stores the internal `cmap.name` ('some_cmap_name'), which is not registered, in `rcParams['image.cmap']`.",
+  "expected_behavior": "After registering a colormap under an explicit name and selecting it with `set_cmap`, later plots should use it without error.",
+  "mentioned_files": [
+    "4/site-packages/matplotlib/pyplot.py",
+    "4/site-packages/matplotlib/axes/_axes.py",
+    "4/site-packages/matplotlib/image.py",
+    "4/site-packages/matplotlib/cm.py",
+    "lib/matplotlib/pyplot.py",
+    "lib/matplotlib/cm.py",
+    "boilerplate.py"
+  ],
+  "mentioned_symbols": [
+    "pyplot",
+    "some_cmap_name",
+    "my_cmap_name",
+    "matplotlib.colors",
+    "matplotlib.pyplot",
+    "matplotlib.__version__",
+    "LinearSegmentedColormap.from_list",
+    "cm.register_cmap",
+    "plt.set_cmap",
+    "plt.imshow",
+    "mimage.AxesImage",
+    "im.set_data",
+    "martist.Artist.__init__",
+    "cm.ScalarMappable.__init__",
+    "colors.Normalize",
+    "matplotlib.pyplot.set_cmap"
+  ],
+  "parse_ok": true,
+  "search_queries": [
+    "def set_cmap rc('image', cmap=cmap.name) in pyplot.py and boilerplate.py",
+    "def register_cmap and get_cmap cmap_d lookup 'Colormap %s is not recognized' in cm.py",
+    "pyplot some_cmap_name my_cmap_name matplotlib.colors matplotlib.pyplot matplotlib.__version__"
+  ],
+  "used_llm": true
+}

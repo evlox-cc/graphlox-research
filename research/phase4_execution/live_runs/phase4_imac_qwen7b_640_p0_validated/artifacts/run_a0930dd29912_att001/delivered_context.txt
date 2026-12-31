@@ -1,0 +1,97 @@
+# Repository: django/django
+# Task ID: django__django-15103
+
+## Issue Description
+Make the element_id argument of json_script optional
+Description
+	
+I recently had a use-case where I wanted to use json_script but I didn't need any id for it (I was including the <script> inside a <template> so I didn't need an id to refer to it).
+I can't see any reason (security or otherwise) for the id to be required and making it optional doesn't seem to break any tests.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5afcb75bf22f1e6a
+---
+[T2] django/contrib/admin/checks.py | django.contrib.admin.checks.must_be
+def must_be(type, option, obj, id): ...
+---
+[T2] django/contrib/admin/checks.py | django.contrib.admin.checks.refer_to_missing_field
+def refer_to_missing_field(field, option, obj, id): ...
+---
+[T1] django/db/transaction.py L1-L332 | module django.db.transaction
+---
+[T1] django/template/defaultfilters.py L1-L945 | module django.template.defaultfilters
+---
+[T3] django/template/defaultfilters.py L85-L91 | django.template.defaultfilters.json_script
+@register.filter(is_safe=True)
+def json_script(value, element_id):
+    """
+    Output value JSON-encoded, wrapped in a <script type="application/json">
+    tag.
+    """
+    return _json_script(value, element_id)
+---
+[T2] django/utils/functional.py | django.utils.functional.lazystr
+def lazystr(text): ...
+---
+[T2] django/utils/html.py | django.utils.html.json_script
+def json_script(value, element_id): ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L326-L329 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+---
+[T3] tests/forms_tests/tests/test_forms.py L339-L342 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+---
+[T2] tests/forms_tests/tests/test_media.py | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_property_parent_references
+@override_settings(
+    STATIC_URL='http://media.example.com/static/',
+)
+class FormsMediaTestCase(SimpleTestCase):
+    def test_media_property_parent_references(self):
+        # Media properties can reference the media of their parents,
+        # even if the parent media was defined using a class: ...
+---
+[T1] tests/many_to_one/tests.py L16-L738 | class tests.many_to_one.tests.ManyToOneTests: class ManyToOneTests(TestCase):
+---
+[T2] tests/template_tests/filter_tests/test_json_script.py | tests.template_tests.filter_tests.test_json_script
+# module: tests.template_tests.filter_tests.test_json_script
+class JsonScriptTests(SimpleTestCase):
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L1-L1 | tests.template_tests.filter_tests.test_json_script.import:from django.test import SimpleTestCase
+from django.test import SimpleTestCase
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L3-L3 | tests.template_tests.filter_tests.test_json_script.import:from ..utils import setup
+from ..utils import setup
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L6-L19 | tests.template_tests.filter_tests.test_json_script.JsonScriptTests
+class JsonScriptTests(SimpleTestCase):
+
+    @setup({'json-tag01': '{{ value|json_script:"test_id" }}'})
+    def test_basic(self):
+        output = self.engine.render_to_string(
+            'json-tag01',
+            {'value': {'a': 'testing\r\njson \'string" <b>escaping</b>'}}
+        )
+        self.assertEqual(
+            output,
+            '<script id="test_id" type="application/json">'
+            '{"a": "testing\\r\\njson \'string\\" \\u003Cb\\u003Eescaping\\u003C/b\\u003E"}'
+            '</script>'
+        )
+---
+# Preserved Dependencies
+EDGE sym_2687edbf1410174a --contains[EXTRACTED]--> sym_2063ad0ce6d5daa0 @L3
+EDGE sym_2687edbf1410174a --contains[EXTRACTED]--> sym_84f9103c26ab3e86 @L1
+EDGE sym_2687edbf1410174a --contains[EXTRACTED]--> sym_a95dd36da2bc589e @L6
+EDGE sym_90026b2960965a6f --contains[EXTRACTED]--> sym_e0976290dc56dd3e @L85
+EDGE sym_90026b2960965a6f --imports[EXTRACTED]--> sym_e46eeb910f28ddae @L14
+EDGE sym_e0976290dc56dd3e --calls[EXTRACTED]--> sym_e46eeb910f28ddae @L91
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

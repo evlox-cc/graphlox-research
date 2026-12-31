@@ -1,0 +1,51 @@
+{
+  "budget": 2000,
+  "classification": "compile_or_validation_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": "Edit #1 (django/forms/forms.py): SEARCH block not found verbatim in file (first line: '        value = self._field_data_value(field, self.add_prefix(name))')",
+        "file_path": "django/forms/forms.py",
+        "indent_shift": 0,
+        "match_line": null,
+        "status": "failed"
+      }
+    ],
+    "edits_extracted": 1,
+    "errors": [
+      "Edit #1 (django/forms/forms.py): SEARCH block not found verbatim in file (first line: '        value = self._field_data_value(field, self.add_prefix(name))')"
+    ],
+    "files_modified": [],
+    "ok": false,
+    "partial_failure_rolled_back": false
+  },
+  "file_recall": 0.5,
+  "generation": {
+    "completion_tokens": 253,
+    "ok": true,
+    "prompt_tokens": 2788,
+    "raw_response": "Diagnosis: The `_clean_fields()` and `changed_data` methods in `django/forms/forms.py` should access values via `BoundField` objects for consistency and to reduce code paths.\n\nFILE: django/forms/forms.py\n<<<SEARCH\n        value = self._field_data_value(field, self.add_prefix(name))\n        if not field.show_hidden_initial:\n            initial_value = self[name].initial\n        else:\n            initial_prefixed_name = self.add_initial_prefix(name)\n            hidden_widget = field.hidden_widget()\n            try:\n                initial_value = field.to_python(\n                    self._widget_data_value(hidden_widget, initial_prefixed_name)\n                )\n            except ValidationError:\n                # Always assume data has changed if validation fails.\n                data.append(name)\n                continue\n        if field.has_changed(initial_value, data_value):\n            data.append(name)\n        return data\n===\n        value = field.bound_data(self.data.get(self.add_prefix(name)), self.initial.get(self.add_prefix(name)))\n        if not field.show_hidden_initial:\n            initial_value = field.initial\n        else:\n            initial_value = field.to_python(self.initial.get(self.add_initial_prefix(name)))\n        if field.has_changed(initial_value, value):\n            data.append(name)\n        return data\n>>>END",
+    "wall_s": 95.12
+  },
+  "patch": null,
+  "patch_applied": false,
+  "patch_valid": false,
+  "query_ms": 527.46,
+  "repetition_or_truncation": null,
+  "repository_id": "django/django",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "django/forms/fields.py",
+    "django/forms/forms.py"
+  ],
+  "split": "final_heldout",
+  "task_id": "django__django-14631",
+  "test_result": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:20:33.911817+00:00",
+  "tokens_used": 1927,
+  "version": "2.9.0-debug-rc1"
+}

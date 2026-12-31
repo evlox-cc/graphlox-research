@@ -1,0 +1,46 @@
+diff --git a/sklearn/utils/_set_output.py b/sklearn/utils/_set_output.py
+--- a/sklearn/utils/_set_output.py
++++ b/sklearn/utils/_set_output.py
+@@ -100,6 +100,7 @@ class _SetOutputMixin:
+         self._output_config = _get_output_config(method, estimator)
+         return self
+ 
++    def _preserve_dtypes(self, data_to_wrap, original_input):
++        return data_to_wrap.astype(original_input.dtypes, copy=False)
+ 
+     def _wrap_in_pandas_container(
+         self,
+@@ -110,6 +111,7 @@ class _SetOutputMixin:
+             columns,
+             index=None,
+         ):
++        if self._output_config["transform"] == "pandas":
++            data_to_wrap = self._preserve_dtypes(data_to_wrap, original_input)
+             return pd.DataFrame(
+                 data_to_wrap,
+                 columns=columns,
+diff --git a/sklearn/feature_selection/tests/test_chi2.py b/sklearn/feature_selection/tests/test_chi2.py
+--- a/sklearn/feature_selection/tests/test_chi2.py
++++ b/sklearn/feature_selection/tests/test_chi2.py
+@@ -100,6 +100,7 @@ def test_chi2():
+     # Test Chi2 feature extraction: ...
+     X, y = load_iris(return_X_y=True, as_frame=True)
+     X = X.astype(
++        {
++            "petal width (cm)": np.float16,
++            "petal length (cm)": np.float16,
++        }
++    )
++    X["cat"] = y.astype("category")
++
++    selector = SelectKBest(chi2, k=2)
++    selector.set_output(transform="pandas")
++    X_out = selector.fit_transform(X, y)
++    print(X_out.dtypes)
++
++    # Output (using sklearn version '1.2.dev0'):
++    # petal length (cm)    float64
++    # cat                  float64
++    # dtype: object
++
++    # The ouput shows that both the `category` and `np.float16` are converted to `np.float64` in the dataframe output.

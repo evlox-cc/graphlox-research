@@ -1,0 +1,22 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -204,6 +204,7 @@ class QuerySet:
+         return self._clone(klass=FlatValuesListIterable, setup=False)
+ 
+     def order_by(self, *field_names):
++        self._order_by = field_names
+         if not field_names:
+             return self._clone(klass=EmptyResultSet)
+         if self._order_by is not None:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1065,6 +1065,7 @@ class SQLCompiler:
+         if self.query._order_by is not None:
+             order_by = self.query._order_by
+         else:
++            order_by = self.query.order_by()
+             order_by = [f for f in order_by if f not in self.query.extra_order_by]
+             if not order_by:
+                 return

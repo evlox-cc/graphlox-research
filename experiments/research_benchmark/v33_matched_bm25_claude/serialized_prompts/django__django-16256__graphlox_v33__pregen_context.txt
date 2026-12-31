@@ -1,0 +1,334 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: django/db/models/fields/related_descriptors.py (lines 589-591)
+    def __init__(self, rel):
+        self.rel = rel
+        self.field = rel.field
+FILE: django/db/models/fields/related_descriptors.py (lines 894-1021)
+class ManyToManyDescriptor(ReverseManyToOneDescriptor):
+    """
+    Accessor to the related objects manager on the forward and reverse sides of
+    a many-to-many relation.
+
+    In the example::
+
+        class Pizza(Model):
+            toppings = ManyToManyField(Topping, related_name='pizzas')
+
+    ``Pizza.toppings`` and ``Topping.pizzas`` are ``ManyToManyDescriptor``
+    instances.
+
+    Most of the implementation is delegated to a dynamically defined manager
+    class built by ``create_forward_many_to_many_manager()`` defined below.
+    """
+
+    def __init__(self, rel, reverse=False):
+        super().__init__(rel)
+
+        self.reverse = reverse
+
+    @property
+    def through(self):
+        # through is provided so that you have easy access to the through
+        # model (Book.authors.through) for inlines, etc. This is done as
+        # a property to ensure that the fully resolved value is returned.
+        return self.rel.through
+
+    @cached_property
+    def related_manager_cls(self):
+        related_model = self.rel.related_model if self.reverse else self.rel.model
+
+        return create_forward_many_to_many_manager(
+            related_model._default_manager.__class__,
+            self.rel,
+            reverse=self.reverse,
+        )
+
+    def _get_set_deprecation_msg_params(self):
+        return (
+            "%s side of a many-to-many set"
+            % ("reverse" if self.reverse else "forward"),
+            self.rel.get_accessor_name() if self.reverse else self.field.name,
+        )
+
+
+def create_forward_many_to_many_manager(superclass, rel, reverse):
+    """
+    Create a manager for the either side of a many-to-many relation.
+
+    This manager subclasses another manager, generally the default manager of
+    the related model, and adds behaviors specific to many-to-many relations.
+    """
+
+    class ManyRelatedManager(superclass, AltersData):
+        def __init__(self, instance=None):
+            super().__init__()
+
+            self.instance = instance
+
+            if not reverse:
+                self.model = rel.model
+                self.query_field_name = rel.field.related_query_name()
+                self.prefetch_cache_name = rel.field.name
+                self.source_field_name = rel.field.m2m_field_name()
+                self.target_field_name = rel.field.m2m_reverse_field_name()
+                self.symmetrical = rel.symmetrical
+            else:
+                self.model = rel.related_model
+                self.query_field_name = rel.field.name
+                self.prefetch_cache_name = rel.field.related_query_name()
+                self.source_field_name = rel.field.m2m_reverse_field_name()
+                self.target_field_name = rel.field.m2m_field_name()
+                self.symmetrical = False
+
+            self.through = rel.through
+            self.reverse = reverse
+
+            self.source_field = self.through._meta.get_field(self.source_field_name)
+            self.target_field = self.through._meta.get_field(self.target_field_name)
+
+            self.core_filters = {}
+            self.pk_field_names = {}
+            for lh_field, rh_field in self.source_field.related_fields:
+                core_filter_key = "%s__%s" % (self.query_field_name, rh_field.name)
+                self.core_filters[core_filter_key] = getattr(instance, rh_field.attname)
+                self.pk_field_names[lh_field.name] = rh_field.name
+
+            self.related_val = self.source_field.get_foreign_related_value(instance)
+            if None in self.related_val:
+                raise ValueError(
+                    '"%r" needs to have a value for field "%s" before '
+                    "this many-to-many relationship can be used."
+                    % (instance, self.pk_field_names[self.source_field_name])
+                )
+            # Even if this relation is not to pk, we require still pk value.
+            # The wish is that the instance has been already saved to DB,
+            # although having a pk value isn't a guarantee of that.
+            if instance.pk is None:
+                raise ValueError(
+                    "%r instance needs to have a primary key value before "
+                    "a many-to-many relationship can be used."
+                    % instance.__class__.__name__
+                )
+
+        def __call__(self, *, manager):
+            manager = getattr(self.model, manager)
+            manager_class = create_forward_many_to_many_manager(
+                manager.__class__, rel, reverse
+            )
+            return manager_class(instance=self.instance)
+
+        do_not_call_in_templates = True
+
+        def _build_remove_filters(self, removed_vals):
+            filters = Q.create([(self.source_field_name, self.related_val)])
+            # No need to add a subquery condition if removed_vals is a QuerySet without
+            # filters.
+            removed_vals_filters = (
+                not isinstance(removed_vals, QuerySet) or removed_vals._has_filters()
+            )
+            if removed_vals_filters:
+                filters &= Q.create([(f"{self.target_field_name}__in", removed_vals)])
+            if self.symmetrical:
+                symmetrical_filters = Q.create(
+                    [(self.target_field_name, self.related_val)]
+                )
+---
+FILE: django/db/models/query.py (lines 946-953)
+
+    async def aget_or_create(self, defaults=None, **kwargs):
+        return await sync_to_async(self.get_or_create)(
+            defaults=defaults,
+            **kwargs,
+        )
+
+    def update_or_create(self, defaults=None, **kwargs):
+FILE: django/db/models/query.py (lines 990-997)
+
+    async def aupdate_or_create(self, defaults=None, **kwargs):
+        return await sync_to_async(self.update_or_create)(
+            defaults=defaults,
+            **kwargs,
+        )
+
+    def _extract_model_params(self, defaults, **kwargs):
+---
+FILE: django/contrib/contenttypes/fields.py (lines 556-615)
+
+def create_generic_related_manager(superclass, rel):
+    """
+    Factory function to create a manager that subclasses another manager
+    (generally the default manager of a given model) and adds behaviors
+    specific to generic relations.
+    """
+
+    class GenericRelatedObjectManager(superclass, AltersData):
+        def __init__(self, instance=None):
+            super().__init__()
+
+            self.instance = instance
+
+            self.model = rel.model
+            self.get_content_type = functools.partial(
+                ContentType.objects.db_manager(instance._state.db).get_for_model,
+                for_concrete_model=rel.field.for_concrete_model,
+            )
+            self.content_type = self.get_content_type(instance)
+            self.content_type_field_name = rel.field.content_type_field_name
+            self.object_id_field_name = rel.field.object_id_field_name
+            self.prefetch_cache_name = rel.field.attname
+            self.pk_val = instance.pk
+
+            self.core_filters = {
+                "%s__pk" % self.content_type_field_name: self.content_type.id,
+                self.object_id_field_name: self.pk_val,
+            }
+
+        def __call__(self, *, manager):
+            manager = getattr(self.model, manager)
+            manager_class = create_generic_related_manager(manager.__class__, rel)
+            return manager_class(instance=self.instance)
+
+        do_not_call_in_templates = True
+
+        def __str__(self):
+            return repr(self)
+
+        def _apply_rel_filters(self, queryset):
+            """
+            Filter the queryset for the instance this manager is bound to.
+            """
+            db = self._db or router.db_for_read(self.model, instance=self.instance)
+            return queryset.using(db).filter(**self.core_filters)
+
+        def _remove_prefetched_objects(self):
+            try:
+                self.instance._prefetched_objects_cache.pop(self.prefetch_cache_name)
+            except (AttributeError, KeyError):
+                pass  # nothing to clear from cache
+
+        def get_queryset(self):
+            try:
+                return self.instance._prefetched_objects_cache[self.prefetch_cache_name]
+            except (AttributeError, KeyError):
+                queryset = super().get_queryset()
+                return self._apply_rel_filters(queryset)
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: django/db/models/fields/related_descriptors.py (imports)
+from django.core.exceptions import FieldError
+from django.db import (
+from django.db.models import Q, Window, signals
+from django.db.models.functions import RowNumber
+from django.db.models.lookups import GreaterThan, LessThanOrEqual
+from django.db.models.query import QuerySet
+from django.db.models.query_utils import DeferredAttribute
+from django.db.models.utils import AltersData, resolve_callables
+from django.utils.functional import cached_property
+FILE: django/db/models/fields/related_descriptors.py (lines 573-575)
+class ReverseManyToOneDescriptor:
+    """
+    Accessor to the related objects manager on the reverse side of a
+---
+FILE: django/db/models/query.py (imports)
+import copy
+import operator
+import warnings
+from itertools import chain, islice
+from asgiref.sync import sync_to_async
+import django
+from django.conf import settings
+from django.core import exceptions
+from django.db import (
+from django.db.models import AutoField, DateField, DateTimeField, Field, sql
+FILE: django/db/models/query.py (lines 291-293)
+class QuerySet(AltersData):
+    """Represent a lazy database lookup for a set of objects."""
+---
+FILE: django/contrib/contenttypes/fields.py (imports)
+import functools
+import itertools
+from collections import defaultdict
+from django.contrib.contenttypes.models import ContentType
+from django.core import checks
+from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
+from django.db import DEFAULT_DB_ALIAS, models, router, transaction
+from django.db.models import DO_NOTHING, ForeignObject, ForeignObjectRel
+from django.db.models.base import ModelBase, make_foreign_order_accessors
+from django.db.models.fields.mixins import FieldCacheMixin
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: django/db/models/query.py (python) | LINES: L917-957, L986-1001 | PROVENANCE: disk_verified | FRESH: True | SHA256: 01df683d1cb1 | SCORE: 0.550 (lex=0.59, graph=0.45)
+SYMBOLS: django.db.models.query.QuerySet.aupdate_or_create, django.db.models.query.QuerySet.aget_or_create, django.db.models.query.QuerySet.get_or_create | REASON: BM25F[aupdate, aupdate_or_create, create, db, defaults] + INFERRED calls (tests.async.test_async_queryset.AsyncQuerySetTest.test_aupdate_or_create)
+SOURCE (lines 917-957):
+            batch_size=batch_size,
+        )
+
+    abulk_update.alters_data = True
+
+    def get_or_create(self, defaults=None, **kwargs):
+        """
+        Look up an object with the given kwargs, creating one if necessary.
+        Return a tuple of (object, created), where created is a boolean
+        specifying whether an object was created.
+        """
+        # The get() needs to be targeted at the write database in order
+        # to avoid potential transaction consistency problems.
+        self._for_write = True
+        try:
+            return self.get(**kwargs), False
+        except self.model.DoesNotExist:
+            params = self._extract_model_params(defaults, **kwargs)
+            # Try to create an object using passed params.
+            try:
+                with transaction.atomic(using=self.db):
+                    params = dict(resolve_callables(params))
+                    return self.create(**params), True
+            except IntegrityError:
+                try:
+                    return self.get(**kwargs), False
+                except self.model.DoesNotExist:
+                    pass
+                raise
+
+    async def aget_or_create(self, defaults=None, **kwargs):
+        return await sync_to_async(self.get_or_create)(
+            defaults=defaults,
+            **kwargs,
+        )
+
+    def update_or_create(self, defaults=None, **kwargs):
+        """
+        Look up an object with the given kwargs, updating one with defaults
+        if it exists, otherwise create a new one.
+        Return a tuple (object, created), where created is a boolean
+SOURCE (lines 986-1001):
+                obj.save(using=self.db, update_fields=update_fields)
+            else:
+                obj.save(using=self.db)
+        return obj, False
+
+    async def aupdate_or_create(self, defaults=None, **kwargs):
+        return await sync_to_async(self.update_or_create)(
+            defaults=defaults,
+            **kwargs,
+        )
+
+    def _extract_model_params(self, defaults, **kwargs):
+        """
+        Prepare `params` for creating a model instance based on the given
+        kwargs; for use by get_or_create().
+        """
+
+### [TIER 4] Related Tests
+FILE: tests/basic/tests.py (python) | LINES: L658-666 | PROVENANCE: disk_verified | FRESH: True | SHA256: 441a97aedddb | SCORE: 0.276 (lex=0.36, graph=0.20)
+SYMBOLS: tests.basic.tests.ManagerTest | REASON: BM25F[acreate, aget, aget_or_create, aupdate, aupdate_or_create] + RESOLVED tests (django/db/models/query.py)
+SOURCE (lines 658-666):
+
+
+class ManagerTest(SimpleTestCase):
+    QUERYSET_PROXY_METHODS = [
+        "none",
+        "count",
+        "dates",
+        "datetimes",
+        "distinct",

@@ -1,0 +1,350 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-16597
+
+## Issue Description
+a.is_even does not imply a.is_finite
+I'm not sure what the right answer is here:
+```julia
+In [1]: m = Symbol('m', even=True)                                                                                                             
+
+In [2]: m.is_finite                                                                                                                            
+
+In [3]: print(m.is_finite)                                                                                                                     
+None
+```
+I would expect that a number should be finite before it can be even.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] sympy/integrals/rubi/utility_function.py L2042-L2050 | sympy.integrals.rubi.utility_function.SquareFreeFactorTest
+def SquareFreeFactorTest(u, x):
+    # If u (x) can be square free factored, SquareFreeFactorTest[u,x] returns u (x) in
+    # factored form; else it returns False.
+    if PolynomialQ(u, x):
+        v = FactorSquareFree(u)
+        if PowerQ(v) or ProductQ(v):
+            return v
+        return False
+    return False
+---
+[T3] sympy/core/tests/test_arit.py L472-L481 | sympy.core.tests.test_arit.test_oddness_in_ternary_integer_product_with_odd
+@XFAIL
+def test_oddness_in_ternary_integer_product_with_odd():
+    # Tests that oddness inference is independent of term ordering.
+    # Term ordering at the point of testing depends on SymPy's symbol order, so
+    # we try to force a different order by modifying symbol names.
+    x = Symbol('x', integer=True)
+    y = Symbol('y', integer=True)
+    k = Symbol('k', odd=True)
+    assert (x*y*(y + k)).is_odd is False
+    assert (y*x*(x + k)).is_odd is False
+---
+[T3] sympy/integrals/rubi/utility_function.py L2844-L2854 | sympy.integrals.rubi.utility_function.FactorAbsurdNumber
+def FactorAbsurdNumber(m):
+    # (* m must be an absurd number.  FactorAbsurdNumber[m] returns the prime factorization of m *)
+    # (* as list of base-degree pairs where the bases are prime numbers and the degrees are rational. *)
+    if RationalQ(m):
+        return FactorInteger(m)
+    elif PowerQ(m):
+        r = FactorInteger(m.base)
+        return [r[0], r[1]*m.exp]
+
+    # CombineExponents[Sort[Flatten[Map[FactorAbsurdNumber,Apply[List,m]],1], Function[i1[[1]]<i2[[1]]]]]
+    return list((m.as_base_exp(),))
+---
+[T3] sympy/integrals/rubi/utility_function.py L3717-L3719 | sympy.integrals.rubi.utility_function.EvenQuotientQ
+def EvenQuotientQ(u, v):
+    # (* If u/v is even, EvenQuotientQ[u,v] returns True; else it returns False. *)
+    return EvenQ(Simplify(u/v))
+---
+[T3] sympy/integrals/rubi/utility_function.py L3721-L3733 | sympy.integrals.rubi.utility_function.FindTrigFactor
+def FindTrigFactor(func1, func2, u, v, flag):
+    # (* If func[w]^m is a factor of u where m is odd and w is an integer multiple of v,
+    # FindTrigFactor[func1,func2,u,v,True] returns the list {w,u/func[w]^n}; else it returns False. *)
+    # (* If func[w]^m is a factor of u where m is odd and w is an integer multiple of v not equal to v,
+    # FindTrigFactor[func1,func2,u,v,False] returns the list {w,u/func[w]^n}; else it returns False. *)
+    if u == 1:
+        return False
+    elif (Head(LeadBase(u)) == func1 or Head(LeadBase(u)) == func2) and OddQ(LeadDegree(u)) and IntegerQuotientQ(LeadBase(u).args[0], v) and (flag or NonzeroQ(LeadBase(u).args[0] - v)):
+        return [LeadBase[u].args[0], RemainingFactors(u)]
+    lst = FindTrigFactor(func1, func2, RemainingFactors(u), v, flag)
+    if AtomQ(lst):
+        return False
+    return [lst[0], LeadFactor(u)*lst[1]]
+---
+[T3] sympy/integrals/rubi/utility_function.py L1267-L1282 | sympy.integrals.rubi.utility_function.PerfectSquareQ
+def PerfectSquareQ(u):
+    # (* If u is a rational number whose squareroot is rational or if u is of the form u1^n1 u2^n2 ...
+    # and n1, n2, ... are even, PerfectSquareQ[u] returns True; else it returns False. *)
+    if RationalQ(u):
+        return Greater(u, 0) and RationalQ(Sqrt(u))
+    elif PowerQ(u):
+        return EvenQ(u.exp)
+    elif ProductQ(u):
+        return PerfectSquareQ(First(u)) and PerfectSquareQ(Rest(u))
+    elif SumQ(u):
+        s = Simplify(u)
+        if NonsumQ(s):
+            return PerfectSquareQ(s)
+        return False
+    else:
+        return False
+---
+[T3] sympy/printing/repr.py L247-L250 | sympy.printing.repr.ReprPrinter._print_MonogenicFiniteExtension
+def _print_MonogenicFiniteExtension(self, ext):
+        # The expanded tree shown by srepr(ext.modulus)
+        # is not practical.
+        return "FiniteExtension(%s)" % str(ext.modulus)
+---
+[T3] sympy/printing/repr.py L195-L197 | sympy.printing.repr.ReprPrinter._print_AlgebraicNumber
+def _print_AlgebraicNumber(self, expr):
+        return "%s(%s, %s)" % (expr.__class__.__name__,
+            self._print(expr.root), self._print(expr.coeffs()))
+---
+[T3] sympy/assumptions/tests/test_query.py L1250-L1256 | sympy.assumptions.tests.test_query.test_evenness_in_ternary_integer_product_with_odd
+@XFAIL
+def test_evenness_in_ternary_integer_product_with_odd():
+    # Tests that oddness inference is independent of term ordering.
+    # Term ordering at the point of testing depends on SymPy's symbol order, so
+    # we try to force a different order by modifying symbol names.
+    assert ask(Q.even(x*y*(y + z)), Q.integer(x) & Q.integer(y) & Q.odd(z)) is True
+    assert ask(Q.even(y*x*(x + z)), Q.integer(x) & Q.integer(y) & Q.odd(z)) is True
+---
+[T3] sympy/integrals/rubi/utility_function.py L1258-L1260 | sympy.integrals.rubi.utility_function.EvenQ
+def EvenQ(u):
+    # gives True if expr is an even integer, and False otherwise.
+    return isinstance(u, (Integer, int)) and u%2 == 0
+---
+[T3] sympy/sets/tests/test_sets.py L1069-L1080 | sympy.sets.tests.test_sets.test_finite_set_intersection
+def test_finite_set_intersection():
+    # The following should not produce recursion errors
+    # Note: some of these are not completely correct. See
+    # https://github.com/sympy/sympy/issues/16342.
+    assert Intersection(FiniteSet(-oo, x), FiniteSet(x)) == FiniteSet(x)
+    assert Intersection._handle_finite_sets([FiniteSet(-oo, x), FiniteSet(0, x)]) == FiniteSet(x)
+
+    assert Intersection._handle_finite_sets([FiniteSet(-oo, x), FiniteSet(x)]) == FiniteSet(x)
+    assert Intersection._handle_finite_sets([FiniteSet(2, 3, x, y), FiniteSet(1, 2, x)]) == \
+        Intersection._handle_finite_sets([FiniteSet(1, 2, x), FiniteSet(2, 3, x, y)]) == \
+        Intersection(FiniteSet(1, 2, x), FiniteSet(2, 3, x, y)) == \
+        FiniteSet(1, 2, x)
+---
+[T3] sympy/calculus/finite_diff.py L417-L474 | sympy.calculus.finite_diff.differentiate_finite
+def differentiate_finite(expr, *symbols,
+                         # points=1, x0=None, wrt=None, evaluate=True, #Py2:
+                         **kwargs):
+    r""" Differentiate expr and replace Derivatives with finite differences.
+
+    Parameters
+    ==========
+    expr : expression
+    \*symbols : differentiate with respect to symbols
+    points: sequence or coefficient, optional
+        see ``Derivative.as_finite_difference``
+    x0: number or Symbol, optional
+        see ``Derivative.as_finite_difference``
+    wrt: Symbol, optional
+        see ``Derivative.as_finite_difference``
+    evaluate : bool
+        kwarg passed on to ``diff``, whether or not to
+        evaluate the Derivative intermediately (default: ``False``).
+
+
+    Examples
+    ========
+
+    >>> from sympy import cos, sin, Function, differentiate_finite
+    >>> from sympy.abc import x, y, h
+    >>> f, g = Function('f'), Function('g')
+    >>> differentiate_finite(f(x)*g(x), x, points=[x-h, x+h])
+    -f(-h + x)*g(-h + x)/(2*h) + f(h + x)*g(h + x)/(2*h)
+
+    Note that the above form preserves the product rule in discrete form.
+    If we want we can pass ``evaluate=True`` to get another form (which is
+    usually not what we want):
+
+    >>> differentiate_finite(f(x)*g(x), x, points=[x-h, x+h], evaluate=True).simplify()
+    -((f(-h + x) - f(h + x))*g(x) + (g(-h + x) - g(h + x))*f(x))/(2*h)
+
+    ``differentiate_finite`` works on any expression:
+
+    >>> differentiate_finite(f(x) + sin(x), x, 2)
+    -2*f(x) + f(x - 1) + f(x + 1) - 2*sin(x) + sin(x - 1) + sin(x + 1)
+    >>> differentiate_finite(f(x) + sin(x), x, 2, evaluate=True)
+    -2*f(x) + f(x - 1) + f(x + 1) - sin(x)
+    >>> differentiate_finite(f(x, y), x, y)
+    f(x - 1/2, y - 1/2) - f(x - 1/2, y + 1/2) - f(x + 1/2, y - 1/2) + f(x + 1/2, y + 1/2)
+
+    """
+    # Key-word only arguments only available in Python 3
+    points = kwargs.pop('points', 1)
+    x0 = kwargs.pop('x0', None)
+    wrt = kwargs.pop('wrt', None)
+    evaluate = kwargs.pop('evaluate', False)
+    if kwargs != {}:
+        raise ValueError("Unknown kwargs: %s" % kwargs)
+
+    Dexpr = expr.diff(*symbols, evaluate=evaluate)
+    return Dexpr.replace(
+        lambda arg: arg.is_Derivative,
+        lambda arg: arg.as_finite_difference(points=points, x0=x0, wrt=wrt))
+---
+[T3] sympy/combinatorics/permutations.py L1840-L1861 | sympy.combinatorics.permutations.Permutation.is_even
+@property
+    def is_even(self):
+        """
+        Checks if a permutation is even.
+
+        Examples
+        ========
+
+        >>> from sympy.combinatorics.permutations import Permutation
+        >>> p = Permutation([0, 1, 2, 3])
+        >>> p.is_even
+        True
+        >>> p = Permutation([3, 2, 1, 0])
+        >>> p.is_even
+        True
+
+        See Also
+        ========
+
+        is_odd
+        """
+        return not self.is_odd
+---
+[T3] sympy/solvers/diophantine.py L2840-L2861 | sympy.solvers.diophantine._diop_general_sum_of_even_powers
+def _diop_general_sum_of_even_powers(var, p, n, limit=1):
+    # solves Eq(sum(i**2 for i in var), n)
+    k = len(var)
+
+    s = set()
+
+    if n < 0 or limit < 1:
+        return s
+
+    sign = [-1 if x.is_nonpositive else 1 for x in var]
+    negs = sign.count(-1) != 0
+
+    took = 0
+    for t in power_representation(n, p, k):
+        if negs:
+            s.add(tuple([sign[i]*j for i, j in enumerate(t)]))
+        else:
+            s.add(t)
+        took += 1
+        if took == limit:
+            break
+    return s
+---
+[T3] sympy/core/tests/test_arit.py L453-L462 | sympy.core.tests.test_arit.test_evenness_in_ternary_integer_product_with_odd
+@XFAIL
+def test_evenness_in_ternary_integer_product_with_odd():
+    # Tests that oddness inference is independent of term ordering.
+    # Term ordering at the point of testing depends on SymPy's symbol order, so
+    # we try to force a different order by modifying symbol names.
+    x = Symbol('x', integer=True)
+    y = Symbol('y', integer=True)
+    k = Symbol('k', odd=True)
+    assert (x*y*(y + k)).is_even is True
+    assert (y*x*(x + k)).is_even is True
+---
+[T3] sympy/assumptions/ask.py L603-L625 | sympy.assumptions.ask.AssumptionKeys.even
+@predicate_memo
+    def even(self):
+        """
+        Even number predicate.
+
+        ``ask(Q.even(x))`` is true iff ``x`` belongs to the set of even
+        integers.
+
+        Examples
+        ========
+
+        >>> from sympy import Q, ask, pi
+        >>> ask(Q.even(0))
+        True
+        >>> ask(Q.even(2))
+        True
+        >>> ask(Q.even(3))
+        False
+        >>> ask(Q.even(pi))
+        False
+
+        """
+        return Predicate('even')
+---
+[T3] sympy/calculus/__init__.py L8-L8 | sympy.calculus.import:from .util import periodicity, not_empty_in, AccumBounds, is_convex
+from .util import periodicity, not_empty_in, AccumBounds, is_convex
+---
+[T3] sympy/assumptions/ask.py L328-L357 | sympy.assumptions.ask.AssumptionKeys.finite
+@predicate_memo
+    def finite(self):
+        """
+        Finite predicate.
+
+        ``Q.finite(x)`` is true if ``x`` is neither an infinity
+        nor a ``NaN``. In other words, ``ask(Q.finite(x))`` is true for all ``x``
+        having a bounded absolute value.
+
+        Examples
+        ========
+
+        >>> from sympy import Q, ask, Symbol, S, oo, I
+        >>> x = Symbol('x')
+        >>> ask(Q.finite(S.NaN))
+        False
+        >>> ask(Q.finite(oo))
+        False
+        >>> ask(Q.finite(1))
+        True
+        >>> ask(Q.finite(2 + 3*I))
+        True
+
+        References
+        ==========
+
+        .. [1] https://en.wikipedia.org/wiki/Finite
+
+        """
+        return Predicate('finite')
+---
+[T3] sympy/integrals/rubi/utility_function.py L4839-L4862 | sympy.integrals.rubi.utility_function.FunctionOfTanWeight
+def FunctionOfTanWeight(u, v, x):
+    # (* u is a function of the form f[Tan[v],Cot[v]] where f is independent of x.
+    # FunctionOfTanWeight[u,v,x] returns a nonnegative number if u is best considered a function
+    # of Tan[v]; else it returns a negative number. *)
+    if AtomQ(u):
+        return S(0)
+    elif CalculusQ(u):
+        return S(0)
+    elif TrigQ(u) and IntegerQuotientQ(u.args[0], v):
+        if TanQ(u) and ZeroQ(u.args[0] - v):
+            return S(1)
+        elif CotQ(u) and ZeroQ(u.args[0] - v):
+            return S(-1)
+        return S(0)
+    elif PowerQ(u):
+        if EvenQ(u.exp) and TrigQ(u.base) and IntegerQuotientQ(u.base.args[0], v):
+            if TanQ(u.base) or CosQ(u.base) or SecQ(u.base):
+                return S(1)
+            return S(-1)
+    if ProductQ(u):
+        if all(FunctionOfTanQ(i, v, x) for i in u.args):
+            return Add(*[FunctionOfTanWeight(i, v, x) for i in u.args])
+        return S(0)
+    return Add(*[FunctionOfTanWeight(i, v, x) for i in u.args])
+---
+# Preserved Dependencies
+EDGE sym_19da9670ed1d3442 --calls[EXTRACTED]--> sym_80ef23296f8711bd @L3719
+EDGE sym_1c792377f5e4ebcc --calls[EXTRACTED]--> sym_1c792377f5e4ebcc @L3730
+EDGE sym_464f31ee8774ee05 --calls[EXTRACTED]--> sym_464f31ee8774ee05 @L1275
+EDGE sym_464f31ee8774ee05 --calls[EXTRACTED]--> sym_464f31ee8774ee05 @L1279
+EDGE sym_464f31ee8774ee05 --calls[EXTRACTED]--> sym_80ef23296f8711bd @L1273
+EDGE sym_fe3e7fa76d6cf2c8 --calls[EXTRACTED]--> sym_80ef23296f8711bd @L4854
+EDGE sym_fe3e7fa76d6cf2c8 --calls[EXTRACTED]--> sym_fe3e7fa76d6cf2c8 @L4860
+EDGE sym_fe3e7fa76d6cf2c8 --calls[EXTRACTED]--> sym_fe3e7fa76d6cf2c8 @L4862
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

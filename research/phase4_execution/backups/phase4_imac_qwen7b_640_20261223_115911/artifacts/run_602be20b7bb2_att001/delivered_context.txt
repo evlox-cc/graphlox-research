@@ -1,0 +1,401 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-20438
+
+## Issue Description
+`is_subset` gives wrong results
+@sylee957 Current status on `master`,
+```python
+>>> a = FiniteSet(1, 2)
+>>> b = ProductSet(a, a)
+>>> c = FiniteSet((1, 1), (1, 2), (2, 1), (2, 2))
+>>> b.intersection(c) == c.intersection(b)
+True
+>>> b.is_subset(c)
+>>> c.is_subset(b)
+True
+>>> Eq(b, c).simplify()
+Traceback (most recent call last):
+  File "/usr/lib/python3.6/code.py", line 91, in runcode
+    exec(code, self.locals)
+  File "<console>", line 1, in <module>
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py", line 1655, in simplify
+    return simplify(self, **kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py", line 559, in simplify
+    return _eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 646, in _eval_simplify
+    e = super(Equality, self)._eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 308, in _eval_simplify
+    elif dif.equals(0):  # XXX this is expensive
+AttributeError: 'Complement' object has no attribute 'equals'
+>>> b.rewrite(FiniteSet)
+      2
+{1, 2} 
+>>> 
+```
+
+_Originally posted by @czgdp1807 in https://github.com/sympy/sympy/pull/16764#issuecomment-592606532_
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_950cb9561bc51acf
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /usr/lib/python3.6/code.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: runcode (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: b.intersection]
+---
+[UNRESOLVED_SYMBOL_MENTION: b.is_subset]
+---
+[T2] sympy/core/basic.py | sympy.core.basic.Basic
+class Basic(Printable, metaclass=ManagedProperties):
+    """Base class for all SymPy objects."""
+    __slots__ = ('_mhash', '_args', '_assumptions')
+    is_number = False
+    is_Atom = False
+    is_Symbol = False
+    is_symbol = False
+    is_Indexed = False
+    is_Dummy = False
+    is_Wild = False
+    is_Function = False
+    is_Add = False
+    is_Mul = False
+    is_Pow = False
+    # ... (+20 more)
+---
+[T3] sympy/core/basic.py L110-L116 | sympy.core.basic.Basic.__new__
+def __new__(cls, *args):
+        obj = object.__new__(cls)
+        obj._assumptions = cls.default_assumptions
+        obj._mhash = None  # will be set by __hash__ method.
+
+        obj._args = args  # all items in args must be Basic objects
+        return obj
+---
+[T3] sympy/core/basic.py L1695-L1712 | sympy.core.basic.Basic._eval_derivative_n_times
+def _eval_derivative_n_times(self, s, n):
+        # This is the default evaluator for derivatives (as called by `diff`
+        # and `Derivative`), it will attempt a loop to derive the expression
+        # `n` times by calling the corresponding `_eval_derivative` method,
+        # while leaving the derivative unevaluated if `n` is symbolic.  This
+        # method should be overridden if the object has a closed form for its
+        # symbolic n-th derivative.
+        from sympy import Integer
+        if isinstance(n, (int, Integer)):
+            obj = self
+            for i in range(n):
+                obj2 = obj._eval_derivative(s)
+                if obj == obj2 or obj2 is None:
+                    break
+                obj = obj2
+            return obj2
+        else:
+            return None
+---
+[T2] sympy/core/basic.py | sympy.core.basic.Basic._eval_derivative_n_times.import:from sympy import Integer
+from sympy import Integer
+---
+[T3] sympy/core/basic.py L1784-L1811 | sympy.core.basic.Basic._exec_constructor_postprocessors
+@classmethod
+    def _exec_constructor_postprocessors(cls, obj):
+        # WARNING: This API is experimental.
+
+        # This is an experimental API that introduces constructor
+        # postprosessors for SymPy Core elements. If an argument of a SymPy
+        # expression has a `_constructor_postprocessor_mapping` attribute, it will
+        # be interpreted as a dictionary containing lists of postprocessing
+        # functions for matching expression node names.
+
+        clsname = obj.__class__.__name__
+        postprocessors = defaultdict(list)
+        for i in obj.args:
+            try:
+                postprocessor_mappings = (
+                    Basic._constructor_postprocessor_mapping[cls].items()
+                    for cls in type(i).mro()
+                    if cls in Basic._constructor_postprocessor_mapping
+                )
+                for k, v in chain.from_iterable(postprocessor_mappings):
+                    postprocessors[k].extend([j for j in v if j not in postprocessors[k]])
+            except TypeError:
+                pass
+
+        for f in postprocessors.get(clsname, []):
+            obj = f(obj)
+
+        return obj
+---
+[T2] sympy/core/basic.py | sympy.core.basic.Atom
+class Atom(Basic):
+    """A parent class for atomic things. An atom is an expression with no subexpressions."""
+    is_Atom = True
+    __slots__ = ()
+---
+[T3] sympy/core/basic.py L1828-L1830 | sympy.core.basic.Atom.matches
+def matches(self, expr, repl_dict={}, old=False):
+        if self == expr:
+            return repl_dict.copy()
+---
+[T3] sympy/core/basic.py L1832-L1833 | sympy.core.basic.Atom.xreplace
+def xreplace(self, rule, hack2=False):
+        return rule.get(self, self)
+---
+[T3] sympy/core/basic.py L1835-L1836 | sympy.core.basic.Atom.doit
+def doit(self, **hints):
+        return self
+---
+[T3] sympy/core/basic.py L1846-L1847 | sympy.core.basic.Atom._eval_simplify
+def _eval_simplify(self, **kwargs):
+        return self
+---
+[T3] sympy/core/basic.py L1849-L1856 | sympy.core.basic.Atom._sorted_args
+@property
+    def _sorted_args(self):
+        # this is here as a safeguard against accidentally using _sorted_args
+        # on Atoms -- they cannot be rebuilt as atom.func(*atom._sorted_args)
+        # since there are no args. So the calling routine should be checking
+        # to see that this property is not called for Atoms.
+        raise AttributeError('Atoms have no args. It might be necessary'
+        ' to make a check for Atoms in the calling code.')
+---
+[T2] sympy/core/basic.py | sympy.core.basic._aresame
+def _aresame(a, b): ...
+---
+[T2] sympy/core/basic.py | sympy.core.basic._atomic
+def _atomic(e, recursive=False): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.import:from .evalf import EvalfMixin
+from .evalf import EvalfMixin
+---
+[T2] sympy/core/relational.py | sympy.core.relational.import:from .parameters import global_parameters
+from .parameters import global_parameters
+---
+[T2] sympy/core/relational.py | sympy.core.relational.import:from .expr import Expr
+from .expr import Expr
+---
+[T2] sympy/core/relational.py | sympy.core.relational.import:from .containers import Tuple
+from .containers import Tuple
+---
+[T2] sympy/core/relational.py | sympy.core.relational.import:from .symbol import Symbol
+from .symbol import Symbol
+---
+[T3] sympy/core/relational.py L26-L28 | sympy.core.relational._nontrivBool
+def _nontrivBool(side):
+    return isinstance(side, Boolean) and \
+           not isinstance(side, Atom)
+---
+[T3] sympy/core/relational.py L36-L41 | sympy.core.relational._canonical
+def _canonical(cond):
+    # return a condition in which all relationals are canonical
+    reps = {r: r.canonical for r in cond.atoms(Relational)}
+    return cond.xreplace(reps)
+    # XXX: AttributeError was being caught here but it wasn't triggered by any of
+    # the tests so I've removed it...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Relational
+class Relational(Boolean, EvalfMixin):
+    """Base class for all relation types."""
+    __slots__ = ()
+    ValidRelationOperator = {}
+    is_Relational = True
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Relational._eval_simplify.import:from .add import Add
+from .add import Add
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Relational._eval_trigsimp.import:from sympy.simplify import trigsimp
+from sympy.simplify import trigsimp
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Relational._eval_as_set.import:from sympy.sets.conditionset import ConditionSet
+from sympy.sets.conditionset import ConditionSet
+---
+[T3] sympy/core/relational.py L412-L415 | sympy.core.relational.Relational.binary_symbols
+@property
+    def binary_symbols(self):
+        # override where necessary
+        return set()
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality._eval_relation
+class Equality(Relational):
+    @classmethod
+    def _eval_relation(cls, lhs, rhs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality.binary_symbols
+class Equality(Relational):
+    @property
+    def binary_symbols(self): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality._eval_simplify
+class Equality(Relational):
+    def _eval_simplify(self, **kwargs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality.integrate
+class Equality(Relational):
+    def integrate(self, *args, **kwargs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality.as_poly
+class Equality(Relational):
+    def as_poly(self, *gens, **kwargs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Unequality._eval_relation
+class Unequality(Relational):
+    @classmethod
+    def _eval_relation(cls, lhs, rhs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Unequality.binary_symbols
+class Unequality(Relational):
+    @property
+    def binary_symbols(self): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Unequality._eval_simplify
+class Unequality(Relational):
+    def _eval_simplify(self, **kwargs):
+        # simplify as an equality: ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational._Greater
+class _Greater(_Inequality):
+    """Not intended for general use"""
+    __slots__ = ()
+---
+[T2] sympy/core/relational.py | sympy.core.relational._Less
+class _Less(_Inequality):
+    """Not intended for general use."""
+    __slots__ = ()
+---
+[T3] sympy/core/relational.py L998-L1006 | sympy.core.relational.LessThan
+class LessThan(_Less):
+    __doc__ = GreaterThan.__doc__
+    __slots__ = ()
+
+    rel_op = '<='
+
+    @classmethod
+    def _eval_fuzzy_relation(cls, lhs, rhs):
+        return is_le(lhs, rhs)
+---
+[T3] sympy/core/relational.py L1012-L1020 | sympy.core.relational.StrictGreaterThan
+class StrictGreaterThan(_Greater):
+    __doc__ = GreaterThan.__doc__
+    __slots__ = ()
+
+    rel_op = '>'
+
+    @classmethod
+    def _eval_fuzzy_relation(cls, lhs, rhs):
+        return is_gt(lhs, rhs)
+---
+[T3] sympy/core/relational.py L1026-L1034 | sympy.core.relational.StrictLessThan
+class StrictLessThan(_Less):
+    __doc__ = GreaterThan.__doc__
+    __slots__ = ()
+
+    rel_op = '<'
+
+    @classmethod
+    def _eval_fuzzy_relation(cls, lhs, rhs):
+        return is_lt(lhs, rhs)
+---
+[T3] sympy/core/relational.py L1082-L1084 | sympy.core.relational._eval_is_eq
+@dispatch(Tuple, Expr) # type: ignore
+def _eval_is_eq(lhs, rhs):  # noqa:F811
+    return False
+---
+[T3] sympy/core/relational.py L1092-L1094 | sympy.core.relational._eval_is_eq
+@dispatch(Tuple, Symbol) # type: ignore
+def _eval_is_eq(lhs, rhs):  # noqa:F811
+    return None
+---
+[T2] sympy/core/relational.py | sympy.core.relational.is_gt
+def is_gt(lhs, rhs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.is_ge
+def is_ge(lhs, rhs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.is_neq
+def is_neq(lhs, rhs): ...
+---
+[T2] sympy/sets/sets.py | sympy.sets.sets.ProductSet
+class ProductSet(Set):
+    """Represents a Cartesian Product of Sets."""
+    is_ProductSet = True
+---
+[T2] sympy/sets/sets.py | sympy.sets.sets.FiniteSet
+class FiniteSet(Set, EvalfMixin):
+    """Represents a finite set of discrete numbers."""
+    is_FiniteSet = True
+    is_iterable = True
+    is_empty = False
+    is_finite_set = True
+---
+[T2] sympy/simplify/simplify.py | sympy.simplify.simplify.nc_simplify.import:from sympy.core.exprtools import factor_nc
+from sympy.core.exprtools import factor_nc
+---
+[T3] sympy/simplify/simplify.py L1745-L1769 | sympy.simplify.simplify.nc_simplify._reduce_inverses
+def _reduce_inverses(_args):
+        # replace consecutive negative powers by an inverse
+        # of a product of positive powers, e.g. a**-1*b**-1*c
+        # will simplify to (a*b)**-1*c;
+        # return that new args list and the number of negative
+        # powers in it (inv_tot)
+        inv_tot = 0 # total number of inverses
+        inverses = []
+        args = []
+        for arg in _args:
+            if isinstance(arg, _Pow) and arg.args[1] < 0:
+                inverses = [arg**-1] + inverses
+                inv_tot += 1
+            else:
+                if len(inverses) == 1:
+                    args.append(inverses[0]**-1)
+                elif len(inverses) > 1:
+                    args.append(_Pow(_Mul(*inverses), -1))
+                    inv_tot -= len(inverses) - 1
+                inverses = []
+                args.append(arg)
+        if inverses:
+            args.append(_Pow(_Mul(*inverses), -1))
+            inv_tot -= len(inverses) - 1
+        return inv_tot, tuple(args)
+---
+[T3] sympy/simplify/simplify.py L1771-L1779 | sympy.simplify.simplify.nc_simplify.get_score
+def get_score(s):
+        # compute the number of arguments of s
+        # (including in nested expressions) overall
+        # but ignore exponents
+        if isinstance(s, _Pow):
+            return get_score(s.args[0])
+        elif isinstance(s, (_Add, _Mul)):
+            return sum([get_score(a) for a in s.args])
+        return 1
+---
+[T3] sympy/simplify/simplify.py L1781-L1786 | sympy.simplify.simplify.nc_simplify.compare
+def compare(s, alt_s):
+        # compare two possible simplifications and return a
+        # "better" one
+        if s != alt_s and get_score(alt_s) < get_score(s):
+            return alt_s
+        return s
+---
+# Preserved Dependencies
+EDGE sym_312f918f91d8371d --inherits[EXTRACTED]--> sym_252c0576283f6c1f @L998
+EDGE sym_8c1e9e2d36796bdd --contains[EXTRACTED]--> sym_0b1e7793a5400aa6 @L412
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_03b42b6ab93685c9 @L1828
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_a8448e6cc0a43fb6 @L1832
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_d006faa19ed3fc7f @L1846
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_e2a4185c4ffe2c6a @L1849
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_f441c7be4a79b6ee @L1835
+EDGE sym_8c56364ff0737adf --inherits[EXTRACTED]--> sym_edf88aaca8c5b155 @L1813
+EDGE sym_bbb211f4a9971b16 --inherits[EXTRACTED]--> sym_afce915d2d88947c @L1012
+EDGE sym_bcec6e32c8b0999b --inherits[EXTRACTED]--> sym_252c0576283f6c1f @L1026
+EDGE sym_d56020ee7ab0f810 --contains[EXTRACTED]--> sym_c0b17a054b889399 @L1702
+EDGE sym_edf88aaca8c5b155 --contains[EXTRACTED]--> sym_20f1a5e32a1dd4d8 @L110
+EDGE sym_edf88aaca8c5b155 --contains[EXTRACTED]--> sym_d0412c419012cfd0 @L1784
+EDGE sym_edf88aaca8c5b155 --contains[EXTRACTED]--> sym_d56020ee7ab0f810 @L1695
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

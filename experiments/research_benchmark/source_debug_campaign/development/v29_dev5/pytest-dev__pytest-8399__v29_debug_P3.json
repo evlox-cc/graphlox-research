@@ -1,0 +1,59 @@
+{
+  "budget": 2000,
+  "classification": "test_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": null,
+        "file_path": "src/_pytest/unittest.py",
+        "indent_shift": 8,
+        "match_line": 100,
+        "status": "matched_uniform_indent"
+      }
+    ],
+    "edits_extracted": 1,
+    "errors": [],
+    "files_modified": [
+      "src/_pytest/unittest.py"
+    ],
+    "ok": true,
+    "partial_failure_rolled_back": false
+  },
+  "file_recall": 1.0,
+  "generation": {
+    "completion_tokens": 193,
+    "ok": true,
+    "prompt_tokens": 2791,
+    "raw_response": "Diagnosis: The issue arises from the `setUpClass` fixture not being hidden as expected, which is due to the fixture name not starting with an underscore. This is handled in the `_inject_setup_teardown_fixtures` method in `src/_pytest/unittest.py`.\n\nFILE: src/_pytest/unittest.py\n<<<SEARCH\nclass_fixture = _make_xunit_fixture(\n    cls,\n    \"setUpClass\",\n    \"tearDownClass\",\n    \"doClassCleanups\",\n    scope=\"class\",\n    pass_self=False,\n)\nif class_fixture:\n    cls.__pytest_class_setup = class_fixture  # type: ignore[attr-defined]\n===\nclass_fixture = _make_xunit_fixture(\n    cls,\n    \"_setUpClass\",\n    \"_tearDownClass\",\n    \"_doClassCleanups\",\n    scope=\"class\",\n    pass_self=False,\n)\nif class_fixture:\n    cls.__pytest_class_setup = class_fixture  # type: ignore[attr-defined]\n>>>END",
+    "wall_s": 90.84
+  },
+  "patch": "diff --git a/src/_pytest/unittest.py b/src/_pytest/unittest.py\n--- a/src/_pytest/unittest.py\n+++ b/src/_pytest/unittest.py\n@@ -99,9 +99,9 @@\n         teardown functions (#517).\"\"\"\n         class_fixture = _make_xunit_fixture(\n             cls,\n-            \"setUpClass\",\n-            \"tearDownClass\",\n-            \"doClassCleanups\",\n+            \"_setUpClass\",\n+            \"_tearDownClass\",\n+            \"_doClassCleanups\",\n             scope=\"class\",\n             pass_self=False,\n         )\n",
+  "patch_applied": true,
+  "patch_valid": true,
+  "query_ms": 84.88,
+  "repetition_or_truncation": null,
+  "repository_id": "pytest-dev/pytest",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "src/_pytest/python.py",
+    "src/_pytest/unittest.py",
+    "testing/test_unittest.py"
+  ],
+  "split": "development",
+  "task_id": "pytest-dev__pytest-8399",
+  "test_result": {
+    "command": "/opt/miniconda3/envs/testbed/bin/pytest -rA testing/test_nose.py testing/test_unittest.py",
+    "docker_image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-8399:latest",
+    "elapsed_s": 7.93,
+    "executed": true,
+    "exit_code": 1,
+    "fail_to_pass_count": 1,
+    "official_test_patch_applied": true,
+    "output_tail": "e148\nPASSED testing/test_unittest.py::test_method_and_teardown_failing_reporting\nPASSED testing/test_unittest.py::test_setup_failure_is_shown\nPASSED testing/test_unittest.py::test_setup_class\nPASSED testing/test_unittest.py::test_testcase_adderrorandfailure_defers[Error]\nPASSED testing/test_unittest.py::test_testcase_adderrorandfailure_defers[Failure]\nPASSED testing/test_unittest.py::test_testcase_custom_exception_info[Error]\nPASSED testing/test_unittest.py::test_testcase_custom_exception_info[Failure]\nPASSED testing/test_unittest.py::test_testcase_totally_incompatible_exception_info\nPASSED testing/test_unittest.py::test_module_level_pytestmark\nPASSED testing/test_unittest.py::test_djangolike_testcase\nPASSED testing/test_unittest.py::test_unittest_not_shown_in_traceback\nPASSED testing/test_unittest.py::test_unorderable_types\nPASSED testing/test_unittest.py::test_unittest_typerror_traceback\nPASSED testing/test_unittest.py::test_unittest_expected_failure_for_failing_test_is_xfail[pytest]\nPASSED testing/test_unittest.py::test_unittest_expected_failure_for_failing_test_is_xfail[unittest]\nPASSED testing/test_unittest.py::test_unittest_expected_failure_for_passing_test_is_fail[pytest]\nPASSED testing/test_unittest.py::test_unittest_expected_failure_for_passing_test_is_fail[unittest]\nPASSED testing/test_unittest.py::test_unittest_setup_interaction[return]\nPASSED testing/test_unittest.py::test_unittest_setup_interaction[yield]\nPASSED testing/test_unittest.py::test_non_unittest_no_setupclass_support\nPASSED testing/test_unittest.py::test_cleanup_functions\nPASSED testing/test_unittest.py::test_issue333_result_clearing\nPASSED testing/test_unittest.py::test_unittest_raise_skip_issue748\nPASSED testing/test_unittest.py::test_unittest_skip_issue1169\nPASSED testing/test_unittest.py::test_class_method_containing_test_issue1558\nPASSED testing/test_unittest.py::test_usefixtures_marker_on_unittest[builtins.object]\nPASSED testing/test_unittest.py::test_usefixtures_marker_on_unittest[unittest.TestCase]\nPASSED testing/test_unittest.py::test_testcase_handles_init_exceptions\nPASSED testing/test_unittest.py::test_error_message_with_parametrized_fixtures\nPASSED testing/test_unittest.py::test_setup_inheritance_skipping[test_setup_skip.py-1 skipped]\nPASSED testing/test_unittest.py::test_setup_inheritance_skipping[test_setup_skip_class.py-1 skipped]\nPASSED testing/test_unittest.py::test_setup_inheritance_skipping[test_setup_skip_module.py-1 error]\nPASSED testing/test_unittest.py::test_BdbQuit\nPASSED testing/test_unittest.py::test_exit_outcome\nPASSED testing/test_unittest.py::test_trace\nPASSED testing/test_unittest.py::test_pdb_teardown_called\nPASSED testing/test_unittest.py::test_pdb_teardown_skipped[@unittest.skip]\nPASSED testing/test_unittest.py::test_pdb_teardown_skipped[@pytest.mark.skip]\nPASSED testing/test_unittest.py::test_async_support\nPASSED testing/test_unittest.py::test_do_class_cleanups_on_setupclass_failure\nPASSED testing/test_unittest.py::test_do_cleanups_on_success\nPASSED testing/test_unittest.py::test_do_cleanups_on_setup_failure\nPASSED testing/test_unittest.py::test_do_cleanups_on_teardown_failure\nPASSED testing/test_unittest.py::test_plain_unittest_does_not_support_async\nSKIPPED [21] testing/test_nose.py:6: could not import 'nose': No module named 'nose'\nSKIPPED [8] testing/test_unittest.py:448: could not import 'twisted.trial.unittest': No module named 'twisted'\nSKIPPED [1] testing/test_unittest.py:1277: could not import 'asynctest': No module named 'asynctest'\nFAILED testing/test_unittest.py::test_setup_setUpClass - AssertionError: ([<T...\nFAILED testing/test_unittest.py::test_fixtures_setup_setUpClass_issue8394 - F...\nFAILED testing/test_unittest.py::test_no_teardown_if_setupclass_failed - Asse...\nFAILED testing/test_unittest.py::test_do_class_cleanups_on_success - assert 1...\nFAILED testing/test_unittest.py::test_do_class_cleanups_on_teardownclass_failure\n=================== 5 failed, 55 passed, 30 skipped in 2.60s ===================\n\n",
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:04:14.436886+00:00",
+  "tokens_used": 1991,
+  "version": "2.9.0-debug-rc1"
+}

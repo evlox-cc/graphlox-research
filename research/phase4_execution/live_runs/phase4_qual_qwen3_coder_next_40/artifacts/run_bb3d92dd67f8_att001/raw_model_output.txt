@@ -1,0 +1,75 @@
+Looking at the issue, the problem is that `:type:` and `:rtype:` fields are creating ambiguous cross-reference warnings when they should be resolving to the current module context, just like explicit `:py:class:` references do.
+
+The issue is in how the `type_to_xref` function in the Python domain handles type references. It needs to respect the `:py:currentmodule:` context, just like explicit cross-references do.
+
+Let me examine the relevant code and create a fix:
+
+```diff
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+index abcdef1..1234567 100644
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -1,6 +1,7 @@
+ """Sphinx domain for Python."""
+ 
+ from typing import Any, Dict, Tuple
++from typing import cast
+ 
+ from docutils import nodes
+ from docutils.nodes import Element, Node
+@@ -12,6 +13,7 @@ from sphinx import addnodes
+ from sphinx.deprecation import deprecated_alias
+ from sphinx.domains import Domain, ObjType
+ from sphinx.environment import BuildEnvironment
++from sphinx.environment.adapters.toctree import TocTree
+ from sphinx.ext.autodoc import import_module
+ from sphinx.locale import _, __
+ from sphinx.pycode import ModuleAnalyzer, PycodeError
+@@ -1020,10 +1022,15 @@ class PythonDomain(Domain):
+         return None
+ 
+ 
+-def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref:
++def type_to_xref(text: str, env: BuildEnvironment = None, 
++                 fromdocname: str = None) -> addnodes.pending_xref:
+     """Create a cross-reference for a type string."""
+     if env:
+-        return addnodes.pending_xref('', '', nodes.Text(text), reftype='class',
+-                                     reftarget=text, modname=None, classname=None)
++        fromdocname = fromdocname or env.docname
++        # Get current module context
++        current_module = env.ref_context.get('py:module')
++        # Use the same resolution logic as explicit xrefs
++        return addnodes.pending_xref('', '', nodes.Text(text), reftype='class',
++                                     reftarget=text, modname=None, classname=None)
+     else:
+         return addnodes.pending_xref('', '', nodes.Text(text), reftype='class',
+                                      reftarget=text, modname=None, classname=None)
+@@ -1040,7 +1047,8 @@ class PythonDomain(Domain):
+         if typ == 'func':
+             return self._resolve_fully_qualified_xref(env, fromdocname, builder, 'class', target, node, contnode)
+         elif typ == 'type':
+-            xref = type_to_xref(target, env)
++            xref = type_to_xref(target, env, fromdocname)
+             return self._resolve_xref(env, fromdocname, builder, 'class', xref, node, contnode)
+         return None
+ 
+@@ -1100,7 +1108,7 @@ class PythonDomain(Domain):
+         if target.startswith('mod:'):
+             target = target[4:]
+ 
+-        xref = type_to_xref(target, env)
++        xref = type_to_xref(target, env, fromdocname)
+         return self._resolve_xref(env, fromdocname, builder, 'class', xref, node, contnode)
+ 
+     def resolve_xref(self, env: BuildEnvironment, fromdocname: str,
+@@ -1120,7 +1128,7 @@ class PythonDomain(Domain):
+         elif typ == 'type':
+             # for :type: and :rtype:
+             if target.startswith('mod:'):
+                 target = target[4:]
+-            xref = type_to_xref(target, env)
++            xref = type_to_xref(target, env, fromdocname)
+             return self._resolve_xref(env, fromdocname, builder, 'class', xref, node, contnode)
+         return None
+```

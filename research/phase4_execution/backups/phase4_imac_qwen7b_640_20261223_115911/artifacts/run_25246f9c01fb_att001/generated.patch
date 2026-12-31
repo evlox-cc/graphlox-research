@@ -1,0 +1,20 @@
+diff --git a/sphinx/domains/python.py b/sphinx/domains/python.py
+--- a/sphinx/domains/python.py
++++ b/sphinx/domains/python.py
+@@ -124,7 +124,7 @@ def unparse(node: ast.AST) -> List[Node]:
+                 result.append(addnodes.desc_sig_punctuation('', ']'))
+                 return result
+             elif isinstance(node, ast.Tuple):
+-                result = []
++                result = [addnodes.desc_sig_punctuation('', '(')]
+                 for elem in node.elts:
+                     result.extend(unparse(elem))
+                     result.append(addnodes.desc_sig_punctuation('', ', '))
+@@ -132,6 +132,7 @@ def unparse(node: ast.AST) -> List[Node]:
+                 result.pop()
+                 result.append(addnodes.desc_sig_punctuation('', ')'))
+                 return result
++            else:
++                raise SyntaxError  # unsupported syntax
+         else:
+             raise SyntaxError  # unsupported syntax

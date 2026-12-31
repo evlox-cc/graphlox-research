@@ -1,0 +1,76 @@
+# GraphLox Selected Context | repo=repo_3408aeed820b1a83
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/backends/utils.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/models/query.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/models/sql/compiler.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/bbt/.virtualenvs/ispnext/lib/python3.6/site-packages/django/db/utils.py (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: Dimension.objects]
+---
+[UNRESOLVED_SYMBOL_MENTION: dim.id]
+---
+[T2] django/db/backends/utils.py | django.db.backends.utils.CursorWrapper
+class CursorWrapper:
+    WRAP_ERROR_ATTRS = frozenset(['fetchone', 'fetchmany', 'fetchall', 'nextset'])
+    def __init__(self, cursor, db): ...
+---
+[T3] django/db/backends/utils.py L30-L32 | django.db.backends.utils.CursorWrapper.__iter__
+def __iter__(self):
+        with self.db.wrap_database_errors:
+            yield from self.cursor
+---
+[T3] django/db/backends/utils.py L34-L35 | django.db.backends.utils.CursorWrapper.__enter__
+def __enter__(self):
+        return self
+---
+[T3] django/db/backends/utils.py L37-L44 | django.db.backends.utils.CursorWrapper.__exit__
+def __exit__(self, type, value, traceback):
+        # Close instead of passing through to avoid backend-specific behavior
+        # (#17671). Catch errors liberally because errors in cleanup code
+        # aren't useful.
+        try:
+            self.close()
+        except self.db.Database.Error:
+            pass
+---
+[T3] django/db/backends/utils.py L67-L68 | django.db.backends.utils.CursorWrapper.execute
+def execute(self, sql, params=None):
+        return self._execute_with_wrappers(sql, params, many=False, executor=self._execute)
+---
+[T3] django/db/backends/utils.py L73-L77 | django.db.backends.utils.CursorWrapper._execute_with_wrappers
+def _execute_with_wrappers(self, sql, params, many, executor):
+        context = {'connection': self.db, 'cursor': self}
+        for wrapper in reversed(self.db.execute_wrappers):
+            executor = functools.partial(wrapper, executor)
+        return executor(sql, params, many, context)
+---
+[T3] django/db/models/query.py L41-L45 | django.db.models.query.BaseIterable
+class BaseIterable:
+    def __init__(self, queryset, chunked_fetch=False, chunk_size=GET_ITERATOR_CHUNK_SIZE):
+        self.queryset = queryset
+        self.chunked_fetch = chunked_fetch
+        self.chunk_size = chunk_size
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet
+class QuerySet:
+    """Represent a lazy database lookup for a set of objects."""
+    def __init__(self, model=None, query=None, using=None, hints=None): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler
+class SQLCompiler:
+    def __init__(self, query, connection, using): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery._execute_query
+class RawQuery:
+    def _execute_query(self): ...
+---
+# Preserved Dependencies
+EDGE sym_627a8b2c19418765 --calls[EXTRACTED]--> sym_a40ab5e279917c2c @L68
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_627a8b2c19418765 @L67
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_7a859feff2edd01c @L34
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_a40ab5e279917c2c @L73
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_de73d07981531b39 @L30
+EDGE sym_c416a298b2f41083 --contains[EXTRACTED]--> sym_e666bb2c45869e6d @L37

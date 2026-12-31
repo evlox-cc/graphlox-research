@@ -1,0 +1,62 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_count": 2,
+    "gold_symbol_count": 4,
+    "irrelevant_files_included": [
+      "django/db/models/query.py",
+      "django/db/utils.py"
+    ],
+    "relevant_files_missed": [
+      "django/db/models/sql/compiler.py",
+      "django/db/models/sql/query.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_hits": 0,
+    "symbol_recall": 0.0
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4845.3,
+    "query_ms": 233.36,
+    "rendered_context": "FILE: django/db/models/query.py (python)\nLINES: 151-210\nSCORE: 170.4152\nSOURCE:\n 151 |     Iterable returned by QuerySet.values_list(named=True) that yields a\n 152 |     namedtuple for each row.\n 153 |     \"\"\"\n 154 | \n 155 |     @staticmethod\n 156 |     @lru_cache()\n 157 |     def create_namedtuple_class(*names):\n 158 |         # Cache namedtuple() with @lru_cache() since it's too slow to be\n 159 |         # called for every QuerySet evaluation.\n 160 |         return namedtuple('Row', names)\n 161 | \n 162 |     def __iter__(self):\n 163 |         queryset = self.queryset\n 164 |         if queryset._fields:\n 165 |             names = queryset._fields\n 166 |         else:\n 167 |             query = queryset.query\n 168 |             names = [*query.extra_select, *query.values_select, *query.annotation_select]\n 169 |         tuple_class = self.create_namedtuple_class(*names)\n 170 |         new = tuple.__new__\n 171 |         for row in super().__iter__():\n 172 |             yield new(tuple_class, row)\n 173 | \n 174 | \n 175 | class FlatValuesListIterable(BaseIterable):\n 176 |     \"\"\"\n 177 |     Iterable returned by QuerySet.values_list(flat=True) that yields single\n 178 |     values.\n 179 |     \"\"\"\n 180 | \n 181 |     def __iter__(self):\n 182 |         queryset = self.queryset\n 183 |         compiler = queryset.query.get_compiler(queryset.db)\n 184 |         for row in compiler.results_iter(chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size):\n 185 |             yield row[0]\n 186 | \n 187 | \n 188 | class QuerySet:\n 189 |     \"\"\"Represent a lazy database lookup for a set of objects.\"\"\"\n 190 | \n 191 |     def __init__(self, model=None, query=None, using=None, hints=None):\n 192 |         self.model = model\n 193 |         self._db = using\n 194 |         self._hints = hints or {}\n 195 |         self.query = query or sql.Query(self.model)\n 196 |         self._result_cache = None\n 197 |         self._sticky_filter = False\n 198 |         self._for_write = False\n 199 |         self._prefetch_related_lookups = ()\n 200 |         self._prefetch_done = False\n 201 |         self._known_related_objects = {}  # {rel_field: {pk: rel_obj}}\n 202 |         self._iterable_class = ModelIterable\n 203 |         self._fields = None\n 204 | \n 205 |     def as_manager(cls):\n 206 |         # Address the circular dependency between `Queryset` and `Manager`.\n 207 |         from django.db.models.manager import Manager\n 208 |         manager = Manager.from_queryset(cls)()\n 209 |         manager._built_with_as_manager = True\n 210 |         return manager\n---\nFILE: django/db/models/query.py (python)\nLINES: 1-60\nSCORE: 164.3339\nSOURCE:\n   1 | \"\"\"\n   2 | The main QuerySet implementation. This provides the public API for the ORM.\n   3 | \"\"\"\n   4 | \n   5 | import copy\n   6 | import operator\n   7 | import warnings\n   8 | from collections import namedtuple\n   9 | from functools import lru_cache\n  10 | from itertools import chain\n  11 | \n  12 | from django.conf import settings\n  13 | from django.core import exceptions\n  14 | from django.db import (\n  15 |     DJANGO_VERSION_PICKLE_KEY, IntegrityError, connections, router,\n  16 |     transaction,\n  17 | )\n  18 | from django.db.models import DateField, DateTimeField, sql\n  19 | from django.db.models.constants import LOOKUP_SEP\n  20 | from django.db.models.deletion import Collector\n  21 | from django.db.models.expressions import Case, Expression, F, Value, When\n  22 | from django.db.models.fields import AutoField\n  23 | from django.db.models.functions import Cast, Trunc\n  24 | from django.db.models.query_utils import FilteredRelation, InvalidQuery, Q\n  25 | from django.db.models.sql.constants import CURSOR, GET_ITERATOR_CHUNK_SIZE\n  26 | from django.db.utils import NotSupportedError\n  27 | from django.utils import timezone\n  28 | from django.utils.functional import cached_property, partition\n  29 | from django.utils.version import get_version\n  30 | \n  31 | # The maximum number of results to fetch in a get() query.\n  32 | MAX_GET_RESULTS = 21\n  33 | \n  34 | # The maximum number of items to display in a QuerySet.__repr__\n  35 | REPR_OUTPUT_SIZE = 20\n  36 | \n  37 | # Pull into this namespace for backwards compatibility.\n  38 | EmptyResultSet = sql.EmptyResultSet\n  39 | \n  40 | \n  41 | class BaseIterable:\n  42 |     def __init__(self, queryset, chunked_fetch=False, chunk_size=GET_ITERATOR_CHUNK_SIZE):\n  43 |         self.queryset = queryset\n  44 |         self.chunked_fetch = chunked_fetch\n  45 |         self.chunk_size = chunk_size\n  46 | \n  47 | \n  48 | class ModelIterable(BaseIterable):\n  49 |     \"\"\"Iterable that yields a model instance for each row.\"\"\"\n  50 | \n  51 |     def __iter__(self):\n  52 |         queryset = self.queryset\n  53 |         db = queryset.db\n  54 |         compiler = queryset.query.get_compiler(using=db)\n  55 |         # Execute the query. This will also fill compiler.select, klass_info,\n  56 |         # and annotations.\n  57 |         results = compiler.execute_sql(chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size)\n  58 |         select, klass_info, annotation_col_map = (compiler.select, compiler.klass_info,\n  59 |                                                   compiler.annotation_col_map)\n  60 |         model_cls = klass_info['model']\n---\nFILE: django/db/utils.py (python)\nLINES: 31-90\nSCORE: 131.0627\nSOURCE:\n  31 | class OperationalError(DatabaseError):\n  32 |     pass\n  33 | \n  34 | \n  35 | class IntegrityError(DatabaseError):\n  36 |     pass\n  37 | \n  38 | \n  39 | class InternalError(DatabaseError):\n  40 |     pass\n  41 | \n  42 | \n  43 | class ProgrammingError(DatabaseError):\n  44 |     pass\n  45 | \n  46 | \n  47 | class NotSupportedError(DatabaseError):\n  48 |     pass\n  49 | \n  50 | \n  51 | class DatabaseErrorWrapper:\n  52 |     \"\"\"\n  53 |     Context manager and decorator that reraises backend-specific database\n  54 |     exceptions using Django's common wrappers.\n  55 |     \"\"\"\n  56 | \n  57 |     def __init__(self, wrapper):\n  58 |         \"\"\"\n  59 |         wrapper is a database wrapper.\n  60 | \n  61 |         It must have a Database attribute defining PEP-249 exceptions.\n  62 |         \"\"\"\n  63 |         self.wrapper = wrapper\n  64 | \n  65 |     def __enter__(self):\n  66 |         pass\n  67 | \n  68 |     def __exit__(self, exc_type, exc_value, traceback):\n  69 |         if exc_type is None:\n  70 |             return\n  71 |         for dj_exc_type in (\n  72 |                 DataError,\n  73 |                 OperationalError,\n  74 |                 IntegrityError,\n  75 |                 InternalError,\n  76 |                 ProgrammingError,\n  77 |                 NotSupportedError,\n  78 |                 DatabaseError,\n  79 |                 InterfaceError,\n  80 |                 Error,\n  81 |         ):\n  82 |             db_exc_type = getattr(self.wrapper.Database, dj_exc_type.__name__)\n  83 |             if issubclass(exc_type, db_exc_type):\n  84 |                 dj_exc_value = dj_exc_type(*exc_value.args)\n  85 |                 # Only set the 'errors_occurred' flag for errors that may make\n  86 |                 # the connection unusable.\n  87 |                 if dj_exc_type not in (DataError, IntegrityError):\n  88 |                     self.wrapper.errors_occurred = True\n  89 |                 raise dj_exc_value.with_traceback(traceback) from exc_value",
+    "selected_files": [
+      "django/db/models/query.py",
+      "django/db/utils.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 210,
+        "file_path": "django/db/models/query.py",
+        "qualified_name": "django/db/models/query.py:151-210",
+        "score": 170.4152,
+        "start_line": 151
+      },
+      {
+        "end_line": 60,
+        "file_path": "django/db/models/query.py",
+        "qualified_name": "django/db/models/query.py:1-60",
+        "score": 164.3339,
+        "start_line": 1
+      },
+      {
+        "end_line": 90,
+        "file_path": "django/db/utils.py",
+        "qualified_name": "django/db/utils.py:31-90",
+        "score": 131.0627,
+        "start_line": 31
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1971
+  },
+  "run_id": "django__django-10554__A_bm25_baseline__b2000",
+  "task_id": "django__django-10554",
+  "timestamp_utc": "2026-12-27T10:31:34.114240+00:00",
+  "token_budget": 2000
+}

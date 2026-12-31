@@ -1,0 +1,472 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-19783
+
+## Issue Description
+Dagger() * IdentityOperator() is not simplified
+As discussed on the mailing list the following does not work.
+```
+from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.operator import Operator
+from sympy.physics.quantum import IdentityOperator
+A = Operators('A')
+Identity = IdentityOperator()
+A * Identity #This gives A, correctly
+B = Dagger(A)
+B * Identity #This returns A^\dagger I 
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] sympy/physics/quantum/__init__.py L39-L39 | sympy.physics.quantum.import:from .dagger import Dagger
+from .dagger import Dagger
+---
+[T3] sympy/physics/mechanics/__init__.py L30-L30 | sympy.physics.mechanics.import:from sympy.physics import vector
+from sympy.physics import vector
+---
+[T3] sympy/physics/quantum/__init__.py L47-L48 | sympy.physics.quantum.import:from .operator import (Operator, HermitianOperator, UnitaryOperator,
+        IdentityOperator, OuterProduct, DifferentialOperator)
+from .operator import (Operator, HermitianOperator, UnitaryOperator,
+        IdentityOperator, OuterProduct, DifferentialOperator)
+---
+[T3] sympy/physics/quantum/operatorset.py L261-L275 | sympy.physics.quantum.operatorset._get_ops
+def _get_ops(state_inst, op_classes, **options):
+    # Try to get operator instances from the state INSTANCE.
+    # If this fails, just return the classes
+    try:
+        ret = state_inst._state_to_operators(op_classes, **options)
+    except NotImplementedError:
+        if isinstance(op_classes, (set, tuple, frozenset)):
+            ret = tuple(_make_default(x) for x in op_classes)
+        else:
+            ret = _make_default(op_classes)
+
+    if isinstance(ret, set) and len(ret) == 1:
+        return ret[0]
+
+    return ret
+---
+[T3] sympy/core/tests/test_args.py L3435-L3437 | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__IdentityOperator
+def test_sympy__physics__quantum__operator__IdentityOperator():
+    from sympy.physics.quantum.operator import IdentityOperator
+    assert _test_args(IdentityOperator(5))
+---
+[T3] sympy/physics/quantum/operator.py L16-L16 | sympy.physics.quantum.operator.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T3] sympy/physics/quantum/state.py L131-L171 | sympy.physics.quantum.state.StateBase._pretty_brackets
+def _pretty_brackets(self, height, use_unicode=True):
+        # Return pretty printed brackets for the state
+        # Ideally, this could be done by pform.parens but it does not support the angled < and >
+
+        # Setup for unicode vs ascii
+        if use_unicode:
+            lbracket, rbracket = self.lbracket_ucode, self.rbracket_ucode
+            slash, bslash, vert = u'\N{BOX DRAWINGS LIGHT DIAGONAL UPPER RIGHT TO LOWER LEFT}', \
+                                  u'\N{BOX DRAWINGS LIGHT DIAGONAL UPPER LEFT TO LOWER RIGHT}', \
+                                  u'\N{BOX DRAWINGS LIGHT VERTICAL}'
+        else:
+            lbracket, rbracket = self.lbracket, self.rbracket
+            slash, bslash, vert = '/', '\\', '|'
+
+        # If height is 1, just return brackets
+        if height == 1:
+            return stringPict(lbracket), stringPict(rbracket)
+        # Make height even
+        height += (height % 2)
+
+        brackets = []
+        for bracket in lbracket, rbracket:
+            # Create left bracket
+            if bracket in {_lbracket, _lbracket_ucode}:
+                bracket_args = [ ' ' * (height//2 - i - 1) +
+                                 slash for i in range(height // 2)]
+                bracket_args.extend(
+                    [ ' ' * i + bslash for i in range(height // 2)])
+            # Create right bracket
+            elif bracket in {_rbracket, _rbracket_ucode}:
+                bracket_args = [ ' ' * i + bslash for i in range(height // 2)]
+                bracket_args.extend([ ' ' * (
+                    height//2 - i - 1) + slash for i in range(height // 2)])
+            # Create straight bracket
+            elif bracket in {_straight_bracket, _straight_bracket_ucode}:
+                bracket_args = [vert for i in range(height)]
+            else:
+                raise ValueError(bracket)
+            brackets.append(
+                stringPict('\n'.join(bracket_args), baseline=height//2))
+        return brackets
+---
+[T3] sympy/physics/quantum/tests/test_operator.py L164-L169 | sympy.physics.quantum.tests.test_operator.test_operator_dagger
+def test_operator_dagger():
+    A = Operator('A')
+    B = Operator('B')
+    assert Dagger(A*B) == Dagger(B)*Dagger(A)
+    assert Dagger(A + B) == Dagger(A) + Dagger(B)
+    assert Dagger(A**2) == Dagger(A)**2
+---
+[T3] sympy/physics/quantum/operator.py L18-L18 | sympy.physics.quantum.operator.import:from sympy.matrices import eye
+from sympy.matrices import eye
+---
+[T3] sympy/physics/quantum/dagger.py L1-L90 | sympy.physics.quantum.dagger
+"""Hermitian conjugation."""
+
+from __future__ import print_function, division
+
+from sympy.core import Expr
+from sympy.functions.elementary.complexes import adjoint
+
+__all__ = [
+    'Dagger'
+]
+
+
+class Dagger(adjoint):
+    """General Hermitian conjugate operation.
+
+    Take the Hermetian conjugate of an argument [1]_. For matrices this
+    operation is equivalent to transpose and complex conjugate [2]_.
+
+    Parameters
+    ==========
+
+    arg : Expr
+        The sympy expression that we want to take the dagger of.
+
+    Examples
+    ========
+
+    Daggering various quantum objects:
+
+        >>> from sympy.physics.quantum.dagger import Dagger
+        >>> from sympy.physics.quantum.state import Ket, Bra
+        >>> from sympy.physics.quantum.operator import Operator
+        >>> Dagger(Ket('psi'))
+        <psi|
+        >>> Dagger(Bra('phi'))
+        |phi>
+        >>> Dagger(Operator('A'))
+        Dagger(A)
+
+    Inner and outer products::
+
+        >>> from sympy.physics.quantum import InnerProduct, OuterProduct
+        >>> Dagger(InnerProduct(Bra('a'), Ket('b')))
+        <b|a>
+        >>> Dagger(OuterProduct(Ket('a'), Bra('b')))
+        |b><a|
+
+    Powers, sums and products::
+
+        >>> A = Operator('A')
+        >>> B = Operator('B')
+        >>> Dagger(A*B)
+        Dagger(B)*Dagger(A)
+        >>> Dagger(A+B)
+        Dagger(A) + Dagger(B)
+        >>> Dagger(A**2)
+        Dagger(A)**2
+
+    Dagger also seamlessly handles complex numbers and matrices::
+
+        >>> from sympy import Matrix, I
+        >>> m = Matrix([[1,I],[2,I]])
+        >>> m
+        Matrix([
+        [1, I],
+        [2, I]])
+        >>> Dagger(m)
+        Matrix([
+        [ 1,  2],
+        [-I, -I]])
+
+    References
+    ==========
+
+    .. [1] https://en.wikipedia.org/wiki/Hermitian_adjoint
+    .. [2] https://en.wikipedia.org/wiki/Hermitian_transpose
+    """
+
+    def __new__(cls, arg):
+        if hasattr(arg, 'adjoint'):
+            obj = arg.adjoint()
+        elif hasattr(arg, 'conjugate') and hasattr(arg, 'transpose'):
+            obj = arg.conjugate().transpose()
+        if obj is not None:
+            return obj
+        return Expr.__new__(cls, arg)
+
+adjoint.__name__ = "Dagger"
+adjoint._sympyrepr = lambda a, b: "Dagger(%s)" % b._print(a.args[0])
+
+---
+[T3] sympy/printing/pretty/tests/test_pretty.py L31-L31 | sympy.printing.pretty.tests.test_pretty.import:from sympy.physics import mechanics
+from sympy.physics import mechanics
+---
+[T3] sympy/physics/quantum/operator.py L267-L269 | sympy.physics.quantum.operator.IdentityOperator.dimension
+@property
+    def dimension(self):
+        return self.N
+---
+[T3] sympy/physics/secondquant.py L83-L147 | sympy.physics.secondquant.Dagger
+class Dagger(Expr):
+    """
+    Hermitian conjugate of creation/annihilation operators.
+
+    Examples
+    ========
+
+    >>> from sympy import I
+    >>> from sympy.physics.secondquant import Dagger, B, Bd
+    >>> Dagger(2*I)
+    -2*I
+    >>> Dagger(B(0))
+    CreateBoson(0)
+    >>> Dagger(Bd(0))
+    AnnihilateBoson(0)
+
+    """
+
+    def __new__(cls, arg):
+        arg = sympify(arg)
+        r = cls.eval(arg)
+        if isinstance(r, Basic):
+            return r
+        obj = Basic.__new__(cls, arg)
+        return obj
+
+    @classmethod
+    def eval(cls, arg):
+        """
+        Evaluates the Dagger instance.
+
+        Examples
+        ========
+
+        >>> from sympy import I
+        >>> from sympy.physics.secondquant import Dagger, B, Bd
+        >>> Dagger(2*I)
+        -2*I
+        >>> Dagger(B(0))
+        CreateBoson(0)
+        >>> Dagger(Bd(0))
+        AnnihilateBoson(0)
+
+        The eval() method is called automatically.
+
+        """
+        dagger = getattr(arg, '_dagger_', None)
+        if dagger is not None:
+            return dagger()
+        if isinstance(arg, Basic):
+            if arg.is_Add:
+                return Add(*tuple(map(Dagger, arg.args)))
+            if arg.is_Mul:
+                return Mul(*tuple(map(Dagger, reversed(arg.args))))
+            if arg.is_Number:
+                return arg
+            if arg.is_Pow:
+                return Pow(Dagger(arg.args[0]), arg.args[1])
+            if arg == I:
+                return -arg
+        else:
+            return None
+
+    def _dagger_(self):
+        return self.args[0]
+---
+[T3] sympy/physics/quantum/tests/test_tensorproduct.py L64-L69 | sympy.physics.quantum.tests.test_tensorproduct.test_issue_5923
+def test_issue_5923():
+    # most of the issue regarding sympification of args has been handled
+    # and is tested internally by the use of args_cnc through the quantum
+    # module, but the following is a test from the issue that used to raise.
+    assert TensorProduct(1, Qubit('1')*Qubit('1').dual) == \
+        TensorProduct(1, OuterProduct(Qubit(1), QubitBra(1)))
+---
+[T3] sympy/physics/quantum/state.py L95-L99 | sympy.physics.quantum.state.StateBase.operators
+@property
+    def operators(self):
+        """Return the operator(s) that this state is an eigenstate of"""
+        from .operatorset import state_to_operators  # import internally to avoid circular import errors
+        return state_to_operators(self)
+---
+[T3] sympy/integrals/tests/test_integrals.py L15-L15 | sympy.integrals.tests.test_integrals.import:from sympy.physics import units
+from sympy.physics import units
+---
+[T3] sympy/physics/quantum/state.py L327-L327 | sympy.physics.quantum.state.BraBase._represent.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T3] sympy/physics/quantum/dagger.py L13-L86 | sympy.physics.quantum.dagger.Dagger
+class Dagger(adjoint):
+    """General Hermitian conjugate operation.
+
+    Take the Hermetian conjugate of an argument [1]_. For matrices this
+    operation is equivalent to transpose and complex conjugate [2]_.
+
+    Parameters
+    ==========
+
+    arg : Expr
+        The sympy expression that we want to take the dagger of.
+
+    Examples
+    ========
+
+    Daggering various quantum objects:
+
+        >>> from sympy.physics.quantum.dagger import Dagger
+        >>> from sympy.physics.quantum.state import Ket, Bra
+        >>> from sympy.physics.quantum.operator import Operator
+        >>> Dagger(Ket('psi'))
+        <psi|
+        >>> Dagger(Bra('phi'))
+        |phi>
+        >>> Dagger(Operator('A'))
+        Dagger(A)
+
+    Inner and outer products::
+
+        >>> from sympy.physics.quantum import InnerProduct, OuterProduct
+        >>> Dagger(InnerProduct(Bra('a'), Ket('b')))
+        <b|a>
+        >>> Dagger(OuterProduct(Ket('a'), Bra('b')))
+        |b><a|
+
+    Powers, sums and products::
+
+        >>> A = Operator('A')
+        >>> B = Operator('B')
+        >>> Dagger(A*B)
+        Dagger(B)*Dagger(A)
+        >>> Dagger(A+B)
+        Dagger(A) + Dagger(B)
+        >>> Dagger(A**2)
+        Dagger(A)**2
+
+    Dagger also seamlessly handles complex numbers and matrices::
+
+        >>> from sympy import Matrix, I
+        >>> m = Matrix([[1,I],[2,I]])
+        >>> m
+        Matrix([
+        [1, I],
+        [2, I]])
+        >>> Dagger(m)
+        Matrix([
+        [ 1,  2],
+        [-I, -I]])
+
+    References
+    ==========
+
+    .. [1] https://en.wikipedia.org/wiki/Hermitian_adjoint
+    .. [2] https://en.wikipedia.org/wiki/Hermitian_transpose
+    """
+
+    def __new__(cls, arg):
+        if hasattr(arg, 'adjoint'):
+            obj = arg.adjoint()
+        elif hasattr(arg, 'conjugate') and hasattr(arg, 'transpose'):
+            obj = arg.conjugate().transpose()
+        if obj is not None:
+            return obj
+        return Expr.__new__(cls, arg)
+---
+[T3] sympy/physics/quantum/operator.py L249-L325 | sympy.physics.quantum.operator.IdentityOperator
+class IdentityOperator(Operator):
+    """An identity operator I that satisfies op * I == I * op == op for any
+    operator op.
+
+    Parameters
+    ==========
+
+    N : Integer
+        Optional parameter that specifies the dimension of the Hilbert space
+        of operator. This is used when generating a matrix representation.
+
+    Examples
+    ========
+
+    >>> from sympy.physics.quantum import IdentityOperator
+    >>> IdentityOperator()
+    I
+    """
+    @property
+    def dimension(self):
+        return self.N
+
+    @classmethod
+    def default_args(self):
+        return (oo,)
+
+    def __init__(self, *args, **hints):
+        if not len(args) in [0, 1]:
+            raise ValueError('0 or 1 parameters expected, got %s' % args)
+
+        self.N = args[0] if (len(args) == 1 and args[0]) else oo
+
+    def _eval_commutator(self, other, **hints):
+        return Integer(0)
+
+    def _eval_anticommutator(self, other, **hints):
+        return 2 * other
+
+    def _eval_inverse(self):
+        return self
+
+    def _eval_adjoint(self):
+        return self
+
+    def _apply_operator(self, ket, **options):
+        return ket
+
+    def _eval_power(self, exp):
+        return self
+
+    def _print_contents(self, printer, *args):
+        return 'I'
+
+    def _print_contents_pretty(self, printer, *args):
+        return prettyForm('I')
+
+    def _print_contents_latex(self, printer, *args):
+        return r'{\mathcal{I}}'
+
+    def __mul__(self, other):
+
+        if isinstance(other, Operator):
+            return other
+
+        return Mul(self, other)
+
+    def _represent_default_basis(self, **options):
+        if not self.N or self.N == oo:
+            raise NotImplementedError('Cannot represent infinite dimensional' +
+                                      ' identity operator as a matrix')
+
+        format = options.get('format', 'sympy')
+        if format != 'sympy':
+            raise NotImplementedError('Representation in format ' +
+                                      '%s not implemented.' % format)
+
+        return eye(self.N)
+---
+[T3] sympy/core/tests/test_args.py L3436-L3436 | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__IdentityOperator.import:from sympy.physics.quantum.operator import IdentityOperator
+from sympy.physics.quantum.operator import IdentityOperator
+---
+# Preserved Dependencies
+EDGE sym_26d7323285d15d74 --calls[EXTRACTED]--> sym_dafcaada485afee5 @L3437
+EDGE sym_26d7323285d15d74 --imports[EXTRACTED]--> sym_dafcaada485afee5 @L3436
+EDGE sym_26d7323285d15d74 --tests[INFERRED]--> sym_dafcaada485afee5 @L3437
+EDGE sym_26d7323285d15d74 --contains[EXTRACTED]--> sym_ed65aa4eb9f486c5 @L3436
+EDGE sym_5ab34d1b004af0e0 --calls[EXTRACTED]--> sym_c4844d0dce0f9034 @L167
+EDGE sym_5ab34d1b004af0e0 --calls[EXTRACTED]--> sym_c4844d0dce0f9034 @L168
+EDGE sym_5ab34d1b004af0e0 --calls[EXTRACTED]--> sym_c4844d0dce0f9034 @L169
+EDGE sym_5ab34d1b004af0e0 --tests[INFERRED]--> sym_c4844d0dce0f9034 @L167
+EDGE sym_5ab34d1b004af0e0 --tests[INFERRED]--> sym_c4844d0dce0f9034 @L168
+EDGE sym_5ab34d1b004af0e0 --tests[INFERRED]--> sym_c4844d0dce0f9034 @L169
+EDGE sym_71d3979356a52348 --contains[EXTRACTED]--> sym_c4844d0dce0f9034 @L13
+EDGE sym_dafcaada485afee5 --contains[EXTRACTED]--> sym_7b30c0da782a6192 @L267
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

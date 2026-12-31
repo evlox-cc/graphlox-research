@@ -1,0 +1,60 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/core/management/commands/flush.py",
+      "django/db/backends/base/operations.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 17044.22,
+    "query_ms": 3266.49,
+    "rendered_context": "FILE: django/db/backends/base/schema.py (python)\nSYMBOL: django.db.backends.base.schema.BaseDatabaseSchemaEditor.execute\nTYPE: method\nLINES: 121-142 (context: 118-145)\nPROVENANCE: disk_verified | FRESH: True | SHA256: e50c58ba174e8b813def698bb2cf3c2705c125acd19114ace5cea70615c63f10\nREASON: Matched terms: database, execute\nSOURCE:\n 118 | \n 119 |     # Core utility functions\n 120 | \n 121 |     def execute(self, sql, params=()):\n 122 |         \"\"\"Execute the given SQL statement, with optional parameters.\"\"\"\n 123 |         # Don't perform the transactional DDL check if SQL is being collected\n 124 |         # as it's not going to be executed anyway.\n 125 |         if not self.collect_sql and self.connection.in_atomic_block and not self.connection.features.can_rollback_ddl:\n 126 |             raise TransactionManagementError(\n 127 |                 \"Executing DDL statements while in a transaction on databases \"\n 128 |                 \"that can't perform a rollback is prohibited.\"\n 129 |             )\n 130 |         # Account for non-string statement objects.\n 131 |         sql = str(sql)\n 132 |         # Log the command we're running, then run it\n 133 |         logger.debug(\"%s; (params %r)\", sql, params, extra={'params': params, 'sql': sql})\n 134 |         if self.collect_sql:\n 135 |             ending = \"\" if sql.endswith(\";\") else \";\"\n 136 |             if params is not None:\n 137 |                 self.collected_sql.append((sql % tuple(map(self.quote_value, params))) + ending)\n 138 |             else:\n 139 |                 self.collected_sql.append(sql + ending)\n 140 |         else:\n 141 |             with self.connection.cursor() as cursor:\n 142 |                 cursor.execute(sql, params)\n 143 | \n 144 |     def quote_name(self, name):\n 145 |         return self.connection.ops.quote_name(name)",
+    "selected_files": [
+      "django/db/backends/base/schema.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 145,
+        "context_start_line": 118,
+        "end_line": 142,
+        "file_path": "django/db/backends/base/schema.py",
+        "file_sha256": "e50c58ba174e8b813def698bb2cf3c2705c125acd19114ace5cea70615c63f10",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_4d78b10f05a4eeb0",
+        "qualified_name": "django.db.backends.base.schema.BaseDatabaseSchemaEditor.execute",
+        "reason": "Matched terms: database, execute",
+        "score": 0.855,
+        "start_line": 121
+      }
+    ],
+    "token_budget": 500,
+    "tokens_used": 454,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-12741__B_graphlox_v26__b500",
+  "split": "validation",
+  "task_id": "django__django-12741",
+  "timestamp_utc": "2026-12-27T20:10:36.016479+00:00",
+  "token_budget": 500
+}

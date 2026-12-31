@@ -1,0 +1,327 @@
+# Repository: django/django
+# Task ID: django__django-15103
+
+## Issue Description
+Make the element_id argument of json_script optional
+Description
+	
+I recently had a use-case where I wanted to use json_script but I didn't need any id for it (I was including the <script> inside a <template> so I didn't need an id to refer to it).
+I can't see any reason (security or otherwise) for the id to be required and making it optional doesn't seem to break any tests.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5afcb75bf22f1e6a
+---
+[T2] django/contrib/admin/checks.py | django.contrib.admin.checks
+# module: django.contrib.admin.checks
+def _issubclass(cls, classinfo): ...
+def _contains_subclass(class_path, candidate_paths): ...
+def check_admin_app(app_configs, **kwargs): ...
+def check_dependencies(**kwargs): ...
+class BaseModelAdminChecks:
+class ModelAdminChecks(BaseModelAdminChecks):
+class InlineModelAdminChecks(BaseModelAdminChecks):
+def must_be(type, option, obj, id): ...
+def must_inherit_from(parent, option, obj, id): ...
+def refer_to_missing_field(field, option, obj, id): ...
+---
+[T3] django/contrib/admin/checks.py L1117-L1124 | django.contrib.admin.checks.must_be
+def must_be(type, option, obj, id):
+    return [
+        checks.Error(
+            "The value of '%s' must be %s." % (option, type),
+            obj=obj.__class__,
+            id=id,
+        ),
+    ]
+---
+[T3] django/contrib/admin/checks.py L1137-L1145 | django.contrib.admin.checks.refer_to_missing_field
+def refer_to_missing_field(field, option, obj, id):
+    return [
+        checks.Error(
+            "The value of '%s' refers to '%s', which is not a field of '%s'."
+            % (option, field, obj.model._meta.label),
+            obj=obj.__class__,
+            id=id,
+        ),
+    ]
+---
+[T2] django/core/serializers/json.py | django.core.serializers.json
+# module: django.core.serializers.json
+class Serializer(PythonSerializer):
+def Deserializer(stream_or_string, **options): ...
+class DjangoJSONEncoder(json.JSONEncoder):
+---
+[T2] django/core/serializers/json.py | django.core.serializers.json.DjangoJSONEncoder.default
+class DjangoJSONEncoder(json.JSONEncoder):
+    def default(self, o):
+        # See "Date Time String Format" in the ECMA-262 specification.: ...
+---
+[T1] django/db/models/fields/related.py L1164-L1753 | class django.db.models.fields.related.ManyToManyField: class ManyToManyField(RelatedField):
+---
+[T2] django/db/models/fields/related_descriptors.py | django.db.models.fields.related_descriptors.ForwardManyToOneDescriptor
+class ForwardManyToOneDescriptor:
+    def __init__(self, field_with_rel): ...
+    @cached_property
+        def RelatedObjectDoesNotExist(self):
+            # The exception can't be created at initialization time since the
+            # related model might not be resolved yet; `self.field.model` might
+            # still be a string model reference.: ...
+    def is_cached(self, instance): ...
+    def get_queryset(self, **hints): ...
+    def get_prefetch_queryset(self, instances, queryset=None): ...
+    def get_object(self, instance): ...
+    def __get__(self, instance, cls=None): ...
+    def __set__(self, instance, value): ...
+    def __reduce__(self): ...
+---
+[T3] django/db/models/fields/related_descriptors.py L98-L112 | django.db.models.fields.related_descriptors.ForwardManyToOneDescriptor.RelatedObjectDoesNotExist
+@cached_property
+    def RelatedObjectDoesNotExist(self):
+        # The exception can't be created at initialization time since the
+        # related model might not be resolved yet; `self.field.model` might
+        # still be a string model reference.
+        return type(
+            'RelatedObjectDoesNotExist',
+            (self.field.remote_field.model.DoesNotExist, AttributeError), {
+                '__module__': self.field.model.__module__,
+                '__qualname__': '%s.%s.RelatedObjectDoesNotExist' % (
+                    self.field.model.__qualname__,
+                    self.field.name,
+                ),
+            }
+        )
+---
+[T2] django/db/models/fields/related_descriptors.py | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor
+class ReverseOneToOneDescriptor:
+    def __init__(self, related):
+            # Following the example above, `related` is an instance of OneToOneRel
+            # which represents the reverse restaurant field (place.restaurant).: ...
+    @cached_property
+        def RelatedObjectDoesNotExist(self):
+            # The exception isn't created at initialization time for the sake of
+            # consistency with `ForwardManyToOneDescriptor`.: ...
+    def is_cached(self, instance): ...
+    def get_queryset(self, **hints): ...
+    def get_prefetch_queryset(self, instances, queryset=None): ...
+    def __get__(self, instance, cls=None): ...
+    def __set__(self, instance, value): ...
+    def __reduce__(self):
+            # Same purpose as ForwardManyToOneDescriptor.__reduce__().: ...
+---
+[T3] django/db/models/fields/related_descriptors.py L339-L342 | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor.__init__
+def __init__(self, related):
+        # Following the example above, `related` is an instance of OneToOneRel
+        # which represents the reverse restaurant field (place.restaurant).
+        self.related = related
+---
+[T3] django/db/models/fields/related_descriptors.py L344-L357 | django.db.models.fields.related_descriptors.ReverseOneToOneDescriptor.RelatedObjectDoesNotExist
+@cached_property
+    def RelatedObjectDoesNotExist(self):
+        # The exception isn't created at initialization time for the sake of
+        # consistency with `ForwardManyToOneDescriptor`.
+        return type(
+            'RelatedObjectDoesNotExist',
+            (self.related.related_model.DoesNotExist, AttributeError), {
+                '__module__': self.related.model.__module__,
+                '__qualname__': '%s.%s.RelatedObjectDoesNotExist' % (
+                    self.related.model.__qualname__,
+                    self.related.name,
+                )
+            },
+        )
+---
+[T1] django/db/transaction.py L1-L332 | module django.db.transaction
+---
+[T1] django/template/defaultfilters.py L1-L945 | module django.template.defaultfilters
+---
+[T3] django/template/defaultfilters.py L85-L91 | django.template.defaultfilters.json_script
+@register.filter(is_safe=True)
+def json_script(value, element_id):
+    """
+    Output value JSON-encoded, wrapped in a <script type="application/json">
+    tag.
+    """
+    return _json_script(value, element_id)
+---
+[T2] django/utils/functional.py | django.utils.functional.lazystr
+def lazystr(text): ...
+---
+[T2] django/utils/html.py | django.utils.html.json_script
+def json_script(value, element_id): ...
+---
+[T3] django/utils/html.py L70-L70 | django.utils.html.json_script.import:from django.core.serializers.json import DjangoJSONEncoder
+from django.core.serializers.json import DjangoJSONEncoder
+---
+[T2] django/utils/safestring.py | django.utils.safestring.mark_safe
+def mark_safe(s): ...
+---
+[T1] tests/forms_tests/tests/test_forms.py L59-L3541 | class tests.forms_tests.tests.test_forms.FormsTestCase: class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    def test_optional_data(self):
+        # cleaned_data will include a key and value for *all* fields defined in the Form,
+        # even if the Form's data didn't include a value for fields that are not
+        # required. In this example, the data dictionary doesn't include a value for the
+        # "nick_name" field, but cleaned_data includes it. For CharFields, it's set to the
+        # empty string.: ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L326-L329 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+---
+[T3] tests/forms_tests/tests/test_forms.py L339-L342 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+---
+[T2] tests/forms_tests/tests/test_media.py | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_dsl
+@override_settings(
+    STATIC_URL='http://media.example.com/static/',
+)
+class FormsMediaTestCase(SimpleTestCase):
+    def test_media_dsl(self):
+        ###############################################################
+        # DSL Class-based media definitions
+        ###############################################################
+
+        # A widget can define media if it needs to.
+        # Any absolute path will be preserved; relative paths are combined
+        # with the value of settings.MEDIA_URL: ...
+---
+[T2] tests/forms_tests/tests/test_media.py | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_combine_media
+@override_settings(
+    STATIC_URL='http://media.example.com/static/',
+)
+class FormsMediaTestCase(SimpleTestCase):
+    def test_combine_media(self):
+        # Media objects can be combined. Any given media resource will appear only
+        # once. Duplicated media definitions are ignored.: ...
+---
+[T2] tests/forms_tests/tests/test_media.py | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_property_parent_references
+@override_settings(
+    STATIC_URL='http://media.example.com/static/',
+)
+class FormsMediaTestCase(SimpleTestCase):
+    def test_media_property_parent_references(self):
+        # Media properties can reference the media of their parents,
+        # even if the parent media was defined using a class: ...
+---
+[T3] tests/forms_tests/tests/test_media.py L195-L200 | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_property_parent_references.MyWidget1
+class MyWidget1(TextInput):
+            class Media:
+                css = {
+                    'all': ('path/to/css1', '/path/to/css2')
+                }
+                js = ('/path/to/js1', 'http://media.other.com/path/to/js2', 'https://secure.other.com/path/to/js3')
+---
+[T2] tests/forms_tests/tests/test_media.py | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_property_parent_references.MyWidget1.Media
+class Media:
+    ...
+---
+[T3] tests/forms_tests/tests/test_media.py L202-L205 | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_property_parent_references.MyWidget6
+class MyWidget6(MyWidget1):
+            def _media(self):
+                return super().media + Media(css={'all': ('/other/path',)}, js=('/other/js',))
+            media = property(_media)
+---
+[T2] tests/forms_tests/tests/test_media.py | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_inheritance_from_property
+@override_settings(
+    STATIC_URL='http://media.example.com/static/',
+)
+class FormsMediaTestCase(SimpleTestCase):
+    def test_media_inheritance_from_property(self):
+        # If a widget extends another but defines media, it extends the parents widget's media,
+        # even if the parent defined media using a property.: ...
+---
+[T1] tests/many_to_one/tests.py L16-L738 | class tests.many_to_one.tests.ManyToOneTests: class ManyToOneTests(TestCase):
+---
+[T2] tests/many_to_one/tests.py | tests.many_to_one.tests.ManyToOneTests.test_create
+class ManyToOneTests(TestCase):
+    def test_create(self):
+        # You can also instantiate an Article by passing the Reporter's ID
+        # instead of a Reporter object.: ...
+---
+[T2] tests/many_to_one/tests.py | tests.many_to_one.tests.ManyToOneTests.test_deepcopy_and_circular_references
+class ManyToOneTests(TestCase):
+    def test_deepcopy_and_circular_references(self):
+        # Regression for #12876 -- Model methods that include queries that
+        # recursive don't cause recursion depth problems under deepcopy.: ...
+---
+[T2] tests/many_to_one/tests.py | tests.many_to_one.tests.ManyToOneTests.test_fk_assignment_and_related_object_cache
+class ManyToOneTests(TestCase):
+    def test_fk_assignment_and_related_object_cache(self):
+        # Tests of ForeignKey assignment and the related-object cache (see #6886).: ...
+---
+[T2] tests/template_tests/filter_tests/test_json_script.py | tests.template_tests.filter_tests.test_json_script
+# module: tests.template_tests.filter_tests.test_json_script
+class JsonScriptTests(SimpleTestCase):
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L1-L1 | tests.template_tests.filter_tests.test_json_script.import:from django.test import SimpleTestCase
+from django.test import SimpleTestCase
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L3-L3 | tests.template_tests.filter_tests.test_json_script.import:from ..utils import setup
+from ..utils import setup
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L6-L19 | tests.template_tests.filter_tests.test_json_script.JsonScriptTests
+class JsonScriptTests(SimpleTestCase):
+
+    @setup({'json-tag01': '{{ value|json_script:"test_id" }}'})
+    def test_basic(self):
+        output = self.engine.render_to_string(
+            'json-tag01',
+            {'value': {'a': 'testing\r\njson \'string" <b>escaping</b>'}}
+        )
+        self.assertEqual(
+            output,
+            '<script id="test_id" type="application/json">'
+            '{"a": "testing\\r\\njson \'string\\" \\u003Cb\\u003Eescaping\\u003C/b\\u003E"}'
+            '</script>'
+        )
+---
+[T2] tests/template_tests/filter_tests/test_json_script.py | tests.template_tests.filter_tests.test_json_script.JsonScriptTests.test_basic
+class JsonScriptTests(SimpleTestCase):
+    @setup({'json-tag01': '{{ value|json_script:"test_id" }}'})
+    def test_basic(self): ...
+---
+[T2] tests/template_tests/utils.py | tests.template_tests.utils.setup
+def setup(templates, *args, test_once=False): ...
+---
+# Preserved Dependencies
+EDGE sym_2687edbf1410174a --imports[EXTRACTED]--> sym_1d39f2642bc69a12 @L3
+EDGE sym_2687edbf1410174a --contains[EXTRACTED]--> sym_2063ad0ce6d5daa0 @L3
+EDGE sym_2687edbf1410174a --contains[EXTRACTED]--> sym_84f9103c26ab3e86 @L1
+EDGE sym_2687edbf1410174a --contains[EXTRACTED]--> sym_a95dd36da2bc589e @L6
+EDGE sym_45d69540d17dabcc --contains[EXTRACTED]--> sym_f735872e95fcf67f @L320
+EDGE sym_5a30e181190d84b2 --contains[EXTRACTED]--> sym_0d7565a627ea8c9e @L34
+EDGE sym_5a30e181190d84b2 --contains[EXTRACTED]--> sym_146d296d65f4134b @L460
+EDGE sym_5a30e181190d84b2 --contains[EXTRACTED]--> sym_a9071b7e210276c1 @L427
+EDGE sym_5ba37a3d193fa924 --contains[EXTRACTED]--> sym_83730bda732c5fb9 @L202
+EDGE sym_5ba37a3d193fa924 --contains[EXTRACTED]--> sym_fd63a06753099f71 @L195
+EDGE sym_800ffd066cdc6796 --contains[EXTRACTED]--> sym_3e604613669d671d @L339
+EDGE sym_800ffd066cdc6796 --contains[EXTRACTED]--> sym_6ce11660452846b6 @L344
+EDGE sym_80f93869b57061bb --contains[EXTRACTED]--> sym_0b357dbfa88dec47 @L98
+EDGE sym_90026b2960965a6f --imports[EXTRACTED]--> sym_aa6630c577d815ff @L18
+EDGE sym_90026b2960965a6f --contains[EXTRACTED]--> sym_e0976290dc56dd3e @L85
+EDGE sym_90026b2960965a6f --imports[EXTRACTED]--> sym_e46eeb910f28ddae @L14
+EDGE sym_a95dd36da2bc589e --contains[EXTRACTED]--> sym_f5225107cd1956dd @L8
+EDGE sym_e0976290dc56dd3e --calls[EXTRACTED]--> sym_e46eeb910f28ddae @L91
+EDGE sym_e46eeb910f28ddae --calls[EXTRACTED]--> sym_aa6630c577d815ff @L74
+EDGE sym_e46eeb910f28ddae --contains[EXTRACTED]--> sym_e13d9388f3587760 @L70
+EDGE sym_f6aef0f38c582d81 --contains[EXTRACTED]--> sym_829d40559d00e678 @L1117
+EDGE sym_f6aef0f38c582d81 --contains[EXTRACTED]--> sym_d0bbf3d1c66cfd3c @L1137
+EDGE sym_f735872e95fcf67f --contains[EXTRACTED]--> sym_0fcab094244600ca @L339
+EDGE sym_f735872e95fcf67f --contains[EXTRACTED]--> sym_bfcd02c9706cb8be @L326
+EDGE sym_fd63a06753099f71 --contains[EXTRACTED]--> sym_d1bef949d8a2e8e3 @L196
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

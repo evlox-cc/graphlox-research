@@ -1,0 +1,37 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index 1234567..89abcde 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -126,6 +126,10 @@ def can_fast_delete(self, objs, from_field=None):
+                 return False
+             if self._has_signal_listeners(model):
+                 return False
++            # Combine fast delete queries by table
++            if not self._can_combine_fast_delete(objs, from_field):
++                return False
++
+             # The use of from_field comes from the need to avoid cascade back to
+             # parent when parent delete is cascading to child.
+             opts = model._meta
+@@ -160,6 +164,21 @@ def can_fast_delete(self, objs, from_field=None):
+         return True
+ 
++    def _can_combine_fast_delete(self, objs, from_field):
++        """
++        Determine if the objects in the given queryset-like or single object
++        can be combined for fast-deleted. This can be done if there are no cascades, no
++        parents and no signal listeners for the object class.
++        """
++        if from_field and from_field.remote_field.on_delete is not CASCADE:
++            return False
++        if hasattr(objs, '_meta'):
++            model = type(objs)
++        elif hasattr(objs, 'model') and hasattr(objs, '_raw_delete'):
++            model = objs.model
++        else:
++            return False
++        return True
++
+     def get_del_batches(self, objs, field):
+         """
+         Return the objs in suitably sized batches for the used connection.

@@ -1,0 +1,60 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 7,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/utilities/randtest.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/matrices/matrices.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.6667,
+    "symbol_hits": 3,
+    "symbol_precision": 1.5,
+    "symbol_recall": 0.4286
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 6901.19,
+    "query_ms": 292.79,
+    "rendered_context": "FILE: sympy/matrices/immutable.py (python)\nLINES: 1-60\nSCORE: 185.4074\nSOURCE:\n   1 | from __future__ import print_function, division\n   2 | \n   3 | from sympy.core import Basic, Integer, Tuple, Dict, S, sympify\n   4 | from sympy.core.sympify import converter as sympify_converter\n   5 | \n   6 | from sympy.matrices.matrices import MatrixBase\n   7 | from sympy.matrices.dense import DenseMatrix\n   8 | from sympy.matrices.sparse import SparseMatrix, MutableSparseMatrix\n   9 | from sympy.matrices.expressions import MatrixExpr\n  10 | \n  11 | \n  12 | def sympify_matrix(arg):\n  13 |     return arg.as_immutable()\n  14 | sympify_converter[MatrixBase] = sympify_matrix\n  15 | \n  16 | class ImmutableDenseMatrix(DenseMatrix, MatrixExpr):\n  17 |     \"\"\"Create an immutable version of a matrix.\n  18 | \n  19 |     Examples\n  20 |     ========\n  21 | \n  22 |     >>> from sympy import eye\n  23 |     >>> from sympy.matrices import ImmutableMatrix\n  24 |     >>> ImmutableMatrix(eye(3))\n  25 |     Matrix([\n  26 |     [1, 0, 0],\n  27 |     [0, 1, 0],\n  28 |     [0, 0, 1]])\n  29 |     >>> _[0, 0] = 42\n  30 |     Traceback (most recent call last):\n  31 |     ...\n  32 |     TypeError: Cannot set values of ImmutableDenseMatrix\n  33 |     \"\"\"\n  34 | \n  35 |     # MatrixExpr is set as NotIterable, but we want explicit matrices to be\n  36 |     # iterable\n  37 |     _iterable = True\n  38 |     _class_priority = 8\n  39 |     _op_priority = 10.001\n  40 | \n  41 |     def __new__(cls, *args, **kwargs):\n  42 |         return cls._new(*args, **kwargs)\n  43 | \n  44 |     __hash__ = MatrixExpr.__hash__\n  45 | \n  46 |     @classmethod\n  47 |     def _new(cls, *args, **kwargs):\n  48 |         if len(args) == 1 and isinstance(args[0], ImmutableDenseMatrix):\n  49 |             return args[0]\n  50 |         if kwargs.get('copy', True) is False:\n  51 |             if len(args) != 3:\n  52 |                 raise TypeError(\"'copy=False' requires a matrix be initialized as rows,cols,[list]\")\n  53 |             rows, cols, flat_list = args\n  54 |         else:\n  55 |             rows, cols, flat_list = cls._handle_creation_inputs(*args, **kwargs)\n  56 |             flat_list = list(flat_list) # create a shallow copy\n  57 |         rows = Integer(rows)\n  58 |         cols = Integer(cols)\n  59 |         if not isinstance(flat_list, Tuple):\n  60 |             flat_list = Tuple(*flat_list)\n---\nFILE: sympy/matrices/matrices.py (python)\nLINES: 151-210\nSCORE: 181.8484\nSOURCE:\n 151 |            [2] M. Keber, Division-Free computation of sub-resultants\n 152 |                using Bezout matrices, Tech. Report MPI-I-2006-1-006,\n 153 |                Saarbrucken, 2006\n 154 |         \"\"\"\n 155 | \n 156 |         # handle the trivial cases\n 157 |         if self.rows == 0 and self.cols == 0:\n 158 |             return self._new(1, 1, [S.One])\n 159 |         elif self.rows == 1 and self.cols == 1:\n 160 |             return self._new(2, 1, [S.One, -self[0,0]])\n 161 | \n 162 |         submat, toeplitz = self._eval_berkowitz_toeplitz_matrix()\n 163 |         return toeplitz * submat._eval_berkowitz_vector()\n 164 | \n 165 |     def _eval_det_bareiss(self):\n 166 |         \"\"\"Compute matrix determinant using Bareiss' fraction-free\n 167 |         algorithm which is an extension of the well known Gaussian\n 168 |         elimination method. This approach is best suited for dense\n 169 |         symbolic matrices and will result in a determinant with\n 170 |         minimal number of fractions. It means that less term\n 171 |         rewriting is needed on resulting formulae.\n 172 | \n 173 |         TODO: Implement algorithm for sparse matrices (SFF),\n 174 |         http://www.eecis.udel.edu/~saunders/papers/sffge/it5.ps.\n 175 |         \"\"\"\n 176 | \n 177 |         # XXX included as a workaround for issue #12362.  Should use `_find_reasonable_pivot` instead\n 178 |         def _find_pivot(l):\n 179 |             for pos,val in enumerate(l):\n 180 |                 if val:\n 181 |                     return (pos, val, None, None)\n 182 |             return (None, None, None, None)\n 183 | \n 184 | \n 185 |         # Recursively implemented Bareiss' algorithm as per Deanna Richelle Leggett's\n 186 |         # thesis http://www.math.usm.edu/perry/Research/Thesis_DRL.pdf\n 187 |         def bareiss(mat, cumm=1):\n 188 |             if mat.rows == 0:\n 189 |                 return S.One\n 190 |             elif mat.rows == 1:\n 191 |                 return mat[0, 0]\n 192 | \n 193 |             # find a pivot and extract the remaining matrix\n 194 |             # XXX should use `_find_reasonable_pivot`.  Blocked by issue #12362\n 195 |             pivot_pos, pivot_val, _, _ = _find_pivot(mat[:, 0])\n 196 |             if pivot_pos == None:\n 197 |                 return S.Zero\n 198 | \n 199 |             # if we have a valid pivot, we'll do a \"row swap\", so keep the\n 200 |             # sign of the det\n 201 |             sign = (-1) ** (pivot_pos % 2)\n 202 | \n 203 |             # we want every row but the pivot row and every column\n 204 |             rows = list(i for i in range(mat.rows) if i != pivot_pos)\n 205 |             cols = list(range(mat.cols))\n 206 |             tmp_mat = mat.extract(rows, cols)\n 207 | \n 208 |             def entry(i, j):\n 209 |                 ret = (pivot_val*tmp_mat[i, j + 1] - mat[pivot_pos, j + 1]*tmp_mat[i, 0]) / cumm\n 210 |                 if not ret.is_Atom:",
+    "selected_files": [
+      "sympy/matrices/immutable.py",
+      "sympy/matrices/matrices.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 60,
+        "file_path": "sympy/matrices/immutable.py",
+        "qualified_name": "sympy/matrices/immutable.py:1-60",
+        "score": 185.4074,
+        "start_line": 1
+      },
+      {
+        "end_line": 210,
+        "file_path": "sympy/matrices/matrices.py",
+        "qualified_name": "sympy/matrices/matrices.py:151-210",
+        "score": 181.8484,
+        "start_line": 151
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1607
+  },
+  "run_id": "sympy__sympy-13877__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-13877",
+  "timestamp_utc": "2026-12-27T20:29:17.858229+00:00",
+  "token_budget": 2000
+}

@@ -1,0 +1,328 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-22080
+
+## Issue Description
+Mod function lambdify bug
+Description:
+When lambdifying any function of structure like `expr * Mod(a, b)` sympy moves the multiplier into the first argument of Mod, like `Mod(expr * a, b)`, WHEN we specify `modules=[]`
+
+This is an example from Sympy online shell
+```
+>>> from sympy import Mod, lambdify, symbols
+>>> x, y = symbols('x y')
+>>> expr = -Mod(x, y)
+>>> f = lambdify([x, y], expr)
+>>> f(3, 7)
+-3
+>>> inspect.getsource(f)
+def _lambdifygenerated(x, y):
+    return (-mod(x, y))
+
+
+>>> g = lambdify([x, y], expr, modules=[])
+>>> g(3, 7)
+4
+>>> inspect.getsource(g)
+def _lambdifygenerated(x, y):
+    return (-x % y)
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_4d4d48bd493b36be
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: modules=[] (not found in graph)]
+---
+[T3] sympy/core/tests/test_args.py L2035-L2035 | sympy.core.tests.test_args.test_sympy__functions__elementary__complexes__periodic_argument.import:from sympy.functions.elementary.complexes import periodic_argument
+from sympy.functions.elementary.complexes import periodic_argument
+---
+[T2] sympy/core/tests/test_function.py | sympy.core.tests.test_function.test_Derivative_free_symbols
+def test_Derivative_free_symbols(): ...
+---
+[T2] sympy/functions/__init__.py | sympy.functions.import:from sympy.functions.special.singularity_functions import SingularityFunction
+from sympy.functions.special.singularity_functions import SingularityFunction
+---
+[T2] sympy/functions/elementary/complexes.py | sympy.functions.elementary.complexes.import:from sympy.core.expr import Expr
+from sympy.core.expr import Expr
+---
+[T2] sympy/functions/elementary/complexes.py | sympy.functions.elementary.complexes.periodic_argument
+class periodic_argument(Function):
+    @classmethod
+        def _getunbranched(cls, ar): ...
+    @classmethod
+        def eval(cls, ar, period):
+            # Our strategy is to evaluate the argument on the Riemann surface of the
+            # logarithm, and then reduce.
+            # NOTE evidently this means it is a rather bad idea to use this with
+            # period != 2*pi and non-polar numbers.: ...
+    def _eval_evalf(self, prec): ...
+---
+[T2] sympy/functions/elementary/complexes.py | sympy.functions.elementary.complexes.unbranched_argument
+def unbranched_argument(arg): ...
+---
+[T1] sympy/functions/elementary/exponential.py L213-L557 | class sympy.functions.elementary.exponential.exp: class exp(ExpBase, metaclass=ExpMeta):
+---
+[T1] sympy/functions/elementary/exponential.py L581-L1051 | class sympy.functions.elementary.exponential.log: class log(Function):
+---
+[T2] sympy/functions/special/bessel.py | sympy.functions.special.bessel.BesselBase
+class BesselBase(Function):
+    @property
+        def order(self): ...
+    @property
+        def argument(self): ...
+    @classmethod
+        def eval(cls, nu, z): ...
+    def fdiff(self, argindex=2): ...
+    def _eval_conjugate(self): ...
+    def _eval_is_meromorphic(self, x, a): ...
+    def _eval_expand_func(self, **hints): ...
+    def _eval_simplify(self, **kwargs): ...
+---
+[T3] sympy/functions/special/bessel.py L50-L53 | sympy.functions.special.bessel.BesselBase.argument
+@property
+    def argument(self):
+        """ The argument of the Bessel-type function. """
+        return self.args[1]
+---
+[T2] sympy/functions/special/hyper.py | sympy.functions.special.hyper.hyper
+class hyper(TupleParametersBase):
+    def __new__(cls, ap, bq, z, **kwargs):
+            # TODO should we check convergence conditions?: ...
+    @classmethod
+        def eval(cls, ap, bq, z): ...
+    def fdiff(self, argindex=3): ...
+    def _eval_expand_func(self, **hints): ...
+    def _eval_rewrite_as_Sum(self, ap, bq, z, **kwargs): ...
+    def _eval_as_leading_term(self, x, logx=None, cdir=0): ...
+    def _eval_nseries(self, x, n, logx, cdir=0): ...
+    @property
+        def argument(self): ...
+    @property
+        def ap(self): ...
+    @property
+        def bq(self): ...
+    @property
+        def _diffargs(self): ...
+    @property
+        def eta(self): ...
+    @property
+        def radius_of_convergence(self): ...
+    @property
+        def convergence_statement(self): ...
+    def _eval_simplify(self, **kwargs): ...
+---
+[T3] sympy/functions/special/hyper.py L260-L263 | sympy.functions.special.hyper.hyper.argument
+@property
+    def argument(self):
+        """ Argument of the hypergeometric function. """
+        return self.args[2]
+---
+[T1] sympy/functions/special/hyper.py L359-L765 | class sympy.functions.special.hyper.meijerg: class meijerg(TupleParametersBase):
+---
+[T2] sympy/functions/special/hyper.py | sympy.functions.special.hyper.meijerg.argument
+class meijerg(TupleParametersBase):
+    @property
+    def argument(self): ...
+---
+[T1] sympy/integrals/integrals.py L34-L1385 | class sympy.integrals.integrals.Integral: class Integral(AddWithLimits):
+---
+[T1] sympy/stats/rv.py L1-L1760 | module sympy.stats.rv
+---
+[T3] sympy/stats/rv.py L36-L38 | sympy.stats.rv.is_random
+@singledispatch
+def is_random(x):
+    return False
+---
+[T2] sympy/stats/symbolic_multivariate_probability.py | sympy.stats.symbolic_multivariate_probability.CrossCovarianceMatrix
+class CrossCovarianceMatrix(Covariance, MatrixExpr):
+    def __new__(cls, arg1, arg2, condition=None): ...
+    @property
+        def shape(self): ...
+    def expand(self, **hints): ...
+    @classmethod
+        def _expand_single_argument(cls, expr):
+            # return (coefficient, random_symbol) pairs: ...
+    @classmethod
+        def _get_mul_nonrv_rv_tuple(cls, m): ...
+---
+[T3] sympy/stats/symbolic_multivariate_probability.py L273-L290 | sympy.stats.symbolic_multivariate_probability.CrossCovarianceMatrix._expand_single_argument
+@classmethod
+    def _expand_single_argument(cls, expr):
+        # return (coefficient, random_symbol) pairs:
+        if isinstance(expr, RandomSymbol):
+            return [(S.One, expr)]
+        elif isinstance(expr, Add):
+            outval = []
+            for a in expr.args:
+                if isinstance(a, (Mul, MatMul)):
+                    outval.append(cls._get_mul_nonrv_rv_tuple(a))
+                elif is_random(a):
+                    outval.append((S.One, a))
+
+            return outval
+        elif isinstance(expr, (Mul, MatMul)):
+            return [cls._get_mul_nonrv_rv_tuple(expr)]
+        elif is_random(expr):
+            return [(S.One, expr)]
+---
+[T2] sympy/stats/symbolic_probability.py | sympy.stats.symbolic_probability._
+@is_random.register(Expr)
+def _(x): ...
+---
+[T2] sympy/stats/symbolic_probability.py | sympy.stats.symbolic_probability.Covariance._expand_single_argument
+class Covariance(Expr):
+    @classmethod
+    def _expand_single_argument(cls, expr):
+        # return (coefficient, random_symbol) pairs: ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.import:from sympy.core.compatibility import is_sequence
+from sympy.core.compatibility import is_sequence
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.import:from sympy.printing.fortran import FCodePrinter
+from sympy.printing.fortran import FCodePrinter
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.get_default_datatype
+def get_default_datatype(expr, complex_allowed=None): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.Argument
+class Argument(Variable):
+    ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.OutputArgument.__init__
+class OutputArgument(Argument, ResultBase):
+    def __init__(self, name, result_var, expr, datatype=None, dimensions=None, precision=None): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.OutputArgument.__str__
+class OutputArgument(Argument, ResultBase):
+    def __str__(self): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.InOutArgument.__str__
+class InOutArgument(Argument, ResultBase):
+    def __str__(self): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.CodeGen.routine
+class CodeGen:
+    def routine(self, name, expr, argument_sequence=None, global_vars=None): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.JuliaCodeGen.routine
+class JuliaCodeGen(CodeGen):
+    def routine(self, name, expr, argument_sequence, global_vars): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.OctaveCodeGen.routine
+class OctaveCodeGen(CodeGen):
+    def routine(self, name, expr, argument_sequence, global_vars): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.RustCodeGen.routine
+class RustCodeGen(CodeGen):
+    def routine(self, name, expr, argument_sequence, global_vars): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.codegen
+def codegen(name_expr, language=None, prefix=None, project="project",
+            to_files=False, header=True, empty=True, argument_sequence=None,
+            global_vars=None, standard=None, code_gen=None, printer = None): ...
+---
+[T2] sympy/utilities/codegen.py | sympy.utilities.codegen.make_routine
+def make_routine(name, expr, argument_sequence=None,
+                 global_vars=None, language="F95"): ...
+---
+[T1] sympy/utilities/tests/test_codegen_julia.py L1-L621 | module sympy.utilities.tests.test_codegen_julia
+---
+[T2] sympy/utilities/tests/test_codegen_julia.py | sympy.utilities.tests.test_codegen_julia.import:from sympy.core import S, symbols, Eq, pi, Catalan, EulerGamma, Function
+from sympy.core import S, symbols, Eq, pi, Catalan, EulerGamma, Function
+---
+[T3] sympy/utilities/tests/test_codegen_julia.py L553-L578 | sympy.utilities.tests.test_codegen_julia.test_jl_InOutArgument_order
+def test_jl_InOutArgument_order():
+    # can specify the order as (x, y)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Julia", header=False,
+                      empty=False, argument_sequence=(x,y))
+    source = result[1]
+    expected = (
+        "function test(x, y)\n"
+        "    x = x.^2 + y\n"
+        "    return x\n"
+        "end\n"
+    )
+    assert source == expected
+    # make sure it gives (x, y) not (y, x)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Julia", header=False, empty=False)
+    source = result[1]
+    expected = (
+        "function test(x, y)\n"
+        "    x = x.^2 + y\n"
+        "    return x\n"
+        "end\n"
+    )
+    assert source == expected
+---
+[T1] sympy/utilities/tests/test_codegen_octave.py L1-L590 | module sympy.utilities.tests.test_codegen_octave
+---
+[T3] sympy/utilities/tests/test_codegen_octave.py L525-L548 | sympy.utilities.tests.test_codegen_octave.test_m_InOutArgument_order
+def test_m_InOutArgument_order():
+    # can specify the order as (x, y)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Octave", header=False,
+                      empty=False, argument_sequence=(x,y))
+    source = result[1]
+    expected = (
+        "function x = test(x, y)\n"
+        "  x = x.^2 + y;\n"
+        "end\n"
+    )
+    assert source == expected
+    # make sure it gives (x, y) not (y, x)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Octave", header=False, empty=False)
+    source = result[1]
+    expected = (
+        "function x = test(x, y)\n"
+        "  x = x.^2 + y;\n"
+        "end\n"
+    )
+    assert source == expected
+---
+[T2] sympy/utilities/tests/test_codegen_rust.py | sympy.utilities.tests.test_codegen_rust.import:from sympy.core import S, symbols, pi, Catalan, EulerGamma, Function
+from sympy.core import S, symbols, pi, Catalan, EulerGamma, Function
+---
+[T2] sympy/utilities/tests/test_codegen_rust.py | sympy.utilities.tests.test_codegen_rust.test_InOutArgument_order
+def test_InOutArgument_order():
+    # can specify the order as (x, y): ...
+---
+# Preserved Dependencies
+EDGE sym_08c21a47ec12a69f --contains[EXTRACTED]--> sym_dc48478a83594e5c @L711
+EDGE sym_0c1cac1c3db25f4d --calls[EXTRACTED]--> sym_a99c782abf9ba775 @L23
+EDGE sym_1edee7686b986f46 --calls[EXTRACTED]--> sym_a99c782abf9ba775 @L529
+EDGE sym_1edee7686b986f46 --calls[EXTRACTED]--> sym_a99c782abf9ba775 @L535
+EDGE sym_24a349a6a5ee5e7b --contains[EXTRACTED]--> sym_648ccd9a12b8acd7 @L273
+EDGE sym_321eb49668be807d --calls[EXTRACTED]--> sym_ef0596c5a305bf7e @L338
+EDGE sym_321eb49668be807d --calls[EXTRACTED]--> sym_ef0596c5a305bf7e @L351
+EDGE sym_321eb49668be807d --tests[INFERRED]--> sym_ef0596c5a305bf7e @L338
+EDGE sym_321eb49668be807d --tests[INFERRED]--> sym_ef0596c5a305bf7e @L351
+EDGE sym_648ccd9a12b8acd7 --calls[EXTRACTED]--> sym_a99c782abf9ba775 @L283
+EDGE sym_648ccd9a12b8acd7 --calls[EXTRACTED]--> sym_a99c782abf9ba775 @L289
+EDGE sym_69f384d6ee98d9f7 --contains[EXTRACTED]--> sym_38014c6ea9a3ea61 @L3
+EDGE sym_69f384d6ee98d9f7 --imports[EXTRACTED]--> sym_6c0b7cfb60b7ed9c @L7
+EDGE sym_69f384d6ee98d9f7 --imports[EXTRACTED]--> sym_ef0596c5a305bf7e @L7
+EDGE sym_69f384d6ee98d9f7 --contains[EXTRACTED]--> sym_f1b3080401ab4812 @L553
+EDGE sym_74665b0ee4e4da45 --calls[EXTRACTED]--> sym_1137062dca88b5f9 @L1170
+EDGE sym_7fcec090554f689d --contains[EXTRACTED]--> sym_a99c782abf9ba775 @L36
+EDGE sym_a3e829d6e86775ca --contains[EXTRACTED]--> sym_11061a32d567acd4 @L260
+EDGE sym_c53ea002a6f047fe --imports[EXTRACTED]--> sym_6c0b7cfb60b7ed9c @L7
+EDGE sym_c53ea002a6f047fe --contains[EXTRACTED]--> sym_d619209500489830 @L525
+EDGE sym_c53ea002a6f047fe --imports[EXTRACTED]--> sym_ef0596c5a305bf7e @L7
+EDGE sym_d4ff9c0e78eba46f --contains[EXTRACTED]--> sym_92dea9f5921dc439 @L50
+EDGE sym_d619209500489830 --calls[EXTRACTED]--> sym_ef0596c5a305bf7e @L529
+EDGE sym_d619209500489830 --calls[EXTRACTED]--> sym_ef0596c5a305bf7e @L541
+EDGE sym_d619209500489830 --tests[INFERRED]--> sym_ef0596c5a305bf7e @L529
+EDGE sym_d619209500489830 --tests[INFERRED]--> sym_ef0596c5a305bf7e @L541
+EDGE sym_f1b3080401ab4812 --calls[EXTRACTED]--> sym_ef0596c5a305bf7e @L557
+EDGE sym_f1b3080401ab4812 --calls[EXTRACTED]--> sym_ef0596c5a305bf7e @L570
+EDGE sym_f1b3080401ab4812 --tests[INFERRED]--> sym_ef0596c5a305bf7e @L557
+EDGE sym_f1b3080401ab4812 --tests[INFERRED]--> sym_ef0596c5a305bf7e @L570
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

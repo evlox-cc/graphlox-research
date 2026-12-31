@@ -1,0 +1,105 @@
+# Repository: django/django
+# Task ID: django__django-15561
+
+## Issue Description
+AlterField operation should be noop when adding/changing choices on SQLite.
+Description
+	
+while writing a test case for #33470 i found that for sqlite, even a seemingly db-transparent change like adding choices still generates sql (new table + insert + drop + rename) even though this shouldn't be needed. on e.g. postgres the same migration generates no sql
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_a0a9b8409ba60dd2
+---
+[T2] django/db/migrations/operations/fields.py | django.db.migrations.operations.fields.AlterField
+class AlterField(FieldOperation):
+    """Alter a field's database column (e.g. null, max_length) to the provided new field."""
+    def __init__(self, model_name, name, field, preserve_default=True): ...
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/decorators.py L15-L22 | django.utils.decorators._update_method_wrapper
+def _update_method_wrapper(_wrapper, decorator):
+    # _multi_decorate()'s bound_method isn't available in this scope. Cheat by
+    # using it on a dummy function.
+    @decorator
+    def dummy(*args, **kwargs):
+        pass
+
+    update_wrapper(_wrapper, dummy)
+---
+[T3] django/utils/decorators.py L38-L46 | django.utils.decorators._multi_decorate._wrapper
+def _wrapper(self, *args, **kwargs):
+        # bound_method has the signature that 'decorator' expects i.e. no
+        # 'self' argument, but it's a closure over self so it can call
+        # 'func'. Also, wrap method.__get__() in a function because new
+        # attributes can't be set on bound method objects, only on functions.
+        bound_method = wraps(method)(partial(method.__get__(self, type(self))))
+        for dec in decorators:
+            bound_method = dec(bound_method)
+        return bound_method(*args, **kwargs)
+---
+[T2] tests/backends/sqlite/tests.py | tests.backends.sqlite.tests.Tests
+@unittest.skipUnless(connection.vendor == "sqlite", "SQLite tests")
+class Tests(TestCase):
+    longMessage = True
+---
+[T2] tests/backends/sqlite/tests.py | tests.backends.sqlite.tests.LastExecutedQueryTest
+@unittest.skipUnless(connection.vendor == "sqlite", "Test only for SQLite")
+@override_settings(DEBUG=True)
+class LastExecutedQueryTest(TestCase):
+    ...
+---
+[T3] tests/backends/sqlite/tests.py L208-L213 | tests.backends.sqlite.tests.LastExecutedQueryTest.test_no_interpolation
+def test_no_interpolation(self):
+        # This shouldn't raise an exception (#17158)
+        query = "SELECT strftime('%Y', 'now');"
+        with connection.cursor() as cursor:
+            cursor.execute(query)
+        self.assertEqual(connection.queries[-1]["sql"], query)
+---
+[T3] tests/forms_tests/tests/test_forms.py L63-L66 | tests.forms_tests.tests.test_forms.PersonNew
+class PersonNew(Form):
+    first_name = CharField(widget=TextInput(attrs={"id": "first_name_id"}))
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/schema/tests.py | tests.schema.tests.SchemaTests
+class SchemaTests(TransactionTestCase):
+    """Tests for the schema-alteration code."""
+    available_apps = []
+---
+[T3] tests/schema/tests.py L934-L944 | tests.schema.tests.SchemaTests.test_alter_text_field
+def test_alter_text_field(self):
+        # Regression for "BLOB/TEXT column 'info' can't have a default value")
+        # on MySQL.
+        # Create the table
+        with connection.schema_editor() as editor:
+            editor.create_model(Note)
+        old_field = Note._meta.get_field("info")
+        new_field = TextField(blank=True)
+        new_field.set_attributes_from_name("info")
+        with connection.schema_editor() as editor:
+            editor.alter_field(Note, old_field, new_field, strict=True)
+---
+[T2] tests/validation/tests.py | tests.validation.tests.BaseModelValidationTests
+class BaseModelValidationTests(ValidationAssertions, TestCase):
+    ...
+---
+[T3] tests/validation/tests.py L95-L98 | tests.validation.tests.ArticleForm
+class ArticleForm(forms.ModelForm):
+    class Meta:
+        model = Article
+        exclude = ["author"]
+---
+[T2] tests/validation/tests.py | tests.validation.tests.ModelFormsTests
+class ModelFormsTests(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_bda4c2289c61534c --contains[EXTRACTED]--> sym_c8fa16985f208490 @L934
+EDGE sym_f179bc905db9bda7 --contains[EXTRACTED]--> sym_6845893ad25ac73d @L208
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

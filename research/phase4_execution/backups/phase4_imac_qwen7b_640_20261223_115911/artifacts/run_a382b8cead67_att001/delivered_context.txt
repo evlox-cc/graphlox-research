@@ -1,0 +1,124 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8593
+
+## Issue Description
+autodoc: `:meta public:` does not effect to variables
+**Describe the bug**
+autodoc: `:meta public:` does not effect to variables.
+
+**To Reproduce**
+
+```
+# example.py
+_foo = None  #: :meta public:
+```
+```
+# index.rst
+.. automodule:: example
+   :members:
+```
+
+I expect `_foo` is shown on the built document, but not shown.
+
+**Expected behavior**
+`_foo` should be shown on the built document.
+
+**Your project**
+No
+
+**Screenshots**
+No
+
+**Environment info**
+- OS: Mac
+- Python version: 3.9.1
+- Sphinx version: HEAD of 3.x
+- Sphinx extensions: sphinx.ext.autodoc
+- Extra tools: No
+
+**Additional context**
+No
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_1f7c486d1ae45bde
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: example.py (not found in graph)]
+---
+[T2] sphinx/domains/c.py | sphinx.domains.c.ASTIdentifier.describe_signature
+class ASTIdentifier(ASTBaseBase):
+    def describe_signature(self, signode: TextElement, mode: str, env: "BuildEnvironment",
+                           prefix: str, symbol: "Symbol") -> None:
+        # note: slightly different signature of describe_signature due to the prefix: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTTemplateIntroduction.describe_signature_as_introducer
+class ASTTemplateIntroduction(ASTBase):
+    def describe_signature_as_introducer(
+            self, parentNode: desc_signature, mode: str,
+            env: "BuildEnvironment", symbol: "Symbol", lineSpec: bool) -> None:
+        # Note: 'lineSpec' has no effect on template introductions.: ...
+---
+[T2] sphinx/domains/python.py | sphinx.domains.python.type_to_xref
+def type_to_xref(text: str, env: BuildEnvironment = None) -> addnodes.pending_xref: ...
+---
+[T3] sphinx/ext/__init__.py L1-L10 | sphinx.ext
+"""
+    sphinx.ext
+    ~~~~~~~~~~
+
+    Contains Sphinx features not activated by default.
+
+    :copyright: Copyright 2007-2020 by the Sphinx team, see AUTHORS.
+    :license: BSD, see LICENSE for details.
+"""
+
+---
+[T2] sphinx/transforms/post_transforms/code.py | sphinx.transforms.post_transforms.code
+# module: sphinx.transforms.post_transforms.code
+class HighlightLanguageTransform(SphinxTransform):
+class HighlightLanguageVisitor(nodes.NodeVisitor):
+class TrimDoctestFlagsTransform(SphinxTransform):
+def setup(app: Sphinx) -> Dict[str, Any]: ...
+---
+[T3] sphinx/transforms/post_transforms/code.py L20-L20 | sphinx.transforms.post_transforms.code.import:from sphinx.ext import doctest
+from sphinx.ext import doctest
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests.get
+def get(url: str, **kwargs: Any) -> requests.Response: ...
+---
+[T2] sphinx/util/requests.py | sphinx.util.requests.head
+def head(url: str, **kwargs: Any) -> requests.Response: ...
+---
+[T1] tests/test_domain_py.py L1-L915 | module tests.test_domain_py
+---
+[T1] tests/test_ext_autodoc.py L1-L2238 | module tests.test_ext_autodoc
+---
+[T2] tests/test_ext_autodoc.py | tests.test_ext_autodoc.do_autodoc
+def do_autodoc(app, objtype, name, options=None): ...
+---
+[T3] tests/test_ext_autodoc.py L1414-L1422 | tests.test_ext_autodoc.test_imported_partialfunction_should_not_shown_without_imported_members
+@pytest.mark.sphinx('html', testroot='ext-autodoc')
+def test_imported_partialfunction_should_not_shown_without_imported_members(app):
+    options = {"members": None}
+    actual = do_autodoc(app, 'module', 'target.imported_members', options)
+    assert list(actual) == [
+        '',
+        '.. py:module:: target.imported_members',
+        ''
+    ]
+---
+[T1] tests/test_intl.py L1-L1307 | module tests.test_intl
+---
+[T3] tests/test_intl.py L87-L89 | tests.test_intl.assert_count
+def assert_count(expected_expr, result, count):
+    find_pair = (expected_expr, result)
+    assert len(re.findall(*find_pair)) == count, find_pair
+---
+# Preserved Dependencies
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_64411df569be03cc @L1414
+EDGE sym_05e533c33d923ee8 --contains[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L33
+EDGE sym_0c2ff91a7de20740 --contains[EXTRACTED]--> sym_7b96d2273610668b @L20
+EDGE sym_64411df569be03cc --calls[EXTRACTED]--> sym_c3d78092f6ffc1b9 @L1417
+EDGE sym_c913778be171d866 --contains[EXTRACTED]--> sym_94cae730c8d62e3b @L87
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

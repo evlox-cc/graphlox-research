@@ -1,0 +1,323 @@
+# Repository: matplotlib/matplotlib
+# Task ID: matplotlib__matplotlib-24870
+
+## Issue Description
+[ENH]: Auto-detect bool arrays passed to contour()?
+### Problem
+
+I find myself fairly regularly calling
+```python
+plt.contour(boolean_2d_array, levels=[.5], ...)
+```
+to draw the boundary line between True and False regions on a boolean 2d array.  Without `levels=[.5]`, one gets the default 8 levels which go at 0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05 resulting in all the contour lines being drawn on top of one another; but clearly(?), for boolean inputs, the only choice that makes sense is to have a single level at 0.5 (or rather, anywhere between 0 and 1).
+```python
+from pylab import *
+ii, jj = np.ogrid[:100, :100]; im = (ii+jj) % 20 < 10; subplot(121).contour(im); subplot(122).contour(im, levels=[.5])
+```
+![test](https://user-images.githubusercontent.com/1322974/199115826-8746ebbc-e469-48fa-a7f0-d302750018b5.png)
+
+
+### Proposed solution
+
+Autodetect boolean inputs to contour, and default levels to [0.5] in that case.
+
+I guess the closest similar kind of autodetection in the library is for imshow, which auto-switches between 0-1 float RGBA arrays and 0-255 uint8 RGBA arrays (when given a 3D array as input).
+
+Thoughts?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_dc6e4c59349808af
+---
+[UNRESOLVED_SYMBOL_MENTION: d302750018b5.png]
+---
+[UNRESOLVED_SYMBOL_MENTION: images.githubusercontent]
+---
+[T2] examples/misc/custom_projection.py | examples.misc.custom_projection.GeoAxes
+class GeoAxes(Axes):
+    """An abstract base class for geographic projections"""
+    RESOLUTION = 75
+    class ThetaFormatter: ...
+---
+[T2] examples/scales/custom_scale.py | examples.scales.custom_scale.MercatorLatitudeScale
+class MercatorLatitudeScale(mscale.ScaleBase):
+    """Scales data in range -pi/2 to pi/2 (-90 to 90 degrees) using the system used to scale latitudes in a Mercator__ projection."""
+    name = 'mercator'
+    class MercatorLatitudeTransform: ...
+    class InvertedMercatorLatitudeTransform: ...
+    def __init__(self, axis, *, thresh=np.deg2rad(85), **kwargs): ...
+---
+[T3] examples/scales/custom_scale.py L96-L134 | examples.scales.custom_scale.MercatorLatitudeScale.MercatorLatitudeTransform
+class MercatorLatitudeTransform(mtransforms.Transform):
+        # There are two value members that must be defined.
+        # ``input_dims`` and ``output_dims`` specify number of input
+        # dimensions and output dimensions to the transformation.
+        # These are used by the transformation framework to do some
+        # error checking and prevent incompatible transformations from
+        # being connected together.  When defining transforms for a
+        # scale, which are, by definition, separable and have only one
+        # dimension, these members should always be set to 1.
+        input_dims = output_dims = 1
+
+        def __init__(self, thresh):
+            mtransforms.Transform.__init__(self)
+            self.thresh = thresh
+
+        def transform_non_affine(self, a):
+            """
+            This transform takes a numpy array and returns a transformed copy.
+            Since the range of the Mercator scale is limited by the
+            user-specified threshold, the input array must be masked to
+            contain only valid values.  Matplotlib will handle masked arrays
+            and remove the out-of-range data from the plot.  However, the
+            returned array *must* have the same shape as the input array, since
+            these values need to remain synchronized with values in the other
+            dimension.
+            """
+            masked = ma.masked_where((a < -self.thresh) | (a > self.thresh), a)
+            if masked.mask.any():
+                return ma.log(np.abs(ma.tan(masked) + 1 / ma.cos(masked)))
+            else:
+                return np.log(np.abs(np.tan(a) + 1 / np.cos(a)))
+
+        def inverted(self):
+            """
+            Override this method so Matplotlib knows how to get the
+            inverse transform for this transform.
+            """
+            return MercatorLatitudeScale.InvertedMercatorLatitudeTransform(
+                self.thresh)
+---
+[T1] lib/matplotlib/tests/test_contour.py L1-L696 | module lib.matplotlib.tests.test_contour
+---
+[T3] lib/matplotlib/tests/test_contour.py L37-L62 | lib.matplotlib.tests.test_contour.test_contour_shape_error
+@pytest.mark.parametrize("args, message", [
+    ((np.arange(9), np.arange(9), np.empty((9, 10))),
+     'Length of x (9) must match number of columns in z (10)'),
+    ((np.arange(10), np.arange(10), np.empty((9, 10))),
+     'Length of y (10) must match number of rows in z (9)'),
+    ((np.empty((10, 10)), np.arange(10), np.empty((9, 10))),
+     'Number of dimensions of x (2) and y (1) do not match'),
+    ((np.arange(10), np.empty((10, 10)), np.empty((9, 10))),
+     'Number of dimensions of x (1) and y (2) do not match'),
+    ((np.empty((9, 9)), np.empty((9, 10)), np.empty((9, 10))),
+     'Shapes of x (9, 9) and z (9, 10) do not match'),
+    ((np.empty((9, 10)), np.empty((9, 9)), np.empty((9, 10))),
+     'Shapes of y (9, 9) and z (9, 10) do not match'),
+    ((np.empty((3, 3, 3)), np.empty((3, 3, 3)), np.empty((9, 10))),
+     'Inputs x and y must be 1D or 2D, not 3D'),
+    ((np.empty((3, 3, 3)), np.empty((3, 3, 3)), np.empty((3, 3, 3))),
+     'Input z must be 2D, not 3D'),
+    (([[0]],),  # github issue 8197
+     'Input z must be at least a (2, 2) shaped array, but has shape (1, 1)'),
+    (([0], [0], [[0]]),
+     'Input z must be at least a (2, 2) shaped array, but has shape (1, 1)'),
+])
+def test_contour_shape_error(args, message):
+    fig, ax = plt.subplots()
+    with pytest.raises(TypeError, match=re.escape(message)):
+        ax.contour(*args)
+---
+[T3] lib/matplotlib/tests/test_contour.py L65-L73 | lib.matplotlib.tests.test_contour.test_contour_empty_levels
+def test_contour_empty_levels():
+
+    x = np.arange(9)
+    z = np.random.random((9, 9))
+
+    fig, ax = plt.subplots()
+    with pytest.warns(UserWarning) as record:
+        ax.contour(x, x, z, levels=[])
+    assert len(record) == 1
+---
+[T3] lib/matplotlib/tests/test_contour.py L87-L100 | lib.matplotlib.tests.test_contour.test_contour_badlevel_fmt
+def test_contour_badlevel_fmt():
+    # Test edge case from https://github.com/matplotlib/matplotlib/issues/9742
+    # User supplied fmt for each level as a dictionary, but Matplotlib changed
+    # the level to the minimum data value because no contours possible.
+    # This was fixed in https://github.com/matplotlib/matplotlib/pull/9743
+    x = np.arange(9)
+    z = np.zeros((9, 9))
+
+    fig, ax = plt.subplots()
+    fmt = {1.: '%1.2f'}
+    with pytest.warns(UserWarning) as record:
+        cs = ax.contour(x, x, z, levels=[1.])
+        ax.clabel(cs, fmt=fmt)
+    assert len(record) == 1
+---
+[T3] lib/matplotlib/tests/test_contour.py L248-L254 | lib.matplotlib.tests.test_contour.test_circular_contour_warning
+def test_circular_contour_warning():
+    # Check that almost circular contours don't throw a warning
+    x, y = np.meshgrid(np.linspace(-2, 2, 4), np.linspace(-2, 2, 4))
+    r = np.hypot(x, y)
+    plt.figure()
+    cs = plt.contour(x, y, r)
+    plt.clabel(cs)
+---
+[T3] lib/matplotlib/tests/test_contour.py L340-L353 | lib.matplotlib.tests.test_contour.test_contour_uneven
+@image_comparison(baseline_images=['contour_uneven'],
+                  extensions=['png'], remove_text=True, style='mpl20')
+def test_contour_uneven():
+    # Remove this line when this test image is regenerated.
+    plt.rcParams['pcolormesh.snap'] = False
+
+    z = np.arange(24).reshape(4, 6)
+    fig, axs = plt.subplots(1, 2)
+    ax = axs[0]
+    cs = ax.contourf(z, levels=[2, 4, 6, 10, 20])
+    fig.colorbar(cs, ax=ax, spacing='proportional')
+    ax = axs[1]
+    cs = ax.contourf(z, levels=[2, 4, 6, 10, 20])
+    fig.colorbar(cs, ax=ax, spacing='uniform')
+---
+[T3] lib/matplotlib/tests/test_contour.py L391-L401 | lib.matplotlib.tests.test_contour.test_quadcontourset_reuse
+def test_quadcontourset_reuse():
+    # If QuadContourSet returned from one contour(f) call is passed as first
+    # argument to another the underlying C++ contour generator will be reused.
+    x, y = np.meshgrid([0.0, 1.0], [0.0, 1.0])
+    z = x + y
+    fig, ax = plt.subplots()
+    qcs1 = ax.contourf(x, y, z)
+    qcs2 = ax.contour(x, y, z)
+    assert qcs2._contour_generator != qcs1._contour_generator
+    qcs3 = ax.contour(qcs1, z)
+    assert qcs3._contour_generator == qcs1._contour_generator
+---
+[T1] lib/matplotlib/tests/test_figure.py L1-L1505 | module lib.matplotlib.tests.test_figure
+---
+[T3] lib/matplotlib/tests/test_figure.py L311-L337 | lib.matplotlib.tests.test_figure.test_iterability_axes_argument
+def test_iterability_axes_argument():
+
+    # This is a regression test for matplotlib/matplotlib#3196. If one of the
+    # arguments returned by _as_mpl_axes defines __getitem__ but is not
+    # iterable, this would raise an exception. This is because we check
+    # whether the arguments are iterable, and if so we try and convert them
+    # to a tuple. However, the ``iterable`` function returns True if
+    # __getitem__ is present, but some classes can define __getitem__ without
+    # being iterable. The tuple conversion is now done in a try...except in
+    # case it fails.
+
+    class MyAxes(Axes):
+        def __init__(self, *args, myclass=None, **kwargs):
+            Axes.__init__(self, *args, **kwargs)
+
+    class MyClass:
+
+        def __getitem__(self, item):
+            if item != 'a':
+                raise ValueError("item should be a")
+
+        def _as_mpl_axes(self):
+            return MyAxes, {'myclass': self}
+
+    fig = plt.figure()
+    fig.add_subplot(1, 1, 1, projection=MyClass())
+    plt.close(fig)
+---
+[T1] lib/matplotlib/tests/test_image.py L1-L1455 | module lib.matplotlib.tests.test_image
+---
+[T3] lib/matplotlib/tests/test_image.py L390-L402 | lib.matplotlib.tests.test_image.test_imshow_10_10_1
+@check_figures_equal(extensions=['png'])
+def test_imshow_10_10_1(fig_test, fig_ref):
+    # 10x10x1 should be the same as 10x10
+    arr = np.arange(100).reshape((10, 10, 1))
+    ax = fig_ref.subplots()
+    ax.imshow(arr[:, :, 0], interpolation="bilinear", extent=(1, 2, 1, 2))
+    ax.set_xlim(0, 3)
+    ax.set_ylim(0, 3)
+
+    ax = fig_test.subplots()
+    ax.imshow(arr, interpolation="bilinear", extent=(1, 2, 1, 2))
+    ax.set_xlim(0, 3)
+    ax.set_ylim(0, 3)
+---
+[T3] lib/matplotlib/tests/test_image.py L1005-L1009 | lib.matplotlib.tests.test_image.test_imshow_float16
+def test_imshow_float16():
+    fig, ax = plt.subplots()
+    ax.imshow(np.zeros((3, 3), dtype=np.float16))
+    # Ensure that drawing doesn't cause crash.
+    fig.canvas.draw()
+---
+[T2] lib/matplotlib/tests/test_image.py | lib.matplotlib.tests.test_image.QuantityND
+class QuantityND(np.ndarray):
+    ...
+---
+[T1] lib/matplotlib/tests/test_offsetbox.py L1-L396 | module lib.matplotlib.tests.test_offsetbox
+---
+[T2] lib/matplotlib/tests/test_quiver.py | lib.matplotlib.tests.test_quiver.draw_quiver
+def draw_quiver(ax, **kwargs): ...
+---
+[T3] lib/matplotlib/tests/test_quiver.py L124-L128 | lib.matplotlib.tests.test_quiver.test_quiver_single
+@image_comparison(['quiver_single_test_image.png'], remove_text=True)
+def test_quiver_single():
+    fig, ax = plt.subplots()
+    ax.margins(0.1)
+    ax.quiver([1], [1], [2], [2])
+---
+[T3] lib/matplotlib/tests/test_quiver.py L255-L267 | lib.matplotlib.tests.test_quiver.test_quiverkey_angles
+def test_quiverkey_angles():
+    # Check that only a single arrow is plotted for a quiverkey when an array
+    # of angles is given to the original quiver plot
+    fig, ax = plt.subplots()
+
+    X, Y = np.meshgrid(np.arange(2), np.arange(2))
+    U = V = angles = np.ones_like(X)
+
+    q = ax.quiver(X, Y, U, V, angles=angles)
+    qk = ax.quiverkey(q, 1, 1, 2, 'Label')
+    # The arrows are only created when the key is drawn
+    fig.canvas.draw()
+    assert len(qk.verts) == 1
+---
+[T1] lib/matplotlib/tests/test_triangulation.py L1-L1344 | module lib.matplotlib.tests.test_triangulation
+---
+[T3] lib/matplotlib/tests/test_triangulation.py L174-L187 | lib.matplotlib.tests.test_triangulation.test_delaunay_insufficient_points
+@pytest.mark.parametrize('x, y', [
+    # Triangulation should raise a ValueError if passed less than 3 points.
+    ([], []),
+    ([1], [5]),
+    ([1, 2], [5, 6]),
+    # Triangulation should also raise a ValueError if passed duplicate points
+    # such that there are less than 3 unique points.
+    ([1, 2, 1], [5, 6, 5]),
+    ([1, 2, 2], [5, 6, 6]),
+    ([1, 1, 1, 2, 1, 2], [5, 5, 5, 6, 5, 6]),
+])
+def test_delaunay_insufficient_points(x, y):
+    with pytest.raises(ValueError):
+        mtri.Triangulation(x, y)
+---
+[T3] lib/matplotlib/tests/test_triangulation.py L989-L990 | lib.matplotlib.tests.test_triangulation.test_tritools.power
+def power(x, a):
+        return np.abs(x)**a*np.sign(x)
+---
+[T3] lib/matplotlib/tests/test_triangulation.py L1311-L1322 | lib.matplotlib.tests.test_triangulation.test_tricontourset_reuse
+def test_tricontourset_reuse():
+    # If TriContourSet returned from one tricontour(f) call is passed as first
+    # argument to another the underlying C++ contour generator will be reused.
+    x = [0.0, 0.5, 1.0]
+    y = [0.0, 1.0, 0.0]
+    z = [1.0, 2.0, 3.0]
+    fig, ax = plt.subplots()
+    tcs1 = ax.tricontourf(x, y, z)
+    tcs2 = ax.tricontour(x, y, z)
+    assert tcs2._contour_generator != tcs1._contour_generator
+    tcs3 = ax.tricontour(tcs1, z)
+    assert tcs3._contour_generator == tcs1._contour_generator
+---
+# Preserved Dependencies
+EDGE sym_20221ed5bd31b568 --contains[EXTRACTED]--> sym_75ca53586f5649f6 @L96
+EDGE sym_28fb19c8276291c9 --contains[EXTRACTED]--> sym_0ac7c4b1e7db12f8 @L1005
+EDGE sym_28fb19c8276291c9 --contains[EXTRACTED]--> sym_0dc48be868952cb7 @L390
+EDGE sym_28fb19c8276291c9 --contains[EXTRACTED]--> sym_8e5827546ef244cb @L1162
+EDGE sym_6cc2496c08f60a7f --contains[EXTRACTED]--> sym_5ac2dccc965cb3d8 @L1311
+EDGE sym_6cc2496c08f60a7f --contains[EXTRACTED]--> sym_5e3833f51b681f85 @L174
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_0d028925cfed0e28 @L248
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_0ebf51b0b9c1d2fd @L340
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_0f1a0839bee03419 @L65
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_1365ab935345f967 @L87
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_1cc7fe5620b1383f @L37
+EDGE sym_704986f82f931282 --contains[EXTRACTED]--> sym_3a9f9c4e2f60e092 @L391
+EDGE sym_991381ed90947467 --contains[EXTRACTED]--> sym_2ae293a9e0098f6a @L311
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

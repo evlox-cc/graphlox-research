@@ -1,0 +1,76 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-5840
+
+## Issue Description
+5.1.2 ImportError while loading conftest (windows import folder casing issues)
+5.1.1 works fine. after upgrade to 5.1.2, the path was converted to lower case
+```
+Installing collected packages: pytest
+  Found existing installation: pytest 5.1.1
+    Uninstalling pytest-5.1.1:
+      Successfully uninstalled pytest-5.1.1
+Successfully installed pytest-5.1.2
+PS C:\Azure\KMS\ComponentTest\Python> pytest --collect-only .\PIsys -m smoke
+ImportError while loading conftest 'c:\azure\kms\componenttest\python\pisys\conftest.py'.
+ModuleNotFoundError: No module named 'python'
+PS C:\Azure\KMS\ComponentTest\Python>
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] testing/example_scripts/collect/package_infinite_recursion/conftest.py | testing.example_scripts.collect.package_infinite_recursion.conftest
+# module: testing.example_scripts.collect.package_infinite_recursion.conftest
+def pytest_ignore_collect(path): ...
+---
+[T2] doc/en/example/py2py3/conftest.py | doc.en.example.py2py3.conftest
+# module: doc.en.example.py2py3.conftest
+class DummyCollector(pytest.collect.File):
+def pytest_pycollect_makemodule(path, parent): ...
+---
+[T2] src/pytest.py | src.pytest
+# module: src.pytest
+---
+[T2] testing/example_scripts/fixtures/custom_item/conftest.py | testing.example_scripts.fixtures.custom_item.conftest.CustomItem
+class CustomItem(pytest.Item, pytest.File):
+    def runtest(self): ...
+---
+[T2] testing/example_scripts/fixtures/custom_item/conftest.py | testing.example_scripts.fixtures.custom_item.conftest.pytest_collect_file
+def pytest_collect_file(path, parent): ...
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub2/conftest.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest.import:import pytest
+import pytest
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub2/conftest.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest
+# module: testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest
+@pytest.fixture
+def arg2(request): ...
+---
+[T2] testing/example_scripts/collect/package_infinite_recursion/conftest.py | testing.example_scripts.collect.package_infinite_recursion.conftest.pytest_ignore_collect
+def pytest_ignore_collect(path): ...
+---
+[T2] testing/example_scripts/fixtures/custom_item/conftest.py | testing.example_scripts.fixtures.custom_item.conftest
+# module: testing.example_scripts.fixtures.custom_item.conftest
+class CustomItem(pytest.Item, pytest.File):
+def pytest_collect_file(path, parent): ...
+---
+[T2] doc/en/example/nonpython/conftest.py | doc.en.example.nonpython.conftest
+# module: doc.en.example.nonpython.conftest
+def pytest_collect_file(parent, path): ...
+class YamlFile(pytest.File):
+class YamlItem(pytest.Item):
+class YamlException(Exception):
+---
+# Preserved Dependencies
+EDGE sym_01e65a0de691d4f9 --contains[EXTRACTED]--> sym_5fb071b5d8f8dff1 @L1
+EDGE sym_1932402f42d223ac --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L3
+EDGE sym_45e8229a31d4ff1a --calls[EXTRACTED]--> sym_3d0b4c3f41b4cfc3 @L10
+EDGE sym_5b9169a2ca5c8c40 --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L1
+EDGE sym_5b9169a2ca5c8c40 --contains[EXTRACTED]--> sym_461d2ce9de92b8cf @L1
+EDGE sym_73d291aaf9a30b1a --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L1
+EDGE sym_73d291aaf9a30b1a --contains[EXTRACTED]--> sym_3d0b4c3f41b4cfc3 @L4
+EDGE sym_73d291aaf9a30b1a --contains[EXTRACTED]--> sym_45e8229a31d4ff1a @L9
+EDGE sym_ea705ebe8090a996 --imports[EXTRACTED]--> sym_2dadcb4992d1293a @L2
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

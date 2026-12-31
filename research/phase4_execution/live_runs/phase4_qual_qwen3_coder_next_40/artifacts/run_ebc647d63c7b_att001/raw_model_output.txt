@@ -1,0 +1,41 @@
+Looking at the issue, the problem is in the `_regexp_csv_transfomer` function in `pylint/config/argument.py`. The function uses `_csv_transformer` which splits on commas, but this breaks regular expressions that contain commas (like `(foo{1,3})`).
+
+The issue is that `_regexp_csv_transfomer` calls `_csv_transformer(value)` which splits the input string on commas, treating each comma-separated part as a separate regex pattern. However, when a regex contains commas (like quantifiers `{1,3}`), these commas get treated as separators.
+
+The fix is to modify `_regexp_csv_transfomer` to handle the case where commas are part of the regex pattern. Since the issue mentions that users should be able to use any valid regex, and the current implementation splits on all commas, we need a way to allow escaping commas or use a different approach.
+
+Looking at the code, the most minimal fix would be to change the transformer to not split on commas when they're part of a regex pattern. However, since we need to maintain backward compatibility (some users might want multiple regex patterns), we should look for a better solution.
+
+The best approach is to modify the `_regexp_csv_transfomer` to handle escaped commas. We can use a regex that splits on commas but not on escaped commas (commas preceded by a backslash).
+
+```diff
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 1234567..abcdefg 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -114,8 +114,13 @@ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
++    # Split on commas that are not escaped (not preceded by backslash)
++    # We need to handle escaped commas to allow regex patterns with commas
++    parts = []
++    current_part = ""
++    i = 0
++    while i < len(value):
++        if value[i] == "," and (i == 0 or value[i-1] != "\\"):
++            parts.append(current_part)
++            current_part = ""
++        else:
++            if value[i] == "\\" and i + 1 < len(value) and value[i+1] == ",":
++                current_part += ","
++                i += 1
++            else:
++                current_part += value[i]
++        i += 1
++    parts.append(current_part)
++    
++    for pattern in parts:
+         patterns.append(_regex_transformer(pattern))
+     return patterns
+```

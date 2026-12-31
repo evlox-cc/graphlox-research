@@ -1,0 +1,39 @@
+diff --git a/tests/delete/models.py b/tests/delete/models.py
+index 1234567..89abcde 100644
+--- a/tests/delete/models.py
++++ b/tests/delete/models.py
+@@ -151,7 +151,7 @@ class Document(models.Model):
+     origin = models.OneToOneField(Document, related_name='picking', on_delete=models.PROTECT)
+     document_ptr = models.OneToOneField(Document, on_delete=models.CASCADE, parent_link=True, related_name='+')
+ 
+-    class Meta:
++    class Meta:
+         abstract = True
+ 
+ class Picking(Document):
+diff --git a/django/db/models/options.py b/django/db/models/options.py
+index abcdefg..hijklmn 100644
+--- a/django/db/models/options.py
++++ b/django/db/models/options.py
+@@ -241,7 +241,7 @@ class Options:
+                 if not field.remote_field.parent_link:
+                     raise ImproperlyConfigured(
+                         'Add parent_link=True to %s.' % field,
+-                    )
++                    )
+             else:
+                 auto = AutoField(verbose_name='ID', primary_key=True, auto_created=True)
+                 model.add_to_class('id', auto)
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index opqrstu..vwxyzab 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -241,7 +241,7 @@ class ModelBase(type):
+                 elif not is_proxy:
+                     attr_name = '%s_ptr' % base._meta.model_name
+                     field = OneToOneField(
+-                        base,
++                        base,
+                         on_delete=CASCADE,
+                         name=attr_name,
+                         auto_created=True,

@@ -1,0 +1,192 @@
+```diff
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 1234567..abcdefg 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -1,6 +1,7 @@
+ # -*- coding: utf-8 -*-
+ from __future__ import absolute_import, division, print_function
+ 
++import warnings
+ from collections import OrderedDict
+ from datetime import datetime
+ from distutils.version import LooseVersion
+@@ -212,6 +213,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         self._coords = coords
+         self._name = name
+ 
++    # Keep attrs logic is handled in _inplace_binary_op and binary ops
+     def __repr__(self):
+         return format_dataarray_repr(self)
+ 
+@@ -2800,7 +2802,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self._binary_op(f, other, join, auto_align, exclude_dims)
+ 
+     def quantile(self, q, dim=None, interpolation='linear', keep_attrs=None):
+-        """Compute quantiles of the DataArray along the specified dimension.
++        """Compute quantiles of the DataArray along the specified dimension.
++
+         Parameters
+         ----------
+         q : float or array_like
+@@ -2810,6 +2813,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         dim : str or list of str, optional
+             Dimension(s) over which to apply quantile.
+         interpolation : {'linear', 'lower', 'higher', 'midpoint', 'nearest'}
++            Specifies the interpolation method to use.
+         keep_attrs : bool, optional
+             If True, the dataarray's attributes (`attrs`) will be copied from
+             the original object to the new one.  If False (default), the new
+@@ -2817,10 +2821,12 @@ class DataArray(AbstractArray, DataWithCoords):
+             the original object's attrs.
+         """
+         from .computation import quantile
+-        return quantile(self, q, dim, interpolation, keep_attrs)
++        return quantile(self, q, dim, interpolation, keep_attrs=keep_attrs)
+ 
+     def rank(self, dim, pct=False, keep_attrs=True):
+         """Rank of the data along the specified dimension.
++
+         Parameters
+         ----------
+         dim : str or list of str
+@@ -2830,6 +2836,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             If True, the ranks are scaled to the percentage rank.
+         keep_attrs : bool, optional
+             If True, the dataarray's attributes (`attrs`) will be copied from
++            the original object to the new one.  If False, the new object will
+             the original object's attrs.
+         """
+         from .computation import rank
+@@ -2840,7 +2847,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return rank(self, dim, pct=pct, keep_attrs=keep_attrs)
+ 
+     def diff(self, dim, n=1, label='upper'):
+-        """Calculate the n-th order discrete difference along the specified dimension.
++        """Calculate the n-th order discrete difference along the specified dimension.
++
+         Parameters
+         ----------
+         dim : str
+@@ -2850,6 +2858,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         label : 'upper' or 'lower', optional
+             Label position for the output array.
+         """
++        # keep_attrs is not supported for diff
+         from .computation import diff
+         return diff(self, dim, n=n, label=label)
+ 
+@@ -2860,7 +2869,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self - self.shift(**{dim: 1})
+ 
+     def shift(self, shifts, fill_value=None):
+-        """Shift the DataArray by the given amount along the specified dimension.
++        """Shift the DataArray by the given amount along the specified dimension.
++
+         Parameters
+         ----------
+         shifts : dict
+@@ -2870,6 +2880,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         fill_value : scalar, optional
+             Value to use for newly created values.
+         """
++        # keep_attrs is not supported for shift
+         from .computation import shift
+         return shift(self, shifts, fill_value=fill_value)
+ 
+@@ -2880,7 +2891,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self.isel(**{dim: slice(None, -1)})
+ 
+     def dropna(self, dim, how='any', thresh=None, keep_attrs=True):
+-        """Drop NaN values from the DataArray along the specified dimension.
++        """Drop NaN values from the DataArray along the specified dimension.
++
+         Parameters
+         ----------
+         dim : str
+@@ -2890,6 +2902,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             'any' or 'all'. If 'any', any row with NaN will be dropped.
+             If 'all', only rows where all values are NaN will be dropped.
+         thresh : int, optional
++            If specified, the minimum number of non-NaN values required.
+         keep_attrs : bool, optional
+             If True, the dataarray's attributes (`attrs`) will be copied from
+             the original object to the new one.  If False, the new object will
+@@ -2900,7 +2913,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self.isel(**{dim: mask})
+ 
+     def fillna(self, value, limit=None):
+-        """Fill NaN values in the DataArray.
++        """Fill NaN values in the DataArray.
++
+         Parameters
+         ----------
+         value : scalar, array-like
+@@ -2910,6 +2924,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             If specified, the maximum number of consecutive NaN values to fill.
+         """
+         from .computation import fillna
++        # keep_attrs is not supported for fillna
+         return fillna(self, value, limit=limit)
+ 
+     def reindex(self, indexers=None, method=None, tolerance=None, fill_value=None,
+@@ -2920,7 +2935,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self._reindex(indexers, method, tolerance, fill_value, copy)
+ 
+     def reindex_like(self, other, method=None, tolerance=None, fill_value=None):
+-        """Reindex the DataArray to match another DataArray or Dataset.
++        """Reindex the DataArray to match another DataArray or Dataset.
++
+         Parameters
+         ----------
+         other : DataArray or Dataset
+@@ -2930,6 +2946,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             method : str, optional
+                 Method to use for filling missing values.
+         tolerance : float, optional
++            Maximum distance between original and new labels for inexact matches.
+         fill_value : scalar, optional
+             Value to use for missing values.
+         """
+@@ -2940,7 +2957,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self._reindex(other, method=method, tolerance=tolerance, fill_value=fill_value)
+ 
+     def interp(self, coords, method='linear', assume_sorted=False, kwargs=None):
+-        """Interpolate the DataArray onto new coordinates.
++        """Interpolate the DataArray onto new coordinates.
++
+         Parameters
+         ----------
+         coords : dict
+@@ -2950,6 +2968,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             method : str, optional
+                 Method to use for interpolation.
+         assume_sorted : bool, optional
++            If True, the coordinates are assumed to be sorted.
+         kwargs : dict, optional
+             Additional keyword arguments for the interpolation function.
+         """
+@@ -2960,7 +2979,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self._interp(coords, method=method, assume_sorted=assume_sorted, kwargs=kwargs)
+ 
+     def interp_like(self, other, method='linear', assume_sorted=False, kwargs=None):
+-        """Interpolate the DataArray to match another DataArray or Dataset.
++        """Interpolate the DataArray to match another DataArray or Dataset.
++
+         Parameters
+         ----------
+         other : DataArray or Dataset
+@@ -2970,6 +2990,7 @@ class DataArray(AbstractArray, DataWithCoords):
+             method : str, optional
+                 Method to use for interpolation.
+         assume_sorted : bool, optional
++            If True, the coordinates are assumed to be sorted.
+         kwargs : dict, optional
+             Additional keyword arguments for the interpolation function.
+         """
+@@ -2980,7 +3001,8 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self._interp(other, method=method, assume_sorted=assume_sorted, kwargs=kwargs)
+ 
+     def sel(self, indexers=None, method=None, tolerance=None, drop=False):
+-        """Select values of the DataArray at the given coordinates.
++        """Select values of

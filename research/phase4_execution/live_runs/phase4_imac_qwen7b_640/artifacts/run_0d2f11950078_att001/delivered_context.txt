@@ -1,0 +1,344 @@
+# Repository: django/django
+# Task ID: django__django-16263
+
+## Issue Description
+Strip unused annotations from count queries
+Description
+	
+The query below produces a SQL statement that includes the Count('chapters'), despite not not being used in any filter operations.
+Book.objects.annotate(Count('chapters')).count()
+It produces the same results as:
+Book.objects.count()
+Django could be more intelligent about what annotations to include in the query produced by queryset.count(), stripping out any annotations that are not referenced by filters, other annotations or ordering. This should speed up calls to count() with complex annotations.
+There seems to be precedent for this: select_related calls are ignored with count() queries.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5a9646314feb6445
+---
+[UNRESOLVED_SYMBOL_MENTION: Book.objects]
+---
+[T2] django/db/models/expressions.py | django.db.models.expressions.Ref
+class Ref(Expression):
+    """Reference to column alias of the query. For example, Ref('sum_cost') in qs.annotate(sum_cost=Sum('cost')) query."""
+    def __init__(self, refs, source): ...
+---
+[T3] django/db/models/expressions.py L1173-L1174 | django.db.models.expressions.Ref.as_sql
+def as_sql(self, compiler, connection):
+        return connection.ops.quote_name(self.refs), []
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet
+class QuerySet(AltersData):
+    """Represent a lazy database lookup for a set of objects."""
+    def __init__(self, model=None, query=None, using=None, hints=None): ...
+---
+[T3] django/db/models/query.py L991-L995 | django.db.models.query.QuerySet.aupdate_or_create
+async def aupdate_or_create(self, defaults=None, **kwargs):
+        return await sync_to_async(self.update_or_create)(
+            defaults=defaults,
+            **kwargs,
+        )
+---
+[T3] django/db/models/query.py L1551-L1573 | django.db.models.query.QuerySet.select_related
+def select_related(self, *fields):
+        """
+        Return a new QuerySet instance that will select related objects.
+
+        If fields are specified, they must be ForeignKey fields and only those
+        related objects are included in the selection.
+
+        If select_related(None) is called, clear the list.
+        """
+        self._not_support_combined_queries("select_related")
+        if self._fields is not None:
+            raise TypeError(
+                "Cannot call select_related() after .values() or .values_list()"
+            )
+
+        obj = self._chain()
+        if fields == (None,):
+            obj.query.select_related = False
+        elif fields:
+            obj.query.add_select_related(fields)
+        else:
+            obj.query.select_related = True
+        return obj
+---
+[T3] django/db/models/query.py L1600-L1606 | django.db.models.query.QuerySet.annotate
+def annotate(self, *args, **kwargs):
+        """
+        Return a query set in which the returned objects have been annotated
+        with extra data or aggregations.
+        """
+        self._not_support_combined_queries("annotate")
+        return self._annotate(args, kwargs, select=True)
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._annotate
+class QuerySet(AltersData):
+    def _annotate(self, args, kwargs, select=True): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._chain
+class QuerySet(AltersData):
+    def _chain(self): ...
+---
+[T3] django/db/models/query.py L1975-L1980 | django.db.models.query.QuerySet._not_support_combined_queries
+def _not_support_combined_queries(self, operation_name):
+        if self.query.combinator:
+            raise NotSupportedError(
+                "Calling QuerySet.%s() after %s() is not supported."
+                % (operation_name, self.query.combinator)
+            )
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.Query
+class Query(BaseExpression):
+    """A single SQL query."""
+    alias_prefix = 'T'
+    empty_result_set_value = None
+    compiler = 'SQLCompiler'
+    default_cols = True
+    default_ordering = True
+    standard_ordering = True
+    filter_is_sticky = False
+    subquery = False
+    select = ()
+    group_by = None
+    order_by = ()
+    low_mark = 0
+    # ... (+23 more)
+    def __init__(self, model, alias_cols=True): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.Query.get_external_cols
+class Query(BaseExpression):
+    def get_external_cols(self): ...
+---
+[T3] django/db/models/sql/query.py L1150-L1158 | django.db.models.sql.query.Query.get_group_by_cols
+def get_group_by_cols(self, wrapper=None):
+        # If wrapper is referenced by an alias for an explicit GROUP BY through
+        # values() a reference to this expression and not the self must be
+        # returned to ensure external column references are not grouped against
+        # as well.
+        external_cols = self.get_external_cols()
+        if any(col.possibly_multivalued for col in external_cols):
+            return [wrapper or self]
+        return external_cols
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/autoreload.py L442-L464 | django.utils.autoreload.WatchmanReloader._watch_root
+def _watch_root(self, root):
+        # In practice this shouldn't occur, however, it's possible that a
+        # directory that doesn't exist yet is being watched. If it's outside of
+        # sys.path then this will end up a new root. How to handle this isn't
+        # clear: Not adding the root will likely break when subscribing to the
+        # changes, however, as this is currently an internal API,  no files
+        # will be being watched outside of sys.path. Fixing this by checking
+        # inside watch_glob() and watch_dir() is expensive, instead this could
+        # could fall back to the StatReloader if this case is detected? For
+        # now, watching its parent, if possible, is sufficient.
+        if not root.exists():
+            if not root.parent.exists():
+                logger.warning(
+                    "Unable to watch root dir %s as neither it or its parent exist.",
+                    root,
+                )
+                return
+            root = root.parent
+        result = self.client.query("watch-project", str(root.absolute()))
+        if "warning" in result:
+            logger.warning("Watchman warning: %s", result["warning"])
+        logger.debug("Watchman watch-project result: %s", result)
+        return result["watch"], result.get("relative_path")
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests
+class AggregationTests(TestCase):
+    ...
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests.test_aggregate_unmanaged_model_columns.assertQuerysetResults
+def assertQuerysetResults(queryset): ...
+---
+[T3] tests/aggregation_regress/tests.py L1680-L1691 | tests.aggregation_regress.tests.AggregationTests.test_name_expressions
+def test_name_expressions(self):
+        # Aggregates are spotted correctly from F objects.
+        # Note that Adrian's age is 34 in the fixtures, and he has one book
+        # so both conditions match one author.
+        qs = (
+            Author.objects.annotate(Count("book"))
+            .filter(Q(name="Peter Norvig") | Q(age=F("book__count") + 33))
+            .order_by("name")
+        )
+        self.assertQuerySetEqual(
+            qs, ["Adrian Holovaty", "Peter Norvig"], lambda b: b.name
+        )
+---
+[T3] tests/aggregation_regress/tests.py L1789-L1799 | tests.aggregation_regress.tests.AggregationTests.test_annotate_distinct_aggregate
+def test_annotate_distinct_aggregate(self):
+        # There are three books with rating of 4.0 and two of the books have
+        # the same price. Hence, the distinct removes one rating of 4.0
+        # from the results.
+        vals1 = (
+            Book.objects.values("rating", "price")
+            .distinct()
+            .aggregate(result=Sum("rating"))
+        )
+        vals2 = Book.objects.aggregate(result=Sum("rating") - Value(4.0))
+        self.assertEqual(vals1, vals2)
+---
+[T3] tests/model_inheritance/tests.py L579-L581 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referenced
+class Referenced(models.Model):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T3] tests/model_inheritance/tests.py L583-L590 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.AbstractReferent
+class AbstractReferent(models.Model):
+            reference = models.ForeignKey(
+                Referenced, models.CASCADE, related_name=related_name
+            )
+
+            class Meta:
+                app_label = "model_inheritance"
+                abstract = True
+---
+[T3] tests/model_inheritance/tests.py L592-L594 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T3] tests/model_inheritance/tests.py L598-L600 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "tests"
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries1Tests
+class Queries1Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L680-L689 | tests.queries.tests.Queries1Tests.test_tickets_5321_7070
+def test_tickets_5321_7070(self):
+        # Ordering columns must be included in the output columns. Note that
+        # this means results that might otherwise be distinct are not (if there
+        # are multiple values in the ordering cols), as in this example. This
+        # isn't a bug; it's a warning to be careful with the selection of
+        # ordering columns.
+        self.assertSequenceEqual(
+            Note.objects.values("misc").distinct().order_by("note", "-misc"),
+            [{"misc": "foo"}, {"misc": "bar"}, {"misc": "foo"}],
+        )
+---
+[T3] tests/queries/tests.py L691-L705 | tests.queries.tests.Queries1Tests.test_ticket4358
+def test_ticket4358(self):
+        # If you don't pass any fields to values(), relation fields are
+        # returned as "foo_id" keys, not "foo". For consistency, you should be
+        # able to pass "foo_id" in the fields list and have it work, too. We
+        # actually allow both "foo" and "foo_id".
+        # The *_id version is returned by default.
+        self.assertIn("note_id", ExtraInfo.objects.values()[0])
+        # You can also pass it in explicitly.
+        self.assertSequenceEqual(
+            ExtraInfo.objects.values("note_id"), [{"note_id": 1}, {"note_id": 2}]
+        )
+        # ...or use the field name.
+        self.assertSequenceEqual(
+            ExtraInfo.objects.values("note"), [{"note": 1}, {"note": 2}]
+        )
+---
+[T3] tests/queries/tests.py L911-L934 | tests.queries.tests.Queries1Tests.test_ticket9997
+def test_ticket9997(self):
+        # If a ValuesList or Values queryset is passed as an inner query, we
+        # make sure it's only requesting a single value and use that as the
+        # thing to select.
+        self.assertSequenceEqual(
+            Tag.objects.filter(
+                name__in=Tag.objects.filter(parent=self.t1).values("name")
+            ),
+            [self.t2, self.t3],
+        )
+
+        # Multi-valued values() and values_list() querysets should raise errors.
+        with self.assertRaisesMessage(
+            TypeError, "Cannot use multi-field values as a filter value."
+        ):
+            Tag.objects.filter(
+                name__in=Tag.objects.filter(parent=self.t1).values("name", "id")
+            )
+        with self.assertRaisesMessage(
+            TypeError, "Cannot use multi-field values as a filter value."
+        ):
+            Tag.objects.filter(
+                name__in=Tag.objects.filter(parent=self.t1).values_list("name", "id")
+            )
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries3Tests
+class Queries3Tests(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries5Tests
+class Queries5Tests(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries6Tests
+class Queries6Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L2095-L2099 | tests.queries.tests.Queries6Tests.test_nested_queries_sql
+def test_nested_queries_sql(self):
+        # Nested queries should not evaluate the inner query as part of constructing the
+        # SQL (so we should see a nested query here, indicated by two "SELECT" calls).
+        qs = Annotation.objects.filter(notes__in=Note.objects.filter(note="xyzzy"))
+        self.assertEqual(qs.query.get_compiler(qs.db).as_sql()[0].count("SELECT"), 2)
+---
+[T3] tests/queries/tests.py L2140-L2143 | tests.queries.tests.Queries6Tests.test_ticket3739
+def test_ticket3739(self):
+        # The all() method on querysets returns a copy of the queryset.
+        q1 = Tag.objects.order_by("name")
+        self.assertIsNot(q1, q1.all())
+---
+[T3] tests/queries/tests.py L2220-L2224 | tests.queries.tests.GeneratorExpressionTests
+class GeneratorExpressionTests(SimpleTestCase):
+    def test_ticket10432(self):
+        # Using an empty iterator as the rvalue for an "__in"
+        # lookup is legal.
+        self.assertCountEqual(Note.objects.filter(pk__in=iter(())), [])
+---
+[T2] tests/queries/tests.py | tests.queries.tests.NullJoinPromotionOrTest
+class NullJoinPromotionOrTest(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L3828-L3836 | tests.queries.tests.ReverseJoinTrimmingTest
+class ReverseJoinTrimmingTest(TestCase):
+    def test_reverse_trimming(self):
+        # We don't accidentally trim reverse joins - we can't know if there is
+        # anything on the other side of the join, so trimming reverse joins
+        # can't be done, ever.
+        t = Tag.objects.create()
+        qs = Tag.objects.filter(annotation__tag=t.pk)
+        self.assertIn("INNER JOIN", str(qs.query))
+        self.assertEqual(list(qs), [])
+---
+# Preserved Dependencies
+EDGE sym_13a8bb357a47952f --calls[EXTRACTED]--> sym_979f598648525fff @L1155
+EDGE sym_17f4f820899e1cf0 --contains[EXTRACTED]--> sym_3666bff3eabb3790 @L1173
+EDGE sym_319599ba2cdbb7f8 --calls[EXTRACTED]--> sym_199f3243d9ebd2dd @L1566
+EDGE sym_319599ba2cdbb7f8 --calls[EXTRACTED]--> sym_21335b4f0ad91c1c @L1560
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_116605364eceaf08 @L1680
+EDGE sym_66858aae607605db --contains[EXTRACTED]--> sym_2304f1aaa503e6cc @L1789
+EDGE sym_9273b19f38f872c6 --calls[EXTRACTED]--> sym_199f3243d9ebd2dd @L1633
+EDGE sym_975d24d1b6739b4f --contains[EXTRACTED]--> sym_2682e7a6dc3ab633 @L2140
+EDGE sym_975d24d1b6739b4f --contains[EXTRACTED]--> sym_39d881893e1781a8 @L2095
+EDGE sym_b575d80733c97554 --calls[EXTRACTED]--> sym_21335b4f0ad91c1c @L1605
+EDGE sym_b575d80733c97554 --calls[EXTRACTED]--> sym_9273b19f38f872c6 @L1606
+EDGE sym_c03e86cc6656e242 --contains[EXTRACTED]--> sym_16f279ea8dfaa2c7 @L911
+EDGE sym_c03e86cc6656e242 --contains[EXTRACTED]--> sym_219d1f62ecbdad12 @L691
+EDGE sym_c03e86cc6656e242 --contains[EXTRACTED]--> sym_fc2f63c5f21b54d4 @L680
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_199f3243d9ebd2dd @L1866
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_21335b4f0ad91c1c @L1975
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_2418a1441550c555 @L991
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_319599ba2cdbb7f8 @L1551
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_9273b19f38f872c6 @L1615
+EDGE sym_c8d535bcf335c647 --contains[EXTRACTED]--> sym_b575d80733c97554 @L1600
+EDGE sym_d5ea8963bb917849 --contains[EXTRACTED]--> sym_13a8bb357a47952f @L1150
+EDGE sym_d5ea8963bb917849 --contains[EXTRACTED]--> sym_979f598648525fff @L1142
+EDGE sym_f4b0f4eb8ab0b8e8 --contains[EXTRACTED]--> sym_47963a1a80473714 @L442
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,122 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/models/fields/related_lookups.py",
+      "django/db/models/sql/query.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 19464.31,
+    "query_ms": 1021.68,
+    "rendered_context": "FILE: django/contrib/admin/helpers.py (python)\nSYMBOL: django.contrib.admin.helpers.InlineAdminFormSet.fields\nTYPE: method\nLINES: 382-422 (context: 379-425)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 25ffc24c7c849f541ddeb8df675b5ae08df685d52acc8e7bd42df21261cda1c1\nREASON: Matched terms: django, fields, py, set\nSOURCE:\n 379 |                 model_admin=self.opts,\n 380 |             )\n 381 | \n 382 |     def fields(self):\n 383 |         fk = getattr(self.formset, \"fk\", None)\n 384 |         empty_form = self.formset.empty_form\n 385 |         meta_labels = empty_form._meta.labels or {}\n 386 |         meta_help_texts = empty_form._meta.help_texts or {}\n 387 |         for i, field_name in enumerate(flatten_fieldsets(self.fieldsets)):\n 388 |             if fk and fk.name == field_name:\n 389 |                 continue\n 390 |             if not self.has_change_permission or field_name in self.readonly_fields:\n 391 |                 form_field = empty_form.fields.get(field_name)\n 392 |                 widget_is_hidden = False\n 393 |                 if form_field is not None:\n 394 |                     widget_is_hidden = form_field.widget.is_hidden\n 395 |                 yield {\n 396 |                     \"name\": field_name,\n 397 |                     \"label\": meta_labels.get(field_name)\n 398 |                     or label_for_field(\n 399 |                         field_name,\n 400 |                         self.opts.model,\n 401 |                         self.opts,\n 402 |                         form=empty_form,\n 403 |                     ),\n 404 |                     \"widget\": {\"is_hidden\": widget_is_hidden},\n 405 |                     \"required\": False,\n 406 |                     \"help_text\": meta_help_texts.get(field_name)\n 407 |                     or help_text_for_field(field_name, self.opts.model),\n 408 |                 }\n 409 |             else:\n 410 |                 form_field = empty_form.fields[field_name]\n 411 |                 label = form_field.label\n 412 |                 if label is None:\n 413 |                     label = label_for_field(\n 414 |                         field_name, self.opts.model, self.opts, form=empty_form\n 415 |                     )\n 416 |                 yield {\n 417 |                     \"name\": field_name,\n 418 |                     \"label\": label,\n 419 |                     \"widget\": form_field.widget,\n 420 |                     \"required\": form_field.required,\n 421 |                     \"help_text\": form_field.help_text,\n 422 |                 }\n 423 | \n 424 |     def inline_formset_data(self):\n 425 |         verbose_name = self.opts.verbose_name\n---\nFILE: django/contrib/contenttypes/fields.py (python)\nSYMBOL: django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.add\nTYPE: method\nLINES: 659-693 (context: 656-696)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 9201adaef9a3dfeab667b6500b76eaaa7e1095312d467473c9ca278b7aa4c8a2\nREASON: Matched terms: add, django, fields, py\nSOURCE:\n 656 |                 False,\n 657 |             )\n 658 | \n 659 |         def add(self, *objs, bulk=True):\n 660 |             self._remove_prefetched_objects()\n 661 |             db = router.db_for_write(self.model, instance=self.instance)\n 662 | \n 663 |             def check_and_update_obj(obj):\n 664 |                 if not isinstance(obj, self.model):\n 665 |                     raise TypeError(\n 666 |                         \"'%s' instance expected, got %r\"\n 667 |                         % (self.model._meta.object_name, obj)\n 668 |                     )\n 669 |                 setattr(obj, self.content_type_field_name, self.content_type)\n 670 |                 setattr(obj, self.object_id_field_name, self.pk_val)\n 671 | \n 672 |             if bulk:\n 673 |                 pks = []\n 674 |                 for obj in objs:\n 675 |                     if obj._state.adding or obj._state.db != db:\n 676 |                         raise ValueError(\n 677 |                             \"%r instance isn't saved. Use bulk=False or save \"\n 678 |                             \"the object first.\" % obj\n 679 |                         )\n 680 |                     check_and_update_obj(obj)\n 681 |                     pks.append(obj.pk)\n 682 | \n 683 |                 self.model._base_manager.using(db).filter(pk__in=pks).update(\n 684 |                     **{\n 685 |                         self.content_type_field_name: self.content_type,\n 686 |                         self.object_id_field_name: self.pk_val,\n 687 |                     }\n 688 |                 )\n 689 |             else:\n 690 |                 with transaction.atomic(using=db, savepoint=False):\n 691 |                     for obj in objs:\n 692 |                         check_and_update_obj(obj)\n 693 |                         obj.save()\n 694 | \n 695 |         add.alters_data = True\n 696 | \n---\nFILE: django/contrib/contenttypes/fields.py (python)\nSYMBOL: django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.clear\nTYPE: method\nLINES: 704-705 (context: 701-708)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 9201adaef9a3dfeab667b6500b76eaaa7e1095312d467473c9ca278b7aa4c8a2\nREASON: Matched terms: clear, django, fields, py\nSOURCE:\n 701 | \n 702 |         remove.alters_data = True\n 703 | \n 704 |         def clear(self, *, bulk=True):\n 705 |             self._clear(self, bulk)\n 706 | \n 707 |         clear.alters_data = True\n 708 | \n---\nFILE: django/contrib/contenttypes/fields.py (python)\nSYMBOL: django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.set\nTYPE: method\nLINES: 724-744 (context: 721-747)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 9201adaef9a3dfeab667b6500b76eaaa7e1095312d467473c9ca278b7aa4c8a2\nREASON: Matched terms: django, fields, py, set\nSOURCE:\n 721 | \n 722 |         _clear.alters_data = True\n 723 | \n 724 |         def set(self, objs, *, bulk=True, clear=False):\n 725 |             # Force evaluation of `objs` in case it's a queryset whose value\n 726 |             # could be affected by `manager.clear()`. Refs #19816.\n 727 |             objs = tuple(objs)\n 728 | \n 729 |             db = router.db_for_write(self.model, instance=self.instance)\n 730 |             with transaction.atomic(using=db, savepoint=False):\n 731 |                 if clear:\n 732 |                     self.clear()\n 733 |                     self.add(*objs, bulk=bulk)\n 734 |                 else:\n 735 |                     old_objs = set(self.using(db).all())\n 736 |                     new_objs = []\n 737 |                     for obj in objs:\n 738 |                         if obj in old_objs:\n 739 |                             old_objs.remove(obj)\n 740 |                         else:\n 741 |                             new_objs.append(obj)\n 742 | \n 743 |                     self.remove(*old_objs)\n 744 |                     self.add(*new_objs, bulk=bulk)\n 745 | \n 746 |         set.alters_data = True\n 747 | \n---\nFILE: django/core/cache/backends/db.py (python)\nSYMBOL: django.core.cache.backends.db.DatabaseCache.add\nTYPE: method\nLINES: 105-107 (context: 102-110)\nPROVENANCE: disk_verified | FRESH: True | SHA256: fd1c5eed586fe215c547ebe41ee45f323034d613553c073ea993cf124d1fcaf4\nREASON: Matched terms: add, db, django, py\nSOURCE:\n 102 |         key = self.make_and_validate_key(key, version=version)\n 103 |         self._base_set(\"set\", key, value, timeout)\n 104 | \n 105 |     def add(self, key, value, timeout=DEFAULT_TIMEOUT, version=None):\n 106 |         key = self.make_and_validate_key(key, version=version)\n 107 |         return self._base_set(\"add\", key, value, timeout)\n 108 | \n 109 |     def touch(self, key, timeout=DEFAULT_TIMEOUT, version=None):\n 110 |         key = self.make_and_validate_key(key, version=version)",
+    "selected_files": [
+      "django/contrib/admin/helpers.py",
+      "django/contrib/contenttypes/fields.py",
+      "django/core/cache/backends/db.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 425,
+        "context_start_line": 379,
+        "end_line": 422,
+        "file_path": "django/contrib/admin/helpers.py",
+        "file_sha256": "25ffc24c7c849f541ddeb8df675b5ae08df685d52acc8e7bd42df21261cda1c1",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_39cde3b9ccb14cde",
+        "qualified_name": "django.contrib.admin.helpers.InlineAdminFormSet.fields",
+        "reason": "Matched terms: django, fields, py, set",
+        "score": 1.08,
+        "start_line": 382
+      },
+      {
+        "context_end_line": 696,
+        "context_start_line": 656,
+        "end_line": 693,
+        "file_path": "django/contrib/contenttypes/fields.py",
+        "file_sha256": "9201adaef9a3dfeab667b6500b76eaaa7e1095312d467473c9ca278b7aa4c8a2",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_8a112bfb8f01eb53",
+        "qualified_name": "django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.add",
+        "reason": "Matched terms: add, django, fields, py",
+        "score": 1.08,
+        "start_line": 659
+      },
+      {
+        "context_end_line": 708,
+        "context_start_line": 701,
+        "end_line": 705,
+        "file_path": "django/contrib/contenttypes/fields.py",
+        "file_sha256": "9201adaef9a3dfeab667b6500b76eaaa7e1095312d467473c9ca278b7aa4c8a2",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_936b3db9b304670a",
+        "qualified_name": "django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.clear",
+        "reason": "Matched terms: clear, django, fields, py",
+        "score": 1.08,
+        "start_line": 704
+      },
+      {
+        "context_end_line": 747,
+        "context_start_line": 721,
+        "end_line": 744,
+        "file_path": "django/contrib/contenttypes/fields.py",
+        "file_sha256": "9201adaef9a3dfeab667b6500b76eaaa7e1095312d467473c9ca278b7aa4c8a2",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_8e5a43ecdcde2122",
+        "qualified_name": "django.contrib.contenttypes.fields.create_generic_related_manager.GenericRelatedObjectManager.set",
+        "reason": "Matched terms: django, fields, py, set",
+        "score": 1.08,
+        "start_line": 724
+      },
+      {
+        "context_end_line": 110,
+        "context_start_line": 102,
+        "end_line": 107,
+        "file_path": "django/core/cache/backends/db.py",
+        "file_sha256": "fd1c5eed586fe215c547ebe41ee45f323034d613553c073ea993cf124d1fcaf4",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_4f0b8cddfb8c0e36",
+        "qualified_name": "django.core.cache.backends.db.DatabaseCache.add",
+        "reason": "Matched terms: add, db, django, py",
+        "score": 1.08,
+        "start_line": 105
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1944,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-16032__B_graphlox_v26__b2000",
+  "split": "development",
+  "task_id": "django__django-16032",
+  "timestamp_utc": "2026-12-27T20:19:06.592344+00:00",
+  "token_budget": 2000
+}

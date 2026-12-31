@@ -1,0 +1,60 @@
+diff --git a/django/db/backends/base/operations.py b/django/db/backends/base/operations.py
+--- a/django/db/backends/base/operations.py
++++ b/django/db/backends/base/operations.py
+@@ -400,7 +400,7 @@ class BaseDatabaseOperations:
+         """Execute a list of SQL statements to flush the database."""
+         with transaction.atomic(using=self.connection.alias, savepoint=self.connection.features.can_rollback_ddl):
+             with self.connection.cursor() as cursor:
+-                for sql in sql_list:
++                for sql in sql_list:
+                     cursor.execute(sql)
+diff --git a/django/db/backends/dummy/base.py b/django/db/backends/dummy/base.py
+--- a/django/db/backends/dummy/base.py
++++ b/django/db/backends/dummy/base.py
+@@ -27,7 +27,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+     quote_name = complain
+diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py
+--- a/django/db/backends/mysql/operations.py
++++ b/django/db/backends/mysql/operations.py
+@@ -10,7 +10,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+     def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
+         """Flush the database."""
+         with transaction.atomic(using=self.connection.alias, savepoint=self.connection.features.can_rollback_ddl):
+-            with self.connection.cursor() as cursor:
++            with self.connection.cursor() as cursor:
+                 for sql in sql_list:
+                     cursor.execute(sql)
+diff --git a/django/db/backends/postgresql/operations.py b/django/db/backends/postgresql/operations.py
+--- a/django/db/backends/postgresql/operations.py
++++ b/django/db/backends/postgresql/operations.py
+@@ -10,7 +10,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+     def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
+         """Flush the database."""
+         with transaction.atomic(using=self.connection.alias, savepoint=self.connection.features.can_rollback_ddl):
+-            with self.connection.cursor() as cursor:
++            with self.connection.cursor() as cursor:
+                 for sql in sql_list:
+                     cursor.execute(sql)
+diff --git a/django/db/backends/sqlite3/operations.py b/django/db/backends/sqlite3/operations.py
+--- a/django/db/backends/sqlite3/operations.py
++++ b/django/db/backends/sqlite3/operations.py
+@@ -10,7 +10,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+     def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False):
+         """Flush the database."""
+         with transaction.atomic(using=self.connection.alias, savepoint=self.connection.features.can_rollback_ddl):
+-            with self.connection.cursor() as cursor:
++            with self.connection.cursor() as cursor:
+                 for sql in sql_list:
+                     cursor.execute(sql)
+diff --git a/django/db/transaction.py b/django/db/transaction.py
+--- a/django/db/transaction.py
++++ b/django/db/transaction.py
+@@ -39,7 +39,7 @@ def atomic(using=None, savepoint=True):
+     """Decorator that activates a transaction around the call to the method it decorates."""
+     def _decorator(func):
+         @wraps(func)
+-        def _wrapped(*args, **kwargs):
++        def _wrapped(*args, **kwargs):
+             with transaction.atomic(using=using, savepoint=savepoint):
+                 return func(*args, **kwargs)
+         return _wrapped

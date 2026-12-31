@@ -1,0 +1,66 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "src/_pytest/python.py",
+      "src/_pytest/unittest.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.25,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 0.2
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 737.15,
+    "query_ms": 90.29,
+    "rendered_context": "FILE: testing/test_unittest.py (python)\nLINES: 1261-1320\nSCORE: 74.0735\nSOURCE:\n1261 |     \"\"\"Async functions in plain unittest.TestCase subclasses are not supported without plugins.\n1262 | \n1263 |     This test exists here to avoid introducing this support by accident, leading users\n1264 |     to expect that it works, rather than doing so intentionally as a feature.\n1265 | \n1266 |     See https://github.com/pytest-dev/pytest-asyncio/issues/180 for more context.\n1267 |     \"\"\"\n1268 |     pytester.copy_example(\"unittest/test_unittest_plain_async.py\")\n1269 |     result = pytester.runpytest_subprocess()\n1270 |     if hasattr(sys, \"pypy_version_info\"):\n1271 |         # in PyPy we can't reliable get the warning about the coroutine not being awaited,\n1272 |         # because it depends on the coroutine being garbage collected; given that\n1273 |         # we are running in a subprocess, that's difficult to enforce\n1274 |         expected_lines = [\"*1 passed*\"]\n1275 |     else:\n1276 |         expected_lines = [\n1277 |             \"*RuntimeWarning: coroutine * was never awaited\",\n1278 |             \"*1 passed*\",\n1279 |         ]\n1280 |     result.stdout.fnmatch_lines(expected_lines)\n1281 | \n1282 | \n1283 | @pytest.mark.skipif(\n1284 |     sys.version_info < (3, 8), reason=\"Feature introduced in Python 3.8\"\n1285 | )\n1286 | def test_do_class_cleanups_on_success(pytester: Pytester) -> None:\n1287 |     testpath = pytester.makepyfile(\n1288 |         \"\"\"\n1289 |         import unittest\n1290 |         class MyTestCase(unittest.TestCase):\n1291 |             values = []\n1292 |             @classmethod\n1293 |             def setUpClass(cls):\n1294 |                 def cleanup():\n1295 |                     cls.values.append(1)\n1296 |                 cls.addClassCleanup(cleanup)\n1297 |             def test_one(self):\n1298 |                 pass\n1299 |             def test_two(self):\n1300 |                 pass\n1301 |         def test_cleanup_called_exactly_once():\n1302 |             assert MyTestCase.values == [1]\n1303 |     \"\"\"\n1304 |     )\n1305 |     reprec = pytester.inline_run(testpath)\n1306 |     passed, skipped, failed = reprec.countoutcomes()\n1307 |     assert failed == 0\n1308 |     assert passed == 3\n1309 | \n1310 | \n1311 | @pytest.mark.skipif(\n1312 |     sys.version_info < (3, 8), reason=\"Feature introduced in Python 3.8\"\n1313 | )\n1314 | def test_do_class_cleanups_on_setupclass_failure(pytester: Pytester) -> None:\n1315 |     testpath = pytester.makepyfile(\n1316 |         \"\"\"\n1317 |         import unittest\n1318 |         class MyTestCase(unittest.TestCase):\n1319 |             values = []\n1320 |             @classmethod\n---\nFILE: src/_pytest/fixtures.py (python)\nLINES: 1291-1350\nSCORE: 72.1806\nSOURCE:\n1291 |     invocation ahead of running tests: test modules or classes can use the\n1292 |     ``pytest.mark.usefixtures(fixturename)`` marker.\n1293 | \n1294 |     Test functions can directly use fixture names as input arguments in which\n1295 |     case the fixture instance returned from the fixture function will be\n1296 |     injected.\n1297 | \n1298 |     Fixtures can provide their values to test functions using ``return`` or\n1299 |     ``yield`` statements. When using ``yield`` the code block after the\n1300 |     ``yield`` statement is executed as teardown code regardless of the test\n1301 |     outcome, and must yield exactly once.\n1302 | \n1303 |     :param scope:\n1304 |         The scope for which this fixture is shared; one of ``\"function\"``\n1305 |         (default), ``\"class\"``, ``\"module\"``, ``\"package\"`` or ``\"session\"``.\n1306 | \n1307 |         This parameter may also be a callable which receives ``(fixture_name, config)``\n1308 |         as parameters, and must return a ``str`` with one of the values mentioned above.\n1309 | \n1310 |         See :ref:`dynamic scope` in the docs for more information.\n1311 | \n1312 |     :param params:\n1313 |         An optional list of parameters which will cause multiple invocations\n1314 |         of the fixture function and all of the tests using it. The current\n1315 |         parameter is available in ``request.param``.\n1316 | \n1317 |     :param autouse:\n1318 |         If True, the fixture func is activated for all tests that can see it.\n1319 |         If False (the default), an explicit reference is needed to activate\n1320 |         the fixture.\n1321 | \n1322 |     :param ids:\n1323 |         List of string ids each corresponding to the params so that they are\n1324 |         part of the test id. If no ids are provided they will be generated\n1325 |         automatically from the params.\n1326 | \n1327 |     :param name:\n1328 |         The name of the fixture. This defaults to the name of the decorated\n1329 |         function. If a fixture is used in the same module in which it is\n1330 |         defined, the function name of the fixture will be shadowed by the\n1331 |         function arg that requests the fixture; one way to resolve this is to\n1332 |         name the decorated function ``fixture_<fixturename>`` and then use\n1333 |         ``@pytest.fixture(name='<fixturename>')``.\n1334 |     \"\"\"\n1335 |     fixture_marker = FixtureFunctionMarker(\n1336 |         scope=scope,\n1337 |         params=params,\n1338 |         autouse=autouse,\n1339 |         ids=ids,\n1340 |         name=name,\n1341 |     )\n1342 | \n1343 |     # Direct decoration.\n1344 |     if fixture_function:\n1345 |         return fixture_marker(fixture_function)\n1346 | \n1347 |     return fixture_marker\n1348 | \n1349 | \n1350 | def yield_fixture(\n---\nFILE: testing/test_unittest.py (python)\nLINES: 181-240\nSCORE: 66.8962\nSOURCE:\n 181 |                 self.assertEqual(MyTestCase.values, [None])\n 182 |     \"\"\"\n 183 |     )\n 184 |     reprec = pytester.inline_run(testpath)\n 185 |     passed, skipped, failed = reprec.countoutcomes()\n 186 |     assert failed == 0, failed\n 187 |     assert passed == 2\n 188 |     assert passed + skipped + failed == 2\n 189 | \n 190 | \n 191 | def test_teardown_issue1649(pytester: Pytester) -> None:\n 192 |     \"\"\"\n 193 |     Are TestCase objects cleaned up? Often unittest TestCase objects set\n 194 |     attributes that are large and expensive during setUp.\n 195 | \n 196 |     The TestCase will not be cleaned up if the test fails, because it\n 197 |     would then exist in the stackframe.\n 198 |     \"\"\"\n 199 |     testpath = pytester.makepyfile(\n 200 |         \"\"\"\n 201 |         import unittest\n 202 |         class TestCaseObjectsShouldBeCleanedUp(unittest.TestCase):\n 203 |             def setUp(self):\n 204 |                 self.an_expensive_object = 1\n 205 |             def test_demo(self):\n 206 |                 pass\n 207 | \n 208 |     \"\"\"\n 209 |     )\n 210 |     pytester.inline_run(\"-s\", testpath)\n 211 |     gc.collect()\n 212 |     for obj in gc.get_objects():\n 213 |         assert type(obj).__name__ != \"TestCaseObjectsShouldBeCleanedUp\"\n 214 | \n 215 | \n 216 | def test_unittest_skip_issue148(pytester: Pytester) -> None:\n 217 |     testpath = pytester.makepyfile(\n 218 |         \"\"\"\n 219 |         import unittest\n 220 | \n 221 |         @unittest.skip(\"hello\")\n 222 |         class MyTestCase(unittest.TestCase):\n 223 |             @classmethod\n 224 |             def setUpClass(self):\n 225 |                 xxx\n 226 |             def test_one(self):\n 227 |                 pass\n 228 |             @classmethod\n 229 |             def tearDownClass(self):\n 230 |                 xxx\n 231 |     \"\"\"\n 232 |     )\n 233 |     reprec = pytester.inline_run(testpath)\n 234 |     reprec.assertoutcome(skipped=1)\n 235 | \n 236 | \n 237 | def test_method_and_teardown_failing_reporting(pytester: Pytester) -> None:\n 238 |     pytester.makepyfile(\n 239 |         \"\"\"\n 240 |         import unittest",
+    "selected_files": [
+      "src/_pytest/fixtures.py",
+      "testing/test_unittest.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1320,
+        "file_path": "testing/test_unittest.py",
+        "qualified_name": "testing/test_unittest.py:1261-1320",
+        "score": 74.0735,
+        "start_line": 1261
+      },
+      {
+        "end_line": 1350,
+        "file_path": "src/_pytest/fixtures.py",
+        "qualified_name": "src/_pytest/fixtures.py:1291-1350",
+        "score": 72.1806,
+        "start_line": 1291
+      },
+      {
+        "end_line": 240,
+        "file_path": "testing/test_unittest.py",
+        "qualified_name": "testing/test_unittest.py:181-240",
+        "score": 66.8962,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1984
+  },
+  "run_id": "pytest-dev__pytest-8399__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "pytest-dev__pytest-8399",
+  "timestamp_utc": "2026-12-27T20:25:53.252458+00:00",
+  "token_budget": 2000
+}

@@ -1,0 +1,76 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 12,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/forms/boundfield.py",
+      "django/forms/forms.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 18386.28,
+    "query_ms": 1164.5,
+    "rendered_context": "FILE: django/forms/fields.py (python)\nSYMBOL: django.forms.fields.MultiValueField.clean\nTYPE: method\nLINES: 1000-1052 (context: 997-1055)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 30bff2133ce868aa460f17ba28214936e286e73985affb82b53b55945a527ef8\nREASON: Matched terms: clean, field, fields, value\nSOURCE:\n 997 |     def validate(self, value):\n 998 |         pass\n 999 | \n1000 |     def clean(self, value):\n1001 |         \"\"\"\n1002 |         Validate every value in the given list. A value is validated against\n1003 |         the corresponding Field in self.fields.\n1004 | \n1005 |         For example, if this MultiValueField was instantiated with\n1006 |         fields=(DateField(), TimeField()), clean() would call\n1007 |         DateField.clean(value[0]) and TimeField.clean(value[1]).\n1008 |         \"\"\"\n1009 |         clean_data = []\n1010 |         errors = []\n1011 |         if self.disabled and not isinstance(value, list):\n1012 |             value = self.widget.decompress(value)\n1013 |         if not value or isinstance(value, (list, tuple)):\n1014 |             if not value or not [v for v in value if v not in self.empty_values]:\n1015 |                 if self.required:\n1016 |                     raise ValidationError(self.error_messages['required'], code='required')\n1017 |                 else:\n1018 |                     return self.compress([])\n1019 |         else:\n1020 |             raise ValidationError(self.error_messages['invalid'], code='invalid')\n1021 |         for i, field in enumerate(self.fields):\n1022 |             try:\n1023 |                 field_value = value[i]\n1024 |             except IndexError:\n1025 |                 field_value = None\n1026 |             if field_value in self.empty_values:\n1027 |                 if self.require_all_fields:\n1028 |                     # Raise a 'required' error if the MultiValueField is\n1029 |                     # required and any field is empty.\n1030 |                     if self.required:\n1031 |                         raise ValidationError(self.error_messages['required'], code='required')\n1032 |                 elif field.required:\n1033 |                     # Otherwise, add an 'incomplete' error to the list of\n1034 |                     # collected errors and skip field cleaning, if a required\n1035 |                     # field is empty.\n1036 |                     if field.error_messages['incomplete'] not in errors:\n1037 |                         errors.append(field.error_messages['incomplete'])\n1038 |                     continue\n1039 |             try:\n1040 |                 clean_data.append(field.clean(field_value))\n1041 |             except ValidationError as e:\n1042 |                 # Collect all validation errors in a single list, which we'll\n1043 |                 # raise at the end of clean(), rather than raising a single\n1044 |                 # exception for the first error we encounter. Skip duplicates.\n1045 |                 errors.extend(m for m in e.error_list if m not in errors)\n1046 |         if errors:\n1047 |             raise ValidationError(errors)\n1048 | \n1049 |         out = self.compress(clean_data)\n1050 |         self.validate(out)\n1051 |         self.run_validators(out)\n1052 |         return out\n1053 | \n1054 |     def compress(self, data_list):\n1055 |         \"\"\"\n---\nFILE: tests/decorators/tests.py (python)\nSYMBOL: tests.decorators.tests.MethodDecoratorTests.test_preserve_attributes.TestMethodAndClass.method\nTYPE: method\nLINES: 244-246 (context: 241-249)\nPROVENANCE: disk_verified | FRESH: True | SHA256: f29399dc97f1e729b869703f151b6fb71f0d9cd54530cb2020637ee31d87baeb\nREASON: Matched terms: and, class, method, test\nSOURCE:\n 241 |         @method_decorator(myattr_dec_m, \"method\")\n 242 |         class TestMethodAndClass:\n 243 |             @method_decorator(myattr2_dec_m)\n 244 |             def method(self):\n 245 |                 \"A method\"\n 246 |                 pass\n 247 | \n 248 |         # Decorate using an iterable of function decorators.\n 249 |         @method_decorator((myattr_dec, myattr2_dec), 'method')",
+    "selected_files": [
+      "django/forms/fields.py",
+      "tests/decorators/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 1055,
+        "context_start_line": 997,
+        "end_line": 1052,
+        "file_path": "django/forms/fields.py",
+        "file_sha256": "30bff2133ce868aa460f17ba28214936e286e73985affb82b53b55945a527ef8",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_cafcf31153b73ff7",
+        "qualified_name": "django.forms.fields.MultiValueField.clean",
+        "reason": "Matched terms: clean, field, fields, value",
+        "score": 1.08,
+        "start_line": 1000
+      },
+      {
+        "context_end_line": 249,
+        "context_start_line": 241,
+        "end_line": 246,
+        "file_path": "tests/decorators/tests.py",
+        "file_sha256": "f29399dc97f1e729b869703f151b6fb71f0d9cd54530cb2020637ee31d87baeb",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_44a8b86587be6e09",
+        "qualified_name": "tests.decorators.tests.MethodDecoratorTests.test_preserve_attributes.TestMethodAndClass.method",
+        "reason": "Matched terms: and, class, method, test",
+        "score": 1.08,
+        "start_line": 244
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 970,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "django__django-14631__B_graphlox_v26__b1000",
+  "split": "final_heldout",
+  "task_id": "django__django-14631",
+  "timestamp_utc": "2026-12-27T20:16:09.348062+00:00",
+  "token_budget": 1000
+}

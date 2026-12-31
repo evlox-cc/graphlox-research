@@ -1,0 +1,33 @@
+diff --git a/sympy/assumptions/ask.py b/sympy/assumptions/ask.py
+--- a/sympy/assumptions/ask.py
++++ b/sympy/assumptions/ask.py
+@@ -100,6 +100,7 @@ class AssumptionKeys(object):
+     @predicate_memo
+     def even(self):
+         return self._ask('even', expr)
++        return self._ask('finite', expr) and self._ask('even', expr)
+ 
+     @predicate_memo
+     def odd(self):
+diff --git a/sympy/assumptions/tests/test_query.py b/sympy/assumptions/tests/test_query.py
+--- a/sympy/assumptions/tests/test_query.py
++++ b/sympy/assumptions/tests/test_query.py
+@@ -100,6 +100,7 @@ def test_even():
+     assert ask(Q.even(x), Q.even(x)) == True
+     assert ask(Q.even(x), Q.odd(x)) == False
+     assert ask(Q.even(x), Q.real(x)) == None
++    assert ask(Q.even(x), Q.finite(x)) == None
+     assert ask(Q.even(x), Q.integer(x)) == None
+     assert ask(Q.even(x), Q.prime(x)) == None
+     assert ask(Q.even(x), Q.commutative(x)) == None
+diff --git a/sympy/core/tests/test_arit.py b/sympy/core/tests/test_arit.py
+--- a/sympy/core/tests/test_arit.py
++++ b/sympy/core/tests/test_arit.py
+@@ -100,6 +100,7 @@ def test_even():
+     assert ask(Q.even(x), Q.even(x)) == True
+     assert ask(Q.even(x), Q.odd(x)) == False
+     assert ask(Q.even(x), Q.real(x)) == None
++    assert ask(Q.even(x), Q.finite(x)) == None
+     assert ask(Q.even(x), Q.integer(x)) == None
+     assert ask(Q.even(x), Q.prime(x)) == None
+     assert ask(Q.even(x), Q.commutative(x)) == None

@@ -1,0 +1,86 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-14248
+
+## Issue Description
+The difference of MatrixSymbols prints as a sum with (-1) coefficient
+Internally, differences like a-b are represented as the sum of a with `(-1)*b`, but they are supposed to print like a-b. This does not happen with MatrixSymbols. I tried three printers: str, pretty, and latex: 
+```
+from sympy import *
+A = MatrixSymbol('A', 2, 2)
+B = MatrixSymbol('B', 2, 2)
+print(A - A*B - B)
+pprint(A - A*B - B)
+latex(A - A*B - B)
+```
+Output:
+```
+(-1)*B + (-1)*A*B + A
+-B + -A⋅B + A
+'-1 B + -1 A B + A'
+```
+
+Based on a [Stack Overflow post](https://stackoverflow.com/q/48826611)
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: (-1)*b (not found in graph)]
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices
+# module: sympy.assumptions.handlers.matrices
+def _Factorization(predicate, expr, assumptions): ...
+class AskSquareHandler(CommonHandler):
+class AskSymmetricHandler(CommonHandler):
+class AskInvertibleHandler(CommonHandler):
+class AskOrthogonalHandler(CommonHandler):
+class AskUnitaryHandler(CommonHandler):
+class AskFullRankHandler(CommonHandler):
+class AskPositiveDefiniteHandler(CommonHandler):
+class AskUpperTriangularHandler(CommonHandler):
+class AskLowerTriangularHandler(CommonHandler):
+class AskDiagonalHandler(CommonHandler):
+def BM_elements(predicate, expr, assumptions): ...
+def MS_elements(predicate, expr, assumptions): ...
+def MatMul_elements(matrix_predicate, scalar_predicate, expr, assumptions): ...
+class AskIntegerElementsHandler(CommonHandler):
+class AskRealElementsHandler(CommonHandler):
+class AskComplexElementsHandler(CommonHandler):
+---
+[T2] sympy/matrices/expressions/matexpr.py | sympy.matrices.expressions.matexpr.MatrixSymbol
+class MatrixSymbol(MatrixExpr):
+    def __new__(cls, name, n, m): ...
+    def _hashable_content(self): ...
+    @property
+        def shape(self): ...
+    @property
+        def name(self): ...
+    def _eval_subs(self, old, new):
+            # only do substitutions in shape: ...
+    def __call__(self, *args): ...
+    def _entry(self, i, j, **kwargs): ...
+    @property
+        def free_symbols(self): ...
+    def doit(self, **hints): ...
+    def _eval_simplify(self, **kwargs): ...
+---
+[T2] sympy/logic/boolalg.py | sympy.logic.boolalg.conjuncts
+def conjuncts(expr): ...
+---
+[T2] sympy/logic/tests/test_boolalg.py | sympy.logic.tests.test_boolalg.test_conjuncts
+def test_conjuncts(): ...
+---
+# Preserved Dependencies
+EDGE sym_24293e397c50b4ba --imports[EXTRACTED]--> sym_728af6c459b89ebc @L7
+EDGE sym_c02a08dc2d117aa9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L360
+EDGE sym_c02a08dc2d117aa9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L361
+EDGE sym_c02a08dc2d117aa9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L362
+EDGE sym_c02a08dc2d117aa9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L363
+EDGE sym_c02a08dc2d117aa9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L364
+EDGE sym_c02a08dc2d117aa9 --tests[INFERRED]--> sym_728af6c459b89ebc @L360
+EDGE sym_c02a08dc2d117aa9 --tests[INFERRED]--> sym_728af6c459b89ebc @L361
+EDGE sym_c02a08dc2d117aa9 --tests[INFERRED]--> sym_728af6c459b89ebc @L362
+EDGE sym_c02a08dc2d117aa9 --tests[INFERRED]--> sym_728af6c459b89ebc @L363
+EDGE sym_c02a08dc2d117aa9 --tests[INFERRED]--> sym_728af6c459b89ebc @L364
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

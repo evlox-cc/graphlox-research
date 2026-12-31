@@ -1,0 +1,323 @@
+# Repository: django/django
+# Task ID: django__django-14315
+
+## Issue Description
+database client runshell doesn't respect os.environ values in some cases
+Description
+	 
+		(last modified by Konstantin Alekseev)
+	 
+postgresql client returns empty dict instead of None for env
+as a result os.environ is not used and empty env passed
+to subprocess.
+Bug introduced in ​https://github.com/django/django/commit/bbe6fbb8768e8fb1aecb96d51c049d7ceaf802d3#diff-e98866ed4d445fbc94bb60bedffd5d8cf07af55dca6e8ffa4945931486efc3eeR23-R26
+PR ​https://github.com/django/django/pull/14315
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_43a91029c2278b47
+---
+[T3] django/contrib/gis/db/backends/spatialite/client.py L1-L6 | django.contrib.gis.db.backends.spatialite.client
+from django.db.backends.sqlite3.client import DatabaseClient
+
+
+class SpatiaLiteClient(DatabaseClient):
+    executable_name = 'spatialite'
+
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.WSGIRequestHandler
+class WSGIRequestHandler(simple_server.WSGIRequestHandler):
+    def address_string(self):
+            # Short-circuit parent method to not call socket.getfqdn: ...
+    def log_message(self, format, *args): ...
+    def get_environ(self):
+            # Strip all headers with underscores in the name before constructing
+            # the WSGI environ. This prevents header-spoofing based on ambiguity
+            # between underscores and dashes both normalized to underscores in WSGI
+            # env vars. Nginx and Apache 2.4+ both do this as well.: ...
+    def handle(self): ...
+    def handle_one_request(self): ...
+---
+[T3] django/core/servers/basehttp.py L181-L190 | django.core.servers.basehttp.WSGIRequestHandler.get_environ
+def get_environ(self):
+        # Strip all headers with underscores in the name before constructing
+        # the WSGI environ. This prevents header-spoofing based on ambiguity
+        # between underscores and dashes both normalized to underscores in WSGI
+        # env vars. Nginx and Apache 2.4+ both do this as well.
+        for k in self.headers:
+            if '_' in k:
+                del self.headers[k]
+
+        return super().get_environ()
+---
+[T2] django/db/backends/base/client.py | django.db.backends.base.client
+# module: django.db.backends.base.client
+class BaseDatabaseClient:
+---
+[T2] django/db/backends/base/client.py | django.db.backends.base.client.BaseDatabaseClient
+class BaseDatabaseClient:
+    def __init__(self, connection):
+            # connection is an instance of BaseDatabaseWrapper.: ...
+    @classmethod
+        def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+    def runshell(self, parameters): ...
+---
+[T3] django/db/backends/base/client.py L11-L13 | django.db.backends.base.client.BaseDatabaseClient.__init__
+def __init__(self, connection):
+        # connection is an instance of BaseDatabaseWrapper.
+        self.connection = connection
+---
+[T3] django/db/backends/base/client.py L15-L20 | django.db.backends.base.client.BaseDatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        raise NotImplementedError(
+            'subclasses of BaseDatabaseClient must provide a '
+            'settings_to_cmd_args_env() method or override a runshell().'
+        )
+---
+[T3] django/db/backends/base/client.py L22-L26 | django.db.backends.base.client.BaseDatabaseClient.runshell
+def runshell(self, parameters):
+        args, env = self.settings_to_cmd_args_env(self.connection.settings_dict, parameters)
+        if env:
+            env = {**os.environ, **env}
+        subprocess.run(args, env=env, check=True)
+---
+[T2] django/db/backends/dummy/base.py | django.db.backends.dummy.base
+# module: django.db.backends.dummy.base
+def complain(*args, **kwargs): ...
+def ignore(*args, **kwargs): ...
+class DatabaseOperations(BaseDatabaseOperations):
+class DatabaseClient(BaseDatabaseClient):
+class DatabaseCreation(BaseDatabaseCreation):
+class DatabaseIntrospection(BaseDatabaseIntrospection):
+class DatabaseWrapper(BaseDatabaseWrapper):
+---
+[T3] django/db/backends/dummy/base.py L33-L34 | django.db.backends.dummy.base.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    runshell = complain
+---
+[T2] django/db/backends/mysql/client.py | django.db.backends.mysql.client
+# module: django.db.backends.mysql.client
+class DatabaseClient(BaseDatabaseClient):
+---
+[T2] django/db/backends/mysql/client.py | django.db.backends.mysql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+        def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T2] django/db/backends/mysql/client.py | django.db.backends.mysql.client.DatabaseClient.settings_to_cmd_args_env
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T2] django/db/backends/oracle/client.py | django.db.backends.oracle.client
+# module: django.db.backends.oracle.client
+class DatabaseClient(BaseDatabaseClient):
+---
+[T2] django/db/backends/oracle/client.py | django.db.backends.oracle.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    @staticmethod
+        def connect_string(settings_dict): ...
+    @classmethod
+        def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T2] django/db/backends/oracle/client.py | django.db.backends.oracle.client.DatabaseClient.connect_string
+class DatabaseClient(BaseDatabaseClient):
+    @staticmethod
+    def connect_string(settings_dict): ...
+---
+[T3] django/db/backends/oracle/client.py L20-L27 | django.db.backends.oracle.client.DatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, '-L', cls.connect_string(settings_dict)]
+        wrapper_path = shutil.which(cls.wrapper_name)
+        if wrapper_path:
+            args = [wrapper_path, *args]
+        args.extend(parameters)
+        return args, None
+---
+[T2] django/db/backends/postgresql/base.py | django.db.backends.postgresql.base
+# module: django.db.backends.postgresql.base
+def psycopg2_version(): ...
+class DatabaseWrapper(BaseDatabaseWrapper):
+class CursorDebugWrapper(BaseCursorDebugWrapper):
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client
+# module: django.db.backends.postgresql.client
+class DatabaseClient(BaseDatabaseClient):
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+        def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+    def runshell(self, parameters): ...
+---
+[T2] django/db/backends/postgresql/client.py | django.db.backends.postgresql.client.DatabaseClient.settings_to_cmd_args_env
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T3] django/db/backends/postgresql/client.py L56-L64 | django.db.backends.postgresql.client.DatabaseClient.runshell
+def runshell(self, parameters):
+        sigint_handler = signal.getsignal(signal.SIGINT)
+        try:
+            # Allow SIGINT to pass to psql to abort queries.
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            super().runshell(parameters)
+        finally:
+            # Restore the original SIGINT handler.
+            signal.signal(signal.SIGINT, sigint_handler)
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations
+# module: django.db.backends.postgresql.operations
+class DatabaseOperations(BaseDatabaseOperations):
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations._prepare_tzname_delta
+class DatabaseOperations(BaseDatabaseOperations):
+    def _prepare_tzname_delta(self, tzname): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.datetime_cast_date_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def datetime_cast_date_sql(self, field_name, tzname): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.datetime_cast_time_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def datetime_cast_time_sql(self, field_name, tzname): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.deferrable_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def deferrable_sql(self): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.set_time_zone_sql
+class DatabaseOperations(BaseDatabaseOperations):
+    def set_time_zone_sql(self): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.prep_for_iexact_query
+class DatabaseOperations(BaseDatabaseOperations):
+    def prep_for_iexact_query(self, x): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.max_name_length
+class DatabaseOperations(BaseDatabaseOperations):
+    def max_name_length(self): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.last_executed_query
+class DatabaseOperations(BaseDatabaseOperations):
+    def last_executed_query(self, cursor, sql, params):
+        # https://www.psycopg.org/docs/cursor.html#cursor.query
+        # The query attribute is a Psycopg extension to the DB API 2.0.: ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.adapt_datefield_value
+class DatabaseOperations(BaseDatabaseOperations):
+    def adapt_datefield_value(self, value): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.adapt_datetimefield_value
+class DatabaseOperations(BaseDatabaseOperations):
+    def adapt_datetimefield_value(self, value): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.adapt_timefield_value
+class DatabaseOperations(BaseDatabaseOperations):
+    def adapt_timefield_value(self, value): ...
+---
+[T2] django/db/backends/postgresql/operations.py | django.db.backends.postgresql.operations.DatabaseOperations.adapt_ipaddressfield_value
+class DatabaseOperations(BaseDatabaseOperations):
+    def adapt_ipaddressfield_value(self, value): ...
+---
+[T2] django/db/backends/sqlite3/client.py | django.db.backends.sqlite3.client
+# module: django.db.backends.sqlite3.client
+class DatabaseClient(BaseDatabaseClient):
+---
+[T2] django/db/backends/sqlite3/client.py | django.db.backends.sqlite3.client.DatabaseClient
+class DatabaseClient(BaseDatabaseClient):
+    @classmethod
+        def settings_to_cmd_args_env(cls, settings_dict, parameters): ...
+---
+[T3] django/db/backends/sqlite3/client.py L7-L10 | django.db.backends.sqlite3.client.DatabaseClient.settings_to_cmd_args_env
+@classmethod
+    def settings_to_cmd_args_env(cls, settings_dict, parameters):
+        args = [cls.executable_name, settings_dict['NAME'], *parameters]
+        return args, None
+---
+[T1] django/db/models/query.py L1-L2034 | module django.db.models.query
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.last
+class QuerySet:
+    def last(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.values_list
+class QuerySet:
+    def values_list(self, *fields, flat=False, named=False): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._chain
+class QuerySet:
+    def _chain(self, **kwargs): ...
+---
+[T1] django/template/defaultfilters.py L1-L923 | module django.template.defaultfilters
+---
+[T3] django/template/defaultfilters.py L552-L558 | django.template.defaultfilters.last
+@register.filter(is_safe=True)
+def last(value):
+    """Return the last item in a list."""
+    try:
+        return value[-1]
+    except IndexError:
+        return ''
+---
+[T2] django/template/defaultfilters.py | django.template.defaultfilters.yesno
+@register.filter(is_safe=False)
+def yesno(value, arg=None): ...
+---
+[T2] tests/backends/base/test_client.py | tests.backends.base.test_client
+# module: tests.backends.base.test_client
+class SimpleDatabaseClientTests(SimpleTestCase):
+---
+[T2] tests/backends/base/test_client.py | tests.backends.base.test_client.SimpleDatabaseClientTests.setUp
+class SimpleDatabaseClientTests(SimpleTestCase):
+    def setUp(self): ...
+---
+[T2] tests/backends/postgresql/tests.py | tests.backends.postgresql.tests.Tests.test_lookup_cast
+@unittest.skipUnless(connection.vendor == 'postgresql', 'PostgreSQL tests')
+class Tests(TestCase):
+    def test_lookup_cast(self): ...
+---
+[T2] tests/dbshell/test_postgresql.py | tests.dbshell.test_postgresql
+# module: tests.dbshell.test_postgresql
+class PostgreSqlDbshellCommandTestCase(SimpleTestCase):
+---
+# Preserved Dependencies
+EDGE sym_009b17ab4ab2761a --contains[EXTRACTED]--> sym_5e3b01c3e55fbeb2 @L4
+EDGE sym_009b17ab4ab2761a --imports[EXTRACTED]--> sym_a39df6fdb6332ef5 @L1
+EDGE sym_3336ab29602f3ae8 --imports[EXTRACTED]--> sym_a39df6fdb6332ef5 @L2
+EDGE sym_3459071bf230d42a --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L4
+EDGE sym_3459071bf230d42a --contains[EXTRACTED]--> sym_aaa14888a6315d40 @L7
+EDGE sym_5e3b01c3e55fbeb2 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L4
+EDGE sym_5e3b01c3e55fbeb2 --contains[EXTRACTED]--> sym_c183bd5ace41401d @L7
+EDGE sym_5f1625ed8bd84fe4 --imports[EXTRACTED]--> sym_a39df6fdb6332ef5 @L3
+EDGE sym_5f1625ed8bd84fe4 --contains[EXTRACTED]--> sym_a41697d6abf67aa1 @L6
+EDGE sym_67c6a88b7996f9c1 --imports[EXTRACTED]--> sym_da8c99ab166438c7 @L9
+EDGE sym_7afa453462d8ea19 --calls[EXTRACTED]--> sym_a39df6fdb6332ef5 @L8
+EDGE sym_7afa453462d8ea19 --tests[INFERRED]--> sym_a39df6fdb6332ef5 @L8
+EDGE sym_857b3ca84866cabd --imports[EXTRACTED]--> sym_a39df6fdb6332ef5 @L12
+EDGE sym_857b3ca84866cabd --contains[EXTRACTED]--> sym_e5fbed9631441be5 @L33
+EDGE sym_8df6f082839b9b95 --imports[EXTRACTED]--> sym_da8c99ab166438c7 @L44
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_a584b33b1ef32946 @L22
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_cbde5c91d9b230ef @L11
+EDGE sym_a39df6fdb6332ef5 --contains[EXTRACTED]--> sym_fe248adde9b7b8f6 @L15
+EDGE sym_a41697d6abf67aa1 --contains[EXTRACTED]--> sym_2d78e53410f21880 @L10
+EDGE sym_a41697d6abf67aa1 --contains[EXTRACTED]--> sym_3b936e0af19ed68e @L20
+EDGE sym_a41697d6abf67aa1 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_a584b33b1ef32946 --calls[EXTRACTED]--> sym_fe248adde9b7b8f6 @L23
+EDGE sym_b546ebef078f54bb --contains[EXTRACTED]--> sym_3459071bf230d42a @L4
+EDGE sym_b546ebef078f54bb --imports[EXTRACTED]--> sym_a39df6fdb6332ef5 @L1
+EDGE sym_c8186d87048f753a --imports[EXTRACTED]--> sym_3459071bf230d42a @L1
+EDGE sym_c85b94425e36a983 --contains[EXTRACTED]--> sym_0d60f20aee9b7ffa @L787
+EDGE sym_c85b94425e36a983 --contains[EXTRACTED]--> sym_63f593f0ba4d03f4 @L552
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_971c4f384c0d4389 @L9
+EDGE sym_da8c99ab166438c7 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L6
+EDGE sym_da8c99ab166438c7 --contains[EXTRACTED]--> sym_aef842ba7b5357c9 @L56
+EDGE sym_e4936570d72f7016 --imports[EXTRACTED]--> sym_a39df6fdb6332ef5 @L3
+EDGE sym_e4936570d72f7016 --contains[EXTRACTED]--> sym_da8c99ab166438c7 @L6
+EDGE sym_e5fbed9631441be5 --inherits[EXTRACTED]--> sym_a39df6fdb6332ef5 @L33
+EDGE sym_f15bb4ba5e1346f0 --contains[EXTRACTED]--> sym_a39df6fdb6332ef5 @L5
+EDGE sym_f855aafa18c9935f --contains[EXTRACTED]--> sym_b972b2d950877d45 @L181
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

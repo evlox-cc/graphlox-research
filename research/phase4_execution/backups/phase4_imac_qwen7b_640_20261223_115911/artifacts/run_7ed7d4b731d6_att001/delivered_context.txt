@@ -1,0 +1,321 @@
+# Repository: pallets/flask
+# Task ID: pallets__flask-5014
+
+## Issue Description
+Require a non-empty name for Blueprints
+Things do not work correctly if a Blueprint is given an empty name (e.g. #4944).
+It would be helpful if a `ValueError` was raised when trying to do that.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ce40b7aea718933e
+---
+[T2] src/flask/__init__.py | src.flask
+# module: src.flask
+def __getattr__(name): ...
+---
+[T3] src/flask/__init__.py L5-L5 | src.flask.import:from .blueprints import Blueprint as Blueprint
+from .blueprints import Blueprint as Blueprint
+---
+[T3] src/flask/__init__.py L12-L12 | src.flask.import:from .globals import g as g
+from .globals import g as g
+---
+[T2] src/flask/app.py | src.flask.app
+# module: src.flask.app
+def _make_timedelta(value: t.Union[timedelta, int, None]) -> t.Optional[timedelta]: ...
+class Flask(Scaffold):
+---
+[T1] src/flask/app.py L105-L2228 | class src.flask.app.Flask: class Flask(Scaffold):
+---
+[T3] src/flask/app.py L534-L549 | src.flask.app.Flask.name
+@cached_property
+    def name(self) -> str:  # type: ignore
+        """The name of the application.  This is usually the import name
+        with the difference that it's guessed from the run file if the
+        import name is main.  This name is used as a display name when
+        Flask needs the name of the application.  It can be set and overridden
+        to change the value.
+
+        .. versionadded:: 0.8
+        """
+        if self.import_name == "__main__":
+            fn = getattr(sys.modules["__main__"], "__file__", None)
+            if fn is None:
+                return "__main__"
+            return os.path.splitext(os.path.basename(fn))[0]
+        return self.import_name
+---
+[T3] src/flask/blueprints.py L1-L1 | src.flask.blueprints.import:import os
+import os
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints
+# module: src.flask.blueprints
+class BlueprintSetupState:
+class Blueprint(Scaffold):
+---
+[T3] src/flask/blueprints.py L2-L2 | src.flask.blueprints.import:import typing as t
+import typing as t
+---
+[T3] src/flask/blueprints.py L3-L3 | src.flask.blueprints.import:from collections import defaultdict
+from collections import defaultdict
+---
+[T3] src/flask/blueprints.py L4-L4 | src.flask.blueprints.import:from functools import update_wrapper
+from functools import update_wrapper
+---
+[T3] src/flask/blueprints.py L6-L6 | src.flask.blueprints.import:from . import typing as ft
+from . import typing as ft
+---
+[T3] src/flask/blueprints.py L7-L7 | src.flask.blueprints.import:from .scaffold import _endpoint_from_view_func
+from .scaffold import _endpoint_from_view_func
+---
+[T3] src/flask/blueprints.py L8-L8 | src.flask.blueprints.import:from .scaffold import _sentinel
+from .scaffold import _sentinel
+---
+[T3] src/flask/blueprints.py L9-L9 | src.flask.blueprints.import:from .scaffold import Scaffold
+from .scaffold import Scaffold
+---
+[T3] src/flask/blueprints.py L10-L10 | src.flask.blueprints.import:from .scaffold import setupmethod
+from .scaffold import setupmethod
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.BlueprintSetupState.__init__
+class BlueprintSetupState:
+    def __init__(
+        self,
+        blueprint: "Blueprint",
+        app: "Flask",
+        options: t.Any,
+        first_registration: bool,
+    ) -> None:
+        #: a reference to the current application: ...
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.Blueprint.record
+class Blueprint(Scaffold):
+    @setupmethod
+    def record(self, func: t.Callable) -> None: ...
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.Blueprint.record_once
+class Blueprint(Scaffold):
+    @setupmethod
+    def record_once(self, func: t.Callable) -> None: ...
+---
+[T3] src/flask/blueprints.py L235-L237 | src.flask.blueprints.Blueprint.record_once.wrapper
+def wrapper(state: BlueprintSetupState) -> None:
+            if state.first_registration:
+                func(state)
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.Blueprint.register_blueprint
+class Blueprint(Scaffold):
+    @setupmethod
+    def register_blueprint(self, blueprint: "Blueprint", **options: t.Any) -> None: ...
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints.Blueprint.register
+class Blueprint(Scaffold):
+    def register(self, app: "Flask", options: dict) -> None: ...
+---
+[T3] src/flask/blueprints.py L446-L448 | src.flask.blueprints.Blueprint.app_template_filter.decorator
+def decorator(f: T_template_filter) -> T_template_filter:
+            self.add_app_template_filter(f, name=name)
+            return f
+---
+[T3] src/flask/blueprints.py L464-L465 | src.flask.blueprints.Blueprint.add_app_template_filter.register_template
+def register_template(state: BlueprintSetupState) -> None:
+            state.app.jinja_env.filters[name or f.__name__] = f
+---
+[T3] src/flask/blueprints.py L482-L484 | src.flask.blueprints.Blueprint.app_template_test.decorator
+def decorator(f: T_template_test) -> T_template_test:
+            self.add_app_template_test(f, name=name)
+            return f
+---
+[T3] src/flask/blueprints.py L502-L503 | src.flask.blueprints.Blueprint.add_app_template_test.register_template
+def register_template(state: BlueprintSetupState) -> None:
+            state.app.jinja_env.tests[name or f.__name__] = f
+---
+[T3] src/flask/blueprints.py L520-L522 | src.flask.blueprints.Blueprint.app_template_global.decorator
+def decorator(f: T_template_global) -> T_template_global:
+            self.add_app_template_global(f, name=name)
+            return f
+---
+[T3] src/flask/blueprints.py L595-L597 | src.flask.blueprints.Blueprint.app_errorhandler.decorator
+def decorator(f: T_error_handler) -> T_error_handler:
+            self.record_once(lambda s: s.app.errorhandler(code)(f))
+            return f
+---
+[T2] src/flask/debughelpers.py | src.flask.debughelpers
+# module: src.flask.debughelpers
+class UnexpectedUnicodeError(AssertionError, UnicodeError):
+class DebugFilesKeyError(KeyError, AssertionError):
+class FormDataRoutingRedirect(AssertionError):
+def attach_enctype_error_multidict(request): ...
+def _dump_loader_info(loader) -> t.Generator: ...
+def explain_template_loading_attempts(app: Flask, template, attempts) -> None: ...
+---
+[T3] src/flask/debughelpers.py L4-L4 | src.flask.debughelpers.import:from .blueprints import Blueprint
+from .blueprints import Blueprint
+---
+[T1] src/flask/helpers.py L1-L685 | module src.flask.helpers
+---
+[T3] src/flask/helpers.py L677-L684 | src.flask.helpers._split_blueprint_path
+@lru_cache(maxsize=None)
+def _split_blueprint_path(name: str) -> t.List[str]:
+    out: t.List[str] = [name]
+
+    if "." in name:
+        out.extend(_split_blueprint_path(name.rpartition(".")[0]))
+
+    return out
+---
+[T1] src/flask/scaffold.py L1-L922 | module src.flask.scaffold
+---
+[T1] src/flask/scaffold.py L54-L770 | class src.flask.scaffold.Scaffold: class Scaffold:
+---
+[T3] src/flask/scaffold.py L72-L72 | src.flask.scaffold.Scaffold.name
+name: str
+---
+[T2] src/flask/wrappers.py | src.flask.wrappers.Request
+class Request(RequestBase):
+    json_module: t.Any = json
+    url_rule: t.Optional["Rule"] = None
+    view_args: t.Optional[t.Dict[str, t.Any]] = None
+    routing_exception: t.Optional[Exception] = None
+    @property
+        def max_content_length(self) -> t.Optional[int]:  # type: ignore: ...
+    @property
+        def endpoint(self) -> t.Optional[str]: ...
+    @property
+        def blueprint(self) -> t.Optional[str]: ...
+    @property
+        def blueprints(self) -> t.List[str]: ...
+    def _load_form_data(self) -> None: ...
+    def on_json_loading_failed(self, e: t.Optional[ValueError]) -> t.Any: ...
+---
+[T3] src/flask/wrappers.py L28-L28 | src.flask.wrappers.Request.json_module
+json_module: t.Any = json
+---
+[T3] src/flask/wrappers.py L50-L50 | src.flask.wrappers.Request.routing_exception
+routing_exception: t.Optional[Exception] = None
+---
+[T3] src/flask/wrappers.py L75-L92 | src.flask.wrappers.Request.blueprint
+@property
+    def blueprint(self) -> t.Optional[str]:
+        """The registered name of the current blueprint.
+
+        This will be ``None`` if the endpoint is not part of a
+        blueprint, or if URL matching failed or has not been performed
+        yet.
+
+        This does not necessarily match the name the blueprint was
+        created with. It may have been nested, or registered with a
+        different name.
+        """
+        endpoint = self.endpoint
+
+        if endpoint is not None and "." in endpoint:
+            return endpoint.rpartition(".")[0]
+
+        return None
+---
+[T3] src/flask/wrappers.py L94-L109 | src.flask.wrappers.Request.blueprints
+@property
+    def blueprints(self) -> t.List[str]:
+        """The registered names of the current blueprint upwards through
+        parent blueprints.
+
+        This will be an empty list if there is no current blueprint, or
+        if URL matching failed.
+
+        .. versionadded:: 2.0.1
+        """
+        name = self.blueprint
+
+        if name is None:
+            return []
+
+        return _split_blueprint_path(name)
+---
+[T3] src/flask/wrappers.py L126-L133 | src.flask.wrappers.Request.on_json_loading_failed
+def on_json_loading_failed(self, e: t.Optional[ValueError]) -> t.Any:
+        try:
+            return super().on_json_loading_failed(e)
+        except BadRequest as e:
+            if current_app and current_app.debug:
+                raise
+
+            raise BadRequest() from e
+---
+[T2] tests/test_blueprints.py | tests.test_blueprints.test_blueprint_specific_user_error_handling
+def test_blueprint_specific_user_error_handling(app, client): ...
+---
+[T2] tests/test_blueprints.py | tests.test_blueprints.test_blueprint_url_defaults
+def test_blueprint_url_defaults(app, client): ...
+---
+[T2] tests/test_blueprints.py | tests.test_blueprints.test_dotted_name_not_allowed
+def test_dotted_name_not_allowed(app, client): ...
+---
+[T2] tests/test_blueprints.py | tests.test_blueprints.test_template_filter_with_name
+def test_template_filter_with_name(app): ...
+---
+[T2] tests/test_blueprints.py | tests.test_blueprints.test_add_template_filter_with_name_and_template
+def test_add_template_filter_with_name_and_template(app, client): ...
+---
+[T2] tests/test_blueprints.py | tests.test_blueprints.test_nested_blueprint
+def test_nested_blueprint(app, client): ...
+---
+[T2] tests/test_blueprints.py | tests.test_blueprints.test_unique_blueprint_names
+def test_unique_blueprint_names(app, client) -> None: ...
+---
+[T2] tests/test_reqctx.py | tests.test_reqctx.test_session_dynamic_cookie_name
+def test_session_dynamic_cookie_name():
+    # This session interface will use a cookie with a different name if the
+    # requested url ends with the string "dynamic_cookie": ...
+---
+[T3] tests/test_reqctx.py L239-L240 | tests.test_reqctx.test_session_dynamic_cookie_name.CustomFlask
+class CustomFlask(flask.Flask):
+        session_interface = PathAwareSessionInterface()
+---
+[T3] tests/test_reqctx.py L250-L253 | tests.test_reqctx.test_session_dynamic_cookie_name.get
+@app.route("/get")
+    def get():
+        v = flask.session.get("value", "None")
+        return v
+---
+[T2] tests/test_reqctx.py | tests.test_reqctx.test_environ_for_valid_idna_completes
+def test_environ_for_valid_idna_completes(): ...
+---
+# Preserved Dependencies
+EDGE sym_222ebbef12e0f5df --contains[EXTRACTED]--> sym_c15db8e173cc7d86 @L534
+EDGE sym_222ebbef12e0f5df --inherits[EXTRACTED]--> sym_d0182d0172b521ef @L105
+EDGE sym_5c35b8c16aa419b1 --contains[EXTRACTED]--> sym_a660246be1c6ece1 @L677
+EDGE sym_6b6cf48156567c48 --contains[EXTRACTED]--> sym_7344ead40395f830 @L250
+EDGE sym_6b6cf48156567c48 --contains[EXTRACTED]--> sym_871c1a38659adfed @L239
+EDGE sym_70253ac5154fc2c2 --contains[EXTRACTED]--> sym_09fcd334b266ef3a @L12
+EDGE sym_70253ac5154fc2c2 --imports[EXTRACTED]--> sym_222ebbef12e0f5df @L2
+EDGE sym_70253ac5154fc2c2 --contains[EXTRACTED]--> sym_c9cc4c53e460699a @L5
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_20656fd4f06befc2 @L75
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_27a2272814b25150 @L28
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_54a1c1fe73121f67 @L50
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_5ae4944a01957a0a @L126
+EDGE sym_8c45931273078718 --contains[EXTRACTED]--> sym_c2d93de6526d6675 @L94
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_30151623839002eb @L7
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_3c92c584b154864d @L10
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_4c345a48ad30aae8 @L1
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_5e6b34529cb7e8a8 @L8
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_7df215819b5114c9 @L2
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_84e63dfcf5e50437 @L9
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_a6c56cf3aad514f9 @L6
+EDGE sym_a5c7a849083c925c --imports[EXTRACTED]--> sym_d0182d0172b521ef @L9
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_d028c69ef4318840 @L3
+EDGE sym_a5c7a849083c925c --contains[EXTRACTED]--> sym_fb0adf258856d215 @L4
+EDGE sym_a660246be1c6ece1 --calls[EXTRACTED]--> sym_a660246be1c6ece1 @L682
+EDGE sym_a6708a0d7bdbd7b7 --contains[EXTRACTED]--> sym_1fdac0bcbed8a2ab @L235
+EDGE sym_a6708a0d7bdbd7b7 --calls[EXTRACTED]--> sym_78837be58ffd5c39 @L239
+EDGE sym_c2d93de6526d6675 --calls[EXTRACTED]--> sym_a660246be1c6ece1 @L109
+EDGE sym_c6a9513376621d6e --contains[EXTRACTED]--> sym_222ebbef12e0f5df @L105
+EDGE sym_c6a9513376621d6e --imports[EXTRACTED]--> sym_8c45931273078718 @L67
+EDGE sym_c6a9513376621d6e --imports[EXTRACTED]--> sym_a660246be1c6ece1 @L46
+EDGE sym_c6a9513376621d6e --imports[EXTRACTED]--> sym_d0182d0172b521ef @L56
+EDGE sym_d0182d0172b521ef --contains[EXTRACTED]--> sym_113ec28bae199c26 @L72
+EDGE sym_e59205d216d80c47 --imports[EXTRACTED]--> sym_222ebbef12e0f5df @L3
+EDGE sym_e59205d216d80c47 --contains[EXTRACTED]--> sym_f3f0c9534b6b6057 @L4
+EDGE sym_ed80595d2c25dd1f --contains[EXTRACTED]--> sym_d0182d0172b521ef @L54
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

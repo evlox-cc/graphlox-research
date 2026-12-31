@@ -1,0 +1,63 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.4,
+    "file_precision": 0.5,
+    "file_recall": 0.3333,
+    "gold_file_count": 3,
+    "gold_symbol_count": 5,
+    "irrelevant_files_included": [
+      "django/contrib/admin/__init__.py"
+    ],
+    "relevant_files_missed": [
+      "django/db/models/fields/__init__.py",
+      "django/db/models/fields/reverse_related.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/contrib/admin/filters.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_hits": 3,
+    "symbol_recall": 0.6
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4776.86,
+    "query_ms": 152.47,
+    "rendered_context": "FILE: django/contrib/admin/filters.py (python)\nLINES: 361-420\nSCORE: 77.1503\nSOURCE:\n 361 |                 'display': title,\n 362 |             }\n 363 | \n 364 | \n 365 | FieldListFilter.register(\n 366 |     lambda f: isinstance(f, models.DateField), DateFieldListFilter)\n 367 | \n 368 | \n 369 | # This should be registered last, because it's a last resort. For example,\n 370 | # if a field is eligible to use the BooleanFieldListFilter, that'd be much\n 371 | # more appropriate, and the AllValuesFieldListFilter won't get used for it.\n 372 | class AllValuesFieldListFilter(FieldListFilter):\n 373 |     def __init__(self, field, request, params, model, model_admin, field_path):\n 374 |         self.lookup_kwarg = field_path\n 375 |         self.lookup_kwarg_isnull = '%s__isnull' % field_path\n 376 |         self.lookup_val = params.get(self.lookup_kwarg)\n 377 |         self.lookup_val_isnull = params.get(self.lookup_kwarg_isnull)\n 378 |         self.empty_value_display = model_admin.get_empty_value_display()\n 379 |         parent_model, reverse_path = reverse_field_path(model, field_path)\n 380 |         # Obey parent ModelAdmin queryset when deciding which options to show\n 381 |         if model == parent_model:\n 382 |             queryset = model_admin.get_queryset(request)\n 383 |         else:\n 384 |             queryset = parent_model._default_manager.all()\n 385 |         self.lookup_choices = queryset.distinct().order_by(field.name).values_list(field.name, flat=True)\n 386 |         super().__init__(field, request, params, model, model_admin, field_path)\n 387 | \n 388 |     def expected_parameters(self):\n 389 |         return [self.lookup_kwarg, self.lookup_kwarg_isnull]\n 390 | \n 391 |     def choices(self, changelist):\n 392 |         yield {\n 393 |             'selected': self.lookup_val is None and self.lookup_val_isnull is None,\n 394 |             'query_string': changelist.get_query_string(remove=[self.lookup_kwarg, self.lookup_kwarg_isnull]),\n 395 |             'display': _('All'),\n 396 |         }\n 397 |         include_none = False\n 398 |         for val in self.lookup_choices:\n 399 |             if val is None:\n 400 |                 include_none = True\n 401 |                 continue\n 402 |             val = str(val)\n 403 |             yield {\n 404 |                 'selected': self.lookup_val == val,\n 405 |                 'query_string': changelist.get_query_string({self.lookup_kwarg: val}, [self.lookup_kwarg_isnull]),\n 406 |                 'display': val,\n 407 |             }\n 408 |         if include_none:\n 409 |             yield {\n 410 |                 'selected': bool(self.lookup_val_isnull),\n 411 |                 'query_string': changelist.get_query_string({self.lookup_kwarg_isnull: 'True'}, [self.lookup_kwarg]),\n 412 |                 'display': self.empty_value_display,\n 413 |             }\n 414 | \n 415 | \n 416 | FieldListFilter.register(lambda f: True, AllValuesFieldListFilter)\n 417 | \n 418 | \n 419 | class RelatedOnlyFieldListFilter(RelatedFieldListFilter):\n 420 |     def field_choices(self, field, request, model_admin):\n---\nFILE: django/contrib/admin/filters.py (python)\nLINES: 151-210\nSCORE: 74.2378\nSOURCE:\n 151 |             cls._take_priority_index += 1\n 152 |         else:\n 153 |             cls._field_list_filters.append((test, list_filter_class))\n 154 | \n 155 |     @classmethod\n 156 |     def create(cls, field, request, params, model, model_admin, field_path):\n 157 |         for test, list_filter_class in cls._field_list_filters:\n 158 |             if test(field):\n 159 |                 return list_filter_class(field, request, params, model, model_admin, field_path=field_path)\n 160 | \n 161 | \n 162 | class RelatedFieldListFilter(FieldListFilter):\n 163 |     def __init__(self, field, request, params, model, model_admin, field_path):\n 164 |         other_model = get_model_from_relation(field)\n 165 |         self.lookup_kwarg = '%s__%s__exact' % (field_path, field.target_field.name)\n 166 |         self.lookup_kwarg_isnull = '%s__isnull' % field_path\n 167 |         self.lookup_val = params.get(self.lookup_kwarg)\n 168 |         self.lookup_val_isnull = params.get(self.lookup_kwarg_isnull)\n 169 |         super().__init__(field, request, params, model, model_admin, field_path)\n 170 |         self.lookup_choices = self.field_choices(field, request, model_admin)\n 171 |         if hasattr(field, 'verbose_name'):\n 172 |             self.lookup_title = field.verbose_name\n 173 |         else:\n 174 |             self.lookup_title = other_model._meta.verbose_name\n 175 |         self.title = self.lookup_title\n 176 |         self.empty_value_display = model_admin.get_empty_value_display()\n 177 | \n 178 |     @property\n 179 |     def include_empty_choice(self):\n 180 |         \"\"\"\n 181 |         Return True if a \"(None)\" choice should be included, which filters\n 182 |         out everything except empty relationships.\n 183 |         \"\"\"\n 184 |         return self.field.null or (self.field.is_relation and self.field.many_to_many)\n 185 | \n 186 |     def has_output(self):\n 187 |         if self.include_empty_choice:\n 188 |             extra = 1\n 189 |         else:\n 190 |             extra = 0\n 191 |         return len(self.lookup_choices) + extra > 1\n 192 | \n 193 |     def expected_parameters(self):\n 194 |         return [self.lookup_kwarg, self.lookup_kwarg_isnull]\n 195 | \n 196 |     def field_choices(self, field, request, model_admin):\n 197 |         ordering = ()\n 198 |         related_admin = model_admin.admin_site._registry.get(field.remote_field.model)\n 199 |         if related_admin is not None:\n 200 |             ordering = related_admin.get_ordering(request)\n 201 |         return field.get_choices(include_blank=False, ordering=ordering)\n 202 | \n 203 |     def choices(self, changelist):\n 204 |         yield {\n 205 |             'selected': self.lookup_val is None and not self.lookup_val_isnull,\n 206 |             'query_string': changelist.get_query_string(remove=[self.lookup_kwarg, self.lookup_kwarg_isnull]),\n 207 |             'display': _('All'),\n 208 |         }\n 209 |         for pk_val, val in self.lookup_choices:\n 210 |             yield {\n---\nFILE: django/contrib/admin/__init__.py (python)\nLINES: 1-29\nSCORE: 70.3352\nSOURCE:\n   1 | # ACTION_CHECKBOX_NAME is unused, but should stay since its import from here\n   2 | # has been referenced in documentation.\n   3 | from django.contrib.admin.decorators import register\n   4 | from django.contrib.admin.filters import (\n   5 |     AllValuesFieldListFilter, BooleanFieldListFilter, ChoicesFieldListFilter,\n   6 |     DateFieldListFilter, FieldListFilter, ListFilter, RelatedFieldListFilter,\n   7 |     RelatedOnlyFieldListFilter, SimpleListFilter,\n   8 | )\n   9 | from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME\n  10 | from django.contrib.admin.options import (\n  11 |     HORIZONTAL, VERTICAL, ModelAdmin, StackedInline, TabularInline,\n  12 | )\n  13 | from django.contrib.admin.sites import AdminSite, site\n  14 | from django.utils.module_loading import autodiscover_modules\n  15 | \n  16 | __all__ = [\n  17 |     \"register\", \"ACTION_CHECKBOX_NAME\", \"ModelAdmin\", \"HORIZONTAL\", \"VERTICAL\",\n  18 |     \"StackedInline\", \"TabularInline\", \"AdminSite\", \"site\", \"ListFilter\",\n  19 |     \"SimpleListFilter\", \"FieldListFilter\", \"BooleanFieldListFilter\",\n  20 |     \"RelatedFieldListFilter\", \"ChoicesFieldListFilter\", \"DateFieldListFilter\",\n  21 |     \"AllValuesFieldListFilter\", \"RelatedOnlyFieldListFilter\", \"autodiscover\",\n  22 | ]\n  23 | \n  24 | \n  25 | def autodiscover():\n  26 |     autodiscover_modules('admin', register_to=site)\n  27 | \n  28 | \n  29 | default_app_config = 'django.contrib.admin.apps.AdminConfig'",
+    "selected_files": [
+      "django/contrib/admin/__init__.py",
+      "django/contrib/admin/filters.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 420,
+        "file_path": "django/contrib/admin/filters.py",
+        "qualified_name": "django/contrib/admin/filters.py:361-420",
+        "score": 77.1503,
+        "start_line": 361
+      },
+      {
+        "end_line": 210,
+        "file_path": "django/contrib/admin/filters.py",
+        "qualified_name": "django/contrib/admin/filters.py:151-210",
+        "score": 74.2378,
+        "start_line": 151
+      },
+      {
+        "end_line": 29,
+        "file_path": "django/contrib/admin/__init__.py",
+        "qualified_name": "django/contrib/admin/__init__.py:1-29",
+        "score": 70.3352,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1969
+  },
+  "run_id": "django__django-11400__A_bm25_baseline__b2000",
+  "task_id": "django__django-11400",
+  "timestamp_utc": "2026-12-27T10:32:40.457055+00:00",
+  "token_budget": 2000
+}

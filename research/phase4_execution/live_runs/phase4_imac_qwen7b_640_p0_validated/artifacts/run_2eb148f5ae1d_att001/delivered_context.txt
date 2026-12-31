@@ -1,0 +1,105 @@
+# Repository: django/django
+# Task ID: django__django-14011
+
+## Issue Description
+LiveServerTestCase's ThreadedWSGIServer doesn't close database connections after each thread
+Description
+	
+In Django 2.2.17, I'm seeing the reappearance of #22414 after it was fixed in 1.11. #22414 is the issue where the following error will occur at the conclusion of a test run when destroy_test_db() is called:
+OperationalError: database "test_myapp" is being accessed by other users
+This error happens when not all of the database connections are closed. In my case today, I'm seeing this when running a single test that is a LiveServerTestCase. I see it in approximately half of my test runs, so it's not wholly deterministic (it's a race condition).
+There weren't a whole lot of changes in the LiveServerTestCase-related code between 1.11 and 2.2, so I looked at them individually.
+Issue #20238 added threading support to LiveServerTestCase. One of the changes it made ​was changing LiveServerThread to use ThreadedWSGIServer instead of WSGIServer. LiveServerThread is used by LiveServerTestCase.
+When I tried modifying LiveServerThread to use the old WSGIServer, I could no longer reproduce the above error. My changes were as follows:
+class NonThreadedLiveServerThread(LiveServerThread):
+	def _create_server(self):
+		return WSGIServer((self.host, self.port), QuietWSGIRequestHandler, allow_reuse_address=False)
+class MyTest(LiveServerTestCase):
+	server_thread_class = NonThreadedLiveServerThread
+The CPython docs ​describe ThreadingMixIn as defining an attribute "which indicates whether or not the server should wait for thread termination."
+Consistent with what I described above, Aymeric said the following on ticket #20238, seeming to foreshadow issues like this one:
+more threading will certainly create more race conditions on shutdown, especially when it comes to the database connections — it's taken months to eliminate most from LiveServerTestCase, and I'm sure there are still some left,
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_88268eacbf7caaba
+---
+[UNRESOLVED_SYMBOL_MENTION: MyTest]
+---
+[UNRESOLVED_SYMBOL_MENTION: NonThreadedLiveServerThread]
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.WSGIServer
+class WSGIServer(simple_server.WSGIServer):
+    """BaseHTTPServer that implements the Python WSGI protocol"""
+    request_queue_size = 10
+    def __init__(self, *args, ipv6=False, allow_reuse_address=True, **kwargs): ...
+---
+[T3] django/core/servers/basehttp.py L80-L82 | django.core.servers.basehttp.ThreadedWSGIServer
+class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
+    """A threaded version of the WSGIServer"""
+    daemon_threads = True
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.WSGIRequestHandler
+class WSGIRequestHandler(simple_server.WSGIRequestHandler):
+    protocol_version = 'HTTP/1.1'
+---
+[T2] django/db/backends/base/creation.py | django.db.backends.base.creation.BaseDatabaseCreation.destroy_test_db
+class BaseDatabaseCreation:
+    def destroy_test_db(self, old_database_name=None, verbosity=1, keepdb=False, suffix=None): ...
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T3] django/test/testcases.py L1395-L1401 | django.test.testcases.QuietWSGIRequestHandler
+class QuietWSGIRequestHandler(WSGIRequestHandler):
+    """
+    A WSGIRequestHandler that doesn't log to standard output any of the
+    requests received, so as to not clutter the test result output.
+    """
+    def log_message(*args):
+        pass
+---
+[T2] django/test/testcases.py | django.test.testcases.LiveServerThread._create_server
+class LiveServerThread(threading.Thread):
+    def _create_server(self): ...
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/autoreload.py L417-L436 | django.utils.autoreload.WatchmanReloader._watch_root
+def _watch_root(self, root):
+        # In practice this shouldn't occur, however, it's possible that a
+        # directory that doesn't exist yet is being watched. If it's outside of
+        # sys.path then this will end up a new root. How to handle this isn't
+        # clear: Not adding the root will likely break when subscribing to the
+        # changes, however, as this is currently an internal API,  no files
+        # will be being watched outside of sys.path. Fixing this by checking
+        # inside watch_glob() and watch_dir() is expensive, instead this could
+        # could fall back to the StatReloader if this case is detected? For
+        # now, watching its parent, if possible, is sufficient.
+        if not root.exists():
+            if not root.parent.exists():
+                logger.warning('Unable to watch root dir %s as neither it or its parent exist.', root)
+                return
+            root = root.parent
+        result = self.client.query('watch-project', str(root.absolute()))
+        if 'warning' in result:
+            logger.warning('Watchman warning: %s', result['warning'])
+        logger.debug('Watchman watch-project result: %s', result)
+        return result['watch'], result.get('relative_path')
+---
+[T2] tests/servers/tests.py | tests.servers.tests.FailingLiveServerThread
+class FailingLiveServerThread(LiveServerThread):
+    ...
+---
+[T3] tests/servers/tests.py L44-L45 | tests.servers.tests.FailingLiveServerThread._create_server
+def _create_server(self):
+        raise RuntimeError('Error creating server.')
+---
+# Preserved Dependencies
+EDGE sym_91db6f585512232c --contains[EXTRACTED]--> sym_9fa1674b4e886a0e @L44
+EDGE sym_9d99cff751345c93 --contains[EXTRACTED]--> sym_982013404ff2558e @L417
+EDGE sym_db1889163299a8f8 --inherits[EXTRACTED]--> sym_eef0e26362ac8993 @L1395
+EDGE sym_f173514691bbf0ba --inherits[EXTRACTED]--> sym_2e8bf5f8d01d505e @L80
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,137 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-22080
+
+## Issue Description
+Mod function lambdify bug
+Description:
+When lambdifying any function of structure like `expr * Mod(a, b)` sympy moves the multiplier into the first argument of Mod, like `Mod(expr * a, b)`, WHEN we specify `modules=[]`
+
+This is an example from Sympy online shell
+```
+>>> from sympy import Mod, lambdify, symbols
+>>> x, y = symbols('x y')
+>>> expr = -Mod(x, y)
+>>> f = lambdify([x, y], expr)
+>>> f(3, 7)
+-3
+>>> inspect.getsource(f)
+def _lambdifygenerated(x, y):
+    return (-mod(x, y))
+
+
+>>> g = lambdify([x, y], expr, modules=[])
+>>> g(3, 7)
+4
+>>> inspect.getsource(g)
+def _lambdifygenerated(x, y):
+    return (-x % y)
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: modules=[] (not found in graph)]
+---
+[T3] sympy/functions/special/hyper.py L260-L263 | sympy.functions.special.hyper.hyper.argument
+@property
+    def argument(self):
+        """ Argument of the hypergeometric function. """
+        return self.args[2]
+---
+[T3] sympy/stats/symbolic_probability.py L519-L536 | sympy.stats.symbolic_probability.Covariance._expand_single_argument
+@classmethod
+    def _expand_single_argument(cls, expr):
+        # return (coefficient, random_symbol) pairs:
+        if isinstance(expr, RandomSymbol):
+            return [(S.One, expr)]
+        elif isinstance(expr, Add):
+            outval = []
+            for a in expr.args:
+                if isinstance(a, Mul):
+                    outval.append(cls._get_mul_nonrv_rv_tuple(a))
+                elif is_random(a):
+                    outval.append((S.One, a))
+
+            return outval
+        elif isinstance(expr, Mul):
+            return [cls._get_mul_nonrv_rv_tuple(expr)]
+        elif is_random(expr):
+            return [(S.One, expr)]
+---
+[T3] sympy/utilities/tests/test_codegen_rust.py L334-L359 | sympy.utilities.tests.test_codegen_rust.test_InOutArgument_order
+def test_InOutArgument_order():
+    # can specify the order as (x, y)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Rust", header=False,
+                      empty=False, argument_sequence=(x,y))
+    source = result[1]
+    expected = (
+        "fn test(x: f64, y: f64) -> f64 {\n"
+        "    let x = x.powi(2) + y;\n"
+        "    x\n"
+        "}\n"
+    )
+    assert source == expected
+    # make sure it gives (x, y) not (y, x)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Rust", header=False, empty=False)
+    source = result[1]
+    expected = (
+        "fn test(x: f64, y: f64) -> f64 {\n"
+        "    let x = x.powi(2) + y;\n"
+        "    x\n"
+        "}\n"
+    )
+    assert source == expected
+---
+[T3] sympy/utilities/codegen.py L363-L369 | sympy.utilities.codegen.Argument
+class Argument(Variable):
+    """An abstract Argument data structure: a name and a data type.
+
+    This structure is refined in the descendants below.
+
+    """
+    pass
+---
+[T3] sympy/functions/special/bessel.py L50-L53 | sympy.functions.special.bessel.BesselBase.argument
+@property
+    def argument(self):
+        """ The argument of the Bessel-type function. """
+        return self.args[1]
+---
+[T3] sympy/utilities/tests/test_codegen_octave.py L525-L548 | sympy.utilities.tests.test_codegen_octave.test_m_InOutArgument_order
+def test_m_InOutArgument_order():
+    # can specify the order as (x, y)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Octave", header=False,
+                      empty=False, argument_sequence=(x,y))
+    source = result[1]
+    expected = (
+        "function x = test(x, y)\n"
+        "  x = x.^2 + y;\n"
+        "end\n"
+    )
+    assert source == expected
+    # make sure it gives (x, y) not (y, x)
+    expr = Equality(x, x**2 + y)
+    name_expr = ("test", expr)
+    result, = codegen(name_expr, "Octave", header=False, empty=False)
+    source = result[1]
+    expected = (
+        "function x = test(x, y)\n"
+        "  x = x.^2 + y;\n"
+        "end\n"
+    )
+    assert source == expected
+---
+[T3] sympy/functions/special/hyper.py L711-L714 | sympy.functions.special.hyper.meijerg.argument
+@property
+    def argument(self):
+        """ Argument of the Meijer G-function. """
+        return self.args[2]
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

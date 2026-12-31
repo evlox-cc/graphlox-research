@@ -1,0 +1,121 @@
+# Repository: django/django
+# Task ID: django__django-12155
+
+## Issue Description
+docutils reports an error rendering view docstring when the first line is not empty
+Description
+	
+Currently admindoc works correctly only with docstrings where the first line is empty, and all Django docstrings are formatted in this way.
+However usually the docstring text starts at the first line, e.g.:
+def test():
+	"""test tests something.
+	"""
+and this cause an error:
+Error in "default-role" directive:
+no content permitted.
+.. default-role:: cmsreference
+The culprit is this code in trim_docstring:
+indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+The problem is that the indentation of the first line is 0.
+The solution is to skip the first line:
+indent = min(len(line) - len(line.lstrip()) for line in lines[1:] if line.lstrip())
+Thanks.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5767a1e2e5d3d9ae
+---
+[UNRESOLVED_SYMBOL_MENTION: line.lstrip]
+---
+[T3] django/contrib/admindocs/utils.py L27-L39 | django.contrib.admindocs.utils.trim_docstring
+def trim_docstring(docstring):
+    """
+    Uniformly trim leading/trailing whitespace from docstrings.
+
+    Based on https://www.python.org/dev/peps/pep-0257/#handling-docstring-indentation
+    """
+    if not docstring or not docstring.strip():
+        return ''
+    # Convert tabs to spaces and split into lines
+    lines = docstring.expandtabs().splitlines()
+    indent = min(len(line) - len(line.lstrip()) for line in lines if line.lstrip())
+    trimmed = [lines[0].lstrip()] + [line[indent:].rstrip() for line in lines[1:]]
+    return "\n".join(trimmed).strip()
+---
+[T3] django/contrib/admindocs/utils.py L127-L140 | django.contrib.admindocs.utils.default_reference_role
+def default_reference_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+    if options is None:
+        options = {}
+    context = inliner.document.settings.default_reference_context
+    node = docutils.nodes.reference(
+        rawtext,
+        text,
+        refuri=(ROLES[context] % (
+            inliner.document.settings.link_base,
+            text.lower(),
+        )),
+        **options
+    )
+    return [node], []
+---
+[T2] django/contrib/sessions/backends/cache.py | django.contrib.sessions.backends.cache.SessionStore
+class SessionStore(SessionBase):
+    """A cache-based session store."""
+    def __init__(self, session_key=None): ...
+---
+[T3] django/core/serializers/base.py L17-L19 | django.core.serializers.base.SerializationError
+class SerializationError(Exception):
+    """Something bad happened during serialization."""
+    pass
+---
+[T2] django/core/serializers/xml_serializer.py | django.core.serializers.xml_serializer.Serializer
+class Serializer(base.Serializer):
+    """Serialize a QuerySet to XML."""
+---
+[T3] django/core/serializers/xml_serializer.py L22-L24 | django.core.serializers.xml_serializer.Serializer.indent
+def indent(self, level):
+        if self.options.get('indent') is not None:
+            self.xml.ignorableWhitespace('\n' + ' ' * self.options.get('indent') * level)
+---
+[T2] django/db/migrations/writer.py | django.db.migrations.writer.OperationWriter
+class OperationWriter:
+    def __init__(self, operation, indentation=2): ...
+---
+[T3] django/db/migrations/writer.py L105-L106 | django.db.migrations.writer.OperationWriter.indent
+def indent(self):
+        self.indentation += 1
+---
+[T1] django/forms/fields.py L45-L205 | class django.forms.fields.Field: class Field:
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/translation/__init__.py L91-L92 | django.utils.translation.gettext
+def gettext(message):
+    return _trans.gettext(message)
+---
+[T3] django/views/i18n.py L289-L290 | django.views.i18n.JavaScriptCatalog.render_to_response.indent
+def indent(s):
+            return s.replace('\n', '\n  ')
+---
+[T1] tests/admin_docs/test_views.py L1-L365 | module tests.admin_docs.test_views
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+# Preserved Dependencies
+EDGE sym_59446deae410f920 --contains[EXTRACTED]--> sym_284c19753c7dae2d @L105
+EDGE sym_bb196a24d40a3dea --contains[EXTRACTED]--> sym_a953b64738c5c3fc @L22
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

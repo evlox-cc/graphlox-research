@@ -1,0 +1,117 @@
+# Repository: django/django
+# Task ID: django__django-13121
+
+## Issue Description
+durations-only expressions doesn't work on SQLite and MySQL
+Description
+	
+class Experiment(models.Model):
+	estimated_time = models.DurationField()
+list(Experiment.objects.annotate(duration=F('estimated_time') + datime.timedelta(1)))
+Traceback (most recent call last):
+ File "/home/sergey/dev/django/tests/expressions/tests.py", line 1218, in test_duration_expressions
+	list(Experiment.objects.annotate(duration=F('estimated_time') + delta))
+ File "/home/sergey/dev/django/django/db/models/query.py", line 269, in __iter__
+	self._fetch_all()
+ File "/home/sergey/dev/django/django/db/models/query.py", line 1172, in _fetch_all
+	self._result_cache = list(self._iterable_class(self))
+ File "/home/sergey/dev/django/django/db/models/query.py", line 63, in __iter__
+	for row in compiler.results_iter(results):
+ File "/home/sergey/dev/django/django/db/models/sql/compiler.py", line 998, in apply_converters
+	value = converter(value, expression, connection)
+ File "/home/sergey/dev/django/django/db/backends/base/operations.py", line 571, in convert_durationfield_value
+	value = str(decimal.Decimal(value) / decimal.Decimal(1000000))
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_2fef98ef0de33a22
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/backends/base/operations.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/query.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/sql/compiler.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/tests/expressions/tests.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: test_duration_expressions (not found in graph)]
+---
+[T1] django/db/backends/base/operations.py L14-L704 | class django.db.backends.base.operations.BaseDatabaseOperations: class BaseDatabaseOperations:
+---
+[T3] django/db/backends/base/operations.py L581-L583 | django.db.backends.base.operations.BaseDatabaseOperations.convert_durationfield_value
+def convert_durationfield_value(self, value, expression, connection):
+        if value is not None:
+            return datetime.timedelta(0, 0, value)
+---
+[T2] django/db/models/query.py | django.db.models.query.ValuesListIterable
+class ValuesListIterable(BaseIterable):
+    def __iter__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.NamedValuesListIterable.__iter__
+class NamedValuesListIterable(ValuesListIterable):
+    def __iter__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.FlatValuesListIterable
+class FlatValuesListIterable(BaseIterable):
+    def __iter__(self): ...
+---
+[T3] django/db/models/query.py L177-L181 | django.db.models.query.FlatValuesListIterable.__iter__
+def __iter__(self):
+        queryset = self.queryset
+        compiler = queryset.query.get_compiler(queryset.db)
+        for row in compiler.results_iter(chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size):
+            yield row[0]
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.all
+class QuerySet:
+    def all(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._fetch_all
+class QuerySet:
+    def _fetch_all(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet._fetch_all
+class RawQuerySet:
+    def _fetch_all(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.prefetch_related_objects
+def prefetch_related_objects(model_instances, *related_lookups): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.apply_converters
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def apply_converters(self, rows, converters): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.results_iter
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def results_iter(self, results=None, tuple_expected=False, chunked_fetch=False,
+                     chunk_size=GET_ITERATOR_CHUNK_SIZE): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.clone
+class RawQuery:
+    def clone(self, using): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.__str__
+class RawQuery:
+    def __str__(self): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery._execute_query
+class RawQuery:
+    def _execute_query(self): ...
+---
+[T2] tests/expressions/models.py | tests.expressions.models.Experiment
+class Experiment(models.Model):
+    class Meta:
+    def duration(self): ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.import:from django.db.models.sql import constants
+from django.db.models.sql import constants
+---
+# Preserved Dependencies
+EDGE sym_6ee3aa518bea9dd4 --contains[EXTRACTED]--> sym_b935a731ea85c605 @L581
+EDGE sym_cf4d8af7f83dd040 --contains[EXTRACTED]--> sym_dd33e1585867ac52 @L177
+EDGE sym_e311cf473be37098 --calls[EXTRACTED]--> sym_130e8232c4f6bbe8 @L1118
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

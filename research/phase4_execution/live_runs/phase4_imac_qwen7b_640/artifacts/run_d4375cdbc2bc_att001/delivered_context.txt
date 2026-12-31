@@ -1,0 +1,112 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-20438
+
+## Issue Description
+`is_subset` gives wrong results
+@sylee957 Current status on `master`,
+```python
+>>> a = FiniteSet(1, 2)
+>>> b = ProductSet(a, a)
+>>> c = FiniteSet((1, 1), (1, 2), (2, 1), (2, 2))
+>>> b.intersection(c) == c.intersection(b)
+True
+>>> b.is_subset(c)
+>>> c.is_subset(b)
+True
+>>> Eq(b, c).simplify()
+Traceback (most recent call last):
+  File "/usr/lib/python3.6/code.py", line 91, in runcode
+    exec(code, self.locals)
+  File "<console>", line 1, in <module>
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py", line 1655, in simplify
+    return simplify(self, **kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py", line 559, in simplify
+    return _eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 646, in _eval_simplify
+    e = super(Equality, self)._eval_simplify(**kwargs)
+  File "/home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py", line 308, in _eval_simplify
+    elif dif.equals(0):  # XXX this is expensive
+AttributeError: 'Complement' object has no attribute 'equals'
+>>> b.rewrite(FiniteSet)
+      2
+{1, 2} 
+>>> 
+```
+
+_Originally posted by @czgdp1807 in https://github.com/sympy/sympy/pull/16764#issuecomment-592606532_
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_950cb9561bc51acf
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/basic.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/core/relational.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/czgdp1807ssd/sympy_project/sympy/sympy/simplify/simplify.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /usr/lib/python3.6/code.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: runcode (not found in graph)]
+---
+[T2] sympy/concrete/products.py | sympy.concrete.products.Product._eval_simplify
+class Product(ExprWithIntLimits):
+    def _eval_simplify(self, **kwargs): ...
+---
+[T2] sympy/core/basic.py | sympy.core.basic.Basic.simplify
+class Basic(Printable, metaclass=ManagedProperties):
+    def simplify(self, **kwargs): ...
+---
+[T1] sympy/core/basic.py L1813-L1856 | class sympy.core.basic.Atom: class Atom(Basic):
+---
+[T3] sympy/core/basic.py L1846-L1847 | sympy.core.basic.Atom._eval_simplify
+def _eval_simplify(self, **kwargs):
+        return self
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Relational._eval_simplify
+class Relational(Boolean, EvalfMixin):
+    def _eval_simplify(self, **kwargs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality._eval_simplify
+class Equality(Relational):
+    def _eval_simplify(self, **kwargs): ...
+---
+[T3] sympy/core/relational.py L559-L559 | sympy.core.relational.Equality._eval_simplify.import:from .add import Add
+from .add import Add
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Equality.integrate
+class Equality(Relational):
+    def integrate(self, *args, **kwargs): ...
+---
+[T2] sympy/core/relational.py | sympy.core.relational.Unequality._eval_simplify
+class Unequality(Relational):
+    def _eval_simplify(self, **kwargs):
+        # simplify as an equality: ...
+---
+[T1] sympy/matrices/common.py L1901-L2432 | class sympy.matrices.common.MatrixOperations: class MatrixOperations(MatrixRequired):
+---
+[T3] sympy/matrices/common.py L2425-L2428 | sympy.matrices.common.MatrixOperations._eval_simplify
+def _eval_simplify(self, **kwargs):
+        # XXX: We can't use self.simplify here as mutable subclasses will
+        # override simplify and have it return None
+        return MatrixOperations.simplify(self, **kwargs)
+---
+[T1] sympy/sets/sets.py L692-L866 | class sympy.sets.sets.ProductSet: class ProductSet(Set):
+---
+[T1] sympy/sets/sets.py L1734-L1954 | class sympy.sets.sets.FiniteSet: class FiniteSet(Set, EvalfMixin):
+---
+[T2] sympy/simplify/__init__.py | sympy.simplify
+# module: sympy.simplify
+---
+[T3] sympy/simplify/simplify.py L880-L880 | sympy.simplify.simplify.product_simplify.import:from sympy.concrete.products import Product
+from sympy.concrete.products import Product
+---
+[T2] sympy/simplify/simplify.py | sympy.simplify.simplify.product_mul
+def product_mul(self, other, method=0): ...
+---
+# Preserved Dependencies
+EDGE sym_2222d26a53876be0 --contains[EXTRACTED]--> sym_7d24727daf7b7d7c @L2425
+EDGE sym_8c56364ff0737adf --contains[EXTRACTED]--> sym_d006faa19ed3fc7f @L1846
+EDGE sym_94bb5becda44f753 --contains[EXTRACTED]--> sym_88aa688ff16cd660 @L559
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

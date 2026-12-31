@@ -1,0 +1,112 @@
+# Repository: pallets/flask
+# Task ID: pallets__flask-5014
+
+## Issue Description
+Require a non-empty name for Blueprints
+Things do not work correctly if a Blueprint is given an empty name (e.g. #4944).
+It would be helpful if a `ValueError` was raised when trying to do that.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ce40b7aea718933e
+---
+[T2] src/flask/__init__.py | src.flask
+# module: src.flask
+def __getattr__(name): ...
+---
+[T2] src/flask/__init__.py | src.flask.import:from .blueprints import Blueprint as Blueprint
+from .blueprints import Blueprint as Blueprint
+---
+[T1] src/flask/app.py L1-L2229 | module src.flask.app
+---
+[T2] src/flask/app.py | src.flask.app.Flask.name
+class Flask(Scaffold):
+    @cached_property
+    def name(self) -> str:  # type: ignore: ...
+---
+[T2] src/flask/blueprints.py | src.flask.blueprints
+# module: src.flask.blueprints
+class BlueprintSetupState:
+class Blueprint(Scaffold):
+---
+[T3] src/flask/blueprints.py L235-L237 | src.flask.blueprints.Blueprint.record_once.wrapper
+def wrapper(state: BlueprintSetupState) -> None:
+            if state.first_registration:
+                func(state)
+---
+[T3] src/flask/blueprints.py L464-L465 | src.flask.blueprints.Blueprint.add_app_template_filter.register_template
+def register_template(state: BlueprintSetupState) -> None:
+            state.app.jinja_env.filters[name or f.__name__] = f
+---
+[T3] src/flask/blueprints.py L502-L503 | src.flask.blueprints.Blueprint.add_app_template_test.register_template
+def register_template(state: BlueprintSetupState) -> None:
+            state.app.jinja_env.tests[name or f.__name__] = f
+---
+[T3] src/flask/blueprints.py L595-L597 | src.flask.blueprints.Blueprint.app_errorhandler.decorator
+def decorator(f: T_error_handler) -> T_error_handler:
+            self.record_once(lambda s: s.app.errorhandler(code)(f))
+            return f
+---
+[T2] src/flask/cli.py | src.flask.cli.FlaskGroup.make_context
+class FlaskGroup(AppGroup):
+    def make_context(
+        self,
+        info_name: str | None,
+        args: list[str],
+        parent: click.Context | None = None,
+        **extra: t.Any,
+    ) -> click.Context:
+        # Set a flag to tell app.run to become a no-op. If app.run was
+        # not in a __name__ == __main__ guard, it would start the server
+        # when importing, blocking whatever command is being called.: ...
+---
+[T2] src/flask/debughelpers.py | src.flask.debughelpers.import:from .blueprints import Blueprint
+from .blueprints import Blueprint
+---
+[T1] src/flask/helpers.py L1-L685 | module src.flask.helpers
+---
+[T2] src/flask/scaffold.py | src.flask.scaffold.Scaffold.name
+name: str
+---
+[T2] src/flask/wrappers.py | src.flask.wrappers.Request.blueprint
+class Request(RequestBase):
+    @property
+    def blueprint(self) -> t.Optional[str]: ...
+---
+[T2] src/flask/wrappers.py | src.flask.wrappers.Request.blueprints
+class Request(RequestBase):
+    @property
+    def blueprints(self) -> t.List[str]: ...
+---
+[T3] tests/test_basic.py L29-L36 | tests.test_basic.test_options_work
+def test_options_work(app, client):
+    @app.route("/", methods=["GET", "POST"])
+    def index():
+        return "Hello World"
+
+    rv = client.open("/", method="OPTIONS")
+    assert sorted(rv.allow) == ["GET", "HEAD", "OPTIONS", "POST"]
+    assert rv.data == b""
+---
+[T3] tests/test_basic.py L1906-L1919 | tests.test_basic.test_app_freed_on_zero_refcount
+@require_cpython_gc
+def test_app_freed_on_zero_refcount():
+    # A Flask instance should not create a reference cycle that prevents CPython
+    # from freeing it when all external references to it are released (see #3761).
+    gc.disable()
+    try:
+        app = flask.Flask(__name__)
+        assert app.view_functions["static"]
+        weak = weakref.ref(app)
+        assert weak() is not None
+        del app
+        assert weak() is None
+    finally:
+        gc.enable()
+---
+[T1] tests/test_cli.py L1-L679 | module tests.test_cli
+---
+# Preserved Dependencies
+EDGE sym_70253ac5154fc2c2 --contains[EXTRACTED]--> sym_c9cc4c53e460699a @L5
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

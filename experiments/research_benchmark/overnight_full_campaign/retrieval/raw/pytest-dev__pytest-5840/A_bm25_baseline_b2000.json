@@ -1,0 +1,68 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.4,
+    "file_precision": 0.3333,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 6,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "src/_pytest/config/__init__.py"
+    ],
+    "relevant_files_retrieved": [
+      "src/_pytest/pathlib.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.2222,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 0.1667
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 500.52,
+    "query_ms": 69.24,
+    "rendered_context": "FILE: testing/acceptance_test.py (python)\nLINES: 181-240\nSCORE: 47.4285\nSOURCE:\n 181 |         assert result.ret\n 182 |         result.stderr.fnmatch_lines([\"*ERROR: not found:*{}\".format(p2.basename)])\n 183 | \n 184 |     @pytest.mark.filterwarnings(\"default\")\n 185 |     def test_better_reporting_on_conftest_load_failure(self, testdir, request):\n 186 |         \"\"\"Show a user-friendly traceback on conftest import failures (#486, #3332)\"\"\"\n 187 |         testdir.makepyfile(\"\")\n 188 |         testdir.makeconftest(\n 189 |             \"\"\"\n 190 |             def foo():\n 191 |                 import qwerty\n 192 |             foo()\n 193 |         \"\"\"\n 194 |         )\n 195 |         result = testdir.runpytest(\"--help\")\n 196 |         result.stdout.fnmatch_lines(\n 197 |             \"\"\"\n 198 |             *--version*\n 199 |             *warning*conftest.py*\n 200 |         \"\"\"\n 201 |         )\n 202 |         result = testdir.runpytest()\n 203 |         dirname = request.node.name + \"0\"\n 204 |         exc_name = (\n 205 |             \"ModuleNotFoundError\" if sys.version_info >= (3, 6) else \"ImportError\"\n 206 |         )\n 207 |         result.stderr.fnmatch_lines(\n 208 |             [\n 209 |                 \"ImportError while loading conftest '*{sep}{dirname}{sep}conftest.py'.\".format(\n 210 |                     dirname=dirname, sep=os.sep\n 211 |                 ),\n 212 |                 \"conftest.py:3: in <module>\",\n 213 |                 \"    foo()\",\n 214 |                 \"conftest.py:2: in foo\",\n 215 |                 \"    import qwerty\",\n 216 |                 \"E   {}: No module named 'qwerty'\".format(exc_name),\n 217 |             ]\n 218 |         )\n 219 | \n 220 |     def test_early_skip(self, testdir):\n 221 |         testdir.mkdir(\"xyz\")\n 222 |         testdir.makeconftest(\n 223 |             \"\"\"\n 224 |             import pytest\n 225 |             def pytest_collect_directory():\n 226 |                 pytest.skip(\"early\")\n 227 |         \"\"\"\n 228 |         )\n 229 |         result = testdir.runpytest()\n 230 |         assert result.ret == ExitCode.NO_TESTS_COLLECTED\n 231 |         result.stdout.fnmatch_lines([\"*1 skip*\"])\n 232 | \n 233 |     def test_issue88_initial_file_multinodes(self, testdir):\n 234 |         testdir.copy_example(\"issue88_initial_file_multinodes\")\n 235 |         p = testdir.makepyfile(\"def test_hello(): pass\")\n 236 |         result = testdir.runpytest(p, \"--collect-only\")\n 237 |         result.stdout.fnmatch_lines([\"*MyFile*test_issue88*\", \"*Module*test_issue88*\"])\n 238 | \n 239 |     def test_issue93_initialnode_importing_capturing(self, testdir):\n 240 |         testdir.makeconftest(\n---\nFILE: src/_pytest/pathlib.py (python)\nLINES: 301-346\nSCORE: 36.9793\nSOURCE:\n 301 |     \"\"\"FNMatcher port from py.path.common which works with PurePath() instances.\n 302 | \n 303 |     The difference between this algorithm and PurePath.match() is that the latter matches \"**\" glob expressions\n 304 |     for each part of the path, while this algorithm uses the whole path instead.\n 305 | \n 306 |     For example:\n 307 |         \"tests/foo/bar/doc/test_foo.py\" matches pattern \"tests/**/doc/test*.py\" with this algorithm, but not with\n 308 |         PurePath.match().\n 309 | \n 310 |     This algorithm was ported to keep backward-compatibility with existing settings which assume paths match according\n 311 |     this logic.\n 312 | \n 313 |     References:\n 314 |     * https://bugs.python.org/issue29249\n 315 |     * https://bugs.python.org/issue34731\n 316 |     \"\"\"\n 317 |     path = PurePath(path)\n 318 |     iswin32 = sys.platform.startswith(\"win\")\n 319 | \n 320 |     if iswin32 and sep not in pattern and posix_sep in pattern:\n 321 |         # Running on Windows, the pattern has no Windows path separators,\n 322 |         # and the pattern has one or more Posix path separators. Replace\n 323 |         # the Posix path separators with the Windows path separator.\n 324 |         pattern = pattern.replace(posix_sep, sep)\n 325 | \n 326 |     if sep not in pattern:\n 327 |         name = path.name\n 328 |     else:\n 329 |         name = str(path)\n 330 |         if path.is_absolute() and not os.path.isabs(pattern):\n 331 |             pattern = \"*{}{}\".format(os.sep, pattern)\n 332 |     return fnmatch.fnmatch(name, pattern)\n 333 | \n 334 | \n 335 | def parts(s):\n 336 |     parts = s.split(sep)\n 337 |     return {sep.join(parts[: i + 1]) or sep for i in range(len(parts))}\n 338 | \n 339 | \n 340 | def unique_path(path):\n 341 |     \"\"\"Returns a unique path in case-insensitive (but case-preserving) file\n 342 |     systems such as Windows.\n 343 | \n 344 |     This is needed only for ``py.path.local``; ``pathlib.Path`` handles this\n 345 |     natively with ``resolve()``.\"\"\"\n 346 |     return type(path)(normcase(str(path.realpath())))\n---\nFILE: testing/test_collection.py (python)\nLINES: 871-930\nSCORE: 33.6703\nSOURCE:\n 871 |     assert res.ret == 2\n 872 | \n 873 |     res.stdout.fnmatch_lines(\n 874 |         [\n 875 |             \"collected 2 items / 2 errors\",\n 876 |             \"*ERROR collecting test_02_import_error.py*\",\n 877 |             \"*No module named *asdfa*\",\n 878 |             \"*ERROR collecting test_03_import_error.py*\",\n 879 |             \"*No module named *asdfa*\",\n 880 |         ]\n 881 |     )\n 882 | \n 883 | \n 884 | def test_continue_on_collection_errors(testdir):\n 885 |     \"\"\"\n 886 |     Verify tests are executed even when collection errors occur when the\n 887 |     --continue-on-collection-errors flag is set\n 888 |     \"\"\"\n 889 |     testdir.makepyfile(**COLLECTION_ERROR_PY_FILES)\n 890 | \n 891 |     res = testdir.runpytest(\"--continue-on-collection-errors\")\n 892 |     assert res.ret == 1\n 893 | \n 894 |     res.stdout.fnmatch_lines(\n 895 |         [\"collected 2 items / 2 errors\", \"*1 failed, 1 passed, 2 error*\"]\n 896 |     )\n 897 | \n 898 | \n 899 | def test_continue_on_collection_errors_maxfail(testdir):\n 900 |     \"\"\"\n 901 |     Verify tests are executed even when collection errors occur and that maxfail\n 902 |     is honoured (including the collection error count).\n 903 |     4 tests: 2 collection errors + 1 failure + 1 success\n 904 |     test_4 is never executed because the test run is with --maxfail=3 which\n 905 |     means it is interrupted after the 2 collection errors + 1 failure.\n 906 |     \"\"\"\n 907 |     testdir.makepyfile(**COLLECTION_ERROR_PY_FILES)\n 908 | \n 909 |     res = testdir.runpytest(\"--continue-on-collection-errors\", \"--maxfail=3\")\n 910 |     assert res.ret == 1\n 911 | \n 912 |     res.stdout.fnmatch_lines([\"collected 2 items / 2 errors\", \"*1 failed, 2 error*\"])\n 913 | \n 914 | \n 915 | def test_fixture_scope_sibling_conftests(testdir):\n 916 |     \"\"\"Regression test case for https://github.com/pytest-dev/pytest/issues/2836\"\"\"\n 917 |     foo_path = testdir.mkdir(\"foo\")\n 918 |     foo_path.join(\"conftest.py\").write(\n 919 |         textwrap.dedent(\n 920 |             \"\"\"\\\n 921 |             import pytest\n 922 |             @pytest.fixture\n 923 |             def fix():\n 924 |                 return 1\n 925 |             \"\"\"\n 926 |         )\n 927 |     )\n 928 |     foo_path.join(\"test_foo.py\").write(\"def test_foo(fix): assert fix == 1\")\n 929 | \n 930 |     # Tests in `food/` should not see the conftest fixture from `foo/`",
+    "selected_files": [
+      "src/_pytest/pathlib.py",
+      "testing/acceptance_test.py",
+      "testing/test_collection.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 240,
+        "file_path": "testing/acceptance_test.py",
+        "qualified_name": "testing/acceptance_test.py:181-240",
+        "score": 47.4285,
+        "start_line": 181
+      },
+      {
+        "end_line": 346,
+        "file_path": "src/_pytest/pathlib.py",
+        "qualified_name": "src/_pytest/pathlib.py:301-346",
+        "score": 36.9793,
+        "start_line": 301
+      },
+      {
+        "end_line": 930,
+        "file_path": "testing/test_collection.py",
+        "qualified_name": "testing/test_collection.py:871-930",
+        "score": 33.6703,
+        "start_line": 871
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1960
+  },
+  "run_id": "pytest-dev__pytest-5840__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "pytest-dev__pytest-5840",
+  "timestamp_utc": "2026-12-27T20:25:48.255203+00:00",
+  "token_budget": 2000
+}

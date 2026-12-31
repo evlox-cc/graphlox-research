@@ -1,0 +1,354 @@
+# GraphLox Selected Context | repo=repo_2fef98ef0de33a22
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/backends/base/operations.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/query.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/django/db/models/sql/compiler.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: /home/sergey/dev/django/tests/expressions/tests.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: test_duration_expressions (not found in graph)]
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.datetime_cast_date_sql
+class BaseDatabaseOperations:
+    def datetime_cast_date_sql(self, field_name, tzname): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.max_name_length
+class BaseDatabaseOperations:
+    def max_name_length(self): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.prepare_sql_script
+class BaseDatabaseOperations:
+    def prepare_sql_script(self, sql): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.compiler
+class BaseDatabaseOperations:
+    def compiler(self, compiler_name): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.sql_flush
+class BaseDatabaseOperations:
+    def sql_flush(self, style, tables, *, reset_sequences=False, allow_cascade=False): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.convert_durationfield_value
+class BaseDatabaseOperations:
+    def convert_durationfield_value(self, value, expression, connection): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.conditional_expression_supported_in_where_clause
+class BaseDatabaseOperations:
+    def conditional_expression_supported_in_where_clause(self, expression): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.binary_placeholder_sql
+class BaseDatabaseOperations:
+    def binary_placeholder_sql(self, value): ...
+---
+[T2] django/db/backends/base/operations.py | django.db.backends.base.operations.BaseDatabaseOperations.window_frame_end
+class BaseDatabaseOperations:
+    def window_frame_end(self, end): ...
+---
+[T2] django/db/backends/mysql/compiler.py | django.db.backends.mysql.compiler.SQLCompiler
+class SQLCompiler(compiler.SQLCompiler):
+    def as_subquery_condition(self, alias, columns, compiler): ...
+---
+[T1] django/db/backends/mysql/operations.py L10-L377 | class django.db.backends.mysql.operations.DatabaseOperations: class DatabaseOperations(BaseDatabaseOperations):
+---
+[T1] django/db/backends/sqlite3/operations.py L18-L360 | class django.db.backends.sqlite3.operations.DatabaseOperations: class DatabaseOperations(BaseDatabaseOperations):
+---
+[T2] django/db/models/query.py | django.db.models.query.BaseIterable
+class BaseIterable:
+    def __init__(self, queryset, chunked_fetch=False, chunk_size=GET_ITERATOR_CHUNK_SIZE): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.ValuesListIterable
+class ValuesListIterable(BaseIterable):
+    def __iter__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.ValuesListIterable.__iter__
+class ValuesListIterable(BaseIterable):
+    def __iter__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.NamedValuesListIterable
+class NamedValuesListIterable(ValuesListIterable):
+    @staticmethod
+        @lru_cache()
+        def create_namedtuple_class(*names):
+            # Cache namedtuple() with @lru_cache() since it's too slow to be
+            # called for every QuerySet evaluation.: ...
+    def __iter__(self): ...
+---
+[T3] django/db/models/query.py L151-L156 | django.db.models.query.NamedValuesListIterable.create_namedtuple_class
+@staticmethod
+    @lru_cache()
+    def create_namedtuple_class(*names):
+        # Cache namedtuple() with @lru_cache() since it's too slow to be
+        # called for every QuerySet evaluation.
+        return namedtuple('Row', names)
+---
+[T3] django/db/models/query.py L158-L168 | django.db.models.query.NamedValuesListIterable.__iter__
+def __iter__(self):
+        queryset = self.queryset
+        if queryset._fields:
+            names = queryset._fields
+        else:
+            query = queryset.query
+            names = [*query.extra_select, *query.values_select, *query.annotation_select]
+        tuple_class = self.create_namedtuple_class(*names)
+        new = tuple.__new__
+        for row in super().__iter__():
+            yield new(tuple_class, row)
+---
+[T2] django/db/models/query.py | django.db.models.query.FlatValuesListIterable
+class FlatValuesListIterable(BaseIterable):
+    def __iter__(self): ...
+---
+[T3] django/db/models/query.py L177-L181 | django.db.models.query.FlatValuesListIterable.__iter__
+def __iter__(self):
+        queryset = self.queryset
+        compiler = queryset.query.get_compiler(queryset.db)
+        for row in compiler.results_iter(chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size):
+            yield row[0]
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.as_manager
+class QuerySet:
+    def as_manager(cls):
+        # Address the circular dependency between `Queryset` and `Manager`.: ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.__iter__
+class QuerySet:
+    def __iter__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.__bool__
+class QuerySet:
+    def __bool__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.raw
+class QuerySet:
+    def raw(self, raw_query, params=None, translations=None, using=None): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.all
+class QuerySet:
+    def all(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._combinator_query
+class QuerySet:
+    def _combinator_query(self, combinator, *other_qs, all=False):
+        # Clone the query to inherit the select list and everything: ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._fetch_all
+class QuerySet:
+    def _fetch_all(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet._merge_known_related_objects
+class QuerySet:
+    def _merge_known_related_objects(self, other): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.__init__
+class RawQuerySet:
+    def __init__(self, raw_query, model=None, query=None, params=None,
+                 translations=None, using=None, hints=None): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.resolve_model_init_order
+class RawQuerySet:
+    def resolve_model_init_order(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet._clone
+class RawQuerySet:
+    def _clone(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet._fetch_all
+class RawQuerySet:
+    def _fetch_all(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.__len__
+class RawQuerySet:
+    def __len__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.__iter__
+class RawQuerySet:
+    def __iter__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.__repr__
+class RawQuerySet:
+    def __repr__(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.db
+class RawQuerySet:
+    @property
+    def db(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.using
+class RawQuerySet:
+    def using(self, alias): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.columns
+class RawQuerySet:
+    @cached_property
+    def columns(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.RawQuerySet.model_fields
+class RawQuerySet:
+    @cached_property
+    def model_fields(self): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.prefetch_related_objects
+def prefetch_related_objects(model_instances, *related_lookups): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.get_group_by
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def get_group_by(self, select, order_by): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.get_select
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def get_select(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.get_order_by
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def get_order_by(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.get_extra_select
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def get_extra_select(self, order_by, select): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.as_sql
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def as_sql(self, with_limits=True, with_col_aliases=False): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler._setup_joins
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def _setup_joins(self, pieces, opts, alias): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.get_converters
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def get_converters(self, expressions): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.apply_converters
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def apply_converters(self, rows, converters): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.results_iter
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def results_iter(self, results=None, tuple_expected=False, chunked_fetch=False,
+                     chunk_size=GET_ITERATOR_CHUNK_SIZE): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.has_results
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def has_results(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLCompiler.explain_query
+class SQLCompiler:
+    # Multiline ordering SQL clause may appear from RawSQL.:
+    def explain_query(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLDeleteCompiler
+class SQLDeleteCompiler(SQLCompiler):
+    @cached_property
+        def single_alias(self):
+            # Ensure base table is in aliases.: ...
+    def _as_sql(self, query): ...
+    def as_sql(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLUpdateCompiler
+class SQLUpdateCompiler(SQLCompiler):
+    def as_sql(self): ...
+    def execute_sql(self, result_type): ...
+    def pre_sql_setup(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.SQLAggregateCompiler
+class SQLAggregateCompiler(SQLCompiler):
+    def as_sql(self): ...
+---
+[T2] django/db/models/sql/compiler.py | django.db.models.sql.compiler.cursor_iter
+def cursor_iter(cursor, sentinel, col_count, itersize): ...
+---
+[T1] django/db/models/sql/query.py L1-L2418 | module django.db.models.sql.query
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.__init__
+class RawQuery:
+    def __init__(self, sql, using, params=None): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.chain
+class RawQuery:
+    def chain(self, using): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.clone
+class RawQuery:
+    def clone(self, using): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.get_columns
+class RawQuery:
+    def get_columns(self): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.__iter__
+class RawQuery:
+    def __iter__(self):
+        # Always execute a new query for a new iterator.
+        # This could be optimized with a cache at the expense of RAM.: ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.__repr__
+class RawQuery:
+    def __repr__(self): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery.__str__
+class RawQuery:
+    def __str__(self): ...
+---
+[T2] django/db/models/sql/query.py | django.db.models.sql.query.RawQuery._execute_query
+class RawQuery:
+    def _execute_query(self): ...
+---
+[T2] tests/expressions/models.py | tests.expressions.models.Experiment
+class Experiment(models.Model):
+    class Meta:
+    def duration(self): ...
+---
+[T3] tests/expressions/models.py L68-L69 | tests.expressions.models.Experiment.duration
+def duration(self):
+        return self.end - self.start
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.import:from django.db.models.sql import constants
+from django.db.models.sql import constants
+---
+[T1] tests/expressions/tests.py L32-L782 | class tests.expressions.tests.BasicExpressionsTests: class BasicExpressionsTests(TestCase):
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.FTests
+class FTests(SimpleTestCase):
+    def test_deepcopy(self): ...
+    def test_deconstruct(self): ...
+    def test_equal(self): ...
+    def test_hash(self): ...
+    def test_not_equal_Value(self): ...
+---
+[T2] tests/expressions/tests.py | tests.expressions.tests.SimpleExpressionTests
+@isolate_apps('expressions')
+class SimpleExpressionTests(SimpleTestCase):
+    def test_equal(self): ...
+    def test_hash(self): ...
+---
+# Preserved Dependencies
+EDGE sym_17478945069c6369 --calls[EXTRACTED]--> sym_db2a47f49cd2de5f @L1457
+EDGE sym_2386b9a7f74da8bc --contains[EXTRACTED]--> sym_6404b63ac22a8613 @L68
+EDGE sym_68d9b729019daceb --inherits[EXTRACTED]--> sym_57b768ee4d759d7c @L115
+EDGE sym_68d9b729019daceb --contains[EXTRACTED]--> sym_80da39f267bb7c15 @L121
+EDGE sym_7c84aa72d25d45af --contains[EXTRACTED]--> sym_52aefde05605400a @L151
+EDGE sym_7c84aa72d25d45af --inherits[EXTRACTED]--> sym_68d9b729019daceb @L145
+EDGE sym_7c84aa72d25d45af --contains[EXTRACTED]--> sym_97bf55381e1220d3 @L158
+EDGE sym_97bf55381e1220d3 --calls[EXTRACTED]--> sym_52aefde05605400a @L165
+EDGE sym_a3f11c76d056282f --calls[EXTRACTED]--> sym_bc2b1b3f063c1524 @L287
+EDGE sym_afa1cf7490679f12 --calls[EXTRACTED]--> sym_db2a47f49cd2de5f @L1465
+EDGE sym_c6de21ee87139abf --calls[EXTRACTED]--> sym_5cba136b66b98883 @L84
+EDGE sym_c8420962d3ec6843 --calls[EXTRACTED]--> sym_bc2b1b3f063c1524 @L291
+EDGE sym_cf4d8af7f83dd040 --inherits[EXTRACTED]--> sym_57b768ee4d759d7c @L171
+EDGE sym_cf4d8af7f83dd040 --contains[EXTRACTED]--> sym_dd33e1585867ac52 @L177
+EDGE sym_d958b8a6701ddff8 --calls[EXTRACTED]--> sym_6d9ce7c7aafc6bc9 @L91
+EDGE sym_e311cf473be37098 --calls[EXTRACTED]--> sym_130e8232c4f6bbe8 @L1118
+EDGE sym_e311cf473be37098 --calls[EXTRACTED]--> sym_cb8f9c6285cd59b9 @L1115
+EDGE sym_eab8b7f9922c786d --calls[EXTRACTED]--> sym_6d9ce7c7aafc6bc9 @L99

@@ -1,0 +1,134 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-19783
+
+## Issue Description
+Dagger() * IdentityOperator() is not simplified
+As discussed on the mailing list the following does not work.
+```
+from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.operator import Operator
+from sympy.physics.quantum import IdentityOperator
+A = Operators('A')
+Identity = IdentityOperator()
+A * Identity #This gives A, correctly
+B = Dagger(A)
+B * Identity #This returns A^\dagger I 
+```
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] sympy/physics/quantum/__init__.py L39-L39 | sympy.physics.quantum.import:from .dagger import Dagger
+from .dagger import Dagger
+---
+[T3] sympy/physics/mechanics/__init__.py L30-L30 | sympy.physics.mechanics.import:from sympy.physics import vector
+from sympy.physics import vector
+---
+[T3] sympy/physics/quantum/__init__.py L47-L48 | sympy.physics.quantum.import:from .operator import (Operator, HermitianOperator, UnitaryOperator,
+        IdentityOperator, OuterProduct, DifferentialOperator)
+from .operator import (Operator, HermitianOperator, UnitaryOperator,
+        IdentityOperator, OuterProduct, DifferentialOperator)
+---
+[T3] sympy/physics/quantum/operator.py L16-L16 | sympy.physics.quantum.operator.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T3] sympy/printing/pretty/tests/test_pretty.py L31-L31 | sympy.printing.pretty.tests.test_pretty.import:from sympy.physics import mechanics
+from sympy.physics import mechanics
+---
+[T3] sympy/physics/quantum/state.py L95-L99 | sympy.physics.quantum.state.StateBase.operators
+@property
+    def operators(self):
+        """Return the operator(s) that this state is an eigenstate of"""
+        from .operatorset import state_to_operators  # import internally to avoid circular import errors
+        return state_to_operators(self)
+---
+[T3] sympy/integrals/tests/test_integrals.py L15-L15 | sympy.integrals.tests.test_integrals.import:from sympy.physics import units
+from sympy.physics import units
+---
+[T3] sympy/physics/quantum/state.py L327-L327 | sympy.physics.quantum.state.BraBase._represent.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T3] sympy/physics/quantum/operator.py L249-L325 | sympy.physics.quantum.operator.IdentityOperator
+class IdentityOperator(Operator):
+    """An identity operator I that satisfies op * I == I * op == op for any
+    operator op.
+
+    Parameters
+    ==========
+
+    N : Integer
+        Optional parameter that specifies the dimension of the Hilbert space
+        of operator. This is used when generating a matrix representation.
+
+    Examples
+    ========
+
+    >>> from sympy.physics.quantum import IdentityOperator
+    >>> IdentityOperator()
+    I
+    """
+    @property
+    def dimension(self):
+        return self.N
+
+    @classmethod
+    def default_args(self):
+        return (oo,)
+
+    def __init__(self, *args, **hints):
+        if not len(args) in [0, 1]:
+            raise ValueError('0 or 1 parameters expected, got %s' % args)
+
+        self.N = args[0] if (len(args) == 1 and args[0]) else oo
+
+    def _eval_commutator(self, other, **hints):
+        return Integer(0)
+
+    def _eval_anticommutator(self, other, **hints):
+        return 2 * other
+
+    def _eval_inverse(self):
+        return self
+
+    def _eval_adjoint(self):
+        return self
+
+    def _apply_operator(self, ket, **options):
+        return ket
+
+    def _eval_power(self, exp):
+        return self
+
+    def _print_contents(self, printer, *args):
+        return 'I'
+
+    def _print_contents_pretty(self, printer, *args):
+        return prettyForm('I')
+
+    def _print_contents_latex(self, printer, *args):
+        return r'{\mathcal{I}}'
+
+    def __mul__(self, other):
+
+        if isinstance(other, Operator):
+            return other
+
+        return Mul(self, other)
+
+    def _represent_default_basis(self, **options):
+        if not self.N or self.N == oo:
+            raise NotImplementedError('Cannot represent infinite dimensional' +
+                                      ' identity operator as a matrix')
+
+        format = options.get('format', 'sympy')
+        if format != 'sympy':
+            raise NotImplementedError('Representation in format ' +
+                                      '%s not implemented.' % format)
+
+        return eye(self.N)
+---
+[T3] sympy/core/tests/test_args.py L3436-L3436 | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__IdentityOperator.import:from sympy.physics.quantum.operator import IdentityOperator
+from sympy.physics.quantum.operator import IdentityOperator
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

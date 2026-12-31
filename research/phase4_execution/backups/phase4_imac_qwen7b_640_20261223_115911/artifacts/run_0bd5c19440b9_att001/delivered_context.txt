@@ -1,0 +1,88 @@
+# Repository: django/django
+# Task ID: django__django-11734
+
+## Issue Description
+OuterRef in exclude() or ~Q() uses wrong model.
+Description
+	
+The following test (added to tests/queries/test_qs_combinators) fails when trying to exclude results using OuterRef()
+def test_exists_exclude(self):
+	# filter()
+	qs = Number.objects.annotate(
+		foo=Exists(
+			Item.objects.filter(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # works
+	# exclude()
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.exclude(tags__category_id=OuterRef('pk'))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+	# filter(~Q())
+	qs = Number.objects.annotate(
+		foo =Exists(
+			Item.objects.filter(~Q(tags__category_id=OuterRef('pk')))
+		)
+	).filter(foo=True)
+	print(qs) # crashes
+It results in the following error
+ValueError: This queryset contains a reference to an outer query and may only be used in a subquery
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] tests/foreign_object/tests.py | tests.foreign_object.tests.MultiColumnFKTests
+class MultiColumnFKTests(TestCase):
+    @classmethod
+        def setUpTestData(cls):
+            # Creating countries: ...
+    def test_get_succeeds_on_multicolumn_match(self):
+            # Membership objects have access to their related Person if both
+            # country_ids match between them: ...
+    def test_get_fails_on_multicolumn_mismatch(self):
+            # Membership objects returns DoesNotExist error when the there is no
+            # Person with the same id and country_id: ...
+    def test_reverse_query_returns_correct_result(self):
+            # Creating a valid membership because it has the same country has the person: ...
+    def test_query_filters_correctly(self):
+    
+            # Creating a to valid memberships: ...
+    def test_reverse_query_filters_correctly(self): ...
+    def test_forward_in_lookup_filters_correctly(self): ...
+    def test_double_nested_query(self): ...
+    def test_select_related_foreignkey_forward_works(self): ...
+    def test_prefetch_foreignkey_forward_works(self): ...
+    def test_prefetch_foreignkey_reverse_works(self): ...
+    def test_m2m_through_forward_returns_valid_members(self):
+            # We start out by making sure that the Group 'CIA' has no members.: ...
+    def test_m2m_through_reverse_returns_valid_members(self):
+            # We start out by making sure that Bob is in no groups.: ...
+    def test_m2m_through_forward_ignores_invalid_members(self):
+            # We start out by making sure that the Group 'CIA' has no members.: ...
+    def test_m2m_through_reverse_ignores_invalid_members(self):
+            # We start out by making sure that Jane has no groups.: ...
+    def test_m2m_through_on_self_works(self): ...
+    def test_m2m_through_on_self_ignores_mismatch_columns(self): ...
+    def test_prefetch_related_m2m_forward_works(self): ...
+    def test_prefetch_related_m2m_reverse_works(self): ...
+    @translation.override('fi')
+        def test_translations(self): ...
+    def test_foreign_key_raises_informative_does_not_exist(self): ...
+    def test_foreign_key_related_query_name(self): ...
+    def test_many_to_many_related_query_name(self): ...
+    @translation.override('fi')
+        def test_inheritance(self): ...
+    @skipUnlessDBFeature('has_bulk_insert')
+        def test_batch_create_foreign_object(self): ...
+    def test_isnull_lookup(self): ...
+---
+[T2] tests/queries/test_qs_combinators.py | tests.queries.test_qs_combinators
+# module: tests.queries.test_qs_combinators
+@skipUnlessDBFeature('supports_select_union')
+class QuerySetSetOperationTests(TestCase):
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

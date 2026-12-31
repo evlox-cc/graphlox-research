@@ -1,0 +1,421 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3187
+
+## Issue Description
+Wrong legend values of large ranges
+As of 0.12.1, legends describing large numbers that were created using `ScalarFormatter` with an offset are formatted without their multiplicative offset value. An example:
+```python
+import seaborn as sns
+import seaborn.objects as so
+
+penguins = sns.load_dataset("Penguins")
+penguins["body_mass_mg"] = penguins["body_mass_g"]*1000
+(
+    so.Plot(
+        penguins, x="bill_length_mm", y="bill_depth_mm",
+        color="species", pointsize="body_mass_mg",
+    )
+    .add(so.Dot())
+)
+```
+The code creates the following plot:
+![image](https://user-images.githubusercontent.com/13831112/205512305-778966db-f8d8-43f3-a2c0-5e5ce95bae39.png)
+which is wrong because `body_mass_mg` is in the order of 1E6. The issue also reproduces if you create the mentioned plot using `scatterplot`.
+ 
+I believe the issue stems from not using the offset value of the `ScalarFormatter` used to generate the tick labels:
+https://github.com/mwaskom/seaborn/blob/ba786bc14eb255f6b4fb7619c8210c5a8016a26f/seaborn/_core/scales.py#L377-L382
+Examining the code of `ScalarFormatter` suggests the issue also depends on the following rcParam settings:
+`mpl.rcParams['axes.formatter.useoffset']`
+`mpl.rcParams['axes.formatter.offset_threshold']`
+However, I did not test it. 
+
+The offset value can be safely retrieved from all formatters and based on that it can be used to create the legend title and/or labels.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_07178d0f73118bc7
+---
+[UNRESOLVED_SYMBOL_MENTION: axes.formatter]
+---
+[UNRESOLVED_SYMBOL_MENTION: images.githubusercontent]
+---
+[T2] doc/sphinxext/tutorial_builder.py | doc.sphinxext.tutorial_builder.import:import seaborn.objects as so
+import seaborn.objects as so
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.theme_context
+@contextmanager
+def theme_context(params: dict[str, Any]) -> Generator: ...
+---
+[T1] seaborn/_core/plot.py L862-L1670 | class seaborn._core.plot.Plotter: class Plotter:
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter._repr_png_.import:from PIL import Image
+from PIL import Image
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.import:import re
+import re
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.import:from dataclasses import dataclass
+from dataclasses import dataclass
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.import:from typing import Any, Callable, Tuple, Optional, ClassVar
+from typing import Any, Callable, Tuple, Optional, ClassVar
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.import:import numpy as np
+import numpy as np
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.import:from matplotlib.dates import (
+    AutoDateLocator,
+    AutoDateFormatter,
+    ConciseDateFormatter,
+)
+from matplotlib.dates import (
+    AutoDateLocator,
+    AutoDateFormatter,
+    ConciseDateFormatter,
+)
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.import:from matplotlib.axis import Axis
+from matplotlib.axis import Axis
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.import:from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale.values
+values: tuple | str | list | dict | None
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._priority
+_priority: ClassVar[int]
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._pipeline
+_pipeline: Pipeline
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._matplotlib_scale
+_matplotlib_scale: ScaleBase
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._legend
+_legend: tuple[list[str], list[Any]] | None
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale.__post_init__
+class Scale:
+    def __post_init__(self): ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale.tick
+class Scale:
+    def tick(self): ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale.label
+class Scale:
+    def label(self): ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._get_locators
+class Scale:
+    def _get_locators(self): ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._get_formatter
+class Scale:
+    def _get_formatter(self, locator: Locator | None = None): ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._spacing
+class Scale:
+    def _spacing(self, x: Series) -> float: ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._setup
+class Scale:
+    def _setup(
+        self, data: Series, prop: Property, axis: Axis | None = None,
+    ) -> Scale: ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale.__call__
+class Scale:
+    def __call__(self, data: Series) -> ArrayLike: ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._identity
+class Scale:
+    @staticmethod
+    def _identity(): ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._identity.Identity
+class Identity(Scale):
+    _pipeline = []
+    _spacer = None
+    _legend = None
+    _matplotlib_scale = None
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Nominal
+@dataclass
+class Nominal(Scale):
+    """A categorical scale without relative importance / magnitude."""
+    values: tuple | str | list | dict | None = None
+    order: list | None = None
+    _priority: ClassVar[int] = 3
+---
+[T3] seaborn/_core/scales.py L182-L190 | seaborn._core.scales.Nominal._setup.CatScale
+class CatScale(mpl.scale.LinearScale):
+            name = None  # To work around mpl<3.4 compat issues
+
+            def set_default_locators_and_formatters(self, axis):
+                ...
+                # axis.set_major_locator(major_locator)
+                # if minor_locator is not None:
+                #     axis.set_minor_locator(minor_locator)
+                # axis.set_major_formatter(major_formatter)
+---
+[T3] seaborn/_core/scales.py L209-L218 | seaborn._core.scales.Nominal._setup.convert_units
+def convert_units(x):
+            # TODO only do this with explicit order?
+            # (But also category dtype?)
+            # TODO isin fails when units_seed mixes numbers and strings (numpy error?)
+            # but np.isin also does not seem any faster? (Maybe not broadcasting in C)
+            # keep = x.isin(units_seed)
+            keep = np.array([x_ in units_seed for x_ in x], bool)
+            out = np.full(len(x), np.nan)
+            out[keep] = axis.convert_units(stringify(x[keep]))
+            return out
+---
+[T3] seaborn/_core/scales.py L226-L227 | seaborn._core.scales.Nominal._setup.spacer
+def spacer(x):
+            return 1
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Ordinal
+@dataclass
+class Ordinal(Scale):
+    # Categorical (convert to strings), sortable, can skip ticklabels:
+    ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Discrete
+@dataclass
+class Discrete(Scale):
+    # Numeric, integral, can skip ticks/ticklabels:
+    ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.ContinuousBase.values
+values: tuple | str | None = None
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.ContinuousBase.norm
+norm: tuple | None = None
+---
+[T3] seaborn/_core/scales.py L366-L370 | seaborn._core.scales.ContinuousBase._setup.spacer
+def spacer(x):
+            x = x.dropna().unique()
+            if len(x) < 2:
+                return np.nan
+            return np.min(np.diff(np.sort(x)))
+---
+[T3] seaborn/_core/scales.py L390-L393 | seaborn._core.scales.ContinuousBase._get_transform.get_param
+def get_param(method, default):
+            if arg == method:
+                return default
+            return float(arg[len(method):])
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Continuous
+@dataclass
+class Continuous(ContinuousBase):
+    """A numeric scale supporting norms and functional transforms."""
+    values: tuple | str | None = None
+    trans: str | TransFuncs | None = None
+    _priority: ClassVar[int] = 1
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Temporal
+@dataclass
+class Temporal(ContinuousBase):
+    """A scale for date/time data."""
+    _priority: ClassVar[int] = 2
+    trans = None
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Temporal._priority
+_priority: ClassVar[int] = 2
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Temporal.tick
+@dataclass
+class Temporal(ContinuousBase):
+    def tick(
+        self, locator: Locator | None = None, *,
+        upto: int | None = None,
+    ) -> Temporal: ...
+---
+[T3] seaborn/_core/scales.py L708-L735 | seaborn._core.scales.Temporal.label
+def label(
+        self,
+        formatter: Formatter | None = None, *,
+        concise: bool = False,
+    ) -> Temporal:
+        """
+        Configure the appearance of tick labels for the scale's axis or legend.
+
+        .. note::
+            This API is under construction and will be enhanced over time.
+
+        Parameters
+        ----------
+        formatter : :class:`matplotlib.ticker.Formatter` subclass
+            Pre-configured formatter to use; other parameters will be ignored.
+        concise : bool
+            If True, use :class:`matplotlib.dates.ConciseDateFormatter` to make
+            the tick labels as compact as possible.
+
+        Returns
+        -------
+        scale
+            Copy of self with new label configuration.
+
+        """
+        new = copy(self)
+        new._label_params = {"formatter": formatter, "concise": concise}
+        return new
+---
+[T3] seaborn/_core/scales.py L737-L748 | seaborn._core.scales.Temporal._get_locators
+def _get_locators(self, locator, upto):
+
+        if locator is not None:
+            major_locator = locator
+        elif upto is not None:
+            major_locator = AutoDateLocator(minticks=2, maxticks=upto)
+
+        else:
+            major_locator = AutoDateLocator(minticks=2, maxticks=6)
+        minor_locator = None
+
+        return major_locator, minor_locator
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.PseudoAxis
+class PseudoAxis:
+    """Internal class implementing minimal interface equivalent to matplotlib Axis."""
+    axis_name = ''
+    def __init__(self, scale): ...
+---
+[T3] seaborn/_core/scales.py L821-L822 | seaborn._core.scales.PseudoAxis.set_data_interval
+def set_data_interval(self, vmin, vmax):
+        self._data_interval = vmin, vmax
+---
+[T3] seaborn/_core/scales.py L824-L825 | seaborn._core.scales.PseudoAxis.get_data_interval
+def get_data_interval(self):
+        return self._data_interval
+---
+[T3] seaborn/_core/scales.py L827-L830 | seaborn._core.scales.PseudoAxis.get_tick_space
+def get_tick_space(self):
+        # TODO how to do this in a configurable / auto way?
+        # Would be cool to have legend density adapt to figure size, etc.
+        return 5
+---
+[T3] seaborn/_core/scales.py L836-L838 | seaborn._core.scales.PseudoAxis.set_major_formatter
+def set_major_formatter(self, formatter):
+        self.major.formatter = formatter
+        formatter.set_axis(self)
+---
+[T3] seaborn/_core/scales.py L877-L883 | seaborn._core.scales.PseudoAxis.get_scale
+def get_scale(self):
+        # Note that matplotlib actually returns a string here!
+        # (e.g., with a log scale, axis.get_scale() returns "log")
+        # Currently we just hit it with minor ticks where it checks for
+        # scale == "log". I'm not sure how you'd actually use log-scale
+        # minor "ticks" in a legend context, so this is fine....
+        return self.scale
+---
+[T3] seaborn/_core/scales.py L893-L898 | seaborn._core.scales._make_identity_transforms
+def _make_identity_transforms() -> TransFuncs:
+
+    def identity(x):
+        return x
+
+    return identity, identity
+---
+[T3] seaborn/_core/scales.py L905-L907 | seaborn._core.scales._make_logit_transforms.logit
+def logit(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return log(x) - log(1 - x)
+---
+[T3] seaborn/_core/scales.py L909-L911 | seaborn._core.scales._make_logit_transforms.expit
+def expit(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return exp(x) / (1 + exp(x))
+---
+[T3] seaborn/_core/scales.py L930-L932 | seaborn._core.scales._make_log_transforms.log
+def log(x: ArrayLike) -> ArrayLike:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return fs[0](x)
+---
+[T3] seaborn/_core/scales.py L934-L936 | seaborn._core.scales._make_log_transforms.exp
+def exp(x: ArrayLike) -> ArrayLike:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return fs[1](x)
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales._make_symlog_transforms
+def _make_symlog_transforms(c: float = 1, base: float = 10) -> TransFuncs:
+
+    # From https://iopscience.iop.org/article/10.1088/0957-0233/24/2/027001
+
+    # Note: currently not using base because we only get
+    # one parameter from the string, and are using c (this is consistent with d3): ...
+---
+[T3] seaborn/_core/scales.py L950-L952 | seaborn._core.scales._make_symlog_transforms.symlog
+def symlog(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.sign(x) * log(1 + np.abs(np.divide(x, c)))
+---
+[T3] seaborn/_core/scales.py L954-L956 | seaborn._core.scales._make_symlog_transforms.symexp
+def symexp(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.sign(x) * c * (exp(np.abs(x)) - 1)
+---
+[T3] seaborn/_core/scales.py L963-L964 | seaborn._core.scales._make_sqrt_transforms.sqrt
+def sqrt(x):
+        return np.sign(x) * np.sqrt(np.abs(x))
+---
+[T3] seaborn/_core/scales.py L966-L967 | seaborn._core.scales._make_sqrt_transforms.square
+def square(x):
+        return np.sign(x) * np.square(x)
+---
+[T3] seaborn/_core/scales.py L972-L980 | seaborn._core.scales._make_power_transforms
+def _make_power_transforms(exp: float) -> TransFuncs:
+
+    def forward(x):
+        return np.sign(x) * np.power(np.abs(x), exp)
+
+    def inverse(x):
+        return np.sign(x) * np.power(np.abs(x), 1 / exp)
+
+    return forward, inverse
+---
+[T1] seaborn/distributions.py L1-L2547 | module seaborn.distributions
+---
+[T1] seaborn/relational.py L346-L521 | class seaborn.relational._LinePlotter: class _LinePlotter(_RelationalPlotter):
+---
+[T2] seaborn/relational.py | seaborn.relational.scatterplot
+def scatterplot(
+    data=None, *,
+    x=None, y=None, hue=None, size=None, style=None,
+    palette=None, hue_order=None, hue_norm=None,
+    sizes=None, size_order=None, size_norm=None,
+    markers=True, style_order=None, legend="auto", ax=None,
+    **kwargs
+): ...
+---
+[T1] seaborn/utils.py L1-L873 | module seaborn.utils
+---
+[T2] tests/_core/test_scales.py | tests._core.test_scales.TestContinuous
+class TestContinuous:
+    ...
+---
+[T2] tests/_core/test_scales.py | tests._core.test_scales.TestTemporal
+class TestTemporal:
+    ...
+---
+[T2] tests/test_relational.py | tests.test_relational.TestScatterPlotter
+class TestScatterPlotter(SharedAxesLevelTests, Helpers):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_0f05e5d8e897e19b --contains[EXTRACTED]--> sym_02cb54a9a96f4cf9 @L708
+EDGE sym_0f05e5d8e897e19b --contains[EXTRACTED]--> sym_45a49aa513c4f6d3 @L672
+EDGE sym_0f05e5d8e897e19b --contains[EXTRACTED]--> sym_b866fcc945342867 @L737
+EDGE sym_0f05e5d8e897e19b --contains[EXTRACTED]--> sym_c4a407ced334f6fe @L674
+EDGE sym_178f41930f015d44 --contains[EXTRACTED]--> sym_152411ad07eb4d6f @L134
+EDGE sym_4bd4678555de9db1 --contains[EXTRACTED]--> sym_036afe37c5ee62db @L824
+EDGE sym_4bd4678555de9db1 --contains[EXTRACTED]--> sym_10baf05621fc2c41 @L836
+EDGE sym_4bd4678555de9db1 --contains[EXTRACTED]--> sym_203014bd9d1f0ca5 @L821
+EDGE sym_4bd4678555de9db1 --contains[EXTRACTED]--> sym_355997874846ad4c @L877
+EDGE sym_4bd4678555de9db1 --contains[EXTRACTED]--> sym_b665978809abad90 @L827
+EDGE sym_6f82ef70b78403ed --contains[EXTRACTED]--> sym_19683ec6eb17bc83 @L954
+EDGE sym_6f82ef70b78403ed --contains[EXTRACTED]--> sym_3e147b47f6d88396 @L950
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

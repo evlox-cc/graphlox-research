@@ -1,0 +1,23 @@
+```diff
+diff --git a/sphinx/ext/autodoc/__init__.py b/sphinx/ext/autodoc/__init__.py
+--- a/sphinx/ext/autodoc/__init__.py
++++ b/sphinx/ext/autodoc/__init__.py
+@@ -119,6 +119,7 @@ def inherited_members_option(arg: Any) -> Union[object, Set[str]]:
+     """Used to convert the :members: option to auto directives."""
+     if arg is None:
+         return 'object'
++    elif isinstance(arg, str) and arg.startswith('inherited'):
+         else:
+             return arg
+diff --git a/tests/test_ext_autodoc.py b/tests/test_ext_autodoc.py
+--- a/tests/test_ext_autodoc.py
++++ b/tests/test_ext_autodoc.py
+@@ -419,6 +419,7 @@ def special_getattr(obj, name, *defargs):
+                 return None
+             return getattr(obj, name, *defargs)
+ 
++@pytest.mark.sphinx('html', testroot='ext-autodoc')
+ def test_autodoc_inherited_members(app):
+     app.builder.build(['index'])
+     output = (app.outdir / 'index.html').read_text()
+```

@@ -1,0 +1,113 @@
+# Repository: django/django
+# Task ID: django__django-15103
+
+## Issue Description
+Make the element_id argument of json_script optional
+Description
+	
+I recently had a use-case where I wanted to use json_script but I didn't need any id for it (I was including the <script> inside a <template> so I didn't need an id to refer to it).
+I can't see any reason (security or otherwise) for the id to be required and making it optional doesn't seem to break any tests.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] tests/forms_tests/tests/test_media.py L55-L92 | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_dsl
+def test_media_dsl(self):
+        ###############################################################
+        # DSL Class-based media definitions
+        ###############################################################
+
+        # A widget can define media if it needs to.
+        # Any absolute path will be preserved; relative paths are combined
+        # with the value of settings.MEDIA_URL
+        class MyWidget1(TextInput):
+            class Media:
+                css = {
+                    'all': ('path/to/css1', '/path/to/css2')
+                }
+                js = ('/path/to/js1', 'http://media.other.com/path/to/js2', 'https://secure.other.com/path/to/js3')
+
+        w1 = MyWidget1()
+        self.assertEqual(
+            str(w1.media),
+            """<link href="http://media.example.com/static/path/to/css1" type="text/css" media="all" rel="stylesheet">
+<link href="/path/to/css2" type="text/css" media="all" rel="stylesheet">
+<script src="/path/to/js1"></script>
+<script src="http://media.other.com/path/to/js2"></script>
+<script src="https://secure.other.com/path/to/js3"></script>"""
+        )
+
+        # Media objects can be interrogated by media type
+        self.assertEqual(
+            str(w1.media['css']),
+            """<link href="http://media.example.com/static/path/to/css1" type="text/css" media="all" rel="stylesheet">
+<link href="/path/to/css2" type="text/css" media="all" rel="stylesheet">"""
+        )
+
+        self.assertEqual(
+            str(w1.media['js']),
+            """<script src="/path/to/js1"></script>
+<script src="http://media.other.com/path/to/js2"></script>
+<script src="https://secure.other.com/path/to/js3"></script>"""
+        )
+---
+[T3] django/template/defaultfilters.py L85-L91 | django.template.defaultfilters.json_script
+@register.filter(is_safe=True)
+def json_script(value, element_id):
+    """
+    Output value JSON-encoded, wrapped in a <script type="application/json">
+    tag.
+    """
+    return _json_script(value, element_id)
+---
+[T3] django/utils/html.py L64-L75 | django.utils.html.json_script
+def json_script(value, element_id):
+    """
+    Escape all the HTML/XML special characters with their unicode escapes, so
+    value is safe to be output anywhere except for inside a tag attribute. Wrap
+    the escaped JSON in a script tag.
+    """
+    from django.core.serializers.json import DjangoJSONEncoder
+    json_str = json.dumps(value, cls=DjangoJSONEncoder).translate(_json_script_escapes)
+    return format_html(
+        '<script id="{}" type="application/json">{}</script>',
+        element_id, mark_safe(json_str)
+    )
+---
+[T3] tests/forms_tests/tests/test_forms.py L320-L349 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data
+def test_optional_data(self):
+        # cleaned_data will include a key and value for *all* fields defined in the Form,
+        # even if the Form's data didn't include a value for fields that are not
+        # required. In this example, the data dictionary doesn't include a value for the
+        # "nick_name" field, but cleaned_data includes it. For CharFields, it's set to the
+        # empty string.
+        class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+
+        data = {'first_name': 'John', 'last_name': 'Lennon'}
+        f = OptionalPersonForm(data)
+        self.assertTrue(f.is_valid())
+        self.assertEqual(f.cleaned_data['nick_name'], '')
+        self.assertEqual(f.cleaned_data['first_name'], 'John')
+        self.assertEqual(f.cleaned_data['last_name'], 'Lennon')
+
+        # For DateFields, it's set to None.
+        class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+
+        data = {'first_name': 'John', 'last_name': 'Lennon'}
+        f = OptionalPersonForm(data)
+        self.assertTrue(f.is_valid())
+        self.assertIsNone(f.cleaned_data['birth_date'])
+        self.assertEqual(f.cleaned_data['first_name'], 'John')
+        self.assertEqual(f.cleaned_data['last_name'], 'Lennon')
+---
+# Preserved Dependencies
+EDGE sym_e0976290dc56dd3e --calls[EXTRACTED]--> sym_e46eeb910f28ddae @L91
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

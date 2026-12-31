@@ -1,0 +1,126 @@
+# Repository: mwaskom/seaborn
+# Task ID: mwaskom__seaborn-3187
+
+## Issue Description
+Wrong legend values of large ranges
+As of 0.12.1, legends describing large numbers that were created using `ScalarFormatter` with an offset are formatted without their multiplicative offset value. An example:
+```python
+import seaborn as sns
+import seaborn.objects as so
+
+penguins = sns.load_dataset("Penguins")
+penguins["body_mass_mg"] = penguins["body_mass_g"]*1000
+(
+    so.Plot(
+        penguins, x="bill_length_mm", y="bill_depth_mm",
+        color="species", pointsize="body_mass_mg",
+    )
+    .add(so.Dot())
+)
+```
+The code creates the following plot:
+![image](https://user-images.githubusercontent.com/13831112/205512305-778966db-f8d8-43f3-a2c0-5e5ce95bae39.png)
+which is wrong because `body_mass_mg` is in the order of 1E6. The issue also reproduces if you create the mentioned plot using `scatterplot`.
+ 
+I believe the issue stems from not using the offset value of the `ScalarFormatter` used to generate the tick labels:
+https://github.com/mwaskom/seaborn/blob/ba786bc14eb255f6b4fb7619c8210c5a8016a26f/seaborn/_core/scales.py#L377-L382
+Examining the code of `ScalarFormatter` suggests the issue also depends on the following rcParam settings:
+`mpl.rcParams['axes.formatter.useoffset']`
+`mpl.rcParams['axes.formatter.offset_threshold']`
+However, I did not test it. 
+
+The offset value can be safely retrieved from all formatters and based on that it can be used to create the legend title and/or labels.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_07178d0f73118bc7
+---
+[UNRESOLVED_SYMBOL_MENTION: axes.formatter]
+---
+[UNRESOLVED_SYMBOL_MENTION: images.githubusercontent]
+---
+[T2] doc/sphinxext/tutorial_builder.py | doc.sphinxext.tutorial_builder.import:import seaborn.objects as so
+import seaborn.objects as so
+---
+[T3] seaborn/_core/scales.py L226-L227 | seaborn._core.scales.Nominal._setup.spacer
+def spacer(x):
+            return 1
+---
+[T3] seaborn/_core/scales.py L390-L393 | seaborn._core.scales.ContinuousBase._get_transform.get_param
+def get_param(method, default):
+            if arg == method:
+                return default
+            return float(arg[len(method):])
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.PseudoAxis
+class PseudoAxis:
+    """Internal class implementing minimal interface equivalent to matplotlib Axis."""
+    axis_name = ''
+    def __init__(self, scale): ...
+---
+[T3] seaborn/_core/scales.py L827-L830 | seaborn._core.scales.PseudoAxis.get_tick_space
+def get_tick_space(self):
+        # TODO how to do this in a configurable / auto way?
+        # Would be cool to have legend density adapt to figure size, etc.
+        return 5
+---
+[T3] seaborn/_core/scales.py L877-L883 | seaborn._core.scales.PseudoAxis.get_scale
+def get_scale(self):
+        # Note that matplotlib actually returns a string here!
+        # (e.g., with a log scale, axis.get_scale() returns "log")
+        # Currently we just hit it with minor ticks where it checks for
+        # scale == "log". I'm not sure how you'd actually use log-scale
+        # minor "ticks" in a legend context, so this is fine....
+        return self.scale
+---
+[T3] seaborn/_core/scales.py L893-L898 | seaborn._core.scales._make_identity_transforms
+def _make_identity_transforms() -> TransFuncs:
+
+    def identity(x):
+        return x
+
+    return identity, identity
+---
+[T3] seaborn/_core/scales.py L905-L907 | seaborn._core.scales._make_logit_transforms.logit
+def logit(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return log(x) - log(1 - x)
+---
+[T3] seaborn/_core/scales.py L909-L911 | seaborn._core.scales._make_logit_transforms.expit
+def expit(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return exp(x) / (1 + exp(x))
+---
+[T3] seaborn/_core/scales.py L930-L932 | seaborn._core.scales._make_log_transforms.log
+def log(x: ArrayLike) -> ArrayLike:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return fs[0](x)
+---
+[T3] seaborn/_core/scales.py L934-L936 | seaborn._core.scales._make_log_transforms.exp
+def exp(x: ArrayLike) -> ArrayLike:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return fs[1](x)
+---
+[T3] seaborn/_core/scales.py L950-L952 | seaborn._core.scales._make_symlog_transforms.symlog
+def symlog(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.sign(x) * log(1 + np.abs(np.divide(x, c)))
+---
+[T3] seaborn/_core/scales.py L954-L956 | seaborn._core.scales._make_symlog_transforms.symexp
+def symexp(x):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.sign(x) * c * (exp(np.abs(x)) - 1)
+---
+[T3] seaborn/_core/scales.py L963-L964 | seaborn._core.scales._make_sqrt_transforms.sqrt
+def sqrt(x):
+        return np.sign(x) * np.sqrt(np.abs(x))
+---
+[T3] seaborn/_core/scales.py L966-L967 | seaborn._core.scales._make_sqrt_transforms.square
+def square(x):
+        return np.sign(x) * np.square(x)
+---
+# Preserved Dependencies
+EDGE sym_4bd4678555de9db1 --contains[EXTRACTED]--> sym_355997874846ad4c @L877
+EDGE sym_4bd4678555de9db1 --contains[EXTRACTED]--> sym_b665978809abad90 @L827
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

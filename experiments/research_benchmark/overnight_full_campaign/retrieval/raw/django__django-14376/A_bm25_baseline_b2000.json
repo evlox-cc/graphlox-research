@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/db/backends/mysql/client.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/backends/mysql/base.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3946.16,
+    "query_ms": 232.17,
+    "rendered_context": "FILE: django/db/backends/mysql/base.py (python)\nLINES: 211-270\nSCORE: 92.0951\nSOURCE:\n 211 |             kwargs['port'] = int(settings_dict['PORT'])\n 212 |         # We need the number of potentially affected rows after an\n 213 |         # \"UPDATE\", not the number of changed rows.\n 214 |         kwargs['client_flag'] = CLIENT.FOUND_ROWS\n 215 |         # Validate the transaction isolation level, if specified.\n 216 |         options = settings_dict['OPTIONS'].copy()\n 217 |         isolation_level = options.pop('isolation_level', 'read committed')\n 218 |         if isolation_level:\n 219 |             isolation_level = isolation_level.lower()\n 220 |             if isolation_level not in self.isolation_levels:\n 221 |                 raise ImproperlyConfigured(\n 222 |                     \"Invalid transaction isolation level '%s' specified.\\n\"\n 223 |                     \"Use one of %s, or None.\" % (\n 224 |                         isolation_level,\n 225 |                         ', '.join(\"'%s'\" % s for s in sorted(self.isolation_levels))\n 226 |                     ))\n 227 |         self.isolation_level = isolation_level\n 228 |         kwargs.update(options)\n 229 |         return kwargs\n 230 | \n 231 |     @async_unsafe\n 232 |     def get_new_connection(self, conn_params):\n 233 |         connection = Database.connect(**conn_params)\n 234 |         # bytes encoder in mysqlclient doesn't work and was added only to\n 235 |         # prevent KeyErrors in Django < 2.0. We can remove this workaround when\n 236 |         # mysqlclient 2.1 becomes the minimal mysqlclient supported by Django.\n 237 |         # See https://github.com/PyMySQL/mysqlclient/issues/489\n 238 |         if connection.encoders.get(bytes) is bytes:\n 239 |             connection.encoders.pop(bytes)\n 240 |         return connection\n 241 | \n 242 |     def init_connection_state(self):\n 243 |         assignments = []\n 244 |         if self.features.is_sql_auto_is_null_enabled:\n 245 |             # SQL_AUTO_IS_NULL controls whether an AUTO_INCREMENT column on\n 246 |             # a recently inserted row will return when the field is tested\n 247 |             # for NULL. Disabling this brings this aspect of MySQL in line\n 248 |             # with SQL standards.\n 249 |             assignments.append('SET SQL_AUTO_IS_NULL = 0')\n 250 | \n 251 |         if self.isolation_level:\n 252 |             assignments.append('SET SESSION TRANSACTION ISOLATION LEVEL %s' % self.isolation_level.upper())\n 253 | \n 254 |         if assignments:\n 255 |             with self.cursor() as cursor:\n 256 |                 cursor.execute('; '.join(assignments))\n 257 | \n 258 |     @async_unsafe\n 259 |     def create_cursor(self, name=None):\n 260 |         cursor = self.connection.cursor()\n 261 |         return CursorWrapper(cursor)\n 262 | \n 263 |     def _rollback(self):\n 264 |         try:\n 265 |             BaseDatabaseWrapper._rollback(self)\n 266 |         except Database.NotSupportedError:\n 267 |             pass\n 268 | \n 269 |     def _set_autocommit(self, autocommit):\n 270 |         with self.wrap_database_errors:\n---\nFILE: django/db/backends/mysql/base.py (python)\nLINES: 1-60\nSCORE: 88.3747\nSOURCE:\n   1 | \"\"\"\n   2 | MySQL database backend for Django.\n   3 | \n   4 | Requires mysqlclient: https://pypi.org/project/mysqlclient/\n   5 | \"\"\"\n   6 | from django.core.exceptions import ImproperlyConfigured\n   7 | from django.db import IntegrityError\n   8 | from django.db.backends import utils as backend_utils\n   9 | from django.db.backends.base.base import BaseDatabaseWrapper\n  10 | from django.utils.asyncio import async_unsafe\n  11 | from django.utils.functional import cached_property\n  12 | from django.utils.regex_helper import _lazy_re_compile\n  13 | \n  14 | try:\n  15 |     import MySQLdb as Database\n  16 | except ImportError as err:\n  17 |     raise ImproperlyConfigured(\n  18 |         'Error loading MySQLdb module.\\n'\n  19 |         'Did you install mysqlclient?'\n  20 |     ) from err\n  21 | \n  22 | from MySQLdb.constants import CLIENT, FIELD_TYPE\n  23 | from MySQLdb.converters import conversions\n  24 | \n  25 | # Some of these import MySQLdb, so import them after checking if it's installed.\n  26 | from .client import DatabaseClient\n  27 | from .creation import DatabaseCreation\n  28 | from .features import DatabaseFeatures\n  29 | from .introspection import DatabaseIntrospection\n  30 | from .operations import DatabaseOperations\n  31 | from .schema import DatabaseSchemaEditor\n  32 | from .validation import DatabaseValidation\n  33 | \n  34 | version = Database.version_info\n  35 | if version < (1, 4, 0):\n  36 |     raise ImproperlyConfigured('mysqlclient 1.4.0 or newer is required; you have %s.' % Database.__version__)\n  37 | \n  38 | \n  39 | # MySQLdb returns TIME columns as timedelta -- they are more like timedelta in\n  40 | # terms of actual behavior as they are signed and include days -- and Django\n  41 | # expects time.\n  42 | django_conversions = {\n  43 |     **conversions,\n  44 |     **{FIELD_TYPE.TIME: backend_utils.typecast_time},\n  45 | }\n  46 | \n  47 | # This should match the numerical portion of the version numbers (we can treat\n  48 | # versions like 5.0.24 and 5.0.24a as the same).\n  49 | server_version_re = _lazy_re_compile(r'(\\d{1,2})\\.(\\d{1,2})\\.(\\d{1,2})')\n  50 | \n  51 | \n  52 | class CursorWrapper:\n  53 |     \"\"\"\n  54 |     A thin wrapper around MySQLdb's normal cursor class that catches particular\n  55 |     exception instances and reraises them with the correct types.\n  56 | \n  57 |     Implemented as a wrapper, rather than a subclass, so that it isn't stuck\n  58 |     to the particular underlying representation returned by Connection.cursor().\n  59 |     \"\"\"\n  60 |     codes_for_integrityerror = (\n---\nFILE: django/db/backends/mysql/validation.py (python)\nLINES: 31-69\nSCORE: 53.7853\nSOURCE:\n  31 |         return []\n  32 | \n  33 |     def check_field_type(self, field, field_type):\n  34 |         \"\"\"\n  35 |         MySQL has the following field length restriction:\n  36 |         No character (varchar) fields can have a length exceeding 255\n  37 |         characters if they have a unique index on them.\n  38 |         MySQL doesn't support a database index on some data types.\n  39 |         \"\"\"\n  40 |         errors = []\n  41 |         if (field_type.startswith('varchar') and field.unique and\n  42 |                 (field.max_length is None or int(field.max_length) > 255)):\n  43 |             errors.append(\n  44 |                 checks.Warning(\n  45 |                     '%s may not allow unique CharFields to have a max_length '\n  46 |                     '> 255.' % self.connection.display_name,\n  47 |                     obj=field,\n  48 |                     hint=(\n  49 |                         'See: https://docs.djangoproject.com/en/%s/ref/'\n  50 |                         'databases/#mysql-character-fields' % get_docs_version()\n  51 |                     ),\n  52 |                     id='mysql.W003',\n  53 |                 )\n  54 |             )\n  55 | \n  56 |         if field.db_index and field_type.lower() in self.connection._limited_data_types:\n  57 |             errors.append(\n  58 |                 checks.Warning(\n  59 |                     '%s does not support a database index on %s columns.'\n  60 |                     % (self.connection.display_name, field_type),\n  61 |                     hint=(\n  62 |                         \"An index won't be created. Silence this warning if \"\n  63 |                         \"you don't care about it.\"\n  64 |                     ),\n  65 |                     obj=field,\n  66 |                     id='fields.W162',\n  67 |                 )\n  68 |             )\n  69 |         return errors",
+    "selected_files": [
+      "django/db/backends/mysql/base.py",
+      "django/db/backends/mysql/validation.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 270,
+        "file_path": "django/db/backends/mysql/base.py",
+        "qualified_name": "django/db/backends/mysql/base.py:211-270",
+        "score": 92.0951,
+        "start_line": 211
+      },
+      {
+        "end_line": 60,
+        "file_path": "django/db/backends/mysql/base.py",
+        "qualified_name": "django/db/backends/mysql/base.py:1-60",
+        "score": 88.3747,
+        "start_line": 1
+      },
+      {
+        "end_line": 69,
+        "file_path": "django/db/backends/mysql/validation.py",
+        "qualified_name": "django/db/backends/mysql/validation.py:31-69",
+        "score": 53.7853,
+        "start_line": 31
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1959
+  },
+  "run_id": "django__django-14376__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "django__django-14376",
+  "timestamp_utc": "2026-12-27T20:15:35.785552+00:00",
+  "token_budget": 2000
+}

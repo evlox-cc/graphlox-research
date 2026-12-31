@@ -1,0 +1,161 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-8551
+
+## Issue Description
+:type: and :rtype: gives false ambiguous class lookup warnings
+**Describe the bug**
+The implicit xrefs created by the info fields ``:type:`` and ``:rtype:`` seems to do lookup differently than explicit xref roles. For unqualified names it seems like they search for the name in every (sub)module instead of in the current module and then parent modules.
+
+**To Reproduce**
+```rst
+.. py:class:: mod.A
+.. py:class:: mod.submod.A
+
+.. py:function:: f()
+
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param mod.A a:
+	:param mod.submod.A b:
+	:rtype: mod.A
+	:rtype: mod.submod.A
+
+.. py:currentmodule:: mod
+
+.. py:function:: f()
+
+	- :py:class:`A`
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param A a:
+	:param mod.A b:
+	:param mod.submod.A c:
+	:rtype: A
+	:rtype: mod.A
+	:rtype: mod.submod.A
+
+.. py:currentmodule:: mod.submod
+
+.. py:function:: f()
+
+	- :py:class:`A`
+	- :py:class:`mod.A`
+	- :py:class:`mod.submod.A`
+
+	:param A a: BUG: links to mod.A instead of mod.submod.A
+	:param mod.A b:
+	:param mod.submod.A c:
+	:rtype: A
+	:rtype: mod.A
+	:rtype: mod.submod.A
+```
+gives the warnings
+```
+index.rst:28: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:28: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:43: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+index.rst:43: WARNING: more than one target found for cross-reference 'A': mod.A, mod.submod.A
+```
+which refer to the 4 unqualified type names ``A``.
+The ``:param:`` annotated with ``BUG`` as well as the corresponding ``rtype`` gets resolved to ``mod.A``.
+
+**Expected behavior**
+No warnings, and the two mentioned types should resolve to ``mod.submod.A``.
+
+**Environment info**
+- Sphinx version: tested both with v3.3 and with master
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_174a0071bcedc008
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :param: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :rtype: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: :type: (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mod.A (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mod.submod.A (not found in graph)]
+---
+[T1] sphinx/domains/std.py L1-L1138 | module sphinx.domains.std
+---
+[T1] sphinx/ext/viewcode.py L1-L252 | module sphinx.ext.viewcode
+---
+[T2] sphinx/writers/texinfo.py | sphinx.writers.texinfo.TexinfoTranslator.visit_reference
+class TexinfoTranslator(SphinxTranslator):
+    def visit_reference(self, node: Element) -> None:
+        # an xref's target is displayed in Info so we ignore a few
+        # cases for the sake of appearance: ...
+---
+[T2] tests/roots/test-ext-autodoc/target/autoclass_content.py | tests.roots.test-ext-autodoc.target.autoclass_content.A
+class A:
+    ...
+---
+[T2] tests/roots/test-ext-autodoc/target/docstring_signature.py | tests.roots.test-ext-autodoc.target.docstring_signature
+# module: tests.roots.test-ext-autodoc.target.docstring_signature
+class A:
+class B:
+class C:
+class D:
+class E:
+---
+[T3] tests/roots/test-ext-autodoc/target/docstring_signature.py L1-L2 | tests.roots.test-ext-autodoc.target.docstring_signature.A
+class A:
+    """A(foo, bar)"""
+---
+[T2] tests/roots/test-ext-autodoc/target/generic_class.py | tests.roots.test-ext-autodoc.target.generic_class
+# module: tests.roots.test-ext-autodoc.target.generic_class
+class A(Generic[T]):
+---
+[T3] tests/roots/test-ext-autodoc/target/generic_class.py L8-L11 | tests.roots.test-ext-autodoc.target.generic_class.A
+class A(Generic[T]):
+    """docstring for A"""
+    def __init__(self, a, b=None):
+        pass
+---
+[T2] tests/roots/test-inheritance/dummy/test.py | tests.roots.test-inheritance.dummy.test
+# module: tests.roots.test-inheritance.dummy.test
+class A(object):
+class B(A):
+class C(A):
+class D(B, C):
+class E(B):
+class F(C):
+---
+[T3] tests/roots/test-inheritance/dummy/test.py L14-L15 | tests.roots.test-inheritance.dummy.test.A
+class A(object):
+    pass
+---
+[T2] tests/roots/test-inheritance/dummy/test_nested.py | tests.roots.test-inheritance.dummy.test_nested
+# module: tests.roots.test-inheritance.dummy.test_nested
+class A(object):
+class C(A.B):
+---
+[T3] tests/roots/test-inheritance/dummy/test_nested.py L6-L8 | tests.roots.test-inheritance.dummy.test_nested.A
+class A(object):
+    class B(object):
+        pass
+---
+[T3] tests/roots/test-inheritance/dummy/test_nested.py L11-L12 | tests.roots.test-inheritance.dummy.test_nested.C
+class C(A.B):
+    pass
+---
+[T1] tests/test_config.py L1-L314 | module tests.test_config
+---
+[T3] tests/test_config.py L220-L221 | tests.test_config.A
+class A:
+    pass
+---
+# Preserved Dependencies
+EDGE sym_261c590de93b2084 --contains[EXTRACTED]--> sym_1f7e40b5ad954b65 @L8
+EDGE sym_800b7dbb86e6bafc --contains[EXTRACTED]--> sym_fd816487858bde10 @L14
+EDGE sym_90837cf29dc6a5fa --contains[EXTRACTED]--> sym_b18a2a4438ea2c86 @L1
+EDGE sym_db7ba51147eb162c --contains[EXTRACTED]--> sym_f8a20080411134cf @L220
+EDGE sym_e3c4685c39100c46 --contains[EXTRACTED]--> sym_2286ef52dbfbeb92 @L11
+EDGE sym_e3c4685c39100c46 --contains[EXTRACTED]--> sym_bf4ba1aadab7ae75 @L6
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

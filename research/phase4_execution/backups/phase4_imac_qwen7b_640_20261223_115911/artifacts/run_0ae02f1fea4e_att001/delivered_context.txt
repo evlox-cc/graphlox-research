@@ -1,0 +1,323 @@
+# GraphLox Selected Context | repo=repo_81b10f502fb4d7a8
+---
+[UNRESOLVED_SYMBOL_MENTION: ZhaoQi99]
+---
+[UNRESOLVED_SYMBOL_MENTION: json.dumps]
+---
+[T2] django/contrib/postgres/fields/jsonb.py | django.contrib.postgres.fields.jsonb.import:from django.db.models import JSONField as BuiltinJSONField
+from django.db.models import JSONField as BuiltinJSONField
+---
+[T3] django/contrib/postgres/fields/jsonb.py L13-L22 | django.contrib.postgres.fields.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    system_check_deprecated_details = {
+        'msg': (
+            'django.contrib.postgres.fields.JSONField is deprecated. Support '
+            'for it (except in historical migrations) will be removed in '
+            'Django 4.0.'
+        ),
+        'hint': 'Use django.db.models.JSONField instead.',
+        'id': 'fields.W904',
+    }
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers.PickleSerializer
+class PickleSerializer:
+    """Simple wrapper around pickle to be used in signing.dumps and signing.loads."""
+---
+[T3] django/contrib/sessions/serializers.py L13-L14 | django.contrib.sessions.serializers.PickleSerializer.dumps
+def dumps(self, obj):
+        return pickle.dumps(obj, self.protocol)
+---
+[T3] django/contrib/sessions/serializers.py L16-L17 | django.contrib.sessions.serializers.PickleSerializer.loads
+def loads(self, data):
+        return pickle.loads(data)
+---
+[T2] django/core/cache/backends/base.py | django.core.cache.backends.base.BaseCache.make_key
+class BaseCache:
+    def make_key(self, key, version=None): ...
+---
+[T2] django/core/cache/backends/memcached.py | django.core.cache.backends.memcached.BaseMemcachedCache.validate_key
+class BaseMemcachedCache(BaseCache):
+    def validate_key(self, key): ...
+---
+[T2] django/core/cache/backends/memcached.py | django.core.cache.backends.memcached.MemcachedCache
+class MemcachedCache(BaseMemcachedCache):
+    """An implementation of a cache binding using python-memcached"""
+    def __init__(self, server, params):
+            # python-memcached ≥ 1.45 returns None for a nonexistent key in
+            # incr/decr(), python-memcached < 1.45 raises ValueError.: ...
+---
+[T3] django/core/cache/backends/memcached.py L184-L190 | django.core.cache.backends.memcached.MemcachedCache.delete
+def delete(self, key, version=None):
+        # python-memcached's delete() returns True when key doesn't exist.
+        # https://github.com/linsomniac/python-memcached/issues/170
+        # Call _deletetouch() without the NOT_FOUND in expected results.
+        key = self.make_key(key, version=version)
+        self.validate_key(key)
+        return bool(self._cache._deletetouch([b'DELETED'], 'delete', key))
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None): ...
+---
+[T2] django/core/signing.py | django.core.signing.b64_encode
+def b64_encode(s): ...
+---
+[T2] django/core/signing.py | django.core.signing.JSONSerializer
+class JSONSerializer:
+    """Simple wrapper around json to be used in signing.dumps and signing.loads."""
+---
+[T3] django/core/signing.py L86-L87 | django.core.signing.JSONSerializer.dumps
+def dumps(self, obj):
+        return json.dumps(obj, separators=(',', ':')).encode('latin-1')
+---
+[T3] django/core/signing.py L89-L90 | django.core.signing.JSONSerializer.loads
+def loads(self, data):
+        return json.loads(data.decode('latin-1'))
+---
+[T3] django/core/signing.py L93-L124 | django.core.signing.dumps
+def dumps(obj, key=None, salt='django.core.signing', serializer=JSONSerializer, compress=False):
+    """
+    Return URL-safe, hmac signed base64 compressed JSON string. If key is
+    None, use settings.SECRET_KEY instead. The hmac algorithm is the default
+    Signer algorithm.
+
+    If compress is True (not the default), check if compressing using zlib can
+    save some space. Prepend a '.' to signify compression. This is included
+    in the signature, to protect against zip bombs.
+
+    Salt can be used to namespace the hash, so that a signed string is
+    only valid for a given namespace. Leaving this at the default
+    value or re-using a salt value across different parts of your
+    application without good cause is a security risk.
+
+    The serializer is expected to return a bytestring.
+    """
+    data = serializer().dumps(obj)
+
+    # Flag for if it's been compressed or not
+    is_compressed = False
+
+    if compress:
+        # Avoid zlib dependency unless compress is being used
+        compressed = zlib.compress(data)
+        if len(compressed) < (len(data) - 1):
+            data = compressed
+            is_compressed = True
+    base64d = b64_encode(data).decode()
+    if is_compressed:
+        base64d = '.' + base64d
+    return TimestampSigner(key, salt=salt).sign(base64d)
+---
+[T2] django/core/signing.py | django.core.signing.loads
+def loads(s, key=None, salt='django.core.signing', serializer=JSONSerializer, max_age=None): ...
+---
+[T2] django/core/signing.py | django.core.signing.TimestampSigner
+class TimestampSigner(Signer):
+    ...
+---
+[T2] django/db/models/__init__.py | django.db.models.import:from django.db.models.fields.json import JSONField
+from django.db.models.fields.json import JSONField
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields.Field.value_from_object
+@total_ordering
+class Field(RegisterLookupMixin):
+    def value_from_object(self, obj): ...
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields.TextField
+class TextField(Field):
+    description = _('Text')
+    def __init__(self, *args, db_collation=None, **kwargs): ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from django import forms
+from django import forms
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from . import Field
+from . import Field
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.JSONField
+class JSONField(CheckFieldDefaultMixin, Field):
+    empty_strings_allowed = False
+    description = _('A JSON object')
+    default_error_messages = {'invalid': _('Value must be valid JSON.')}
+    _default_hint = ('dict', '{}')
+    def __init__(
+            self, verbose_name=None, name=None, encoder=None, decoder=None,
+            **kwargs,
+        ): ...
+---
+[T3] django/db/models/fields/json.py L36-L40 | django.db.models.fields.json.JSONField.check
+def check(self, **kwargs):
+        errors = super().check(**kwargs)
+        databases = kwargs.get('databases') or []
+        errors.extend(self._check_supported(databases))
+        return errors
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.JSONField._check_supported
+class JSONField(CheckFieldDefaultMixin, Field):
+    def _check_supported(self, databases): ...
+---
+[T3] django/db/models/fields/json.py L70-L76 | django.db.models.fields.json.JSONField.from_db_value
+def from_db_value(self, value, expression, connection):
+        if value is None:
+            return value
+        try:
+            return json.loads(value, cls=self.decoder)
+        except json.JSONDecodeError:
+            return value
+---
+[T3] django/db/models/fields/json.py L78-L79 | django.db.models.fields.json.JSONField.get_internal_type
+def get_internal_type(self):
+        return 'JSONField'
+---
+[T3] django/db/models/fields/json.py L81-L84 | django.db.models.fields.json.JSONField.get_prep_value
+def get_prep_value(self, value):
+        if value is None:
+            return value
+        return json.dumps(value, cls=self.encoder)
+---
+[T3] django/db/models/fields/json.py L103-L104 | django.db.models.fields.json.JSONField.value_to_string
+def value_to_string(self, obj):
+        return self.value_from_object(obj)
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.ContainedBy
+class ContainedBy(PostgresOperatorLookup):
+    lookup_name = 'contained_by'
+    postgres_operator = '<@'
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.KeyTransform
+class KeyTransform(Transform):
+    postgres_operator = '->'
+    postgres_nested_operator = '#>'
+    def __init__(self, key_name, *args, **kwargs): ...
+---
+[T3] django/db/models/fields/json.py L313-L315 | django.db.models.fields.json.KeyTextTransform
+class KeyTextTransform(KeyTransform):
+    postgres_operator = '->>'
+    postgres_nested_operator = '#>>'
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.KeyTransformIRegex
+class KeyTransformIRegex(CaseInsensitiveMixin, KeyTransformTextLookupMixin, lookups.IRegex):
+    ...
+---
+[T2] django/db/models/fields/related.py | django.db.models.fields.related.RelatedField
+class RelatedField(FieldCacheMixin, Field):
+    """Base class that all relational fields inherit from."""
+    one_to_many = False
+    one_to_one = False
+    many_to_many = False
+    many_to_one = False
+---
+[T3] django/db/models/fields/related.py L284-L287 | django.db.models.fields.related.RelatedField.db_type
+def db_type(self, connection):
+        # By default related field will not have a column as it relates to
+        # columns from another table.
+        return None
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T2] django/forms/fields.py | django.forms.fields.CharField.__init__
+class CharField(Field):
+    def __init__(self, *, max_length=None, min_length=None, strip=True, empty_value='', **kwargs): ...
+---
+[T3] django/forms/fields.py L1211-L1212 | django.forms.fields.InvalidJSONInput
+class InvalidJSONInput(str):
+    pass
+---
+[T3] django/forms/fields.py L1215-L1216 | django.forms.fields.JSONString
+class JSONString(str):
+    pass
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField
+class JSONField(CharField):
+    default_error_messages = {'invalid': _('Enter a valid JSON.')}
+    def __init__(self, encoder=None, decoder=None, **kwargs): ...
+---
+[T3] django/forms/fields.py L1225-L1228 | django.forms.fields.JSONField.__init__
+def __init__(self, encoder=None, decoder=None, **kwargs):
+        self.encoder = encoder
+        self.decoder = decoder
+        super().__init__(**kwargs)
+---
+[T3] django/forms/fields.py L1250-L1256 | django.forms.fields.JSONField.bound_data
+def bound_data(self, data, initial):
+        if self.disabled:
+            return initial
+        try:
+            return json.loads(data, cls=self.decoder)
+        except json.JSONDecodeError:
+            return InvalidJSONInput(data)
+---
+[T3] django/forms/fields.py L1258-L1261 | django.forms.fields.JSONField.prepare_value
+def prepare_value(self, value):
+        if isinstance(value, InvalidJSONInput):
+            return value
+        return json.dumps(value, cls=self.encoder)
+---
+[T3] tests/cache/tests.py L257-L271 | tests.cache.tests.caches_setting_for_tests
+def caches_setting_for_tests(base=None, exclude=None, **params):
+    # `base` is used to pull in the memcached config from the original settings,
+    # `exclude` is a set of cache names denoting which `_caches_setting_base` keys
+    # should be omitted.
+    # `params` are test specific overrides and `_caches_settings_base` is the
+    # base config for the tests.
+    # This results in the following search order:
+    # params -> _caches_setting_base -> base
+    base = base or {}
+    exclude = exclude or set()
+    setting = {k: base.copy() for k in _caches_setting_base if k not in exclude}
+    for key, cache_params in setting.items():
+        cache_params.update(_caches_setting_base[key])
+        cache_params.update(params)
+    return setting
+---
+[T2] tests/cache/tests.py | tests.cache.tests.BaseMemcachedTests
+class BaseMemcachedTests(BaseCacheTests):
+
+    # By default it's assumed that the client doesn't clean up connections
+    # properly, in which case the backend must do so after each request.:
+    should_disconnect_on_close = True
+---
+[T3] tests/cache/tests.py L1373-L1382 | tests.cache.tests.BaseMemcachedTests.test_close
+def test_close(self):
+        # For clients that don't manage their connections properly, the
+        # connection is closed when the request is complete.
+        signals.request_finished.disconnect(close_old_connections)
+        try:
+            with mock.patch.object(cache._class, 'disconnect_all', autospec=True) as mock_disconnect:
+                signals.request_finished.send(self.__class__)
+                self.assertIs(mock_disconnect.called, self.should_disconnect_on_close)
+        finally:
+            signals.request_finished.connect(close_old_connections)
+---
+[T2] tests/signing/tests.py | tests.signing.tests.TestSigner
+class TestSigner(SimpleTestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_0594c9093fbfbe19 --calls[EXTRACTED]--> sym_83605c2247d49545 @L135
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_5991a2cad90430b0 @L16
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_7c771b79fc91599a @L13
+EDGE sym_0e50f228ae9f1b79 --contains[EXTRACTED]--> sym_15314784e56c4fc5 @L1373
+EDGE sym_13cfd1542283fd81 --inherits[EXTRACTED]--> sym_4363f6a11c0fa626 @L313
+EDGE sym_1d1965a8fe763c96 --calls[EXTRACTED]--> sym_94a4061638147e37 @L1256
+EDGE sym_1d338e2761dba9a5 --calls[EXTRACTED]--> sym_05477f4aa422f577 @L121
+EDGE sym_1d338e2761dba9a5 --calls[EXTRACTED]--> sym_83605c2247d49545 @L124
+EDGE sym_1d60ce3b05f7b254 --contains[EXTRACTED]--> sym_d33749b655fb01b2 @L184
+EDGE sym_2fad268cf8c1d4ce --contains[EXTRACTED]--> sym_1d1965a8fe763c96 @L1250
+EDGE sym_2fad268cf8c1d4ce --contains[EXTRACTED]--> sym_ba98626696bf06c5 @L1225
+EDGE sym_2fad268cf8c1d4ce --contains[EXTRACTED]--> sym_f74dd57e7214fd23 @L1258
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_7019f8ac89121fbc @L89
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_c62bfe80bde7e206 @L86
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_6388b141c6678698 @L42
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_8127e0e48d103785 @L78
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_8a522c8f5493488f @L103
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_96a0e8d2eec6b322 @L36
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_ee9fc6fc54606e52 @L70
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_f053b8a217815308 @L81
+EDGE sym_8a522c8f5493488f --calls[INFERRED]--> sym_760bd09d6f40b714 @L104
+EDGE sym_96a0e8d2eec6b322 --calls[EXTRACTED]--> sym_6388b141c6678698 @L39
+EDGE sym_ba98626696bf06c5 --calls[INFERRED]--> sym_bd7231ecaa747974 @L1228
+EDGE sym_ca8754b054c5aa53 --contains[EXTRACTED]--> sym_7ad9de4fafc3a6fd @L284
+EDGE sym_d33749b655fb01b2 --calls[INFERRED]--> sym_32ed94f32b9271ec @L188
+EDGE sym_d33749b655fb01b2 --calls[INFERRED]--> sym_a989e6ab67269c9f @L189

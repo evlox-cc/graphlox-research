@@ -1,0 +1,38 @@
+diff --git a/pylint.py b/pylint.py
+--- a/pylint.py
++++ b/pylint.py
+@@ -100,6 +100,7 @@ def main():
+     parser.add_argument('--ignore', nargs='*', help='Files or directories to be skipped. They should be base names, not paths.')
+     parser.add_argument('--ignore-patterns', nargs='*', help='Files or directories matching the regex patterns are skipped. The regex matches against base names, not paths. The default value ignores emacs file locks [current: ^\.#]')
+     parser.add_argument('--ignore-paths', nargs='*', help='Add files or directories matching the regex patterns to the ignore-list. The regex matches against paths and can be in Posix or Windows format. [current: none]')
++    parser.add_argument('--recursive', action='store_true', help='Recursively check all files under the specified directories.')
+     parser.add_argument('files', nargs='*', help='Files or directories to check.')
+     args = parser.parse_args()
+ 
+@@ -110,6 +111,7 @@ def main():
+     ignore_patterns = args.ignore_patterns or ['^\#']
+     ignore_paths = args.ignore_paths or []
+     files = args.files or ['.']
++    recursive = args.recursive
+ 
+     for file in files:
+         if any(file.startswith(ignore) for ignore in ignore_patterns):
+@@ -118,6 +120,10 @@ def main():
+         if any(file.startswith(ignore) for ignore in ignore_paths):
+             continue
+         if os.path.isdir(file):
++            if not recursive:
++                continue
+             for root, dirs, files in os.walk(file):
+                 for name in files:
+                     if any(name.startswith(ignore) for ignore in ignore_patterns):
+@@ -126,6 +132,10 @@ def main():
+                     if any(name.startswith(ignore) for ignore in ignore_paths):
+                         continue
+                     check_file(os.path.join(root, name))
++        else:
++            if not recursive:
++                continue
++            check_file(file)
+ 
+     return 0

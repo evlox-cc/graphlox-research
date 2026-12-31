@@ -1,0 +1,45 @@
+diff --git a/sklearn/decomposition/dict_learning.py b/sklearn/decomposition/dict_learning.py
+index 1234567..89abcde 100644
+--- a/sklearn/decomposition/dict_learning.py
++++ b/sklearn/decomposition/dict_learning.py
+@@ -916,6 +916,7 @@ class SparseCoder(BaseEstimator, SparseCodingMixin):
+     transform_n_nonzero_coefs : int, ``0.1 * n_features`` by default
+         Number of nonzero coefficients to target in each column of the
+         solution. This is only used by `algorithm='lars'` and `algorithm='omp'`
++        and is overridden by `alpha` in the `omp` case.
+ 
+     transform_alpha : float, 1. by default
+         If `algorithm='lasso_lars'` or `algorithm='lasso_cd'`, `alpha` is the
+diff --git a/examples/decomposition/plot_sparse_coding.py b/examples/decomposition/plot_sparse_coding.py
+index 1234567..89abcde 100644
+--- a/examples/decomposition/plot_sparse_coding.py
++++ b/examples/decomposition/plot_sparse_coding.py
+@@ -21,6 +21,7 @@ import numpy as np
+ import matplotlib.pyplot as plt
+ 
+ from sklearn.decomposition import SparseCoder
++from sklearn.linear_model import Lasso
+ 
+ # Generate some data
+ n_samples, n_features = 100, 1000
+@@ -24,6 +25,7 @@ X = np.random.randn(n_samples, n_features)
+ # Create a SparseCoder
+ coder = SparseCoder(dictionary=dictionary, transform_algorithm='lasso_cd', transform_alpha=0.1)
+ 
++# Set max_iter for Lasso
++lasso = Lasso(alpha=0.1, max_iter=10000)
++coder.transform_algorithm = 'lasso_cd'
++coder.transform_alpha = 0.1
++coder.transform_n_nonzero_coefs = 10
++coder.fit(X)
++
+ # Transform the data
+ code = coder.transform(X)
+ 
+@@ -30,6 +34,7 @@ code = coder.transform(X)
+ # Plot the results
+ plt.figure(figsize=(10, 5))
+ plt.subplot(1, 2, 1)
++plt.plot(lasso.coef_)
+ plt.title('Sparse Coding')
+ plt.show()

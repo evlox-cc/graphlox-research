@@ -1,0 +1,67 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "astropy/io/fits/card.py",
+      "astropy/io/fits/header.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.5,
+    "symbol_hits": 1,
+    "symbol_precision": 0.3333,
+    "symbol_recall": 1.0
+  },
+  "repository_id": "astropy/astropy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 2704.57,
+    "query_ms": 157.23,
+    "rendered_context": "FILE: astropy/io/fits/hdu/hdulist.py (python)\nLINES: 361-420\nSCORE: 88.1256\nSOURCE:\n 361 |         self._try_while_unread_hdus(super().__delitem__, key)\n 362 | \n 363 |         if (key == end_index or key == -1 and not self._resize):\n 364 |             self._truncate = True\n 365 |         else:\n 366 |             self._truncate = False\n 367 |             self._resize = True\n 368 | \n 369 |     # Support the 'with' statement\n 370 |     def __enter__(self):\n 371 |         return self\n 372 | \n 373 |     def __exit__(self, type, value, traceback):\n 374 |         self.close()\n 375 | \n 376 |     @classmethod\n 377 |     def fromfile(cls, fileobj, mode=None, memmap=None,\n 378 |                  save_backup=False, cache=True, lazy_load_hdus=True,\n 379 |                  **kwargs):\n 380 |         \"\"\"\n 381 |         Creates an `HDUList` instance from a file-like object.\n 382 | \n 383 |         The actual implementation of ``fitsopen()``, and generally shouldn't\n 384 |         be used directly.  Use :func:`open` instead (and see its\n 385 |         documentation for details of the parameters accepted by this method).\n 386 |         \"\"\"\n 387 | \n 388 |         return cls._readfrom(fileobj=fileobj, mode=mode, memmap=memmap,\n 389 |                              save_backup=save_backup, cache=cache,\n 390 |                              lazy_load_hdus=lazy_load_hdus, **kwargs)\n 391 | \n 392 |     @classmethod\n 393 |     def fromstring(cls, data, **kwargs):\n 394 |         \"\"\"\n 395 |         Creates an `HDUList` instance from a string or other in-memory data\n 396 |         buffer containing an entire FITS file.  Similar to\n 397 |         :meth:`HDUList.fromfile`, but does not accept the mode or memmap\n 398 |         arguments, as they are only relevant to reading from a file on disk.\n 399 | \n 400 |         This is useful for interfacing with other libraries such as CFITSIO,\n 401 |         and may also be useful for streaming applications.\n 402 | \n 403 |         Parameters\n 404 |         ----------\n 405 |         data : str, buffer, memoryview, etc.\n 406 |             A string or other memory buffer containing an entire FITS file.  It\n 407 |             should be noted that if that memory is read-only (such as a Python\n 408 |             string) the returned :class:`HDUList`'s data portions will also be\n 409 |             read-only.\n 410 | \n 411 |         kwargs : dict\n 412 |             Optional keyword arguments.  See\n 413 |             :func:`astropy.io.fits.open` for details.\n 414 | \n 415 |         Returns\n 416 |         -------\n 417 |         hdul : HDUList\n 418 |             An :class:`HDUList` object representing the in-memory FITS file.\n 419 |         \"\"\"\n---\nFILE: astropy/io/fits/hdu/base.py (python)\nLINES: 241-300\nSCORE: 87.9668\nSOURCE:\n 241 |             cls._hdu_registry.remove(hducls)\n 242 | \n 243 |     @classmethod\n 244 |     def match_header(cls, header):\n 245 |         raise NotImplementedError\n 246 | \n 247 |     @classmethod\n 248 |     def fromstring(cls, data, checksum=False, ignore_missing_end=False,\n 249 |                    **kwargs):\n 250 |         \"\"\"\n 251 |         Creates a new HDU object of the appropriate type from a string\n 252 |         containing the HDU's entire header and, optionally, its data.\n 253 | \n 254 |         Note: When creating a new HDU from a string without a backing file\n 255 |         object, the data of that HDU may be read-only.  It depends on whether\n 256 |         the underlying string was an immutable Python str/bytes object, or some\n 257 |         kind of read-write memory buffer such as a `memoryview`.\n 258 | \n 259 |         Parameters\n 260 |         ----------\n 261 |         data : str, bytearray, memoryview, ndarray\n 262 |            A byte string containing the HDU's header and data.\n 263 | \n 264 |         checksum : bool, optional\n 265 |            Check the HDU's checksum and/or datasum.\n 266 | \n 267 |         ignore_missing_end : bool, optional\n 268 |            Ignore a missing end card in the header data.  Note that without the\n 269 |            end card the end of the header may be ambiguous and resulted in a\n 270 |            corrupt HDU.  In this case the assumption is that the first 2880\n 271 |            block that does not begin with valid FITS header data is the\n 272 |            beginning of the data.\n 273 | \n 274 |         kwargs : optional\n 275 |            May consist of additional keyword arguments specific to an HDU\n 276 |            type--these correspond to keywords recognized by the constructors of\n 277 |            different HDU classes such as `PrimaryHDU`, `ImageHDU`, or\n 278 |            `BinTableHDU`.  Any unrecognized keyword arguments are simply\n 279 |            ignored.\n 280 |         \"\"\"\n 281 | \n 282 |         return cls._readfrom_internal(data, checksum=checksum,\n 283 |                                       ignore_missing_end=ignore_missing_end,\n 284 |                                       **kwargs)\n 285 | \n 286 |     @classmethod\n 287 |     def readfrom(cls, fileobj, checksum=False, ignore_missing_end=False,\n 288 |                  **kwargs):\n 289 |         \"\"\"\n 290 |         Read the HDU from a file.  Normally an HDU should be opened with\n 291 |         :func:`open` which reads the entire HDU list in a FITS file.  But this\n 292 |         method is still provided for symmetry with :func:`writeto`.\n 293 | \n 294 |         Parameters\n 295 |         ----------\n 296 |         fileobj : file object or file-like object\n 297 |             Input FITS file.  The file's seek pointer is assumed to be at the\n 298 |             beginning of the HDU.\n 299 | \n 300 |         checksum : bool\n---\nFILE: astropy/io/ascii/docs.py (python)\nLINES: 91-131\nSCORE: 64.7510\nSOURCE:\n  91 |     See also:\n  92 | \n  93 |     - http://docs.astropy.org/en/stable/io/ascii/\n  94 |     - http://docs.astropy.org/en/stable/io/ascii/write.html\n  95 | \n  96 |     Parameters\n  97 |     ----------\n  98 |     table : `~astropy.io.ascii.BaseReader`, array_like, str, file_like, list\n  99 |         Input table as a Reader object, Numpy struct array, file name,\n 100 |         file-like object, list of strings, or single newline-separated string.\n 101 |     output : str, file_like\n 102 |         Output [filename, file-like object]. Defaults to``sys.stdout``.\n 103 |     format : str\n 104 |         Output table format. Defaults to 'basic'.\n 105 |     delimiter : str\n 106 |         Column delimiter string\n 107 |     comment : str\n 108 |         String defining a comment line in table\n 109 |     quotechar : str\n 110 |         One-character string to quote fields containing special characters\n 111 |     formats : dict\n 112 |         Dictionary of format specifiers or formatting functions\n 113 |     strip_whitespace : bool\n 114 |         Strip surrounding whitespace from column values.\n 115 |     names : list\n 116 |         List of names corresponding to each data column\n 117 |     include_names : list\n 118 |         List of names to include in output.\n 119 |     exclude_names : list\n 120 |         List of names to exclude from output (applied after ``include_names``)\n 121 |     fast_writer : bool\n 122 |         Whether to use the fast Cython writer.\n 123 |     overwrite : bool\n 124 |         If ``overwrite=None`` (default) and the file exists, then a\n 125 |         warning will be issued. In a future release this will instead\n 126 |         generate an exception. If ``overwrite=False`` and the file\n 127 |         exists, then an exception is raised.\n 128 |         This parameter is ignored when the ``output`` arg is not a string\n 129 |         (e.g., a file object).\n 130 | \n 131 |     \"\"\"",
+    "selected_files": [
+      "astropy/io/ascii/docs.py",
+      "astropy/io/fits/hdu/base.py",
+      "astropy/io/fits/hdu/hdulist.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 420,
+        "file_path": "astropy/io/fits/hdu/hdulist.py",
+        "qualified_name": "astropy/io/fits/hdu/hdulist.py:361-420",
+        "score": 88.1256,
+        "start_line": 361
+      },
+      {
+        "end_line": 300,
+        "file_path": "astropy/io/fits/hdu/base.py",
+        "qualified_name": "astropy/io/fits/hdu/base.py:241-300",
+        "score": 87.9668,
+        "start_line": 241
+      },
+      {
+        "end_line": 131,
+        "file_path": "astropy/io/ascii/docs.py",
+        "qualified_name": "astropy/io/ascii/docs.py:91-131",
+        "score": 64.751,
+        "start_line": 91
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1965
+  },
+  "run_id": "astropy__astropy-8707__A_bm25_baseline__b2000",
+  "split": "validation",
+  "task_id": "astropy__astropy-8707",
+  "timestamp_utc": "2026-12-27T20:04:54.398494+00:00",
+  "token_budget": 2000
+}

@@ -1,0 +1,303 @@
+# GraphLox Selected Context | repo=repo_81b10f502fb4d7a8
+---
+[T1] django/contrib/postgres/fields/array.py L1-L305 | module django.contrib.postgres.fields.array
+---
+[T3] django/contrib/postgres/fields/jsonb.py L1-L1 | django.contrib.postgres.fields.jsonb.import:import warnings
+import warnings
+---
+[T2] django/contrib/postgres/fields/jsonb.py | django.contrib.postgres.fields.jsonb
+# module: django.contrib.postgres.fields.jsonb
+class JSONField(BuiltinJSONField):
+class KeyTransform(BuiltinKeyTransform):
+class KeyTextTransform(BuiltinKeyTextTransform):
+---
+[T3] django/contrib/postgres/fields/jsonb.py L3-L3 | django.contrib.postgres.fields.jsonb.import:from django.db.models import JSONField as BuiltinJSONField
+from django.db.models import JSONField as BuiltinJSONField
+---
+[T3] django/contrib/postgres/fields/jsonb.py L8-L8 | django.contrib.postgres.fields.jsonb.import:from django.utils.deprecation import RemovedInDjango40Warning
+from django.utils.deprecation import RemovedInDjango40Warning
+---
+[T3] django/contrib/postgres/fields/jsonb.py L13-L22 | django.contrib.postgres.fields.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    system_check_deprecated_details = {
+        'msg': (
+            'django.contrib.postgres.fields.JSONField is deprecated. Support '
+            'for it (except in historical migrations) will be removed in '
+            'Django 4.0.'
+        ),
+        'hint': 'Use django.db.models.JSONField instead.',
+        'id': 'fields.W904',
+    }
+---
+[T2] django/contrib/postgres/forms/jsonb.py | django.contrib.postgres.forms.jsonb
+# module: django.contrib.postgres.forms.jsonb
+class JSONField(BuiltinJSONField):
+---
+[T3] django/contrib/postgres/forms/jsonb.py L3-L3 | django.contrib.postgres.forms.jsonb.import:from django.forms import JSONField as BuiltinJSONField
+from django.forms import JSONField as BuiltinJSONField
+---
+[T3] django/contrib/postgres/forms/jsonb.py L4-L4 | django.contrib.postgres.forms.jsonb.import:from django.utils.deprecation import RemovedInDjango40Warning
+from django.utils.deprecation import RemovedInDjango40Warning
+---
+[T3] django/contrib/postgres/forms/jsonb.py L9-L16 | django.contrib.postgres.forms.jsonb.JSONField
+class JSONField(BuiltinJSONField):
+    def __init__(self, *args, **kwargs):
+        warnings.warn(
+            'django.contrib.postgres.forms.JSONField is deprecated in favor '
+            'of django.forms.JSONField.',
+            RemovedInDjango40Warning, stacklevel=2,
+        )
+        super().__init__(*args, **kwargs)
+---
+[T2] django/contrib/postgres/forms/jsonb.py | django.contrib.postgres.forms.jsonb.JSONField.__init__
+class JSONField(BuiltinJSONField):
+    def __init__(self, *args, **kwargs): ...
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers
+# module: django.contrib.sessions.serializers
+class PickleSerializer:
+---
+[T2] django/contrib/sessions/serializers.py | django.contrib.sessions.serializers.PickleSerializer
+class PickleSerializer:
+    def dumps(self, obj): ...
+    def loads(self, data): ...
+---
+[T3] django/contrib/sessions/serializers.py L13-L14 | django.contrib.sessions.serializers.PickleSerializer.dumps
+def dumps(self, obj):
+        return pickle.dumps(obj, self.protocol)
+---
+[T3] django/contrib/sessions/serializers.py L16-L17 | django.contrib.sessions.serializers.PickleSerializer.loads
+def loads(self, data):
+        return pickle.loads(data)
+---
+[T1] django/core/exceptions.py L107-L207 | class django.core.exceptions.ValidationError: class ValidationError(Exception):
+---
+[T2] django/core/signing.py | django.core.signing.import:import json
+import json
+---
+[T2] django/core/signing.py | django.core.signing.JSONSerializer
+class JSONSerializer:
+    def dumps(self, obj): ...
+    def loads(self, data): ...
+---
+[T3] django/core/signing.py L86-L87 | django.core.signing.JSONSerializer.dumps
+def dumps(self, obj):
+        return json.dumps(obj, separators=(',', ':')).encode('latin-1')
+---
+[T3] django/core/signing.py L89-L90 | django.core.signing.JSONSerializer.loads
+def loads(self, data):
+        return json.loads(data.decode('latin-1'))
+---
+[T2] django/core/signing.py | django.core.signing.dumps
+def dumps(obj, key=None, salt='django.core.signing', serializer=JSONSerializer, compress=False): ...
+---
+[T2] django/core/signing.py | django.core.signing.loads
+def loads(s, key=None, salt='django.core.signing', serializer=JSONSerializer, max_age=None): ...
+---
+[T2] django/db/models/__init__.py | django.db.models.import:from django.db.models.fields.json import JSONField
+from django.db.models.fields.json import JSONField
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from django import forms
+from django import forms
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from django.db import NotSupportedError, connections, router
+from django.db import NotSupportedError, connections, router
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from django.db.models import lookups
+from django.db.models import lookups
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from django.db.models.lookups import PostgresOperatorLookup, Transform
+from django.db.models.lookups import PostgresOperatorLookup, Transform
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.import:from . import Field
+from . import Field
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.JSONField
+class JSONField(CheckFieldDefaultMixin, Field):
+    def __init__(
+            self, verbose_name=None, name=None, encoder=None, decoder=None,
+            **kwargs,
+        ): ...
+    def check(self, **kwargs): ...
+    def _check_supported(self, databases): ...
+    def deconstruct(self): ...
+    def from_db_value(self, value, expression, connection): ...
+    def get_internal_type(self): ...
+    def get_prep_value(self, value): ...
+    def get_transform(self, name): ...
+    def validate(self, value, model_instance): ...
+    def value_to_string(self, obj): ...
+    def formfield(self, **kwargs): ...
+---
+[T3] django/db/models/fields/json.py L62-L68 | django.db.models.fields.json.JSONField.deconstruct
+def deconstruct(self):
+        name, path, args, kwargs = super().deconstruct()
+        if self.encoder is not None:
+            kwargs['encoder'] = self.encoder
+        if self.decoder is not None:
+            kwargs['decoder'] = self.decoder
+        return name, path, args, kwargs
+---
+[T3] django/db/models/fields/json.py L70-L76 | django.db.models.fields.json.JSONField.from_db_value
+def from_db_value(self, value, expression, connection):
+        if value is None:
+            return value
+        try:
+            return json.loads(value, cls=self.decoder)
+        except json.JSONDecodeError:
+            return value
+---
+[T3] django/db/models/fields/json.py L78-L79 | django.db.models.fields.json.JSONField.get_internal_type
+def get_internal_type(self):
+        return 'JSONField'
+---
+[T3] django/db/models/fields/json.py L81-L84 | django.db.models.fields.json.JSONField.get_prep_value
+def get_prep_value(self, value):
+        if value is None:
+            return value
+        return json.dumps(value, cls=self.encoder)
+---
+[T3] django/db/models/fields/json.py L103-L104 | django.db.models.fields.json.JSONField.value_to_string
+def value_to_string(self, obj):
+        return self.value_from_object(obj)
+---
+[T3] django/db/models/fields/json.py L106-L112 | django.db.models.fields.json.JSONField.formfield
+def formfield(self, **kwargs):
+        return super().formfield(**{
+            'form_class': forms.JSONField,
+            'encoder': self.encoder,
+            'decoder': self.decoder,
+            **kwargs,
+        })
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.ContainedBy
+class ContainedBy(PostgresOperatorLookup):
+    def as_sql(self, compiler, connection): ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.KeyTextTransform
+class KeyTextTransform(KeyTransform):
+    ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.KeyTransformIEndsWith
+class KeyTransformIEndsWith(CaseInsensitiveMixin, KeyTransformTextLookupMixin, lookups.IEndsWith):
+    ...
+---
+[T2] django/db/models/fields/json.py | django.db.models.fields.json.KeyTransformIRegex
+class KeyTransformIRegex(CaseInsensitiveMixin, KeyTransformTextLookupMixin, lookups.IRegex):
+    ...
+---
+[T2] django/db/models/fields/mixins.py | django.db.models.fields.mixins
+# module: django.db.models.fields.mixins
+class FieldCacheMixin:
+class CheckFieldDefaultMixin:
+---
+[T2] django/db/models/fields/mixins.py | django.db.models.fields.mixins.CheckFieldDefaultMixin._check_default
+class CheckFieldDefaultMixin:
+    def _check_default(self): ...
+---
+[T1] django/forms/fields.py L47-L207 | class django.forms.fields.Field: class Field:
+---
+[T2] django/forms/fields.py | django.forms.fields.CharField.to_python
+class CharField(Field):
+    def to_python(self, value): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.URLField
+class URLField(CharField):
+    def __init__(self, **kwargs): ...
+    def to_python(self, value): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.SlugField
+class SlugField(CharField):
+    def __init__(self, *, allow_unicode=False, **kwargs): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.UUIDField
+class UUIDField(CharField):
+    def prepare_value(self, value): ...
+    def to_python(self, value): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.InvalidJSONInput
+class InvalidJSONInput(str):
+    ...
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONString
+class JSONString(str):
+    ...
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField
+class JSONField(CharField):
+    def __init__(self, encoder=None, decoder=None, **kwargs): ...
+    def to_python(self, value): ...
+    def bound_data(self, data, initial): ...
+    def prepare_value(self, value): ...
+    def has_changed(self, initial, data): ...
+---
+[T3] django/forms/fields.py L1225-L1228 | django.forms.fields.JSONField.__init__
+def __init__(self, encoder=None, decoder=None, **kwargs):
+        self.encoder = encoder
+        self.decoder = decoder
+        super().__init__(**kwargs)
+---
+[T3] django/forms/fields.py L1258-L1261 | django.forms.fields.JSONField.prepare_value
+def prepare_value(self, value):
+        if isinstance(value, InvalidJSONInput):
+            return value
+        return json.dumps(value, cls=self.encoder)
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField.has_changed
+class JSONField(CharField):
+    def has_changed(self, initial, data): ...
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # It's too late to prevent an unsafe request with a 412 response, and
+            # for a HEAD request, the response body is always empty so computing
+            # an accurate ETag isn't possible.: ...
+    def needs_etag(self, response): ...
+---
+[T1] tests/middleware/tests.py L441-L641 | class tests.middleware.tests.ConditionalGetMiddlewareTest: @override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+---
+[T2] tests/middleware/tests.py | tests.middleware.tests.ConditionalGetMiddlewareTest.test_if_modified_since_and_last_modified_in_the_past
+@override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+    def test_if_modified_since_and_last_modified_in_the_past(self): ...
+---
+[T2] tests/middleware/tests.py | tests.middleware.tests.ConditionalGetMiddlewareTest.test_if_modified_since_and_last_modified_in_the_future
+@override_settings(ROOT_URLCONF='middleware.cond_get_urls')
+class ConditionalGetMiddlewareTest(SimpleTestCase):
+    def test_if_modified_since_and_last_modified_in_the_future(self): ...
+---
+[T1] tests/signing/tests.py L10-L195 | class tests.signing.tests.TestSigner: class TestSigner(SimpleTestCase):
+---
+# Preserved Dependencies
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_5991a2cad90430b0 @L16
+EDGE sym_0b3258e9b6d6baa3 --contains[EXTRACTED]--> sym_7c771b79fc91599a @L13
+EDGE sym_2a7bcbff46f8e538 --contains[EXTRACTED]--> sym_04275189e1ffdfc5 @L10
+EDGE sym_2b1afd6b478951bb --contains[EXTRACTED]--> sym_0b3258e9b6d6baa3 @L6
+EDGE sym_2b1afd6b478951bb --imports[EXTRACTED]--> sym_38f2e795e8b15490 @L3
+EDGE sym_2fad268cf8c1d4ce --contains[EXTRACTED]--> sym_ba98626696bf06c5 @L1225
+EDGE sym_2fad268cf8c1d4ce --contains[EXTRACTED]--> sym_eafb89506760b5a1 @L1263
+EDGE sym_2fad268cf8c1d4ce --contains[EXTRACTED]--> sym_f74dd57e7214fd23 @L1258
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_7019f8ac89121fbc @L89
+EDGE sym_38f2e795e8b15490 --contains[EXTRACTED]--> sym_c62bfe80bde7e206 @L86
+EDGE sym_5c002cfd8a853e82 --calls[EXTRACTED]--> sym_ebcdc81868ee9849 @L560
+EDGE sym_5c002cfd8a853e82 --tests[INFERRED]--> sym_ebcdc81868ee9849 @L560
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_5327e16d3ab93022 @L106
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_8127e0e48d103785 @L78
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_87651cf8a204d7e9 @L62
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_8a522c8f5493488f @L103
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_ee9fc6fc54606e52 @L70
+EDGE sym_6b1bce942c382c5a --contains[EXTRACTED]--> sym_f053b8a217815308 @L81
+EDGE sym_8e4e7635acdd3460 --imports[EXTRACTED]--> sym_13cfd1542283fd81 @L4
+EDGE sym_8e4e7635acdd3460 --contains[EXTRACTED]--> sym_1c9e1d78332b3891 @L13
+EDGE sym_8e4e7635acdd3460 --contains[EXTRACTED]--> sym_45832eb33f192977 @L8
+EDGE sym_8e4e7635acdd3460 --contains[EXTRACTED]--> sym_84c1c2e612762b1d @L1
+EDGE sym_8e4e7635acdd3460 --contains[EXTRACTED]--> sym_d68344da17eb70ff @L3
+EDGE sym_96a47f16bc98c196 --contains[EXTRACTED]--> sym_2a7bcbff46f8e538 @L9
+EDGE sym_96a47f16bc98c196 --contains[EXTRACTED]--> sym_75c1a8e8132aa68c @L3
+EDGE sym_96a47f16bc98c196 --contains[EXTRACTED]--> sym_ac165e07ec486b07 @L4
+EDGE sym_edcee60127665caa --contains[EXTRACTED]--> sym_5c002cfd8a853e82 @L557
+EDGE sym_edcee60127665caa --contains[EXTRACTED]--> sym_f6f016924caba21e @L551
+EDGE sym_f6f016924caba21e --calls[EXTRACTED]--> sym_ebcdc81868ee9849 @L554
+EDGE sym_f6f016924caba21e --tests[INFERRED]--> sym_ebcdc81868ee9849 @L554

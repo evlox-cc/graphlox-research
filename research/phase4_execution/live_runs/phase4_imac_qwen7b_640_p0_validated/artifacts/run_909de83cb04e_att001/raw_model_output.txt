@@ -1,0 +1,22 @@
+```diff
+diff --git a/sympy/physics/quantum/dagger.py b/sympy/physics/quantum/dagger.py
+--- a/sympy/physics/quantum/dagger.py
++++ b/sympy/physics/quantum/dagger.py
+@@ -10,6 +10,7 @@
+ from sympy.physics.quantum.operator import Operator
+ from sympy.physics.quantum import IdentityOperator
+ 
++from sympy.physics.quantum.operator import Dagger as OperatorDagger
+ 
+ class Dagger(adjoint):
+     def __new__(cls, arg):
+@@ -20,6 +21,7 @@
+         return adjoint.__new__(cls, arg)
+ 
+     def _eval_commutator(self, other, **hints):
++        if isinstance(other, OperatorDagger):
++            return IdentityOperator()
+         return adjoint._eval_commutator(self, other, **hints)
+ 
+     def _eval_anticommutator(self, other, **hints):
+```

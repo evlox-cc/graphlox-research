@@ -1,0 +1,50 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 1,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "requests/sessions.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "psf/requests",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 127.04,
+    "query_ms": 67.62,
+    "rendered_context": "FILE: requests/packages/urllib3/contrib/ntlmpool.py (python)\nLINES: 31-90\nSCORE: 43.5641\nSOURCE:\n  31 |     scheme = 'https'\n  32 | \n  33 |     def __init__(self, user, pw, authurl, *args, **kwargs):\n  34 |         \"\"\"\n  35 |         authurl is a random URL on the server that is protected by NTLM.\n  36 |         user is the Windows user, probably in the DOMAIN\\\\username format.\n  37 |         pw is the password for the user.\n  38 |         \"\"\"\n  39 |         super(NTLMConnectionPool, self).__init__(*args, **kwargs)\n  40 |         self.authurl = authurl\n  41 |         self.rawuser = user\n  42 |         user_parts = user.split('\\\\', 1)\n  43 |         self.domain = user_parts[0].upper()\n  44 |         self.user = user_parts[1]\n  45 |         self.pw = pw\n  46 | \n  47 |     def _new_conn(self):\n  48 |         # Performs the NTLM handshake that secures the connection. The socket\n  49 |         # must be kept open while requests are performed.\n  50 |         self.num_connections += 1\n  51 |         log.debug('Starting NTLM HTTPS connection no. %d: https://%s%s' %\n  52 |                   (self.num_connections, self.host, self.authurl))\n  53 | \n  54 |         headers = {}\n  55 |         headers['Connection'] = 'Keep-Alive'\n  56 |         req_header = 'Authorization'\n  57 |         resp_header = 'www-authenticate'\n  58 | \n  59 |         conn = HTTPSConnection(host=self.host, port=self.port)\n  60 | \n  61 |         # Send negotiation message\n  62 |         headers[req_header] = (\n  63 |             'NTLM %s' % ntlm.create_NTLM_NEGOTIATE_MESSAGE(self.rawuser))\n  64 |         log.debug('Request headers: %s' % headers)\n  65 |         conn.request('GET', self.authurl, None, headers)\n  66 |         res = conn.getresponse()\n  67 |         reshdr = dict(res.getheaders())\n  68 |         log.debug('Response status: %s %s' % (res.status, res.reason))\n  69 |         log.debug('Response headers: %s' % reshdr)\n  70 |         log.debug('Response data: %s [...]' % res.read(100))\n  71 | \n  72 |         # Remove the reference to the socket, so that it can not be closed by\n  73 |         # the response object (we want to keep the socket open)\n  74 |         res.fp = None\n  75 | \n  76 |         # Server should respond with a challenge message\n  77 |         auth_header_values = reshdr[resp_header].split(', ')\n  78 |         auth_header_value = None\n  79 |         for s in auth_header_values:\n  80 |             if s[:5] == 'NTLM ':\n  81 |                 auth_header_value = s[5:]\n  82 |         if auth_header_value is None:\n  83 |             raise Exception('Unexpected %s response header: %s' %\n  84 |                             (resp_header, reshdr[resp_header]))\n  85 | \n  86 |         # Send authentication message\n  87 |         ServerChallenge, NegotiateFlags = \\\n  88 |             ntlm.parse_NTLM_CHALLENGE_MESSAGE(auth_header_value)\n  89 |         auth_msg = ntlm.create_NTLM_AUTHENTICATE_MESSAGE(ServerChallenge,\n  90 |                                                          self.user,",
+    "selected_files": [
+      "requests/packages/urllib3/contrib/ntlmpool.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 90,
+        "file_path": "requests/packages/urllib3/contrib/ntlmpool.py",
+        "qualified_name": "requests/packages/urllib3/contrib/ntlmpool.py:31-90",
+        "score": 43.5641,
+        "start_line": 31
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 857
+  },
+  "run_id": "psf__requests-1921__A_bm25_baseline__b1000",
+  "split": "development",
+  "task_id": "psf__requests-1921",
+  "timestamp_utc": "2026-12-27T20:24:19.020477+00:00",
+  "token_budget": 1000
+}

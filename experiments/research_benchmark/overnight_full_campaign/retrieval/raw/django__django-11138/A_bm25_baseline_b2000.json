@@ -1,0 +1,61 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 4,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 12,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/backends/mysql/operations.py",
+      "django/db/backends/oracle/operations.py",
+      "django/db/backends/sqlite3/base.py",
+      "django/db/backends/sqlite3/operations.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3683.51,
+    "query_ms": 433.56,
+    "rendered_context": "FILE: tests/file_storage/tests.py (python)\nLINES: 121-180\nSCORE: 150.4982\nSOURCE:\n 121 |         f = self.storage.open('storage_test', 'r')\n 122 |         self.assertEqual(f.read(), 'storage contents')\n 123 |         f.close()\n 124 | \n 125 |         self.storage.delete('storage_test')\n 126 |         self.assertFalse(self.storage.exists('storage_test'))\n 127 | \n 128 |     def _test_file_time_getter(self, getter):\n 129 |         # Check for correct behavior under both USE_TZ=True and USE_TZ=False.\n 130 |         # The tests are similar since they both set up a situation where the\n 131 |         # system time zone, Django's TIME_ZONE, and UTC are distinct.\n 132 |         self._test_file_time_getter_tz_handling_on(getter)\n 133 |         self._test_file_time_getter_tz_handling_off(getter)\n 134 | \n 135 |     @override_settings(USE_TZ=True, TIME_ZONE='Africa/Algiers')\n 136 |     def _test_file_time_getter_tz_handling_on(self, getter):\n 137 |         # Django's TZ (and hence the system TZ) is set to Africa/Algiers which\n 138 |         # is UTC+1 and has no DST change. We can set the Django TZ to something\n 139 |         # else so that UTC, Django's TIME_ZONE, and the system timezone are all\n 140 |         # different.\n 141 |         now_in_algiers = timezone.make_aware(datetime.now())\n 142 | \n 143 |         with timezone.override(timezone.get_fixed_timezone(-300)):\n 144 |             # At this point the system TZ is +1 and the Django TZ\n 145 |             # is -5. The following will be aware in UTC.\n 146 |             now = timezone.now()\n 147 |             self.assertFalse(self.storage.exists('test.file.tz.on'))\n 148 | \n 149 |             f = ContentFile('custom contents')\n 150 |             f_name = self.storage.save('test.file.tz.on', f)\n 151 |             self.addCleanup(self.storage.delete, f_name)\n 152 |             dt = getter(f_name)\n 153 |             # dt should be aware, in UTC\n 154 |             self.assertTrue(timezone.is_aware(dt))\n 155 |             self.assertEqual(now.tzname(), dt.tzname())\n 156 | \n 157 |             # The three timezones are indeed distinct.\n 158 |             naive_now = datetime.now()\n 159 |             algiers_offset = now_in_algiers.tzinfo.utcoffset(naive_now)\n 160 |             django_offset = timezone.get_current_timezone().utcoffset(naive_now)\n 161 |             utc_offset = timezone.utc.utcoffset(naive_now)\n 162 |             self.assertGreater(algiers_offset, utc_offset)\n 163 |             self.assertLess(django_offset, utc_offset)\n 164 | \n 165 |             # dt and now should be the same effective time.\n 166 |             self.assertLess(abs(dt - now), timedelta(seconds=2))\n 167 | \n 168 |     @override_settings(USE_TZ=False, TIME_ZONE='Africa/Algiers')\n 169 |     def _test_file_time_getter_tz_handling_off(self, getter):\n 170 |         # Django's TZ (and hence the system TZ) is set to Africa/Algiers which\n 171 |         # is UTC+1 and has no DST change. We can set the Django TZ to something\n 172 |         # else so that UTC, Django's TIME_ZONE, and the system timezone are all\n 173 |         # different.\n 174 |         now_in_algiers = timezone.make_aware(datetime.now())\n 175 | \n 176 |         with timezone.override(timezone.get_fixed_timezone(-300)):\n 177 |             # At this point the system TZ is +1 and the Django TZ\n 178 |             # is -5.\n 179 |             self.assertFalse(self.storage.exists('test.file.tz.off'))\n---\nFILE: django/conf/global_settings.py (python)\nLINES: 301-360\nSCORE: 150.3006\nSOURCE:\n 301 | # `None` will make Django use the operating system's default temporary directory\n 302 | # (i.e. \"/tmp\" on *nix systems).\n 303 | FILE_UPLOAD_TEMP_DIR = None\n 304 | \n 305 | # The numeric mode to set newly-uploaded files to. The value should be a mode\n 306 | # you'd pass directly to os.chmod; see https://docs.python.org/library/os.html#files-and-directories.\n 307 | FILE_UPLOAD_PERMISSIONS = 0o644\n 308 | \n 309 | # The numeric mode to assign to newly-created directories, when uploading files.\n 310 | # The value should be a mode as you'd pass to os.chmod;\n 311 | # see https://docs.python.org/library/os.html#files-and-directories.\n 312 | FILE_UPLOAD_DIRECTORY_PERMISSIONS = None\n 313 | \n 314 | # Python module path where user will place custom format definition.\n 315 | # The directory where this setting is pointing should contain subdirectories\n 316 | # named as the locales, containing a formats.py file\n 317 | # (i.e. \"myproject.locale\" for myproject/locale/en/formats.py etc. use)\n 318 | FORMAT_MODULE_PATH = None\n 319 | \n 320 | # Default formatting for date objects. See all available format strings here:\n 321 | # https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date\n 322 | DATE_FORMAT = 'N j, Y'\n 323 | \n 324 | # Default formatting for datetime objects. See all available format strings here:\n 325 | # https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date\n 326 | DATETIME_FORMAT = 'N j, Y, P'\n 327 | \n 328 | # Default formatting for time objects. See all available format strings here:\n 329 | # https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date\n 330 | TIME_FORMAT = 'P'\n 331 | \n 332 | # Default formatting for date objects when only the year and month are relevant.\n 333 | # See all available format strings here:\n 334 | # https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date\n 335 | YEAR_MONTH_FORMAT = 'F Y'\n 336 | \n 337 | # Default formatting for date objects when only the month and day are relevant.\n 338 | # See all available format strings here:\n 339 | # https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date\n 340 | MONTH_DAY_FORMAT = 'F j'\n 341 | \n 342 | # Default short formatting for date objects. See all available format strings here:\n 343 | # https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date\n 344 | SHORT_DATE_FORMAT = 'm/d/Y'\n 345 | \n 346 | # Default short formatting for datetime objects.\n 347 | # See all available format strings here:\n 348 | # https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date\n 349 | SHORT_DATETIME_FORMAT = 'm/d/Y P'\n 350 | \n 351 | # Default formats to be used when parsing dates from input boxes, in order\n 352 | # See all available format string here:\n 353 | # https://docs.python.org/library/datetime.html#strftime-behavior\n 354 | # * Note that these format strings are different from the ones to display dates\n 355 | DATE_INPUT_FORMATS = [\n 356 |     '%Y-%m-%d', '%m/%d/%Y', '%m/%d/%y',  # '2006-10-25', '10/25/2006', '10/25/06'\n 357 |     '%b %d %Y', '%b %d, %Y',             # 'Oct 25 2006', 'Oct 25, 2006'\n 358 |     '%d %b %Y', '%d %b, %Y',             # '25 Oct 2006', '25 Oct, 2006'\n 359 |     '%B %d %Y', '%B %d, %Y',             # 'October 25 2006', 'October 25, 2006'\n 360 |     '%d %B %Y', '%d %B, %Y',             # '25 October 2006', '25 October, 2006'",
+    "selected_files": [
+      "django/conf/global_settings.py",
+      "tests/file_storage/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 180,
+        "file_path": "tests/file_storage/tests.py",
+        "qualified_name": "tests/file_storage/tests.py:121-180",
+        "score": 150.4982,
+        "start_line": 121
+      },
+      {
+        "end_line": 360,
+        "file_path": "django/conf/global_settings.py",
+        "qualified_name": "django/conf/global_settings.py:301-360",
+        "score": 150.3006,
+        "start_line": 301
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1846
+  },
+  "run_id": "django__django-11138__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-11138",
+  "timestamp_utc": "2026-12-27T20:05:54.734521+00:00",
+  "token_budget": 2000
+}

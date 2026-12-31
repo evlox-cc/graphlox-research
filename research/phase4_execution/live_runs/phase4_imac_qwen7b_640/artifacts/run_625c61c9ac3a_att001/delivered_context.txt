@@ -1,0 +1,452 @@
+# Repository: astropy/astropy
+# Task ID: astropy__astropy-8707
+
+## Issue Description
+Header.fromstring does not accept Python 3 bytes
+According to [the docs](http://docs.astropy.org/en/stable/_modules/astropy/io/fits/header.html#Header.fromstring), the method `Header.fromstring` "...creates an HDU header from a byte string containing the entire header data."
+
+By "byte string" here it really means the `str` type which on Python 2 could be raw binary data, but on Python 3 explicitly is not.   In fact it does work on Python 3's unicode `str`s, but here it assumes that the data can be ASCII-encoded.
+
+Its counterpart, `Header.fromfile` will work with files opened in text or binary mode.  So probably the simplest solution for now (as opposed to adding new methods or something like that) is to change `Header.fromstring` to accept unicode or bytes string types.
+
+`Card.fromstring` likely needs a similar treatment.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T3] astropy/io/fits/card.py L204-L205 | astropy.io.fits.card.Card.__str__
+def __str__(self):
+        return self.image
+---
+[T3] astropy/io/fits/tests/test_header.py L324-L341 | astropy.io.fits.tests.test_header.TestHeaderFunctions.test_equal_only_up_to_column_10
+def test_equal_only_up_to_column_10(self, capsys):
+        # the test of "=" location is only up to column 10
+
+        # This test used to check if Astropy rewrote this card to a new format,
+        # something like "HISTO   = '=   (1, 2)".  But since ticket #109 if the
+        # format is completely wrong we don't make any assumptions and the card
+        # should be left alone
+        c = fits.Card.fromstring("HISTO       =   (1, 2)")
+        with pytest.warns(AstropyUserWarning,
+                          match='header keyword is invalid'):
+            assert str(c) == _pad("HISTO       =   (1, 2)")
+
+        # Likewise this card should just be left in its original form and
+        # we shouldn't guess how to parse it or rewrite it.
+        c = fits.Card.fromstring("   HISTORY          (1, 2)")
+        with pytest.warns(AstropyUserWarning,
+                          match='header keyword is invalid'):
+            assert str(c) == _pad("   HISTORY          (1, 2)")
+---
+[T3] astropy/io/fits/hdu/table.py L275-L379 | astropy.io.fits.hdu.table._TableBaseHDU.__init__
+def __init__(self, data=None, header=None, name=None, uint=False, ver=None,
+                 character_as_bytes=False):
+
+        super().__init__(data=data, header=header, name=name, ver=ver)
+
+        self._uint = uint
+        self._character_as_bytes = character_as_bytes
+
+        if data is DELAYED:
+            # this should never happen
+            if header is None:
+                raise ValueError('No header to setup HDU.')
+
+            # if the file is read the first time, no need to copy, and keep it
+            # unchanged
+            else:
+                self._header = header
+        else:
+            # construct a list of cards of minimal header
+            cards = [
+                ('XTENSION', '', ''),
+                ('BITPIX', 8, 'array data type'),
+                ('NAXIS', 2, 'number of array dimensions'),
+                ('NAXIS1', 0, 'length of dimension 1'),
+                ('NAXIS2', 0, 'length of dimension 2'),
+                ('PCOUNT', 0, 'number of group parameters'),
+                ('GCOUNT', 1, 'number of groups'),
+                ('TFIELDS', 0, 'number of table fields')]
+
+            if header is not None:
+
+                # Make a "copy" (not just a view) of the input header, since it
+                # may get modified.  the data is still a "view" (for now)
+                hcopy = header.copy(strip=True)
+                cards.extend(hcopy.cards)
+
+            self._header = Header(cards)
+
+            if isinstance(data, np.ndarray) and data.dtype.fields is not None:
+                # self._data_type is FITS_rec.
+                if isinstance(data, self._data_type):
+                    self.data = data
+                else:
+                    self.data = self._data_type.from_columns(data)
+
+                # TEMP: Special column keywords are normally overwritten by attributes
+                # from Column objects. In Astropy 3.0, several new keywords are now
+                # recognized as being special column keywords, but we don't
+                # automatically clear them yet, as we need to raise a deprecation
+                # warning for at least one major version.
+                if header is not None:
+                    future_ignore = set()
+                    for keyword in self._header.keys():
+                        match = TDEF_RE.match(keyword)
+                        try:
+                            base_keyword = match.group('label')
+                        except Exception:
+                            continue                # skip if there is no match
+                        if base_keyword in {'TCTYP', 'TCUNI', 'TCRPX', 'TCRVL', 'TCDLT', 'TRPOS'}:
+                            future_ignore.add(base_keyword)
+                    if future_ignore:
+                        keys = ', '.join(x + 'n' for x in sorted(future_ignore))
+                        warnings.warn("The following keywords are now recognized as special "
+                                      "column-related attributes and should be set via the "
+                                      "Column objects: {0}. In future, these values will be "
+                                      "dropped from manually specified headers automatically "
+                                      "and replaced with values generated based on the "
+                                      "Column objects.".format(keys), AstropyDeprecationWarning)
+
+                # TODO: Too much of the code in this class uses header keywords
+                # in making calculations related to the data size.  This is
+                # unreliable, however, in cases when users mess with the header
+                # unintentionally--code that does this should be cleaned up.
+                self._header['NAXIS1'] = self.data._raw_itemsize
+                self._header['NAXIS2'] = self.data.shape[0]
+                self._header['TFIELDS'] = len(self.data._coldefs)
+
+                self.columns = self.data._coldefs
+                self.update()
+
+                with suppress(TypeError, AttributeError):
+                    # Make the ndarrays in the Column objects of the ColDefs
+                    # object of the HDU reference the same ndarray as the HDU's
+                    # FITS_rec object.
+                    for idx, col in enumerate(self.columns):
+                        col.array = self.data.field(idx)
+
+                    # Delete the _arrays attribute so that it is recreated to
+                    # point to the new data placed in the column objects above
+                    del self.columns._arrays
+            elif data is None:
+                pass
+            else:
+                raise TypeError('Table data has incorrect type.')
+
+        if not (isinstance(self._header[0], str) and
+                self._header[0].rstrip() == self._extension):
+            self._header[0] = (self._extension, self._ext_comment)
+
+        # Ensure that the correct EXTNAME is set on the new header if one was
+        # created, or that it overrides the existing EXTNAME if different
+        if name:
+            self.name = name
+        if ver is not None:
+            self.ver = ver
+---
+[T3] astropy/nddata/tests/test_nduncertainty.py L229-L232 | astropy.nddata.tests.test_nduncertainty.test_for_leak_with_uncertainty.non_leaker_nddata
+def non_leaker_nddata():
+        # Without uncertainty there is no reason to assume that there is a
+        # memory leak but test it nevertheless.
+        NDData(np.ones(100))
+---
+[T3] astropy/io/fits/header.py L329-L397 | astropy.io.fits.header.Header.fromstring
+@classmethod
+    def fromstring(cls, data, sep=''):
+        """
+        Creates an HDU header from a byte string containing the entire header
+        data.
+
+        Parameters
+        ----------
+        data : str
+           String containing the entire header.
+
+        sep : str, optional
+            The string separating cards from each other, such as a newline.  By
+            default there is no card separator (as is the case in a raw FITS
+            file).
+
+        Returns
+        -------
+        header
+            A new `Header` instance.
+        """
+
+        cards = []
+
+        # If the card separator contains characters that may validly appear in
+        # a card, the only way to unambiguously distinguish between cards is to
+        # require that they be Card.length long.  However, if the separator
+        # contains non-valid characters (namely \n) the cards may be split
+        # immediately at the separator
+        require_full_cardlength = set(sep).issubset(VALID_HEADER_CHARS)
+
+        # Split the header into individual cards
+        idx = 0
+        image = []
+
+        while idx < len(data):
+            if require_full_cardlength:
+                end_idx = idx + Card.length
+            else:
+                try:
+                    end_idx = data.index(sep, idx)
+                except ValueError:
+                    end_idx = len(data)
+
+            next_image = data[idx:end_idx]
+            idx = end_idx + len(sep)
+
+            if image:
+                if next_image[:8] == 'CONTINUE':
+                    image.append(next_image)
+                    continue
+                cards.append(Card.fromstring(''.join(image)))
+
+            if require_full_cardlength:
+                if next_image == END_CARD:
+                    image = []
+                    break
+            else:
+                if next_image.split(sep)[0].rstrip() == 'END':
+                    image = []
+                    break
+
+            image = [next_image]
+
+        # Add the last image that was found before the end, if any
+        if image:
+            cards.append(Card.fromstring(''.join(image)))
+
+        return cls._fromcards(cards)
+---
+[T3] astropy/io/fits/tests/test_header.py L290-L296 | astropy.io.fits.tests.test_header.TestHeaderFunctions.test_fixable_non_standard_fits_card
+def test_fixable_non_standard_fits_card(self, capsys):
+        # fixable non-standard FITS card will keep the original format
+        c = fits.Card.fromstring('abc     = +  2.1   e + 12')
+        assert c.value == 2100000000000.0
+        with pytest.warns(fits.verify.VerifyWarning,
+                          match='Verification reported errors'):
+            assert str(c) == _pad("ABC     =             +2.1E+12")
+---
+[T3] astropy/io/fits/hdu/table.py L28-L28 | astropy.io.fits.hdu.table.import:from astropy.io.fits.util import _is_int, _str_to_num
+from astropy.io.fits.util import _is_int, _str_to_num
+---
+[T3] astropy/io/fits/tests/test_header.py L262-L265 | astropy.io.fits.tests.test_header.TestHeaderFunctions.test_commentary_card_will_not_parse_numerical_value
+def test_commentary_card_will_not_parse_numerical_value(self):
+        # commentary card will not parse the numerical value
+        c = fits.Card.fromstring("HISTORY  (1, 2)")
+        assert str(c) == _pad("HISTORY  (1, 2)")
+---
+[T3] astropy/io/fits/header.py L399-L457 | astropy.io.fits.header.Header.fromfile
+@classmethod
+    def fromfile(cls, fileobj, sep='', endcard=True, padding=True):
+        """
+        Similar to :meth:`Header.fromstring`, but reads the header string from
+        a given file-like object or filename.
+
+        Parameters
+        ----------
+        fileobj : str, file-like
+            A filename or an open file-like object from which a FITS header is
+            to be read.  For open file handles the file pointer must be at the
+            beginning of the header.
+
+        sep : str, optional
+            The string separating cards from each other, such as a newline.  By
+            default there is no card separator (as is the case in a raw FITS
+            file).
+
+        endcard : bool, optional
+            If True (the default) the header must end with an END card in order
+            to be considered valid.  If an END card is not found an
+            `OSError` is raised.
+
+        padding : bool, optional
+            If True (the default) the header will be required to be padded out
+            to a multiple of 2880, the FITS header block size.  Otherwise any
+            padding, or lack thereof, is ignored.
+
+        Returns
+        -------
+        header
+            A new `Header` instance.
+        """
+
+        close_file = False
+        if isinstance(fileobj, str):
+            # Open in text mode by default to support newline handling; if a
+            # binary-mode file object is passed in, the user is on their own
+            # with respect to newline handling
+            fileobj = open(fileobj, 'r')
+            close_file = True
+
+        try:
+            is_binary = fileobj_is_binary(fileobj)
+
+            def block_iter(nbytes):
+                while True:
+                    data = fileobj.read(nbytes)
+
+                    if data:
+                        yield data
+                    else:
+                        break
+
+            return cls._from_blocks(block_iter, is_binary, sep, endcard,
+                                    padding)[1]
+        finally:
+            if close_file:
+                fileobj.close()
+---
+[T3] astropy/io/ascii/tests/test_write.py L608-L617 | astropy.io.ascii.tests.test_write.test_byte_string_output
+@pytest.mark.parametrize("fast_writer", [True, False])
+def test_byte_string_output(fast_writer):
+    """
+    Test the fix for #4350 where byte strings were output with a
+    leading `b` on Py3.
+    """
+    t = table.Table([['Hello', 'World']], dtype=['S10'])
+    out = StringIO()
+    ascii.write(t, out, fast_writer=fast_writer)
+    assert out.getvalue().splitlines() == ['col0', 'Hello', 'World']
+---
+[T3] astropy/io/fits/tests/test_header.py L267-L271 | astropy.io.fits.tests.test_header.TestHeaderFunctions.test_equal_sign_after_column8
+def test_equal_sign_after_column8(self):
+        # equal sign after column 8 of a commentary card will be part ofthe
+        # string value
+        c = fits.Card.fromstring("HISTORY =   (1, 2)")
+        assert str(c) == _pad("HISTORY =   (1, 2)")
+---
+[T3] astropy/io/fits/hdu/table.py L1469-L1535 | astropy.io.fits.hdu.table._binary_table_byte_swap
+@contextlib.contextmanager
+def _binary_table_byte_swap(data):
+    """
+    Ensures that all the data of a binary FITS table (represented as a FITS_rec
+    object) is in a big-endian byte order.  Columns are swapped in-place one
+    at a time, and then returned to their previous byte order when this context
+    manager exits.
+
+    Because a new dtype is needed to represent the byte-swapped columns, the
+    new dtype is temporarily applied as well.
+    """
+
+    orig_dtype = data.dtype
+
+    names = []
+    formats = []
+    offsets = []
+
+    to_swap = []
+
+    if sys.byteorder == 'little':
+        swap_types = ('<', '=')
+    else:
+        swap_types = ('<',)
+
+    for idx, name in enumerate(orig_dtype.names):
+        field = _get_recarray_field(data, idx)
+
+        field_dtype, field_offset = orig_dtype.fields[name]
+        names.append(name)
+        formats.append(field_dtype)
+        offsets.append(field_offset)
+
+        if isinstance(field, chararray.chararray):
+            continue
+
+        # only swap unswapped
+        # must use field_dtype.base here since for multi-element dtypes,
+        # the .str with be '|V<N>' where <N> is the total bytes per element
+        if field.itemsize > 1 and field_dtype.base.str[0] in swap_types:
+            to_swap.append(field)
+            # Override the dtype for this field in the new record dtype with
+            # the byteswapped version
+            formats[-1] = field_dtype.newbyteorder()
+
+        # deal with var length table
+        recformat = data.columns._recformats[idx]
+        if isinstance(recformat, _FormatP):
+            coldata = data.field(idx)
+            for c in coldata:
+                if (not isinstance(c, chararray.chararray) and
+                        c.itemsize > 1 and c.dtype.str[0] in swap_types):
+                    to_swap.append(c)
+
+    for arr in reversed(to_swap):
+        arr.byteswap(True)
+
+    data.dtype = np.dtype({'names': names,
+                           'formats': formats,
+                           'offsets': offsets})
+
+    yield data
+
+    for arr in to_swap:
+        arr.byteswap(True)
+
+    data.dtype = orig_dtype
+---
+[T3] astropy/io/fits/card.py L547-L559 | astropy.io.fits.card.Card.fromstring
+@classmethod
+    def fromstring(cls, image):
+        """
+        Construct a `Card` object from a (raw) string. It will pad the string
+        if it is not the length of a card image (80 columns).  If the card
+        image is longer than 80 columns, assume it contains ``CONTINUE``
+        card(s).
+        """
+
+        card = cls()
+        card._image = _pad(image)
+        card._verified = False
+        return card
+---
+[T3] astropy/io/fits/hdu/compressed.py L175-L203 | astropy.io.fits.hdu.compressed.CompImageHeader.append
+def append(self, card=None, useblanks=True, bottom=False, end=False):
+        # This logic unfortunately needs to be duplicated from the base class
+        # in order to determine the keyword
+        if isinstance(card, str):
+            card = Card(card)
+        elif isinstance(card, tuple):
+            card = Card(*card)
+        elif card is None:
+            card = Card()
+        elif not isinstance(card, Card):
+            raise ValueError(
+                'The value appended to a Header must be either a keyword or '
+                '(keyword, value, [comment]) tuple; got: {!r}'.format(card))
+
+        if self._is_reserved_keyword(card.keyword):
+            return
+
+        super().append(card=card, useblanks=useblanks, bottom=bottom, end=end)
+
+        remapped_keyword = self._remap_keyword(card.keyword)
+        card = Card(remapped_keyword, card.value, card.comment)
+
+        # Here we disable the use of blank cards, because the call above to
+        # Header.append may have already deleted a blank card in the table
+        # header, thanks to inheritance: Header.append calls 'del self[-1]'
+        # to delete a blank card, which calls CompImageHeader.__deltitem__,
+        # which deletes the blank card both in the image and the table headers!
+        self._table_header.append(card=card, useblanks=False,
+                                  bottom=bottom, end=end)
+---
+[T3] astropy/nddata/tests/test_decorators.py L348-L358 | astropy.nddata.tests.test_decorators.test_accepting_property_meta_empty
+def test_accepting_property_meta_empty():
+    # Meta is always set (OrderedDict) so it has a special case that it's
+    # ignored if it's empty but not None
+    @support_nddata
+    def test(data, meta=None):
+        return meta
+
+    ndd = NDData(np.ones((3, 3)))
+    assert test(ndd) is None
+    ndd._meta = {'a': 10}
+    assert test(ndd) == {'a': 10}
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

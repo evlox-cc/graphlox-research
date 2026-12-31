@@ -1,0 +1,329 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-8399
+
+## Issue Description
+Starting v6.2.0, unittest setUpClass fixtures are no longer "private"
+<!--
+Thanks for submitting an issue!
+
+Quick check-list while reporting bugs:
+-->
+Minimal example:
+```
+import unittest
+
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pass
+
+    def test_1(self):
+        pass
+```
+```
+~$  pytest --fixtures
+...
+unittest_setUpClass_fixture_Tests [class scope] -- ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145
+    /home/ubuntu/src/Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py:145: no docstring available
+```
+The expected (and previously implemented behavior) is that this fixture's name would start with an underscore, and would therefore only get printed if the additional `-v` flag was used. As it stands, I don't see a way to hide such generated fixtures which will not have a docstring.
+
+This breaks a code-quality CI script that makes sure we don't have undocumented pytest fixtures (and the code-base has many legacy tests that use unittest, and that will not get upgraded).
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_03bb92dba2c49f1d
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: -v (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ../Platform/.venv/lib/python3.6/site-packages/_pytest/unittest.py (not found in graph)]
+---
+[T1] src/_pytest/fixtures.py L1-L1693 | module src._pytest.fixtures
+---
+[T1] src/_pytest/fixtures.py L1399-L1692 | class src._pytest.fixtures.FixtureManager: class FixtureManager:
+---
+[T2] src/_pytest/fixtures.py | src._pytest.fixtures.FixtureManager.getfixtureclosure
+class FixtureManager:
+    def getfixtureclosure(
+        self,
+        fixturenames: Tuple[str, ...],
+        parentnode: nodes.Node,
+        ignore_args: Sequence[str] = (),
+    ) -> Tuple[Tuple[str, ...], List[str], Dict[str, Sequence[FixtureDef[Any]]]]:
+        # Collect the closure of all fixtures, starting with the given
+        # fixturenames as the initial set.  As we have to visit all
+        # factory definitions anyway, we also return an arg2fixturedefs
+        # mapping so that the caller can reuse it and does not have
+        # to re-discover fixturedefs again for each fixturename
+        # (discovering matching fixtures for a given name/node is expensive).: ...
+---
+[T3] src/_pytest/fixtures.py L1526-L1529 | src._pytest.fixtures.FixtureManager.getfixtureclosure.merge
+def merge(otherlist: Iterable[str]) -> None:
+            for arg in otherlist:
+                if arg not in fixturenames_closure:
+                    fixturenames_closure.append(arg)
+---
+[T3] src/_pytest/fixtures.py L1552-L1558 | src._pytest.fixtures.FixtureManager.getfixtureclosure.sort_by_scope
+def sort_by_scope(arg_name: str) -> int:
+            try:
+                fixturedefs = arg2fixturedefs[arg_name]
+            except KeyError:
+                return scopes.index("function")
+            else:
+                return fixturedefs[-1].scopenum
+---
+[T2] src/_pytest/nodes.py | src._pytest.nodes.iterparentnodeids
+def iterparentnodeids(nodeid: str) -> Iterator[str]: ...
+---
+[T2] src/pytest/__init__.py | src.pytest
+# module: src.pytest
+---
+[T3] src/pytest/__init__.py L19-L19 | src.pytest.import:from _pytest.fixtures import FixtureRequest
+from _pytest.fixtures import FixtureRequest
+---
+[T2] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/test_in_sub1.py | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1
+# module: testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1
+def test_1(arg1): ...
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/test_in_sub1.py L1-L2 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.test_in_sub1.test_1
+def test_1(arg1):
+    pass
+---
+[T3] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_1.py L1-L22 | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_1
+import warnings
+
+import pytest
+
+
+def func(msg):
+    warnings.warn(UserWarning(msg))
+
+
+@pytest.mark.parametrize("i", range(20))
+def test_foo(i):
+    func("foo")
+
+
+def test_foo_1():
+    func("foo")
+
+
+@pytest.mark.parametrize("i", range(20))
+def test_bar(i):
+    func("bar")
+
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_1.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_1.import:import warnings
+import warnings
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_1.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_1.import:import pytest
+import pytest
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_1.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_1.func
+def func(msg): ...
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_1.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_1.test_foo
+@pytest.mark.parametrize("i", range(20))
+def test_foo(i): ...
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_1.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_1.test_bar
+@pytest.mark.parametrize("i", range(20))
+def test_bar(i): ...
+---
+[T3] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_2.py L1-L6 | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_2
+from test_1 import func
+
+
+def test_2():
+    func("foo")
+
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_2.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_2.import:from test_1 import func
+from test_1 import func
+---
+[T2] testing/example_scripts/warnings/test_group_warnings_by_message_summary/test_2.py | testing.example_scripts.warnings.test_group_warnings_by_message_summary.test_2.test_2
+def test_2(): ...
+---
+[T1] testing/test_assertrewrite.py L1-L1711 | module testing.test_assertrewrite
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.test_option_default
+class TestAssertionPass:
+    def test_option_default(self, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.flag_on
+class TestAssertionPass:
+    @pytest.fixture
+    def flag_on(self, pytester: Pytester): ...
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.hook_on
+class TestAssertionPass:
+    @pytest.fixture
+    def hook_on(self, pytester: Pytester): ...
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.test_hook_call
+class TestAssertionPass:
+    def test_hook_call(self, pytester: Pytester, flag_on, hook_on) -> None: ...
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.test_hook_call_with_parens
+class TestAssertionPass:
+    def test_hook_call_with_parens(self, pytester: Pytester, flag_on, hook_on) -> None: ...
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.test_hook_not_called_without_hookimpl
+class TestAssertionPass:
+    def test_hook_not_called_without_hookimpl(
+        self, pytester: Pytester, monkeypatch, flag_on
+    ) -> None: ...
+---
+[T2] testing/test_assertrewrite.py | testing.test_assertrewrite.TestAssertionPass.test_hook_not_called_without_cmd_option
+class TestAssertionPass:
+    def test_hook_not_called_without_cmd_option(
+        self, pytester: Pytester, monkeypatch
+    ) -> None: ...
+---
+[T2] testing/test_mark.py | testing.test_mark.TestMark
+class TestMark:
+    @pytest.mark.parametrize("attr", ["mark", "param"])
+        @pytest.mark.parametrize("modulename", ["py.test", "pytest"])
+        def test_pytest_exists_in_namespace_all(self, attr: str, modulename: str) -> None: ...
+    def test_pytest_mark_notcallable(self) -> None: ...
+    def test_mark_with_param(self): ...
+    def test_pytest_mark_name_starts_with_underscore(self) -> None: ...
+---
+[T2] testing/test_mark.py | testing.test_mark.TestMark.test_mark_with_param
+class TestMark:
+    def test_mark_with_param(self): ...
+---
+[T3] testing/test_mark.py L42-L45 | testing.test_mark.TestMark.test_pytest_mark_name_starts_with_underscore
+def test_pytest_mark_name_starts_with_underscore(self) -> None:
+        mark = MarkGenerator(_ispytest=True)
+        with pytest.raises(AttributeError):
+            mark._some_name
+---
+[T1] testing/test_nodes.py L1-L120 | module testing.test_nodes
+---
+[T2] testing/test_nodes.py | testing.test_nodes.import:from typing import List
+from typing import List
+---
+[T2] testing/test_nodes.py | testing.test_nodes.import:import pytest
+import pytest
+---
+[T3] testing/test_nodes.py L42-L55 | testing.test_nodes.test_node_warn_is_no_longer_only_pytest_warnings
+@pytest.mark.parametrize(
+    "warn_type, msg", [(DeprecationWarning, "deprecated"), (PytestWarning, "pytest")]
+)
+def test_node_warn_is_no_longer_only_pytest_warnings(
+    pytester: Pytester, warn_type: Type[Warning], msg: str
+) -> None:
+    items = pytester.getitems(
+        """
+        def test():
+            pass
+    """
+    )
+    with pytest.warns(warn_type, match=msg):
+        items[0].warn(warn_type(msg))
+---
+[T2] testing/test_nodes.py | testing.test_nodes.test__check_initialpaths_for_relpath
+def test__check_initialpaths_for_relpath() -> None: ...
+---
+[T1] testing/test_terminal.py L1-L2434 | module testing.test_terminal
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.many_tests_files
+class TestProgressOutputStyle:
+    @pytest.fixture
+    def many_tests_files(self, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_zero_tests_collected
+class TestProgressOutputStyle:
+    def test_zero_tests_collected(self, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_normal
+class TestProgressOutputStyle:
+    def test_normal(self, many_tests_files, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_count
+class TestProgressOutputStyle:
+    def test_count(self, many_tests_files, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_verbose
+class TestProgressOutputStyle:
+    def test_verbose(self, many_tests_files, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_verbose_count
+class TestProgressOutputStyle:
+    def test_verbose_count(self, many_tests_files, pytester: Pytester) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_xdist_normal
+class TestProgressOutputStyle:
+    def test_xdist_normal(
+        self, many_tests_files, pytester: Pytester, monkeypatch
+    ) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_xdist_normal_count
+class TestProgressOutputStyle:
+    def test_xdist_normal_count(
+        self, many_tests_files, pytester: Pytester, monkeypatch
+    ) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_xdist_verbose
+class TestProgressOutputStyle:
+    def test_xdist_verbose(
+        self, many_tests_files, pytester: Pytester, monkeypatch
+    ) -> None: ...
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestProgressOutputStyle.test_capture_no
+class TestProgressOutputStyle:
+    def test_capture_no(self, many_tests_files, pytester: Pytester) -> None: ...
+---
+[T1] testing/test_tmpdir.py L1-L460 | module testing.test_tmpdir
+---
+[T2] testing/test_tmpdir.py | testing.test_tmpdir.test_tmpdir_always_is_realpath
+def test_tmpdir_always_is_realpath(pytester: Pytester) -> None:
+    # the reason why tmpdir should be a realpath is that
+    # when you cd to it and do "os.getcwd()" you will anyway
+    # get the realpath.  Using the symlinked path can thus
+    # easily result in path-inequality
+    # XXX if that proves to be a problem, consider using
+    # os.environ["PWD"]: ...
+---
+[T2] testing/test_tmpdir.py | testing.test_tmpdir.test_tmp_path_always_is_realpath
+def test_tmp_path_always_is_realpath(pytester: Pytester, monkeypatch) -> None:
+    # for reasoning see: test_tmpdir_always_is_realpath test-case: ...
+---
+[T2] testing/test_tmpdir.py | testing.test_tmpdir.attempt_symlink_to
+def attempt_symlink_to(path, to_path): ...
+---
+# Preserved Dependencies
+EDGE sym_0c5f74489379ec18 --contains[EXTRACTED]--> sym_45ff2592a4cbbad1 @L19
+EDGE sym_2bda90d0a3c6e860 --imports[EXTRACTED]--> sym_0c5f74489379ec18 @L21
+EDGE sym_3e6b96439544746d --calls[EXTRACTED]--> sym_08d1e779ba79424f @L21
+EDGE sym_438ed627958a8d55 --calls[EXTRACTED]--> sym_08d1e779ba79424f @L12
+EDGE sym_4ae3fb826746dd2c --imports[EXTRACTED]--> sym_0c5f74489379ec18 @L19
+EDGE sym_4f0140d514bccff1 --imports[EXTRACTED]--> sym_0c5f74489379ec18 @L11
+EDGE sym_4f0140d514bccff1 --contains[EXTRACTED]--> sym_5f4109042c6418e6 @L417
+EDGE sym_4f0140d514bccff1 --contains[EXTRACTED]--> sym_721ec3eddbdc3339 @L123
+EDGE sym_4f0140d514bccff1 --contains[EXTRACTED]--> sym_caa2d657fc54c825 @L144
+EDGE sym_5c40cfb23eccd848 --contains[EXTRACTED]--> sym_08d1e779ba79424f @L6
+EDGE sym_5c40cfb23eccd848 --imports[EXTRACTED]--> sym_0c5f74489379ec18 @L3
+EDGE sym_5c40cfb23eccd848 --contains[EXTRACTED]--> sym_3e6b96439544746d @L19
+EDGE sym_5c40cfb23eccd848 --contains[EXTRACTED]--> sym_438ed627958a8d55 @L10
+EDGE sym_5c40cfb23eccd848 --contains[EXTRACTED]--> sym_5c3363d72caf0b61 @L3
+EDGE sym_5c40cfb23eccd848 --contains[EXTRACTED]--> sym_f30d0c8c5a2f2305 @L1
+EDGE sym_721ec3eddbdc3339 --calls[EXTRACTED]--> sym_5f4109042c6418e6 @L132
+EDGE sym_93de6410b41b2007 --contains[EXTRACTED]--> sym_fe8f94740816be22 @L1
+EDGE sym_95d4854d2e759a9d --contains[EXTRACTED]--> sym_be7001d4bd76c6f5 @L1510
+EDGE sym_b842d200a4fba99f --contains[EXTRACTED]--> sym_95d4854d2e759a9d @L1399
+EDGE sym_be7001d4bd76c6f5 --contains[EXTRACTED]--> sym_8b73823bd07f5ff8 @L1552
+EDGE sym_be7001d4bd76c6f5 --contains[EXTRACTED]--> sym_fb8b4e9fd727ab1d @L1526
+EDGE sym_be88d1325a87d550 --contains[EXTRACTED]--> sym_833fa4c23f579bbe @L4
+EDGE sym_be88d1325a87d550 --contains[EXTRACTED]--> sym_f3c9f254c7805fda @L1
+EDGE sym_caa2d657fc54c825 --calls[EXTRACTED]--> sym_5f4109042c6418e6 @L148
+EDGE sym_dc6d766e1bdeea59 --contains[EXTRACTED]--> sym_0c44c03ffa75758e @L42
+EDGE sym_dc6d766e1bdeea59 --contains[EXTRACTED]--> sym_b77902e771aa1a79 @L28
+EDGE sym_e00d2c0bd95baa1b --imports[EXTRACTED]--> sym_0c5f74489379ec18 @L8
+EDGE sym_e00d2c0bd95baa1b --contains[EXTRACTED]--> sym_291a012fe8a68739 @L71
+EDGE sym_e00d2c0bd95baa1b --contains[EXTRACTED]--> sym_d9118ff9bdbd9944 @L3
+EDGE sym_e00d2c0bd95baa1b --contains[EXTRACTED]--> sym_ef6ff457b16dd623 @L8
+EDGE sym_e00d2c0bd95baa1b --contains[EXTRACTED]--> sym_ff4c639176c3b0fb @L42
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

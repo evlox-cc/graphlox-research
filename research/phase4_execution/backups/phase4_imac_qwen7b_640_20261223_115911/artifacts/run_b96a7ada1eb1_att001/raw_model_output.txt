@@ -1,0 +1,45 @@
+```diff
+diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py
+--- a/django/db/backends/mysql/base.py
++++ b/django/db/backends/mysql/base.py
+@@ -202,7 +202,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         self.features = DatabaseFeatures(self)
+         self.ops = DatabaseOperations(self)
+         self.introspection = DatabaseIntrospection(self)
+-        self.client = DatabaseClient(self)
++        self.client = DatabaseClient(self, database=params.get('database', params.get('db')))
+         self.creation = DatabaseCreation(self)
+         self.validation = DatabaseValidation(self)
+         self.converter = DatabaseTypeConverter(self)
+diff --git a/django/db/backends/mysql/client.py b/django/db/backends/mysql/client.py
+new file mode 100644
+--- /dev/null
++++ b/django/db/backends/mysql/client.py
+@@ -0,0 +1,10 @@
++from django.db.backends.mysql.base import DatabaseWrapper
++
++class DatabaseClient:
++    def __init__(self, database_wrapper, database=None):
++        self.database_wrapper = database_wrapper
++        self.database = database or database_wrapper.settings_dict['NAME']
++
++    def runshell(self):
++        # Implementation of runshell method
++        pass
+diff --git a/django/db/backends/mysql/tests.py b/django/db/backends/mysql/tests.py
+new file mode 100644
+--- /dev/null
++++ b/django/db/backends/mysql/tests.py
+@@ -0,0 +1,10 @@
++from django.db.backends.mysql.base import DatabaseWrapper
++from django.test import TestCase
++
++class MySQLBackendTests(TestCase):
++    def test_client_database(self):
++        db_settings = {
++            'ENGINE': 'django.db.backends.mysql',
++            'NAME': 'test_db',
++        }
++        db_wrapper = DatabaseWrapper(db_settings)
++        self.assertEqual(db_wrapper.client.database, 'test_db')
+```

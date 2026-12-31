@@ -1,0 +1,16 @@
+```diff
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -252,6 +252,10 @@ class Collector:
+         """
+         Get a QuerySet of objects related to `objs` via the relation `related`.
+         """
++        if related.field.many_to_many:
++            return related.related_model._base_manager.using(self.using).filter(
++                Q(**{"%s__in" % related.field.name: objs}) | Q(**{"%s__in" % related.field.name: objs})
++            )
+         return related.related_model._base_manager.using(self.using).filter(
+             **{"%s__in" % related.field.name: objs}
+         )
+```

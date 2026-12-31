@@ -1,0 +1,60 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "src/_pytest/python.py",
+      "src/_pytest/unittest.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pytest-dev/pytest",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 2507.75,
+    "query_ms": 165.91,
+    "rendered_context": "FILE: src/_pytest/_code/code.py (python)\nSYMBOL: src._pytest._code.code.Code\nTYPE: class\nLINES: 56-122 (context: 53-125)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 3fa09e7f5641d017d8e0234f9b666ee3cb72df2a7b64481dddef92a841a47a55\nREASON: Matched terms: code, py, pytest, src\nSOURCE:\n  53 |     _TracebackStyle = Literal[\"long\", \"short\", \"line\", \"no\", \"native\", \"value\", \"auto\"]\n  54 | \n  55 | \n  56 | class Code:\n  57 |     \"\"\"Wrapper around Python code objects.\"\"\"\n  58 | \n  59 |     __slots__ = (\"raw\",)\n  60 | \n  61 |     def __init__(self, obj: CodeType) -> None:\n  62 |         self.raw = obj\n  63 | \n  64 |     @classmethod\n  65 |     def from_function(cls, obj: object) -> \"Code\":\n  66 |         return cls(getrawcode(obj))\n  67 | \n  68 |     def __eq__(self, other):\n  69 |         return self.raw == other.raw\n  70 | \n  71 |     # Ignore type because of https://github.com/python/mypy/issues/4266.\n  72 |     __hash__ = None  # type: ignore\n  73 | \n  74 |     @property\n  75 |     def firstlineno(self) -> int:\n  76 |         return self.raw.co_firstlineno - 1\n  77 | \n  78 |     @property\n  79 |     def name(self) -> str:\n  80 |         return self.raw.co_name\n  81 | \n  82 |     @property\n  83 |     def path(self) -> Union[Path, str]:\n  84 |         \"\"\"Return a path object pointing to source code, or an ``str`` in\n  85 |         case of ``OSError`` / non-existing file.\"\"\"\n  86 |         if not self.raw.co_filename:\n  87 |             return \"\"\n  88 |         try:\n  89 |             p = absolutepath(self.raw.co_filename)\n  90 |             # maybe don't try this checking\n  91 |             if not p.exists():\n  92 |                 raise OSError(\"path check failed.\")\n  93 |             return p\n  94 |         except OSError:\n  95 |             # XXX maybe try harder like the weird logic\n  96 |             # in the standard lib [linecache.updatecache] does?\n  97 |             return self.raw.co_filename\n  98 | \n  99 |     @property\n 100 |     def fullsource(self) -> Optional[\"Source\"]:\n 101 |         \"\"\"Return a _pytest._code.Source object for the full source file of the code.\"\"\"\n 102 |         full, _ = findsource(self.raw)\n 103 |         return full\n 104 | \n 105 |     def source(self) -> \"Source\":\n 106 |         \"\"\"Return a _pytest._code.Source object for the code object's source only.\"\"\"\n 107 |         # return source only for that part of code\n 108 |         return Source(self.raw)\n 109 | \n 110 |     def getargs(self, var: bool = False) -> Tuple[str, ...]:\n 111 |         \"\"\"Return a tuple with the argument names for the code object.\n 112 | \n 113 |         If 'var' is set True also return the names of the variable and\n 114 |         keyword arguments when present.\n 115 |         \"\"\"\n 116 |         # Handy shortcut for getting args.\n 117 |         raw = self.raw\n 118 |         argcount = raw.co_argcount\n 119 |         if var:\n 120 |             argcount += raw.co_flags & CO_VARARGS\n 121 |             argcount += raw.co_flags & CO_VARKEYWORDS\n 122 |         return raw.co_varnames[:argcount]\n 123 | \n 124 | \n 125 | class Frame:",
+    "selected_files": [
+      "src/_pytest/_code/code.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 125,
+        "context_start_line": 53,
+        "end_line": 122,
+        "file_path": "src/_pytest/_code/code.py",
+        "file_sha256": "3fa09e7f5641d017d8e0234f9b666ee3cb72df2a7b64481dddef92a841a47a55",
+        "is_fresh": true,
+        "kind": "class",
+        "language": "python",
+        "node_id": "class_31f904e5914b181e",
+        "qualified_name": "src._pytest._code.code.Code",
+        "reason": "Matched terms: code, py, pytest, src",
+        "score": 1.08,
+        "start_line": 56
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 930,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "pytest-dev__pytest-8399__B_graphlox_v26__b1000",
+  "split": "development",
+  "task_id": "pytest-dev__pytest-8399",
+  "timestamp_utc": "2026-12-27T20:25:53.107256+00:00",
+  "token_budget": 1000
+}

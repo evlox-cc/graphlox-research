@@ -1,0 +1,23 @@
+```diff
+diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py
+--- a/django/db/backends/mysql/base.py
++++ b/django/db/backends/mysql/base.py
+@@ -202,7 +202,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         self.features_class = DatabaseFeatures
+         self.introspection_class = MySQLIntrospection
+         self.ops_class = MySQLOperations
+-        self.connection_params = {
++        self.connection_params = {
+             'db': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['NAME'],
+             'user': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['USER'],
+             'passwd': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['PASSWORD'],
+@@ -210,7 +210,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+             'host': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['HOST'],
+             'port': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['PORT'],
+             'unix_socket': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['UNIX_SOCKET'],
+-            'charset': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['CHARSET'],
++            'charset': settings.DATABASES[settings.DEFAULT_DB_ALIAS]['OPTIONS'].get('charset', 'utf8mb4'),
+         }
+         self.connection = self.get_new_connection(self.connection_params)
+         self.ensure_connection()
+```

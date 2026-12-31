@@ -1,0 +1,346 @@
+# Repository: django/django
+# Task ID: django__django-14011
+
+## Issue Description
+LiveServerTestCase's ThreadedWSGIServer doesn't close database connections after each thread
+Description
+	
+In Django 2.2.17, I'm seeing the reappearance of #22414 after it was fixed in 1.11. #22414 is the issue where the following error will occur at the conclusion of a test run when destroy_test_db() is called:
+OperationalError: database "test_myapp" is being accessed by other users
+This error happens when not all of the database connections are closed. In my case today, I'm seeing this when running a single test that is a LiveServerTestCase. I see it in approximately half of my test runs, so it's not wholly deterministic (it's a race condition).
+There weren't a whole lot of changes in the LiveServerTestCase-related code between 1.11 and 2.2, so I looked at them individually.
+Issue #20238 added threading support to LiveServerTestCase. One of the changes it made ​was changing LiveServerThread to use ThreadedWSGIServer instead of WSGIServer. LiveServerThread is used by LiveServerTestCase.
+When I tried modifying LiveServerThread to use the old WSGIServer, I could no longer reproduce the above error. My changes were as follows:
+class NonThreadedLiveServerThread(LiveServerThread):
+	def _create_server(self):
+		return WSGIServer((self.host, self.port), QuietWSGIRequestHandler, allow_reuse_address=False)
+class MyTest(LiveServerTestCase):
+	server_thread_class = NonThreadedLiveServerThread
+The CPython docs ​describe ThreadingMixIn as defining an attribute "which indicates whether or not the server should wait for thread termination."
+Consistent with what I described above, Aymeric said the following on ticket #20238, seeming to foreshadow issues like this one:
+more threading will certainly create more race conditions on shutdown, especially when it comes to the database connections — it's taken months to eliminate most from LiveServerTestCase, and I'm sure there are still some left,
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_88268eacbf7caaba
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp
+# module: django.core.servers.basehttp
+def get_internal_wsgi_application(): ...
+def is_broken_pipe_error(): ...
+class WSGIServer(simple_server.WSGIServer):
+class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
+class ServerHandler(simple_server.ServerHandler):
+class WSGIRequestHandler(simple_server.WSGIRequestHandler):
+def run(addr, port, wsgi_handler, ipv6=False, threading=False, server_cls=WSGIServer): ...
+---
+[T3] django/core/servers/basehttp.py L62-L77 | django.core.servers.basehttp.WSGIServer
+class WSGIServer(simple_server.WSGIServer):
+    """BaseHTTPServer that implements the Python WSGI protocol"""
+
+    request_queue_size = 10
+
+    def __init__(self, *args, ipv6=False, allow_reuse_address=True, **kwargs):
+        if ipv6:
+            self.address_family = socket.AF_INET6
+        self.allow_reuse_address = allow_reuse_address
+        super().__init__(*args, **kwargs)
+
+    def handle_error(self, request, client_address):
+        if is_broken_pipe_error():
+            logger.info("- Broken pipe from %s\n", client_address)
+        else:
+            super().handle_error(request, client_address)
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.WSGIServer.__init__
+class WSGIServer(simple_server.WSGIServer):
+    def __init__(self, *args, ipv6=False, allow_reuse_address=True, **kwargs): ...
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.WSGIServer.handle_error
+class WSGIServer(simple_server.WSGIServer):
+    def handle_error(self, request, client_address): ...
+---
+[T3] django/core/servers/basehttp.py L80-L82 | django.core.servers.basehttp.ThreadedWSGIServer
+class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
+    """A threaded version of the WSGIServer"""
+    daemon_threads = True
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.WSGIRequestHandler.address_string
+class WSGIRequestHandler(simple_server.WSGIRequestHandler):
+    def address_string(self):
+        # Short-circuit parent method to not call socket.getfqdn: ...
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.WSGIRequestHandler.handle_one_request
+class WSGIRequestHandler(simple_server.WSGIRequestHandler):
+    def handle_one_request(self): ...
+---
+[T2] django/core/servers/basehttp.py | django.core.servers.basehttp.run
+def run(addr, port, wsgi_handler, ipv6=False, threading=False, server_cls=WSGIServer): ...
+---
+[T2] django/db/__init__.py | django.db.close_old_connections
+def close_old_connections(**kwargs): ...
+---
+[T2] django/db/backends/base/creation.py | django.db.backends.base.creation.BaseDatabaseCreation._create_test_db
+class BaseDatabaseCreation:
+    def _create_test_db(self, verbosity, autoclobber, keepdb=False): ...
+---
+[T2] django/db/backends/base/creation.py | django.db.backends.base.creation.BaseDatabaseCreation.clone_test_db
+class BaseDatabaseCreation:
+    def clone_test_db(self, suffix, verbosity=1, autoclobber=False, keepdb=False): ...
+---
+[T2] django/db/backends/base/creation.py | django.db.backends.base.creation.BaseDatabaseCreation.destroy_test_db
+class BaseDatabaseCreation:
+    def destroy_test_db(self, old_database_name=None, verbosity=1, keepdb=False, suffix=None): ...
+---
+[T1] django/db/backends/oracle/creation.py L12-L400 | class django.db.backends.oracle.creation.DatabaseCreation: class DatabaseCreation(BaseDatabaseCreation):
+---
+[T2] django/db/backends/sqlite3/features.py | django.db.backends.sqlite3.features.import:from django.db.utils import OperationalError
+from django.db.utils import OperationalError
+---
+[T1] django/db/transaction.py L1-L324 | module django.db.transaction
+---
+[T2] django/db/utils.py | django.db.utils
+# module: django.db.utils
+class Error(Exception):
+class InterfaceError(Error):
+class DatabaseError(Error):
+class DataError(DatabaseError):
+class OperationalError(DatabaseError):
+class IntegrityError(DatabaseError):
+class InternalError(DatabaseError):
+class ProgrammingError(DatabaseError):
+class NotSupportedError(DatabaseError):
+class DatabaseErrorWrapper:
+def load_backend(backend_name): ...
+class ConnectionHandler(BaseConnectionHandler):
+class ConnectionRouter:
+---
+[T2] django/db/utils.py | django.db.utils.DatabaseError
+class DatabaseError(Error):
+    ...
+---
+[T3] django/db/utils.py L32-L33 | django.db.utils.OperationalError
+class OperationalError(DatabaseError):
+    pass
+---
+[T2] django/test/testcases.py | django.test.testcases.TransactionTestCase._fixture_teardown
+class TransactionTestCase(SimpleTestCase):
+
+    # Subclasses can ask for resetting of auto increment sequence before each
+    # test case:
+    def _fixture_teardown(self):
+        # Allow TRUNCATE ... CASCADE and don't emit the post_migrate signal
+        # when flushing only a subset of the apps: ...
+---
+[T2] django/test/testcases.py | django.test.testcases.QuietWSGIRequestHandler
+class QuietWSGIRequestHandler(WSGIRequestHandler):
+    def log_message(*args): ...
+---
+[T3] django/test/testcases.py L1400-L1401 | django.test.testcases.QuietWSGIRequestHandler.log_message
+def log_message(*args):
+        pass
+---
+[T2] django/test/testcases.py | django.test.testcases.LiveServerThread
+class LiveServerThread(threading.Thread):
+    def __init__(self, host, static_handler, connections_override=None, port=0): ...
+    def run(self): ...
+    def _create_server(self): ...
+    def terminate(self): ...
+---
+[T3] django/test/testcases.py L1481-L1488 | django.test.testcases.LiveServerThread.__init__
+def __init__(self, host, static_handler, connections_override=None, port=0):
+        self.host = host
+        self.port = port
+        self.is_ready = threading.Event()
+        self.error = None
+        self.static_handler = static_handler
+        self.connections_override = connections_override
+        super().__init__()
+---
+[T2] django/test/testcases.py | django.test.testcases.LiveServerThread.run
+class LiveServerThread(threading.Thread):
+    def run(self): ...
+---
+[T3] django/test/testcases.py L1516-L1521 | django.test.testcases.LiveServerThread._create_server
+def _create_server(self):
+        return self.server_class(
+            (self.host, self.port),
+            QuietWSGIRequestHandler,
+            allow_reuse_address=False,
+        )
+---
+[T3] django/test/testcases.py L1523-L1528 | django.test.testcases.LiveServerThread.terminate
+def terminate(self):
+        if hasattr(self, 'httpd'):
+            # Stop the WSGI server
+            self.httpd.shutdown()
+            self.httpd.server_close()
+        self.join()
+---
+[T2] django/test/testcases.py | django.test.testcases.LiveServerTestCase
+class LiveServerTestCase(TransactionTestCase):
+    @classproperty
+        def live_server_url(cls): ...
+    @classproperty
+        def allowed_host(cls): ...
+    @classmethod
+        def setUpClass(cls): ...
+    @classmethod
+        def _create_server_thread(cls, connections_override): ...
+    @classmethod
+        def _tearDownClassInternal(cls):
+            # Terminate the live server's thread.: ...
+    @classmethod
+        def tearDownClass(cls): ...
+---
+[T3] django/test/testcases.py L1547-L1549 | django.test.testcases.LiveServerTestCase.live_server_url
+@classproperty
+    def live_server_url(cls):
+        return 'http://%s:%s' % (cls.host, cls.server_thread.port)
+---
+[T3] django/test/testcases.py L1551-L1553 | django.test.testcases.LiveServerTestCase.allowed_host
+@classproperty
+    def allowed_host(cls):
+        return cls.host
+---
+[T3] django/test/testcases.py L1583-L1590 | django.test.testcases.LiveServerTestCase._create_server_thread
+@classmethod
+    def _create_server_thread(cls, connections_override):
+        return cls.server_thread_class(
+            cls.host,
+            cls.static_handler,
+            connections_override=connections_override,
+            port=cls.port,
+        )
+---
+[T3] django/test/testcases.py L1592-L1601 | django.test.testcases.LiveServerTestCase._tearDownClassInternal
+@classmethod
+    def _tearDownClassInternal(cls):
+        # Terminate the live server's thread.
+        cls.server_thread.terminate()
+        # Restore sqlite in-memory database connections' non-shareability.
+        for conn in cls.server_thread.connections_override.values():
+            conn.dec_thread_sharing()
+
+        cls._live_server_modified_settings.disable()
+        super().tearDownClass()
+---
+[T3] django/test/testcases.py L1603-L1605 | django.test.testcases.LiveServerTestCase.tearDownClass
+@classmethod
+    def tearDownClass(cls):
+        cls._tearDownClassInternal()
+---
+[T1] django/test/utils.py L441-L516 | class django.test.utils.override_settings: class override_settings(TestContextDecorator):
+---
+[T1] tests/i18n/tests.py L1-L1972 | module tests.i18n.tests
+---
+[T2] tests/servers/test_basehttp.py | tests.servers.test_basehttp.WSGIRequestHandlerTestCase.test_log_message
+class WSGIRequestHandlerTestCase(SimpleTestCase):
+    def test_log_message(self): ...
+---
+[T2] tests/servers/test_basehttp.py | tests.servers.test_basehttp.WSGIRequestHandlerTestCase.test_https
+class WSGIRequestHandlerTestCase(SimpleTestCase):
+    def test_https(self): ...
+---
+[T2] tests/servers/test_basehttp.py | tests.servers.test_basehttp.WSGIRequestHandlerTestCase.test_strips_underscore_headers
+class WSGIRequestHandlerTestCase(SimpleTestCase):
+    def test_strips_underscore_headers(self): ...
+---
+[T2] tests/servers/test_liveserverthread.py | tests.servers.test_liveserverthread.import:from django.db import DEFAULT_DB_ALIAS, connections
+from django.db import DEFAULT_DB_ALIAS, connections
+---
+[T2] tests/servers/test_liveserverthread.py | tests.servers.test_liveserverthread.import:from django.test import LiveServerTestCase, TransactionTestCase
+from django.test import LiveServerTestCase, TransactionTestCase
+---
+[T2] tests/servers/test_liveserverthread.py | tests.servers.test_liveserverthread.import:from django.test.testcases import LiveServerThread
+from django.test.testcases import LiveServerThread
+---
+[T2] tests/servers/test_liveserverthread.py | tests.servers.test_liveserverthread.LiveServerThreadTest
+class LiveServerThreadTest(TransactionTestCase):
+    def run_live_server_thread(self, connections_override=None): ...
+    def test_closes_connections(self): ...
+    def test_server_class(self): ...
+---
+[T3] tests/servers/test_liveserverthread.py L39-L40 | tests.servers.test_liveserverthread.LiveServerThreadTest.test_server_class.MyServerThread
+class MyServerThread(LiveServerThread):
+            server_class = FakeServer
+---
+[T2] tests/servers/tests.py | tests.servers.tests.import:from django.core.servers.basehttp import WSGIServer
+from django.core.servers.basehttp import WSGIServer
+---
+[T2] tests/servers/tests.py | tests.servers.tests.import:from django.test import LiveServerTestCase, override_settings
+from django.test import LiveServerTestCase, override_settings
+---
+[T2] tests/servers/tests.py | tests.servers.tests.import:from django.test.testcases import LiveServerThread, QuietWSGIRequestHandler
+from django.test.testcases import LiveServerThread, QuietWSGIRequestHandler
+---
+[T2] tests/servers/tests.py | tests.servers.tests.FailingLiveServerThread
+class FailingLiveServerThread(LiveServerThread):
+    def _create_server(self): ...
+---
+[T3] tests/servers/tests.py L44-L45 | tests.servers.tests.FailingLiveServerThread._create_server
+def _create_server(self):
+        raise RuntimeError('Error creating server.')
+---
+[T1] tests/servers/tests.py L48-L76 | class tests.servers.tests.LiveServerTestCaseSetupTest: class LiveServerTestCaseSetupTest(LiveServerBase):
+---
+[T2] tests/servers/tests.py | tests.servers.tests.LiveServerAddress
+class LiveServerAddress(LiveServerBase):
+    @classmethod
+        def setUpClass(cls): ...
+    def test_live_server_url_is_class_property(self): ...
+---
+[T2] tests/servers/tests.py | tests.servers.tests.LiveServerSingleThread
+class LiveServerSingleThread(LiveServerThread):
+    def _create_server(self): ...
+---
+[T3] tests/servers/tests.py L93-L94 | tests.servers.tests.LiveServerSingleThread._create_server
+def _create_server(self):
+        return WSGIServer((self.host, self.port), QuietWSGIRequestHandler, allow_reuse_address=False)
+---
+[T1] tests/servers/tests.py L101-L210 | class tests.servers.tests.LiveServerViews: class LiveServerViews(LiveServerBase):
+---
+[T2] tests/servers/tests.py | tests.servers.tests.SingleTreadLiveServerViews
+@override_settings(ROOT_URLCONF='servers.urls')
+class SingleTreadLiveServerViews(SingleThreadLiveServerTestCase):
+    def test_closes_connection_with_content_length(self): ...
+---
+[T2] tests/servers/tests.py | tests.servers.tests.LiveServerDatabase
+class LiveServerDatabase(LiveServerBase):
+    def test_fixtures_loaded(self): ...
+    def test_database_writes(self): ...
+---
+[T2] tests/servers/tests.py | tests.servers.tests.LiveServerPort
+class LiveServerPort(LiveServerBase):
+    def test_port_bind(self): ...
+    def test_specified_port_bind(self): ...
+---
+# Preserved Dependencies
+EDGE sym_09a6e8a534af5ee7 --contains[EXTRACTED]--> sym_2e8bf5f8d01d505e @L62
+EDGE sym_09a6e8a534af5ee7 --contains[EXTRACTED]--> sym_f173514691bbf0ba @L80
+EDGE sym_09a6e8a534af5ee7 --contains[EXTRACTED]--> sym_f837c356402a159b @L199
+EDGE sym_0d5bf0cb1acdc551 --inherits[EXTRACTED]--> sym_6067e9fc5a1eaaf7 @L39
+EDGE sym_2946cc3eb2773926 --contains[EXTRACTED]--> sym_679712f5a662e6d8 @L32
+EDGE sym_2946cc3eb2773926 --contains[EXTRACTED]--> sym_d971b78c25063adf @L24
+EDGE sym_2e8bf5f8d01d505e --contains[EXTRACTED]--> sym_0371cb1358960c08 @L73
+EDGE sym_2e8bf5f8d01d505e --contains[EXTRACTED]--> sym_5599c71c60c2d0d5 @L67
+EDGE sym_367f8e1586bdc482 --calls[EXTRACTED]--> sym_2cfce834afcebe93 @L1503
+EDGE sym_6067e9fc5a1eaaf7 --contains[EXTRACTED]--> sym_2cfce834afcebe93 @L1516
+EDGE sym_6067e9fc5a1eaaf7 --contains[EXTRACTED]--> sym_367f8e1586bdc482 @L1490
+EDGE sym_6067e9fc5a1eaaf7 --contains[EXTRACTED]--> sym_b72d350df12c1733 @L1523
+EDGE sym_6067e9fc5a1eaaf7 --contains[EXTRACTED]--> sym_cac12bad74358512 @L1481
+EDGE sym_614f47f3ed692ffc --contains[EXTRACTED]--> sym_072509d0a9f414fe @L1551
+EDGE sym_614f47f3ed692ffc --contains[EXTRACTED]--> sym_8f94ec37a105507d @L1592
+EDGE sym_614f47f3ed692ffc --contains[EXTRACTED]--> sym_97946fc347d07fac @L1603
+EDGE sym_614f47f3ed692ffc --contains[EXTRACTED]--> sym_afd7e21a4772315a @L1583
+EDGE sym_614f47f3ed692ffc --contains[EXTRACTED]--> sym_da2e4014a16a105e @L1547
+EDGE sym_679712f5a662e6d8 --inherits[EXTRACTED]--> sym_d971b78c25063adf @L32
+EDGE sym_91db6f585512232c --inherits[EXTRACTED]--> sym_6067e9fc5a1eaaf7 @L43
+EDGE sym_91db6f585512232c --contains[EXTRACTED]--> sym_9fa1674b4e886a0e @L44
+EDGE sym_96e07ee3b4411d52 --calls[EXTRACTED]--> sym_2e8bf5f8d01d505e @L94
+EDGE sym_db1889163299a8f8 --contains[EXTRACTED]--> sym_8217ce5f76491f03 @L1400
+EDGE sym_f0a94b18e818fb29 --inherits[EXTRACTED]--> sym_6067e9fc5a1eaaf7 @L92
+EDGE sym_f0a94b18e818fb29 --contains[EXTRACTED]--> sym_96e07ee3b4411d52 @L93
+EDGE sym_f173514691bbf0ba --inherits[EXTRACTED]--> sym_2e8bf5f8d01d505e @L80
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

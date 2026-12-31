@@ -1,0 +1,43 @@
+{
+  "bug_summary": "Related managers inherit QuerySet's async acreate(), aget_or_create(), and aupdate_or_create(), which bypass the related managers' own create logic.",
+  "constraints": [
+    "Add acreate(), aget_or_create(), and aupdate_or_create() to the managers built by both create_reverse_many_to_one_manager and create_forward_many_to_many_manager.",
+    "Wrap the related manager's own synchronous methods with asgiref.sync.sync_to_async.",
+    "Set alters_data = True on each new async method.",
+    "Accept and forward the same arguments as the synchronous methods, including through_defaults on many-to-many managers.",
+    "Check whether GenericForeignKey related managers in django/contrib/contenttypes/fields.py need the same overrides, since the report does not mention them."
+  ],
+  "current_behavior": "Calling these async methods on a related manager runs the QuerySet implementations instead of the manager's create(), get_or_create(), or update_or_create(), so relationship handling (setting the foreign key or adding the many-to-many link) is skipped.",
+  "expected_behavior": "Each async method on a related manager should delegate via sync_to_async to the corresponding synchronous method of that related manager, preserving relationship behavior.",
+  "mentioned_files": [
+    "django/db/models/fields/related_descriptors.py",
+    "a/django/db/models/fields/related_descriptors.py",
+    "b/django/db/models/fields/related_descriptors.py",
+    "django/contrib/contenttypes/fields.py"
+  ],
+  "mentioned_symbols": [
+    "ForwardManyToManyDescriptor",
+    "ReverseManyToManyDescriptor",
+    "ManyToManyDescriptor",
+    "e.g",
+    "asgiref.sync",
+    "django.core.exceptions",
+    "django.db",
+    "create.alters_data",
+    "self.create",
+    "acreate.alters_data",
+    "self._check_fk_val",
+    "self.field.name",
+    "self.instance",
+    "router.db_for_write",
+    "self.instance.__class__",
+    "create_reverse_many_to_one_manager"
+  ],
+  "parse_ok": true,
+  "search_queries": [
+    "def create_reverse_many_to_one_manager|def create_forward_many_to_many_manager|def create_generic_related_manager",
+    "def (a?create|a?get_or_create|a?update_or_create)\\(",
+    "ForwardManyToManyDescriptor ReverseManyToManyDescriptor ManyToManyDescriptor e.g asgiref.sync django.core.exceptions"
+  ],
+  "used_llm": true
+}

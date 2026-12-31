@@ -1,0 +1,446 @@
+# GraphLox Selected Context
+---
+[T3] tests/forms_tests/widget_tests/test_clearablefileinput.py L18-L163 | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest
+class ClearableFileInputTest(WidgetTest):
+    widget = ClearableFileInput()
+
+    def test_clear_input_renders(self):
+        """
+        A ClearableFileInput with is_required False and rendered with an
+        initial value that is a file renders a clear checkbox.
+        """
+        self.check_html(self.widget, 'myfile', FakeFieldFile(), html=(
+            """
+            Currently: <a href="something">something</a>
+            <input type="checkbox" name="myfile-clear" id="myfile-clear_id">
+            <label for="myfile-clear_id">Clear</label><br>
+            Change: <input type="file" name="myfile">
+            """
+        ))
+
+    def test_html_escaped(self):
+        """
+        A ClearableFileInput should escape name, filename, and URL
+        when rendering HTML (#15182).
+        """
+        class StrangeFieldFile:
+            url = "something?chapter=1&sect=2&copy=3&lang=en"
+
+            def __str__(self):
+                return '''something<div onclick="alert('oops')">.jpg'''
+
+        self.check_html(ClearableFileInput(), 'my<div>file', StrangeFieldFile(), html=(
+            """
+            Currently: <a href="something?chapter=1&amp;sect=2&amp;copy=3&amp;lang=en">
+            something&lt;div onclick=&quot;alert(&#x27;oops&#x27;)&quot;&gt;.jpg</a>
+            <input type="checkbox" name="my&lt;div&gt;file-clear" id="my&lt;div&gt;file-clear_id">
+            <label for="my&lt;div&gt;file-clear_id">Clear</label><br>
+            Change: <input type="file" name="my&lt;div&gt;file">
+            """
+        ))
+
+    def test_clear_input_renders_only_if_not_required(self):
+        """
+        A ClearableFileInput with is_required=False does not render a clear
+        checkbox.
+        """
+        widget = ClearableFileInput()
+        widget.is_required = True
+        self.check_html(widget, 'myfile', FakeFieldFile(), html=(
+            """
+            Currently: <a href="something">something</a> <br>
+            Change: <input type="file" name="myfile">
+            """
+        ))
+
+    def test_clear_input_renders_only_if_initial(self):
+        """
+        A ClearableFileInput instantiated with no initial value does not render
+        a clear checkbox.
+        """
+        self.check_html(self.widget, 'myfile', None, html='<input type="file" name="myfile">')
+
+    def test_render_as_subwidget(self):
+        """A ClearableFileInput as a subwidget of MultiWidget."""
+        widget = MultiWidget(widgets=(self.widget,))
+        self.check_html(widget, 'myfile', [FakeFieldFile()], html=(
+            """
+            Currently: <a href="something">something</a>
+            <input type="checkbox" name="myfile_0-clear" id="myfile_0-clear_id">
+            <label for="myfile_0-clear_id">Clear</label><br>
+            Change: <input type="file" name="myfile_0">
+            """
+        ))
+
+    def test_clear_input_checked_returns_false(self):
+        """
+        ClearableFileInput.value_from_datadict returns False if the clear
+        checkbox is checked, if not required.
+        """
+        value = self.widget.value_from_datadict(
+            data={'myfile-clear': True},
+            files={},
+            name='myfile',
+        )
+        self.assertIs(value, False)
+
+    def test_clear_input_checked_returns_false_only_if_not_required(self):
+        """
+        ClearableFileInput.value_from_datadict never returns False if the field
+        is required.
+        """
+        widget = ClearableFileInput()
+        widget.is_required = True
+        field = SimpleUploadedFile('something.txt', b'content')
+
+        value = widget.value_from_datadict(
+            data={'myfile-clear': True},
+            files={'myfile': field},
+            name='myfile',
+        )
+        self.assertEqual(value, field)
+
+    def test_html_does_not_mask_exceptions(self):
+        """
+        A ClearableFileInput should not mask exceptions produced while
+        checking that it has a value.
+        """
+        class FailingURLFieldFile:
+            @property
+            def url(self):
+                raise ValueError('Canary')
+
+            def __str__(self):
+                return 'value'
+
+        with self.assertRaisesMessage(ValueError, 'Canary'):
+            self.widget.render('myfile', FailingURLFieldFile())
+
+    def test_url_as_property(self):
+        class URLFieldFile:
+            @property
+            def url(self):
+                return 'https://www.python.org/'
+
+            def __str__(self):
+                return 'value'
+
+        html = self.widget.render('myfile', URLFieldFile())
+        self.assertInHTML('<a href="https://www.python.org/">value</a>', html)
+
+    def test_return_false_if_url_does_not_exists(self):
+        class NoURLFieldFile:
+            def __str__(self):
+                return 'value'
+
+        html = self.widget.render('myfile', NoURLFieldFile())
+        self.assertHTMLEqual(html, '<input name="myfile" type="file">')
+
+    def test_use_required_attribute(self):
+        # False when initial data exists. The file input is left blank by the
+        # user to keep the existing, initial value.
+        self.assertIs(self.widget.use_required_attribute(None), True)
+        self.assertIs(self.widget.use_required_attribute('resume.txt'), False)
+
+    def test_value_omitted_from_data(self):
+        widget = ClearableFileInput()
+        self.assertIs(widget.value_omitted_from_data({}, {}, 'field'), True)
+        self.assertIs(widget.value_omitted_from_data({}, {'field': 'x'}, 'field'), False)
+        self.assertIs(widget.value_omitted_from_data({'field-clear': 'y'}, {}, 'field'), False)
+---
+[T3] django/forms/widgets.py L546-L666 | django.forms.widgets.ChoiceWidget
+class ChoiceWidget(Widget):
+    allow_multiple_selected = False
+    input_type = None
+    template_name = None
+    option_template_name = None
+    add_id_index = True
+    checked_attribute = {'checked': True}
+    option_inherits_attrs = True
+
+    def __init__(self, attrs=None, choices=()):
+        super().__init__(attrs)
+        # choices can be any iterable, but we may need to render this widget
+        # multiple times. Thus, collapse it into a list so it can be consumed
+        # more than once.
+        self.choices = list(choices)
+
+    def __deepcopy__(self, memo):
+        obj = copy.copy(self)
+        obj.attrs = self.attrs.copy()
+        obj.choices = copy.copy(self.choices)
+        memo[id(self)] = obj
+        return obj
+
+    def subwidgets(self, name, value, attrs=None):
+        """
+        Yield all "subwidgets" of this widget. Used to enable iterating
+        options from a BoundField for choice widgets.
+        """
+        value = self.format_value(value)
+        yield from self.options(name, value, attrs)
+
+    def options(self, name, value, attrs=None):
+        """Yield a flat list of options for this widgets."""
+        for group in self.optgroups(name, value, attrs):
+            yield from group[1]
+
+    def optgroups(self, name, value, attrs=None):
+        """Return a list of optgroups for this widget."""
+        groups = []
+        has_selected = False
+
+        for index, (option_value, option_label) in enumerate(self.choices):
+            if option_value is None:
+                option_value = ''
+
+            subgroup = []
+            if isinstance(option_label, (list, tuple)):
+                group_name = option_value
+                subindex = 0
+                choices = option_label
+            else:
+                group_name = None
+                subindex = None
+                choices = [(option_value, option_label)]
+            groups.append((group_name, subgroup, index))
+
+            for subvalue, sublabel in choices:
+                selected = (
+                    str(subvalue) in value and
+                    (not has_selected or self.allow_multiple_selected)
+                )
+                has_selected |= selected
+                subgroup.append(self.create_option(
+                    name, subvalue, sublabel, selected, index,
+                    subindex=subindex, attrs=attrs,
+                ))
+                if subindex is not None:
+                    subindex += 1
+        return groups
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        index = str(index) if subindex is None else "%s_%s" % (index, subindex)
+        if attrs is None:
+            attrs = {}
+        option_attrs = self.build_attrs(self.attrs, attrs) if self.option_inherits_attrs else {}
+        if selected:
+            option_attrs.update(self.checked_attribute)
+        if 'id' in option_attrs:
+            option_attrs['id'] = self.id_for_label(option_attrs['id'], index)
+        return {
+            'name': name,
+            'value': value,
+            'label': label,
+            'selected': selected,
+            'index': index,
+            'attrs': option_attrs,
+            'type': self.input_type,
+            'template_name': self.option_template_name,
+            'wrap_label': True,
+        }
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        context['widget']['optgroups'] = self.optgroups(name, context['widget']['value'], attrs)
+        return context
+
+    def id_for_label(self, id_, index='0'):
+        """
+        Use an incremented id for each option where the main widget
+        references the zero index.
+        """
+        if id_ and self.add_id_index:
+            id_ = '%s_%s' % (id_, index)
+        return id_
+
+    def value_from_datadict(self, data, files, name):
+        getter = data.get
+        if self.allow_multiple_selected:
+            try:
+                getter = data.getlist
+            except AttributeError:
+                pass
+        return getter(name)
+
+    def format_value(self, value):
+        """Return selected values as a list."""
+        if value is None and self.allow_multiple_selected:
+            return []
+        if not isinstance(value, (tuple, list)):
+            value = [value]
+        return [str(v) if v is not None else '' for v in value]
+---
+[T3] tests/modeladmin/tests.py L561-L638 | tests.modeladmin.tests.ModelAdminTests.test_foreign_key_as_radio_field
+def test_foreign_key_as_radio_field(self):
+        # Now specify all the fields as radio_fields.  Widgets should now be
+        # RadioSelect, and the choices list should have a first entry of 'None' if
+        # blank=True for the model field.  Finally, the widget should have the
+        # 'radiolist' attr, and 'inline' as well if the field is specified HORIZONTAL.
+        class ConcertAdmin(ModelAdmin):
+            radio_fields = {
+                'main_band': HORIZONTAL,
+                'opening_band': VERTICAL,
+                'day': VERTICAL,
+                'transport': HORIZONTAL,
+            }
+
+        cma = ConcertAdmin(Concert, self.site)
+        cmafa = cma.get_form(request)
+
+        self.assertEqual(type(cmafa.base_fields['main_band'].widget.widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['main_band'].widget.attrs, {'class': 'radiolist inline'})
+        self.assertEqual(
+            list(cmafa.base_fields['main_band'].widget.choices),
+            [(self.band.id, 'The Doors')]
+        )
+
+        self.assertEqual(type(cmafa.base_fields['opening_band'].widget.widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['opening_band'].widget.attrs, {'class': 'radiolist'})
+        self.assertEqual(
+            list(cmafa.base_fields['opening_band'].widget.choices),
+            [('', 'None'), (self.band.id, 'The Doors')]
+        )
+        self.assertEqual(type(cmafa.base_fields['day'].widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['day'].widget.attrs, {'class': 'radiolist'})
+        self.assertEqual(list(cmafa.base_fields['day'].widget.choices), [(1, 'Fri'), (2, 'Sat')])
+
+        self.assertEqual(type(cmafa.base_fields['transport'].widget), AdminRadioSelect)
+        self.assertEqual(cmafa.base_fields['transport'].widget.attrs, {'class': 'radiolist inline'})
+        self.assertEqual(
+            list(cmafa.base_fields['transport'].widget.choices),
+            [('', 'None'), (1, 'Plane'), (2, 'Train'), (3, 'Bus')]
+        )
+
+        class AdminConcertForm(forms.ModelForm):
+            class Meta:
+                model = Concert
+                exclude = ('transport',)
+
+        class ConcertAdmin(ModelAdmin):
+            form = AdminConcertForm
+
+        ma = ConcertAdmin(Concert, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['main_band', 'opening_band', 'day'])
+
+        class AdminConcertForm(forms.ModelForm):
+            extra = forms.CharField()
+
+            class Meta:
+                model = Concert
+                fields = ['extra', 'transport']
+
+        class ConcertAdmin(ModelAdmin):
+            form = AdminConcertForm
+
+        ma = ConcertAdmin(Concert, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['extra', 'transport'])
+
+        class ConcertInline(TabularInline):
+            form = AdminConcertForm
+            model = Concert
+            fk_name = 'main_band'
+            can_delete = True
+
+        class BandAdmin(ModelAdmin):
+            inlines = [ConcertInline]
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(
+            list(list(ma.get_formsets_with_inlines(request))[0][0]().forms[0].fields),
+            ['extra', 'transport', 'id', 'DELETE', 'main_band']
+        )
+---
+[T3] django/forms/models.py L470-L471 | django.forms.models.ModelForm
+class ModelForm(BaseModelForm, metaclass=ModelFormMetaclass):
+    pass
+---
+[T3] django/forms/widgets.py L763-L786 | django.forms.widgets.CheckboxSelectMultiple
+class CheckboxSelectMultiple(ChoiceWidget):
+    allow_multiple_selected = True
+    input_type = 'checkbox'
+    template_name = 'django/forms/widgets/checkbox_select.html'
+    option_template_name = 'django/forms/widgets/checkbox_option.html'
+
+    def use_required_attribute(self, initial):
+        # Don't use the 'required' attribute because browser validation would
+        # require all checkboxes to be checked instead of at least one.
+        return False
+
+    def value_omitted_from_data(self, data, files, name):
+        # HTML checkboxes don't appear in POST data if not checked, so it's
+        # never known if the value is actually omitted.
+        return False
+
+    def id_for_label(self, id_, index=None):
+        """"
+        Don't include for="field_0" in <label> because clicking such a label
+        would toggle the first checkbox.
+        """
+        if index is None:
+            return ''
+        return super().id_for_label(id_, index)
+---
+[T3] django/db/models/deletion.py L58-L59 | django.db.models.deletion.SET_NULL
+def SET_NULL(collector, field, sub_objs, using):
+    collector.add_field_update(field, None, sub_objs)
+---
+[T3] django/forms/widgets.py L757-L760 | django.forms.widgets.RadioSelect
+class RadioSelect(ChoiceWidget):
+    input_type = 'radio'
+    template_name = 'django/forms/widgets/radio.html'
+    option_template_name = 'django/forms/widgets/radio_option.html'
+---
+[T3] tests/modeladmin/tests.py L532-L559 | tests.modeladmin.tests.ModelAdminTests.test_default_foreign_key_widget
+def test_default_foreign_key_widget(self):
+        # First, without any radio_fields specified, the widgets for ForeignKey
+        # and fields with choices specified ought to be a basic Select widget.
+        # ForeignKey widgets in the admin are wrapped with RelatedFieldWidgetWrapper so
+        # they need to be handled properly when type checking. For Select fields, all of
+        # the choices lists have a first entry of dashes.
+        cma = ModelAdmin(Concert, self.site)
+        cmafa = cma.get_form(request)
+
+        self.assertEqual(type(cmafa.base_fields['main_band'].widget.widget), Select)
+        self.assertEqual(
+            list(cmafa.base_fields['main_band'].widget.choices),
+            [('', '---------'), (self.band.id, 'The Doors')])
+
+        self.assertEqual(type(cmafa.base_fields['opening_band'].widget.widget), Select)
+        self.assertEqual(
+            list(cmafa.base_fields['opening_band'].widget.choices),
+            [('', '---------'), (self.band.id, 'The Doors')]
+        )
+        self.assertEqual(type(cmafa.base_fields['day'].widget), Select)
+        self.assertEqual(
+            list(cmafa.base_fields['day'].widget.choices),
+            [('', '---------'), (1, 'Fri'), (2, 'Sat')]
+        )
+        self.assertEqual(type(cmafa.base_fields['transport'].widget), Select)
+        self.assertEqual(
+            list(cmafa.base_fields['transport'].widget.choices),
+            [('', '---------'), (1, 'Plane'), (2, 'Train'), (3, 'Bus')])
+---
+[T3] tests/model_forms/tests.py L2625-L2628 | tests.model_forms.tests.ModelFormInheritanceTests.test_form_subclass_inheritance.ModelForm
+class ModelForm(forms.ModelForm, Form):
+            class Meta:
+                model = Writer
+                fields = '__all__'
+---
+[T3] tests/model_forms/tests.py L2633-L2636 | tests.model_forms.tests.ModelFormInheritanceTests.test_field_removal.ModelForm
+class ModelForm(forms.ModelForm):
+            class Meta:
+                model = Writer
+                fields = '__all__'
+---
+[T3] tests/forms_tests/widget_tests/test_clearablefileinput.py L153-L157 | tests.forms_tests.widget_tests.test_clearablefileinput.ClearableFileInputTest.test_use_required_attribute
+def test_use_required_attribute(self):
+        # False when initial data exists. The file input is left blank by the
+        # user to keep the existing, initial value.
+        self.assertIs(self.widget.use_required_attribute(None), True)
+        self.assertIs(self.widget.use_required_attribute('resume.txt'), False)
+---
+# Preserved Dependencies
+EDGE sym_050eda5efcb97739 --contains[EXTRACTED]--> sym_dd5b600d774f1d52 @L153
+EDGE sym_6f7e690acaf27bde --inherits[EXTRACTED]--> sym_05e0a0f4004c313e @L763
+EDGE sym_8ba756bde1566653 --inherits[EXTRACTED]--> sym_05e0a0f4004c313e @L757

@@ -1,0 +1,359 @@
+# Repository: pydata/xarray
+# Task ID: pydata__xarray-3993
+
+## Issue Description
+DataArray.integrate has a 'dim' arg, but Dataset.integrate has a 'coord' arg
+This is just a minor gripe but I think it should be fixed.
+
+The API syntax is inconsistent:
+```python
+ds.differentiate(coord='x')
+da.differentiate(coord='x')
+ds.integrate(coord='x')
+da.integrate(dim='x')   # why dim??
+```
+It should definitely be `coord` - IMO it doesn't make sense to integrate or differentiate over a dim because a dim by definition has no information about the distance between grid points. I think because the distinction between dims and coords is one of the things that new users have to learn about, we should be strict to not confuse up the meanings in the documentation/API.
+
+The discussion on the original PR [seems to agree](https://github.com/pydata/xarray/pull/2653#discussion_r246164990), so I think this was just an small oversight.
+
+The only question is whether it requires a deprecation cycle?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_67f5320609d36a49
+---
+[UNRESOLVED_SYMBOL_MENTION: da.differentiate]
+---
+[UNRESOLVED_SYMBOL_MENTION: da.integrate]
+---
+[T2] xarray/backends/file_manager.py | xarray.backends.file_manager.CachingFileManager
+class CachingFileManager(FileManager):
+    """Wrapper for automatically opening and closing file objects."""
+    def __init__(
+            self,
+            opener,
+            *args,
+            mode=_DEFAULT_MODE,
+            kwargs=None,
+            lock=None,
+            cache=None,
+            ref_counts=None,
+        ): ...
+---
+[T2] xarray/backends/file_manager.py | xarray.backends.file_manager.CachingFileManager.close
+class CachingFileManager(FileManager):
+    def close(self, needs_lock=True): ...
+---
+[T3] xarray/backends/file_manager.py L224-L254 | xarray.backends.file_manager.CachingFileManager.__del__
+def __del__(self):
+        # If we're the only CachingFileManger referencing a unclosed file, we
+        # should remove it from the cache upon garbage collection.
+        #
+        # Keeping our own count of file references might seem like overkill,
+        # but it's actually pretty common to reopen files with the same
+        # variable name in a notebook or command line environment, e.g., to
+        # fix the parameters used when opening a file:
+        #    >>> ds = xarray.open_dataset('myfile.nc')
+        #    >>> ds = xarray.open_dataset('myfile.nc', decode_times=False)
+        # This second assignment to "ds" drops CPython's ref-count on the first
+        # "ds" argument to zero, which can trigger garbage collections. So if
+        # we didn't check whether another object is referencing 'myfile.nc',
+        # the newly opened file would actually be immediately closed!
+        ref_count = self._ref_counter.decrement(self._key)
+
+        if not ref_count and self._key in self._cache:
+            if acquire(self._lock, blocking=False):
+                # Only close files if we can do so immediately.
+                try:
+                    self.close(needs_lock=False)
+                finally:
+                    self._lock.release()
+
+            if OPTIONS["warn_for_unclosed_files"]:
+                warnings.warn(
+                    "deallocating {}, but file is not already closed. "
+                    "This may indicate a bug.".format(self),
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+---
+[T2] xarray/backends/file_manager.py | xarray.backends.file_manager._RefCounter.decrement
+class _RefCounter:
+    def decrement(self, name): ...
+---
+[T2] xarray/backends/locks.py | xarray.backends.locks.acquire
+def acquire(lock, blocking=True): ...
+---
+[T3] xarray/backends/zarr.py L188-L201 | xarray.backends.zarr._get_zarr_dims_and_attrs
+def _get_zarr_dims_and_attrs(zarr_obj, dimension_key):
+    # Zarr arrays do not have dimenions. To get around this problem, we add
+    # an attribute that specifies the dimension. We have to hide this attribute
+    # when we send the attributes to the user.
+    # zarr_obj can be either a zarr group or zarr array
+    try:
+        dimensions = zarr_obj.attrs[dimension_key]
+    except KeyError:
+        raise KeyError(
+            "Zarr object is missing the attribute `%s`, which is "
+            "required for xarray to determine variable dimensions." % (dimension_key)
+        )
+    attributes = HiddenKeyDict(zarr_obj.attrs, [dimension_key])
+    return dimensions, attributes
+---
+[T2] xarray/core/common.py | xarray.core.common.DataWithCoords.resample.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/computation.py L180-L189 | xarray.core.computation.result_name
+def result_name(objects: list) -> Any:
+    # use the same naming heuristics as pandas:
+    # https://github.com/blaze/blaze/issues/458#issuecomment-51936356
+    names = {getattr(obj, "name", _DEFAULT_NAME) for obj in objects}
+    names.discard(_DEFAULT_NAME)
+    if len(names) == 1:
+        (name,) = names
+    else:
+        name = None
+    return name
+---
+[T2] xarray/core/computation.py | xarray.core.computation.apply_dataarray_vfunc.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/computation.py | xarray.core.computation.polyval.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/dataarray.py | xarray.core.dataarray
+# module: xarray.core.dataarray
+def _infer_coords_and_dims(
+    shape, coords, dims
+) -> "Tuple[Dict[Any, Variable], Tuple[Hashable, ...]]": ...
+def _check_data_shape(data, coords, dims): ...
+class _LocIndexer:
+class DataArray(AbstractArray, DataWithCoords):
+---
+[T1] xarray/core/dataarray.py L221-L4290 | class xarray.core.dataarray.DataArray: class DataArray(AbstractArray, DataWithCoords):
+---
+[T1] xarray/core/dataset.py L1-L7010 | module xarray.core.dataset
+---
+[T2] xarray/core/dataset.py | xarray.core.dataset.Dataset._get_indexers_coords_and_indexes.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/duck_array_ops.py L33-L63 | xarray.core.duck_array_ops._dask_or_eager_func
+def _dask_or_eager_func(
+    name,
+    eager_module=np,
+    dask_module=dask_array,
+    list_of_args=False,
+    array_args=slice(1),
+    requires_dask=None,
+):
+    """Create a function that dispatches to dask for dask array inputs."""
+    if dask_module is not None:
+
+        def f(*args, **kwargs):
+            if list_of_args:
+                dispatch_args = args[0]
+            else:
+                dispatch_args = args[array_args]
+            if any(is_duck_dask_array(a) for a in dispatch_args):
+                try:
+                    wrapped = getattr(dask_module, name)
+                except AttributeError as e:
+                    raise AttributeError(f"{e}: requires dask >={requires_dask}")
+            else:
+                wrapped = getattr(eager_module, name)
+            return wrapped(*args, **kwargs)
+
+    else:
+
+        def f(*args, **kwargs):
+            return getattr(eager_module, name)(*args, **kwargs)
+
+    return f
+---
+[T2] xarray/core/duck_array_ops.py | xarray.core.duck_array_ops.notnull
+def notnull(data): ...
+---
+[T2] xarray/core/duck_array_ops.py | xarray.core.duck_array_ops.where
+def where(condition, x, y): ...
+---
+[T3] xarray/core/duck_array_ops.py L286-L290 | xarray.core.duck_array_ops.fillna
+def fillna(data, other):
+    # we need to pass data first so pint has a chance of returning the
+    # correct unit
+    # TODO: revert after https://github.com/hgrecco/pint/issues/1019 is fixed
+    return where(notnull(data), data, other)
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby._dummy_copy.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby.GroupBy.__init__.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby._maybe_reorder
+def _maybe_reorder(xarray_obj, dim, positions): ...
+---
+[T2] xarray/core/groupby.py | xarray.core.groupby.DataArrayGroupBy
+class DataArrayGroupBy(GroupBy, ImplementsArrayReduce):
+    """GroupBy object specialized to grouping DataArray objects"""
+---
+[T3] xarray/core/groupby.py L730-L738 | xarray.core.groupby.DataArrayGroupBy._concat_shortcut
+def _concat_shortcut(self, applied, dim, positions=None):
+        # nb. don't worry too much about maintaining this method -- it does
+        # speed things up, but it's not very interpretable and there are much
+        # faster alternatives (e.g., doing the grouped aggregation in a
+        # compiled language)
+        stacked = Variable.concat(applied, dim, shortcut=True)
+        reordered = _maybe_reorder(stacked, dim, positions)
+        result = self._obj._replace_maybe_drop_dims(reordered)
+        return result
+---
+[T2] xarray/core/merge.py | xarray.core.merge.coerce_pandas_values.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T3] xarray/core/nanops.py L148-L157 | xarray.core.nanops.nanmedian
+def nanmedian(a, axis=None, out=None):
+    # The dask algorithm works by rechunking to one chunk along axis
+    # Make sure we trigger the dask error when passing all dimensions
+    # so that we don't rechunk the entire array to one chunk and
+    # possibly blow memory
+    if axis is not None and len(np.atleast_1d(axis)) == a.ndim:
+        axis = None
+    return _dask_or_eager_func(
+        "nanmedian", dask_module=dask_array_compat, eager_module=nputils
+    )(a, axis=axis)
+---
+[T3] xarray/core/ops.py L234-L249 | xarray.core.ops._func_slash_method_wrapper
+def _func_slash_method_wrapper(f, name=None):
+    # try to wrap a method, but if not found use the function
+    # this is useful when patching in a function as both a DataArray and
+    # Dataset method
+    if name is None:
+        name = f.__name__
+
+    def func(self, *args, **kwargs):
+        try:
+            return getattr(self, name)(*args, **kwargs)
+        except AttributeError:
+            return f(self, *args, **kwargs)
+
+    func.__name__ = name
+    func.__doc__ = f.__doc__
+    return func
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayRolling.construct.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayRolling._bottleneck_reduce.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/rolling.py | xarray.core.rolling.DataArrayCoarsen._reduce_method.wrapped_func.import:from .dataarray import DataArray
+from .dataarray import DataArray
+---
+[T2] xarray/core/utils.py | xarray.core.utils.HiddenKeyDict
+class HiddenKeyDict(MutableMapping[K, V]):
+    """Acts like a normal dictionary, but hides certain keys."""
+    __slots__ = ('_data', '_hidden_keys')
+    def __init__(self, data: MutableMapping[K, V], hidden_keys: Iterable[K]): ...
+---
+[T2] xarray/core/variable.py | xarray.core.variable.Variable.concat
+class Variable(
+    common.AbstractArray, arithmetic.SupportsArithmetic, utils.NdimSizeLenMixin
+):
+    @classmethod
+    def concat(cls, variables, dim="concat_dim", positions=None, shortcut=False): ...
+---
+[T3] xarray/tests/__init__.py L199-L203 | xarray.tests.assert_identical
+def assert_identical(a, b):
+    __tracebackhide__ = True
+    xarray.testing.assert_identical(a, b)
+    xarray.testing._assert_internal_invariants(a)
+    xarray.testing._assert_internal_invariants(b)
+---
+[T3] xarray/tests/test_backends.py L1076-L1087 | xarray.tests.test_backends.create_tmp_file
+@contextlib.contextmanager
+def create_tmp_file(suffix=".nc", allow_cleanup_failure=False):
+    temp_dir = tempfile.mkdtemp()
+    path = os.path.join(temp_dir, "temp-{}{}".format(next(_counter), suffix))
+    try:
+        yield path
+    finally:
+        try:
+            shutil.rmtree(temp_dir)
+        except OSError:
+            if not allow_cleanup_failure:
+                raise
+---
+[T2] xarray/tests/test_backends.py | xarray.tests.test_backends.TestDask
+@requires_dask
+@requires_scipy
+@requires_netCDF4
+class TestDask(DatasetIOBase):
+    ...
+---
+[T3] xarray/tests/test_backends.py L3318-L3341 | xarray.tests.test_backends.TestDask.test_open_multi_dataset
+def test_open_multi_dataset(self):
+        # Test for issue GH #1988 and #2647. This makes sure that the
+        # concat_dim is utilized when specified in open_mfdataset().
+        # The additional wrinkle is to ensure that a length greater
+        # than one is tested as well due to numpy's implicit casting
+        # of 1-length arrays to booleans in tests, which allowed
+        # #2647 to still pass the test_open_single_dataset(),
+        # which is itself still needed as-is because the original
+        # bug caused one-length arrays to not be used correctly
+        # in concatenation.
+        rnddata = np.random.randn(10)
+        original = Dataset({"foo": ("x", rnddata)})
+        dim = DataArray([100, 150], name="baz", dims="baz")
+        expected = Dataset(
+            {"foo": (("baz", "x"), np.tile(rnddata[np.newaxis, :], (2, 1)))},
+            {"baz": [100, 150]},
+        )
+        with create_tmp_file() as tmp1, create_tmp_file() as tmp2:
+            original.to_netcdf(tmp1)
+            original.to_netcdf(tmp2)
+            with open_mfdataset(
+                [tmp1, tmp2], concat_dim=dim, combine="nested"
+            ) as actual:
+                assert_identical(expected, actual)
+---
+[T2] xarray/tests/test_dataarray.py | xarray.tests.test_dataarray.TestDataArray
+class TestDataArray:
+    ...
+---
+[T3] xarray/tests/test_dataarray.py L2025-L2038 | xarray.tests.test_dataarray.TestDataArray.test_math_name
+def test_math_name(self):
+        # Verify that name is preserved only when it can be done unambiguously.
+        # The rule (copied from pandas.Series) is keep the current name only if
+        # the other object has the same name or no name attribute and this
+        # object isn't a coordinate; otherwise reset to None.
+        a = self.dv
+        assert (+a).name == "foo"
+        assert (a + 0).name == "foo"
+        assert (a + a.rename(None)).name is None
+        assert (a + a.rename("bar")).name is None
+        assert (a + a).name == "foo"
+        assert (+a["x"]).name == "x"
+        assert (a["x"] + 0).name == "x"
+        assert (a + a["x"]).name is None
+---
+# Preserved Dependencies
+EDGE sym_48f4faa16a7e91a6 --calls[EXTRACTED]--> sym_065bd3e6c62041c8 @L736
+EDGE sym_48f4faa16a7e91a6 --calls[INFERRED]--> sym_31a0b2fc2a9edf11 @L735
+EDGE sym_6744a42e5122d50e --contains[EXTRACTED]--> sym_70ff741b78b5bd58 @L3318
+EDGE sym_70ff741b78b5bd58 --calls[EXTRACTED]--> sym_02a8a2b50923eb6c @L3335
+EDGE sym_70ff741b78b5bd58 --calls[EXTRACTED]--> sym_3e2ca5f7e4cbae6b @L3341
+EDGE sym_70ff741b78b5bd58 --tests[INFERRED]--> sym_3e2ca5f7e4cbae6b @L3341
+EDGE sym_8dbc51f45c095073 --calls[EXTRACTED]--> sym_96e69e0e45c33dae @L155
+EDGE sym_96c312142fe3bcfa --contains[EXTRACTED]--> sym_00f869d612503141 @L221
+EDGE sym_9ed023c3f2d5fbe2 --contains[EXTRACTED]--> sym_440c34752dca485e @L2025
+EDGE sym_a86e4326c010676b --calls[EXTRACTED]--> sym_000a76e78915ee7a @L241
+EDGE sym_a86e4326c010676b --calls[EXTRACTED]--> sym_ed60b7278ec840fc @L244
+EDGE sym_a86e4326c010676b --calls[INFERRED]--> sym_ef29a9bcabf2a9b9 @L238
+EDGE sym_b637f9f771496e68 --calls[EXTRACTED]--> sym_7f1a2e28cc6d07b7 @L290
+EDGE sym_b637f9f771496e68 --calls[EXTRACTED]--> sym_b30f0309f7217616 @L290
+EDGE sym_b751aea9a973568c --contains[EXTRACTED]--> sym_a86e4326c010676b @L224
+EDGE sym_b751aea9a973568c --contains[EXTRACTED]--> sym_ed60b7278ec840fc @L214
+EDGE sym_bae3d4cf83b1cfe9 --calls[EXTRACTED]--> sym_14205f678e1dbf0d @L200
+EDGE sym_fde803b83c167575 --contains[EXTRACTED]--> sym_48f4faa16a7e91a6 @L730
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

@@ -1,0 +1,69 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 4,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 13,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/backends/base/operations.py",
+      "django/db/backends/mysql/operations.py",
+      "django/db/backends/sqlite3/operations.py",
+      "django/db/models/expressions.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3883.17,
+    "query_ms": 179.81,
+    "rendered_context": "FILE: django/db/models/sql/compiler.py (python)\nLINES: 1081-1140\nSCORE: 119.5828\nSOURCE:\n1081 |         names to sets of column names which are to be loaded. Return the\n1082 |         dictionary.\n1083 |         \"\"\"\n1084 |         columns = {}\n1085 |         self.query.deferred_to_data(columns, self.query.get_loaded_field_names_cb)\n1086 |         return columns\n1087 | \n1088 |     def get_converters(self, expressions):\n1089 |         converters = {}\n1090 |         for i, expression in enumerate(expressions):\n1091 |             if expression:\n1092 |                 backend_converters = self.connection.ops.get_db_converters(expression)\n1093 |                 field_converters = expression.get_db_converters(self.connection)\n1094 |                 if backend_converters or field_converters:\n1095 |                     converters[i] = (backend_converters + field_converters, expression)\n1096 |         return converters\n1097 | \n1098 |     def apply_converters(self, rows, converters):\n1099 |         connection = self.connection\n1100 |         converters = list(converters.items())\n1101 |         for row in map(list, rows):\n1102 |             for pos, (convs, expression) in converters:\n1103 |                 value = row[pos]\n1104 |                 for converter in convs:\n1105 |                     value = converter(value, expression, connection)\n1106 |                 row[pos] = value\n1107 |             yield row\n1108 | \n1109 |     def results_iter(self, results=None, tuple_expected=False, chunked_fetch=False,\n1110 |                      chunk_size=GET_ITERATOR_CHUNK_SIZE):\n1111 |         \"\"\"Return an iterator over the results from executing this query.\"\"\"\n1112 |         if results is None:\n1113 |             results = self.execute_sql(MULTI, chunked_fetch=chunked_fetch, chunk_size=chunk_size)\n1114 |         fields = [s[0] for s in self.select[0:self.col_count]]\n1115 |         converters = self.get_converters(fields)\n1116 |         rows = chain.from_iterable(results)\n1117 |         if converters:\n1118 |             rows = self.apply_converters(rows, converters)\n1119 |             if tuple_expected:\n1120 |                 rows = map(tuple, rows)\n1121 |         return rows\n1122 | \n1123 |     def has_results(self):\n1124 |         \"\"\"\n1125 |         Backends (e.g. NoSQL) can override this in order to use optimized\n1126 |         versions of \"query has any results.\"\n1127 |         \"\"\"\n1128 |         # This is always executed on a query clone, so we can modify self.query\n1129 |         self.query.add_extra({'a': 1}, None, None, None, None, None)\n1130 |         self.query.set_extra_mask(['a'])\n1131 |         return bool(self.execute_sql(SINGLE))\n1132 | \n1133 |     def execute_sql(self, result_type=MULTI, chunked_fetch=False, chunk_size=GET_ITERATOR_CHUNK_SIZE):\n1134 |         \"\"\"\n1135 |         Run the query against the database and return the result(s). The\n1136 |         return value is a single data item if result_type is SINGLE, or an\n1137 |         iterator over the results if the result_type is MULTI.\n1138 | \n1139 |         result_type is either MULTI (use fetchmany() to retrieve all rows),\n1140 |         SINGLE (only retrieve a single row), or None. In this last case, the\n---\nFILE: tests/expressions/tests.py (python)\nLINES: 1441-1500\nSCORE: 112.0201\nSOURCE:\n1441 |             new_starts = [e.start for e in exps]\n1442 |             new_ends = [e.end for e in exps]\n1443 |             new_durations = [e.duration() for e in exps]\n1444 |             self.assertEqual(expected_starts, new_starts)\n1445 |             self.assertEqual(expected_ends, new_ends)\n1446 |             self.assertEqual(expected_durations, new_durations)\n1447 | \n1448 |     def test_invalid_operator(self):\n1449 |         with self.assertRaises(DatabaseError):\n1450 |             list(Experiment.objects.filter(start=F('start') * datetime.timedelta(0)))\n1451 | \n1452 |     def test_durationfield_add(self):\n1453 |         zeros = [e.name for e in Experiment.objects.filter(start=F('start') + F('estimated_time'))]\n1454 |         self.assertEqual(zeros, ['e0'])\n1455 | \n1456 |         end_less = [e.name for e in Experiment.objects.filter(end__lt=F('start') + F('estimated_time'))]\n1457 |         self.assertEqual(end_less, ['e2'])\n1458 | \n1459 |         delta_math = [\n1460 |             e.name for e in\n1461 |             Experiment.objects.filter(end__gte=F('start') + F('estimated_time') + datetime.timedelta(hours=1))\n1462 |         ]\n1463 |         self.assertEqual(delta_math, ['e4'])\n1464 | \n1465 |         queryset = Experiment.objects.annotate(shifted=ExpressionWrapper(\n1466 |             F('start') + Value(None, output_field=DurationField()),\n1467 |             output_field=DateTimeField(),\n1468 |         ))\n1469 |         self.assertIsNone(queryset.first().shifted)\n1470 | \n1471 |     @skipUnlessDBFeature('supports_temporal_subtraction')\n1472 |     def test_date_subtraction(self):\n1473 |         queryset = Experiment.objects.annotate(\n1474 |             completion_duration=ExpressionWrapper(\n1475 |                 F('completed') - F('assigned'), output_field=DurationField()\n1476 |             )\n1477 |         )\n1478 | \n1479 |         at_least_5_days = {e.name for e in queryset.filter(completion_duration__gte=datetime.timedelta(days=5))}\n1480 |         self.assertEqual(at_least_5_days, {'e3', 'e4', 'e5'})\n1481 | \n1482 |         at_least_120_days = {e.name for e in queryset.filter(completion_duration__gte=datetime.timedelta(days=120))}\n1483 |         self.assertEqual(at_least_120_days, {'e5'})\n1484 | \n1485 |         less_than_5_days = {e.name for e in queryset.filter(completion_duration__lt=datetime.timedelta(days=5))}\n1486 |         self.assertEqual(less_than_5_days, {'e0', 'e1', 'e2'})\n1487 | \n1488 |         queryset = Experiment.objects.annotate(difference=ExpressionWrapper(\n1489 |             F('completed') - Value(None, output_field=DateField()),\n1490 |             output_field=DurationField(),\n1491 |         ))\n1492 |         self.assertIsNone(queryset.first().difference)\n1493 | \n1494 |         queryset = Experiment.objects.annotate(shifted=ExpressionWrapper(\n1495 |             F('completed') - Value(None, output_field=DurationField()),\n1496 |             output_field=DateField(),\n1497 |         ))\n1498 |         self.assertIsNone(queryset.first().shifted)\n1499 | \n1500 |     @skipUnlessDBFeature('supports_temporal_subtraction')\n---\nFILE: django/db/backends/oracle/functions.py (python)\nLINES: 1-22\nSCORE: 48.0021\nSOURCE:\n   1 | from django.db.models import DecimalField, DurationField, Func\n   2 | \n   3 | \n   4 | class IntervalToSeconds(Func):\n   5 |     function = ''\n   6 |     template = \"\"\"\n   7 |     EXTRACT(day from %(expressions)s) * 86400 +\n   8 |     EXTRACT(hour from %(expressions)s) * 3600 +\n   9 |     EXTRACT(minute from %(expressions)s) * 60 +\n  10 |     EXTRACT(second from %(expressions)s)\n  11 |     \"\"\"\n  12 | \n  13 |     def __init__(self, expression, *, output_field=None, **extra):\n  14 |         super().__init__(expression, output_field=output_field or DecimalField(), **extra)\n  15 | \n  16 | \n  17 | class SecondsToInterval(Func):\n  18 |     function = 'NUMTODSINTERVAL'\n  19 |     template = \"%(function)s(%(expressions)s, 'SECOND')\"\n  20 | \n  21 |     def __init__(self, expression, *, output_field=None, **extra):\n  22 |         super().__init__(expression, output_field=output_field or DurationField(), **extra)",
+    "selected_files": [
+      "django/db/backends/oracle/functions.py",
+      "django/db/models/sql/compiler.py",
+      "tests/expressions/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1140,
+        "file_path": "django/db/models/sql/compiler.py",
+        "qualified_name": "django/db/models/sql/compiler.py:1081-1140",
+        "score": 119.5828,
+        "start_line": 1081
+      },
+      {
+        "end_line": 1500,
+        "file_path": "tests/expressions/tests.py",
+        "qualified_name": "tests/expressions/tests.py:1441-1500",
+        "score": 112.0201,
+        "start_line": 1441
+      },
+      {
+        "end_line": 22,
+        "file_path": "django/db/backends/oracle/functions.py",
+        "qualified_name": "django/db/backends/oracle/functions.py:1-22",
+        "score": 48.0021,
+        "start_line": 1
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1874
+  },
+  "run_id": "django__django-13121__A_bm25_baseline__b2000",
+  "split": "final_heldout",
+  "task_id": "django__django-13121",
+  "timestamp_utc": "2026-12-27T20:11:08.634473+00:00",
+  "token_budget": 2000
+}

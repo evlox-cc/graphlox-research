@@ -1,0 +1,108 @@
+# Repository: django/django
+# Task ID: django__django-16263
+
+## Issue Description
+Strip unused annotations from count queries
+Description
+	
+The query below produces a SQL statement that includes the Count('chapters'), despite not not being used in any filter operations.
+Book.objects.annotate(Count('chapters')).count()
+It produces the same results as:
+Book.objects.count()
+Django could be more intelligent about what annotations to include in the query produced by queryset.count(), stripping out any annotations that are not referenced by filters, other annotations or ordering. This should speed up calls to count() with complex annotations.
+There seems to be precedent for this: select_related calls are ignored with count() queries.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5a9646314feb6445
+---
+[UNRESOLVED_SYMBOL_MENTION: Book.objects]
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.select_related
+class QuerySet(AltersData):
+    def select_related(self, *fields): ...
+---
+[T2] django/db/models/query.py | django.db.models.query.QuerySet.annotate
+class QuerySet(AltersData):
+    def annotate(self, *args, **kwargs): ...
+---
+[T1] django/db/models/sql/query.py L158-L2565 | class django.db.models.sql.query.Query: class Query(BaseExpression):
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T2] tests/aggregation_regress/tests.py | tests.aggregation_regress.tests.AggregationTests
+class AggregationTests(TestCase):
+    ...
+---
+[T3] tests/model_inheritance/tests.py L579-L581 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referenced
+class Referenced(models.Model):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T3] tests/model_inheritance/tests.py L592-L594 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "model_inheritance"
+---
+[T3] tests/model_inheritance/tests.py L598-L600 | tests.model_inheritance.tests.InheritanceSameModelNameTests.test_abstract_fk_related_name.Referent
+class Referent(AbstractReferent):
+            class Meta:
+                app_label = "tests"
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries1Tests
+class Queries1Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L680-L689 | tests.queries.tests.Queries1Tests.test_tickets_5321_7070
+def test_tickets_5321_7070(self):
+        # Ordering columns must be included in the output columns. Note that
+        # this means results that might otherwise be distinct are not (if there
+        # are multiple values in the ordering cols), as in this example. This
+        # isn't a bug; it's a warning to be careful with the selection of
+        # ordering columns.
+        self.assertSequenceEqual(
+            Note.objects.values("misc").distinct().order_by("note", "-misc"),
+            [{"misc": "foo"}, {"misc": "bar"}, {"misc": "foo"}],
+        )
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries3Tests
+class Queries3Tests(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries5Tests
+class Queries5Tests(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.Queries6Tests
+class Queries6Tests(TestCase):
+    ...
+---
+[T3] tests/queries/tests.py L2095-L2099 | tests.queries.tests.Queries6Tests.test_nested_queries_sql
+def test_nested_queries_sql(self):
+        # Nested queries should not evaluate the inner query as part of constructing the
+        # SQL (so we should see a nested query here, indicated by two "SELECT" calls).
+        qs = Annotation.objects.filter(notes__in=Note.objects.filter(note="xyzzy"))
+        self.assertEqual(qs.query.get_compiler(qs.db).as_sql()[0].count("SELECT"), 2)
+---
+[T3] tests/queries/tests.py L2220-L2224 | tests.queries.tests.GeneratorExpressionTests
+class GeneratorExpressionTests(SimpleTestCase):
+    def test_ticket10432(self):
+        # Using an empty iterator as the rvalue for an "__in"
+        # lookup is legal.
+        self.assertCountEqual(Note.objects.filter(pk__in=iter(())), [])
+---
+[T2] tests/queries/tests.py | tests.queries.tests.NullJoinPromotionOrTest
+class NullJoinPromotionOrTest(TestCase):
+    ...
+---
+[T2] tests/queries/tests.py | tests.queries.tests.ReverseJoinTrimmingTest
+class ReverseJoinTrimmingTest(TestCase):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_975d24d1b6739b4f --contains[EXTRACTED]--> sym_39d881893e1781a8 @L2095
+EDGE sym_c03e86cc6656e242 --contains[EXTRACTED]--> sym_fc2f63c5f21b54d4 @L680
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

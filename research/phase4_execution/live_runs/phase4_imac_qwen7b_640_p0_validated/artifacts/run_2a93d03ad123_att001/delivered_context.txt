@@ -1,0 +1,346 @@
+# GraphLox Selected Context | repo=repo_ad829934c6398aee
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: .a/foo.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: bar.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: foo.py (not found in graph)]
+---
+[T1] pylint/checkers/exceptions.py L1-L548 | module pylint.checkers.exceptions
+---
+[T3] pylint/checkers/exceptions.py L51-L53 | pylint.checkers.exceptions._is_raising
+def _is_raising(body: list) -> bool:
+    """Return whether the given statement node raises an exception."""
+    return any(isinstance(node, nodes.Raise) for node in body)
+---
+[T1] pylint/checkers/imports.py L1-L979 | module pylint.checkers.imports
+---
+[T2] pylint/checkers/imports.py | pylint.checkers.imports.ImportsChecker
+class ImportsChecker(DeprecatedMixin, BaseChecker):
+    """BaseChecker for import statements."""
+    name = 'imports'
+    default_deprecated_modules = ()
+    def __init__(self, linter: PyLinter) -> None: ...
+---
+[T3] pylint/checkers/imports.py L540-L568 | pylint.checkers.imports.ImportsChecker.compute_first_non_import_node
+def compute_first_non_import_node(self, node):
+        # if the node does not contain an import instruction, and if it is the
+        # first node of the module, keep a track of it (all the import positions
+        # of the module will be compared to the position of this first
+        # instruction)
+        if self._first_non_import_node:
+            return
+        if not isinstance(node.parent, nodes.Module):
+            return
+        nested_allowed = [nodes.TryExcept, nodes.TryFinally]
+        is_nested_allowed = [
+            allowed for allowed in nested_allowed if isinstance(node, allowed)
+        ]
+        if is_nested_allowed and any(
+            node.nodes_of_class((nodes.Import, nodes.ImportFrom))
+        ):
+            return
+        if isinstance(node, nodes.Assign):
+            # Add compatibility for module level dunder names
+            # https://www.python.org/dev/peps/pep-0008/#module-level-dunder-names
+            valid_targets = [
+                isinstance(target, nodes.AssignName)
+                and target.name.startswith("__")
+                and target.name.endswith("__")
+                for target in node.targets
+            ]
+            if all(valid_targets):
+                return
+        self._first_non_import_node = node
+---
+[T3] pylint/checkers/imports.py L580-L598 | pylint.checkers.imports.ImportsChecker.visit_functiondef
+def visit_functiondef(self, node: nodes.FunctionDef) -> None:
+        # If it is the first non import instruction of the module, record it.
+        if self._first_non_import_node:
+            return
+
+        # Check if the node belongs to an `If` or a `Try` block. If they
+        # contain imports, skip recording this node.
+        if not isinstance(node.parent.scope(), nodes.Module):
+            return
+
+        root = node
+        while not isinstance(root.parent, nodes.Module):
+            root = root.parent
+
+        if isinstance(root, (nodes.If, nodes.TryFinally, nodes.TryExcept)):
+            if any(root.nodes_of_class((nodes.Import, nodes.ImportFrom))):
+                return
+
+        self._first_non_import_node = node
+---
+[T3] pylint/checkers/imports.py L615-L621 | pylint.checkers.imports.ImportsChecker._check_same_line_imports
+def _check_same_line_imports(self, node):
+        # Detect duplicate imports on the same line.
+        names = (name for name, _ in node.names)
+        counter = collections.Counter(names)
+        for name, count in counter.items():
+            if count > 1:
+                self.add_message("reimported", node=node, args=(name, node.fromlineno))
+---
+[T3] pylint/checkers/utils.py L1740-L1747 | pylint.checkers.utils.get_node_first_ancestor_of_type
+def get_node_first_ancestor_of_type(
+    node: nodes.NodeNG, ancestor_type: type[_NodeT] | tuple[type[_NodeT], ...]
+) -> _NodeT | None:
+    """Return the first parent node that is any of the provided types (or None)."""
+    for ancestor in node.node_ancestors():
+        if isinstance(ancestor, ancestor_type):
+            return ancestor
+    return None
+---
+[T1] pylint/checkers/variables.py L1-L2844 | module pylint.checkers.variables
+---
+[T3] pylint/checkers/variables.py L122-L132 | pylint.checkers.variables._is_from_future_import
+def _is_from_future_import(stmt, name):
+    """Check if the name is a future import from another module."""
+    try:
+        module = stmt.do_import_module(stmt.modname)
+    except astroid.AstroidBuildingException:
+        return None
+
+    for local_node in module.locals.get(name, []):
+        if isinstance(local_node, nodes.ImportFrom) and local_node.modname == FUTURE:
+            return True
+    return None
+---
+[T3] pylint/checkers/variables.py L317-L326 | pylint.checkers.variables._import_name_is_global
+def _import_name_is_global(stmt, global_names):
+    for import_name, import_alias in stmt.names:
+        # If the import uses an alias, check only that.
+        # Otherwise, check only the import name.
+        if import_alias:
+            if import_alias in global_names:
+                return True
+        elif import_name in global_names:
+            return True
+    return False
+---
+[T2] pylint/checkers/variables.py | pylint.checkers.variables.VariablesChecker
+class VariablesChecker(BaseChecker):
+    """BaseChecker for variables."""
+    name = 'variables'
+    def __init__(self, linter=None): ...
+---
+[T3] pylint/checkers/variables.py L2338-L2348 | pylint.checkers.variables.VariablesChecker._is_name_ignored
+def _is_name_ignored(self, stmt, name):
+        authorized_rgx = self.linter.config.dummy_variables_rgx
+        if (
+            isinstance(stmt, nodes.AssignName)
+            and isinstance(stmt.parent, nodes.Arguments)
+            or isinstance(stmt, nodes.Arguments)
+        ):
+            regex = self.linter.config.ignored_argument_names
+        else:
+            regex = authorized_rgx
+        return regex and regex.match(name)
+---
+[T2] pylint/config/arguments_manager.py | pylint.config.arguments_manager._ArgumentsManager._parse_configuration_file
+class _ArgumentsManager:
+    def _parse_configuration_file(self, arguments: list[str]) -> None: ...
+---
+[T2] pylint/config/arguments_manager.py | pylint.config.arguments_manager._ArgumentsManager.load_configuration
+class _ArgumentsManager:
+    def load_configuration(self, **kwargs: Any) -> None:  # pragma: no cover: ...
+---
+[T1] pylint/lint/pylinter.py L1-L1189 | module pylint.lint.pylinter
+---
+[T3] pylint/lint/pylinter.py L77-L81 | pylint.lint.pylinter._read_stdin
+def _read_stdin() -> str:
+    # See https://github.com/python/typeshed/pull/5623 for rationale behind assertion
+    assert isinstance(sys.stdin, TextIOWrapper)
+    sys.stdin = TextIOWrapper(sys.stdin.detach(), encoding="utf-8")
+    return sys.stdin.read()
+---
+[T1] pylint/pyreverse/main.py L1-L250 | module pylint.pyreverse.main
+---
+[T2] pylint/pyreverse/main.py | pylint.pyreverse.main.Run
+class Run(_ArgumentsManager, _ArgumentsProvider):
+    """Base class providing common behaviour for pyreverse commands."""
+    name = 'pyreverse'
+    def __init__(self, args: Sequence[str]) -> NoReturn:  # type: ignore[misc]: ...
+---
+[T1] pylint/pyreverse/utils.py L1-L309 | module pylint.pyreverse.utils
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L6-L11 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_1
+def test_simplifiable_1(arg):
+    # Simple test that can be replaced by bool(arg)
+    if arg: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L14-L19 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_2
+def test_simplifiable_2(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L22-L28 | tests.functional.s.simplifiable.simplifiable_if_statement.test_simplifiable_3
+def test_simplifiable_3(arg, arg2):
+    # Can be reduced to bool(arg and not arg2)
+    if arg and not arg2: # [simplifiable-if-statement]
+        var = True
+    else:
+        var = False
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L42-L50 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiable_1
+def test_not_necessarily_simplifiable_1(arg, arg2):
+    # Can be reduced to bool(not arg and not arg2) or to
+    # `not all(N)`, which is a bit harder to understand
+    # than `any(N)` when var should be False.
+    if arg or arg2:
+        var = False
+    else:
+        var = True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L53-L66 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiabile_2
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L69-L77 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_3
+def test_not_simplifiable_3(arg):
+    if arg:
+        test_not_necessarily_simplifiabile_2(arg)
+        test_not_necessarily_simplifiable_1(arg, arg)
+        return False
+    else:
+        if arg < 3:
+            test_simplifiable_3(arg, 42)
+        return True
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L80-L87 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_4
+def test_not_simplifiable_4(arg):
+    # Not interested in multiple elifs
+    if arg == "any":
+        return True
+    elif test_not_simplifiable_3(arg) == arg:
+        return True
+    else:
+        return False
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L90-L96 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_5
+def test_not_simplifiable_5(arg):
+    # Different actions in each branch
+    if arg == "any":
+        return True
+    else:
+        var = 42
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L99-L105 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_6
+def test_not_simplifiable_6(arg):
+    # Different actions in each branch
+    if arg == "any":
+        var = 42
+    else:
+        return True
+    return var
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L107-L112 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_7
+def test_not_simplifiable_7(arg):
+    # Returning something different
+    if arg == "any":
+        return 4
+    else:
+        return 5
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L115-L120 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_8
+def test_not_simplifiable_8(arg):
+    # Only one of the branch returns something boolean
+    if arg == "any":
+        return True
+    else:
+        return 0
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L123-L135 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_9
+def test_not_simplifiable_9():
+    # Not the same targets
+    first = True
+    second = 1
+    third = [1]
+    fourth = False
+    fifth = False
+
+    if first and second in third:
+        fourth = True
+    else:
+        fifth = True
+    return fourth + fifth
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L138-L146 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_simplifiable_10
+def test_not_simplifiable_10():
+    # Subscripts are not considered
+    object_type = 'read'
+    filter_kwargs = {}
+    if object_type == 'read':
+        filter_kwargs['a'] = True
+    else:
+        filter_kwargs['b'] = True
+    return filter_kwargs
+---
+[T3] tests/pyreverse/test_main.py L127-L151 | tests.pyreverse.test_main.test_command_line_arguments_defaults
+@pytest.mark.parametrize(
+    ("arg", "expected_default"),
+    [
+        ("mode", "PUB_ONLY"),
+        ("classes", []),
+        ("show_ancestors", None),
+        ("all_ancestors", None),
+        ("show_associated", None),
+        ("all_associated", None),
+        ("show_builtin", 0),
+        ("module_names", None),
+        ("output_format", "dot"),
+        ("colorized", 0),
+        ("max_color_depth", 2),
+        ("ignore_list", ("CVS",)),
+        ("project", ""),
+        ("output_directory", ""),
+    ],
+)
+@mock.patch("pylint.pyreverse.main.Run.run", new=mock.MagicMock())
+@mock.patch("pylint.pyreverse.main.sys.exit", new=mock.MagicMock())
+def test_command_line_arguments_defaults(arg: str, expected_default: Any) -> None:
+    """Test that the default arguments of all options are correct."""
+    run = main.Run([TEST_DATA_DIR])
+    assert getattr(run.config, arg) == expected_default
+---
+# Preserved Dependencies
+EDGE sym_3078cfd48a68ea79 --contains[EXTRACTED]--> sym_044a4a7ba7a8ff2f @L2338
+EDGE sym_31e739800d8cb0d1 --contains[EXTRACTED]--> sym_1cecdb381901504a @L51
+EDGE sym_3772b0f344d08784 --contains[EXTRACTED]--> sym_00351d1e6c47ecea @L77
+EDGE sym_48702736193fd2e2 --calls[EXTRACTED]--> sym_9f8428f5fcf24f4e @L84
+EDGE sym_4c0b4373455cf2d0 --contains[EXTRACTED]--> sym_7d46012df7950914 @L206
+EDGE sym_5bf0f8000a8d2814 --contains[EXTRACTED]--> sym_3078cfd48a68ea79 @L951
+EDGE sym_5bf0f8000a8d2814 --contains[EXTRACTED]--> sym_3d9a7283a54c0305 @L122
+EDGE sym_5bf0f8000a8d2814 --contains[EXTRACTED]--> sym_6e607e1cad4c1f7b @L317
+EDGE sym_67b2557dda34c931 --contains[EXTRACTED]--> sym_270802b8bd38f0de @L615
+EDGE sym_67b2557dda34c931 --contains[EXTRACTED]--> sym_364ece4e62f8af4a @L540
+EDGE sym_67b2557dda34c931 --contains[EXTRACTED]--> sym_758aa8249325ac5b @L580
+EDGE sym_9f8428f5fcf24f4e --calls[EXTRACTED]--> sym_b746ec69eca8c0d8 @L72
+EDGE sym_9f8428f5fcf24f4e --calls[EXTRACTED]--> sym_c58840b468e0cbfb @L71
+EDGE sym_9f8428f5fcf24f4e --calls[EXTRACTED]--> sym_ca463f048ce20d00 @L76
+EDGE sym_ace8e8efe2e69f96 --contains[EXTRACTED]--> sym_67b2557dda34c931 @L293
+EDGE sym_e966cb7c1ecdd425 --calls[EXTRACTED]--> sym_7d46012df7950914 @L150
+EDGE sym_e966cb7c1ecdd425 --tests[INFERRED]--> sym_7d46012df7950914 @L150

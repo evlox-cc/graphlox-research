@@ -1,0 +1,25 @@
+```diff
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -123,7 +123,7 @@ def json_script(value, element_id):
+     """
+     Returns a JSON-encoded version of a Python object, wrapped in a <script> tag.
+     """
+-    return mark_safe(f'<script type="application/json" id="{element_id}">{escapejs(value)}</script>')
++    return mark_safe(f'<script type="application/json" id="{element_id if element_id else ""}">{escapejs(value)}</script>')
+ 
+ @register.filter(is_safe=True)
+ def floatformat(text, arg=-1):
+diff --git a/tests/template_tests/filter_tests/test_json_script.py b/tests/template_tests/filter_tests/test_json_script.py
+--- a/tests/template_tests/filter_tests/test_json_script.py
++++ b/tests/template_tests/filter_tests/test_json_script.py
+@@ -10,7 +10,7 @@ class JsonScriptTests(SimpleTestCase):
+         self.assertHTMLEqual(output, '<script type="application/json" id="test_id">{"key": "value"}</script>')
+ 
+     @setup({'json-tag02': '{{ value|json_script }}'})
+-    def test_no_id(self):
++    def test_no_id(self):
+         output = self.render_template_string('json-tag02', {'value': {'key': 'value'}})
+         self.assertHTMLEqual(output, '<script type="application/json" id="">{}</script>'.format(json.dumps({'key': 'value'})))
+```

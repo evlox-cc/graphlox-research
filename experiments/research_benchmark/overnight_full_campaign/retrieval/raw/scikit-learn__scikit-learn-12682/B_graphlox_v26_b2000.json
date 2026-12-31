@@ -1,0 +1,92 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 13,
+    "irrelevant_files_count": 3,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "examples/decomposition/plot_sparse_coding.py",
+      "sklearn/decomposition/dict_learning.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 3,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "scikit-learn/scikit-learn",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 6808.78,
+    "query_ms": 322.06,
+    "rendered_context": "FILE: doc/tutorial/machine_learning_map/pyparsing.py (python)\nSYMBOL: doc.tutorial.machine_learning_map.pyparsing.ParserElement._UnboundedCache.__init__.set\nTYPE: function\nLINES: 1442-1443 (context: 1439-1446)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 5e91283cbb49489cb2746fedec366040a1274c49a324e4e955de841f5fd10a40\nREASON: Matched terms: init, py, set\nSOURCE:\n1439 |             def get(self, key):\n1440 |                 return cache.get(key, not_in_cache)\n1441 | \n1442 |             def set(self, key, value):\n1443 |                 cache[key] = value\n1444 | \n1445 |             def clear(self):\n1446 |                 cache.clear()\n---\nFILE: benchmarks/bench_plot_parallel_pairwise.py (python)\nSYMBOL: benchmarks.bench_plot_parallel_pairwise.plot\nTYPE: function\nLINES: 11-34 (context: 8-37)\nPROVENANCE: disk_verified | FRESH: True | SHA256: c920f587d00b60b3b202c0dc80d3c19851692605ac8b10d3910beeaf095734eb\nREASON: Matched terms: plot, py\nSOURCE:\n   8 | from sklearn.metrics.pairwise import pairwise_distances\n   9 | from sklearn.metrics.pairwise import pairwise_kernels\n  10 | \n  11 | def plot(func):\n  12 |     random_state = check_random_state(0)\n  13 |     one_core = []\n  14 |     multi_core = []\n  15 |     sample_sizes = range(1000, 6000, 1000)\n  16 | \n  17 |     for n_samples in sample_sizes:\n  18 |         X = random_state.rand(n_samples, 300)\n  19 | \n  20 |         start = time.time()\n  21 |         func(X, n_jobs=1)\n  22 |         one_core.append(time.time() - start)\n  23 | \n  24 |         start = time.time()\n  25 |         func(X, n_jobs=-1)\n  26 |         multi_core.append(time.time() - start)\n  27 | \n  28 |     plt.figure('scikit-learn parallel %s benchmark results' % func.__name__)\n  29 |     plt.plot(sample_sizes, one_core, label=\"one core\")\n  30 |     plt.plot(sample_sizes, multi_core, label=\"multi core\")\n  31 |     plt.xlabel('n_samples')\n  32 |     plt.ylabel('Time (s)')\n  33 |     plt.title('Parallel %s' % func.__name__)\n  34 |     plt.legend()\n  35 | \n  36 | \n  37 | def euclidean_distances(X, n_jobs):\n---\nFILE: benchmarks/bench_saga.py (python)\nSYMBOL: benchmarks.bench_saga.plot\nTYPE: function\nLINES: 192-284 (context: 189-287)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 781f12bf291c5ea9cabd4b0249b3962a50c252ae28b34a2fec9a134f2b0f98b4\nREASON: Matched terms: plot, py\nSOURCE:\n 189 |         json.dump(res, f)\n 190 | \n 191 | \n 192 | def plot(outname=None):\n 193 |     import pandas as pd\n 194 |     with open('bench_saga.json', 'r') as f:\n 195 |         f = json.load(f)\n 196 |     res = pd.DataFrame(f)\n 197 |     res.set_index(['single_target'], inplace=True)\n 198 | \n 199 |     grouped = res.groupby(level=['single_target'])\n 200 | \n 201 |     colors = {'saga': 'C0', 'liblinear': 'C1', 'lightning': 'C2'}\n 202 |     linestyles = {\"float32\": \"--\", \"float64\": \"-\"}\n 203 |     alpha = {\"float64\": 0.5, \"float32\": 1}\n 204 | \n 205 |     for idx, group in grouped:\n 206 |         single_target = idx\n 207 |         fig, axes = plt.subplots(figsize=(12, 4), ncols=4)\n 208 |         ax = axes[0]\n 209 | \n 210 |         for scores, times, solver, dtype in zip(group['train_scores'],\n 211 |                                                 group['times'],\n 212 |                                                 group['solver'],\n 213 |                                                 group[\"dtype\"]):\n 214 |             ax.plot(times, scores, label=\"%s - %s\" % (solver, dtype),\n 215 |                     color=colors[solver],\n 216 |                     alpha=alpha[dtype],\n 217 |                     marker=\".\",\n 218 |                     linestyle=linestyles[dtype])\n 219 |             ax.axvline(times[-1], color=colors[solver],\n 220 |                        alpha=alpha[dtype],\n 221 |                        linestyle=linestyles[dtype])\n 222 |         ax.set_xlabel('Time (s)')\n 223 |         ax.set_ylabel('Training objective (relative to min)')\n 224 |         ax.set_yscale('log')\n 225 | \n 226 |         ax = axes[1]\n 227 | \n 228 |         for scores, times, solver, dtype in zip(group['test_scores'],\n 229 |                                                 group['times'],\n 230 |                                                 group['solver'],\n 231 |                                                 group[\"dtype\"]):\n 232 |             ax.plot(times, scores, label=solver, color=colors[solver],\n 233 |                     linestyle=linestyles[dtype],\n 234 |                     marker=\".\",\n 235 |                     alpha=alpha[dtype])\n 236 |             ax.axvline(times[-1], color=colors[solver],\n 237 |                        alpha=alpha[dtype],\n 238 |                        linestyle=linestyles[dtype])\n 239 | \n 240 |         ax.set_xlabel('Time (s)')\n 241 |         ax.set_ylabel('Test objective (relative to min)')\n 242 |         ax.set_yscale('log')\n 243 | \n 244 |         ax = axes[2]\n 245 |         for accuracy, times, solver, dtype in zip(group['accuracies'],\n 246 |                                                   group['times'],\n 247 |                                                   group['solver'],\n 248 |                                                   group[\"dtype\"]):\n 249 |             ax.plot(times, accuracy, label=\"%s - %s\" % (solver, dtype),\n 250 |                     alpha=alpha[dtype],\n 251 |                     marker=\".\",\n 252 |                     color=colors[solver], linestyle=linestyles[dtype])\n 253 |             ax.axvline(times[-1], color=colors[solver],\n 254 |                        alpha=alpha[dtype],\n 255 |                        linestyle=linestyles[dtype])\n 256 | \n 257 |         ax.set_xlabel('Time (s)')\n 258 |         ax.set_ylabel('Test accuracy')\n 259 |         ax.legend()\n 260 |         name = 'single_target' if single_target else 'multi_target'\n 261 |         name += '_%s' % penalty\n 262 |         plt.suptitle(name)\n 263 |         if outname is None:\n 264 |             outname = name + '.png'\n 265 |         fig.tight_layout()\n 266 |         fig.subplots_adjust(top=0.9)\n 267 | \n 268 |         ax = axes[3]\n 269 |         for scores, times, solver, dtype in zip(group['train_scores'],\n 270 |                                                 group['times'],\n 271 |                                                 group['solver'],\n 272 |                                                 group[\"dtype\"]):\n 273 |             ax.plot(np.arange(len(scores)),\n 274 |                     scores, label=\"%s - %s\" % (solver, dtype),\n 275 |                     marker=\".\",\n 276 |                     alpha=alpha[dtype],\n 277 |                     color=colors[solver], linestyle=linestyles[dtype])\n 278 | \n 279 |         ax.set_yscale(\"log\")\n 280 |         ax.set_xlabel('# iterations')\n 281 |         ax.set_ylabel('Objective function')\n 282 |         ax.legend()\n 283 | \n 284 |         plt.savefig(outname)\n 285 | \n 286 | \n 287 | if __name__ == '__main__':",
+    "selected_files": [
+      "benchmarks/bench_plot_parallel_pairwise.py",
+      "benchmarks/bench_saga.py",
+      "doc/tutorial/machine_learning_map/pyparsing.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 1446,
+        "context_start_line": 1439,
+        "end_line": 1443,
+        "file_path": "doc/tutorial/machine_learning_map/pyparsing.py",
+        "file_sha256": "5e91283cbb49489cb2746fedec366040a1274c49a324e4e955de841f5fd10a40",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_50fa7fbcf7968e89",
+        "qualified_name": "doc.tutorial.machine_learning_map.pyparsing.ParserElement._UnboundedCache.__init__.set",
+        "reason": "Matched terms: init, py, set",
+        "score": 0.9675,
+        "start_line": 1442
+      },
+      {
+        "context_end_line": 37,
+        "context_start_line": 8,
+        "end_line": 34,
+        "file_path": "benchmarks/bench_plot_parallel_pairwise.py",
+        "file_sha256": "c920f587d00b60b3b202c0dc80d3c19851692605ac8b10d3910beeaf095734eb",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_35a2e4bd40bd9bb1",
+        "qualified_name": "benchmarks.bench_plot_parallel_pairwise.plot",
+        "reason": "Matched terms: plot, py",
+        "score": 0.855,
+        "start_line": 11
+      },
+      {
+        "context_end_line": 287,
+        "context_start_line": 189,
+        "end_line": 284,
+        "file_path": "benchmarks/bench_saga.py",
+        "file_sha256": "781f12bf291c5ea9cabd4b0249b3962a50c252ae28b34a2fec9a134f2b0f98b4",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_1cbef8e7de965216",
+        "qualified_name": "benchmarks.bench_saga.plot",
+        "reason": "Matched terms: plot, py",
+        "score": 0.855,
+        "start_line": 192
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1850,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "scikit-learn__scikit-learn-12682__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "scikit-learn__scikit-learn-12682",
+  "timestamp_utc": "2026-12-27T20:26:30.606903+00:00",
+  "token_budget": 2000
+}

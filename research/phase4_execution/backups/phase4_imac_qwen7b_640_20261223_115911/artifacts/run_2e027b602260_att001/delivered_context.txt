@@ -1,0 +1,351 @@
+# GraphLox Selected Context
+---
+[T3] tests/forms_tests/tests/test_forms.py L1609-L1641 | tests.forms_tests.tests.test_forms.FormsTestCase.test_form_html_attributes
+def test_form_html_attributes(self):
+        # Some Field classes have an effect on the HTML attributes of their associated
+        # Widget. If you set max_length in a CharField and its associated widget is
+        # either a TextInput or PasswordInput, then the widget's rendered HTML will
+        # include the "maxlength" attribute.
+        class UserRegistration(Form):
+            username = CharField(max_length=10)                   # uses TextInput by default
+            password = CharField(max_length=10, widget=PasswordInput)
+            realname = CharField(max_length=10, widget=TextInput)  # redundantly define widget, just to test
+            address = CharField()                                 # no max_length defined here
+
+        p = UserRegistration(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" maxlength="10" required></li>
+<li>Password: <input type="password" name="password" maxlength="10" required></li>
+<li>Realname: <input type="text" name="realname" maxlength="10" required></li>
+<li>Address: <input type="text" name="address" required></li>"""
+        )
+
+        # If you specify a custom "attrs" that includes the "maxlength" attribute,
+        # the Field's max_length attribute will override whatever "maxlength" you specify
+        # in "attrs".
+        class UserRegistration(Form):
+            username = CharField(max_length=10, widget=TextInput(attrs={'maxlength': 20}))
+            password = CharField(max_length=10, widget=PasswordInput)
+
+        p = UserRegistration(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li>Username: <input type="text" name="username" maxlength="10" required></li>
+<li>Password: <input type="password" name="password" maxlength="10" required></li>"""
+        )
+---
+[T3] tests/forms_tests/tests/test_forms.py L2303-L2429 | tests.forms_tests.tests.test_forms.FormsTestCase.test_forms_with_prefixes
+def test_forms_with_prefixes(self):
+        # Sometimes it's necessary to have multiple forms display on the same HTML page,
+        # or multiple copies of the same form. We can accomplish this with form prefixes.
+        # Pass the keyword argument 'prefix' to the Form constructor to use this feature.
+        # This value will be prepended to each HTML form field name. One way to think
+        # about this is "namespaces for HTML forms". Notice that in the data argument,
+        # each field's key has the prefix, in this case 'person1', prepended to the
+        # actual field name.
+        class Person(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birthday = DateField()
+
+        data = {
+            'person1-first_name': 'John',
+            'person1-last_name': 'Lennon',
+            'person1-birthday': '1940-10-9'
+        }
+        p = Person(data, prefix='person1')
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="id_person1-first_name">First name:</label>
+<input type="text" name="person1-first_name" value="John" id="id_person1-first_name" required></li>
+<li><label for="id_person1-last_name">Last name:</label>
+<input type="text" name="person1-last_name" value="Lennon" id="id_person1-last_name" required></li>
+<li><label for="id_person1-birthday">Birthday:</label>
+<input type="text" name="person1-birthday" value="1940-10-9" id="id_person1-birthday" required></li>"""
+        )
+        self.assertHTMLEqual(
+            str(p['first_name']),
+            '<input type="text" name="person1-first_name" value="John" id="id_person1-first_name" required>'
+        )
+        self.assertHTMLEqual(
+            str(p['last_name']),
+            '<input type="text" name="person1-last_name" value="Lennon" id="id_person1-last_name" required>'
+        )
+        self.assertHTMLEqual(
+            str(p['birthday']),
+            '<input type="text" name="person1-birthday" value="1940-10-9" id="id_person1-birthday" required>'
+        )
+        self.assertEqual(p.errors, {})
+        self.assertTrue(p.is_valid())
+        self.assertEqual(p.cleaned_data['first_name'], 'John')
+        self.assertEqual(p.cleaned_data['last_name'], 'Lennon')
+        self.assertEqual(p.cleaned_data['birthday'], datetime.date(1940, 10, 9))
+
+        # Let's try submitting some bad data to make sure form.errors and field.errors
+        # work as expected.
+        data = {
+            'person1-first_name': '',
+            'person1-last_name': '',
+            'person1-birthday': ''
+        }
+        p = Person(data, prefix='person1')
+        self.assertEqual(p.errors['first_name'], ['This field is required.'])
+        self.assertEqual(p.errors['last_name'], ['This field is required.'])
+        self.assertEqual(p.errors['birthday'], ['This field is required.'])
+        self.assertEqual(p['first_name'].errors, ['This field is required.'])
+        # Accessing a nonexistent field.
+        with self.assertRaises(KeyError):
+            p['person1-first_name'].errors
+
+        # In this example, the data doesn't have a prefix, but the form requires it, so
+        # the form doesn't "see" the fields.
+        data = {
+            'first_name': 'John',
+            'last_name': 'Lennon',
+            'birthday': '1940-10-9'
+        }
+        p = Person(data, prefix='person1')
+        self.assertEqual(p.errors['first_name'], ['This field is required.'])
+        self.assertEqual(p.errors['last_name'], ['This field is required.'])
+        self.assertEqual(p.errors['birthday'], ['This field is required.'])
+
+        # With prefixes, a single data dictionary can hold data for multiple instances
+        # of the same form.
+        data = {
+            'person1-first_name': 'John',
+            'person1-last_name': 'Lennon',
+            'person1-birthday': '1940-10-9',
+            'person2-first_name': 'Jim',
+            'person2-last_name': 'Morrison',
+            'person2-birthday': '1943-12-8'
+        }
+        p1 = Person(data, prefix='person1')
+        self.assertTrue(p1.is_valid())
+        self.assertEqual(p1.cleaned_data['first_name'], 'John')
+        self.assertEqual(p1.cleaned_data['last_name'], 'Lennon')
+        self.assertEqual(p1.cleaned_data['birthday'], datetime.date(1940, 10, 9))
+        p2 = Person(data, prefix='person2')
+        self.assertTrue(p2.is_valid())
+        self.assertEqual(p2.cleaned_data['first_name'], 'Jim')
+        self.assertEqual(p2.cleaned_data['last_name'], 'Morrison')
+        self.assertEqual(p2.cleaned_data['birthday'], datetime.date(1943, 12, 8))
+
+        # By default, forms append a hyphen between the prefix and the field name, but a
+        # form can alter that behavior by implementing the add_prefix() method. This
+        # method takes a field name and returns the prefixed field, according to
+        # self.prefix.
+        class Person(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birthday = DateField()
+
+            def add_prefix(self, field_name):
+                return '%s-prefix-%s' % (self.prefix, field_name) if self.prefix else field_name
+
+        p = Person(prefix='foo')
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="id_foo-prefix-first_name">First name:</label>
+<input type="text" name="foo-prefix-first_name" id="id_foo-prefix-first_name" required></li>
+<li><label for="id_foo-prefix-last_name">Last name:</label>
+<input type="text" name="foo-prefix-last_name" id="id_foo-prefix-last_name" required></li>
+<li><label for="id_foo-prefix-birthday">Birthday:</label>
+<input type="text" name="foo-prefix-birthday" id="id_foo-prefix-birthday" required></li>"""
+        )
+        data = {
+            'foo-prefix-first_name': 'John',
+            'foo-prefix-last_name': 'Lennon',
+            'foo-prefix-birthday': '1940-10-9'
+        }
+        p = Person(data, prefix='foo')
+        self.assertTrue(p.is_valid())
+        self.assertEqual(p.cleaned_data['first_name'], 'John')
+        self.assertEqual(p.cleaned_data['last_name'], 'Lennon')
+        self.assertEqual(p.cleaned_data['birthday'], datetime.date(1940, 10, 9))
+---
+[T3] tests/forms_tests/tests/test_forms.py L410-L420 | tests.forms_tests.tests.test_forms.FormsTestCase.test_id_on_field
+def test_id_on_field(self):
+        # In this example, auto_id is False, but the "id" attribute for the "first_name"
+        # field is given. Also note that field gets a <label>, while the others don't.
+        p = PersonNew(auto_id=False)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="first_name_id">First name:</label>
+<input type="text" id="first_name_id" name="first_name" required></li>
+<li>Last name: <input type="text" name="last_name" required></li>
+<li>Birthday: <input type="text" name="birthday" required></li>"""
+        )
+---
+[T3] tests/many_to_one/tests.py L34-L44 | tests.many_to_one.tests.ManyToOneTests.test_create
+def test_create(self):
+        # You can also instantiate an Article by passing the Reporter's ID
+        # instead of a Reporter object.
+        a3 = Article(headline="Third article", pub_date=datetime.date(2005, 7, 27), reporter_id=self.r.id)
+        a3.save()
+        self.assertEqual(a3.reporter.id, self.r.id)
+
+        # Similarly, the reporter ID can be a string.
+        a4 = Article(headline="Fourth article", pub_date=datetime.date(2005, 7, 27), reporter_id=str(self.r.id))
+        a4.save()
+        self.assertEqual(repr(a4.reporter), "<Reporter: John Smith>")
+---
+[T3] tests/forms_tests/tests/test_forms.py L385-L397 | tests.forms_tests.tests.test_forms.FormsTestCase.test_auto_id_true
+def test_auto_id_true(self):
+        # If auto_id is any True value whose str() does not contain '%s', the "id"
+        # attribute will be the name of the field.
+        p = Person(auto_id=True)
+        self.assertHTMLEqual(
+            p.as_ul(),
+            """<li><label for="first_name">First name:</label>
+<input type="text" name="first_name" id="first_name" required></li>
+<li><label for="last_name">Last name:</label>
+<input type="text" name="last_name" id="last_name" required></li>
+<li><label for="birthday">Birthday:</label>
+<input type="text" name="birthday" id="birthday" required></li>"""
+        )
+---
+[T3] tests/forms_tests/tests/test_media.py L55-L92 | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_dsl
+def test_media_dsl(self):
+        ###############################################################
+        # DSL Class-based media definitions
+        ###############################################################
+
+        # A widget can define media if it needs to.
+        # Any absolute path will be preserved; relative paths are combined
+        # with the value of settings.MEDIA_URL
+        class MyWidget1(TextInput):
+            class Media:
+                css = {
+                    'all': ('path/to/css1', '/path/to/css2')
+                }
+                js = ('/path/to/js1', 'http://media.other.com/path/to/js2', 'https://secure.other.com/path/to/js3')
+
+        w1 = MyWidget1()
+        self.assertEqual(
+            str(w1.media),
+            """<link href="http://media.example.com/static/path/to/css1" type="text/css" media="all" rel="stylesheet">
+<link href="/path/to/css2" type="text/css" media="all" rel="stylesheet">
+<script src="/path/to/js1"></script>
+<script src="http://media.other.com/path/to/js2"></script>
+<script src="https://secure.other.com/path/to/js3"></script>"""
+        )
+
+        # Media objects can be interrogated by media type
+        self.assertEqual(
+            str(w1.media['css']),
+            """<link href="http://media.example.com/static/path/to/css1" type="text/css" media="all" rel="stylesheet">
+<link href="/path/to/css2" type="text/css" media="all" rel="stylesheet">"""
+        )
+
+        self.assertEqual(
+            str(w1.media['js']),
+            """<script src="/path/to/js1"></script>
+<script src="http://media.other.com/path/to/js2"></script>
+<script src="https://secure.other.com/path/to/js3"></script>"""
+        )
+---
+[T3] tests/forms_tests/tests/test_media.py L192-L217 | tests.forms_tests.tests.test_media.FormsMediaTestCase.test_media_property_parent_references
+def test_media_property_parent_references(self):
+        # Media properties can reference the media of their parents,
+        # even if the parent media was defined using a class
+        class MyWidget1(TextInput):
+            class Media:
+                css = {
+                    'all': ('path/to/css1', '/path/to/css2')
+                }
+                js = ('/path/to/js1', 'http://media.other.com/path/to/js2', 'https://secure.other.com/path/to/js3')
+
+        class MyWidget6(MyWidget1):
+            def _media(self):
+                return super().media + Media(css={'all': ('/other/path',)}, js=('/other/js',))
+            media = property(_media)
+
+        w6 = MyWidget6()
+        self.assertEqual(
+            str(w6.media),
+            """<link href="http://media.example.com/static/path/to/css1" type="text/css" media="all" rel="stylesheet">
+<link href="/other/path" type="text/css" media="all" rel="stylesheet">
+<link href="/path/to/css2" type="text/css" media="all" rel="stylesheet">
+<script src="/path/to/js1"></script>
+<script src="/other/js"></script>
+<script src="http://media.other.com/path/to/js2"></script>
+<script src="https://secure.other.com/path/to/js3"></script>"""
+        )
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L1-L1 | tests.template_tests.filter_tests.test_json_script.import:from django.test import SimpleTestCase
+from django.test import SimpleTestCase
+---
+[T3] tests/template_tests/filter_tests/test_json_script.py L6-L19 | tests.template_tests.filter_tests.test_json_script.JsonScriptTests
+class JsonScriptTests(SimpleTestCase):
+
+    @setup({'json-tag01': '{{ value|json_script:"test_id" }}'})
+    def test_basic(self):
+        output = self.engine.render_to_string(
+            'json-tag01',
+            {'value': {'a': 'testing\r\njson \'string" <b>escaping</b>'}}
+        )
+        self.assertEqual(
+            output,
+            '<script id="test_id" type="application/json">'
+            '{"a": "testing\\r\\njson \'string\\" \\u003Cb\\u003Eescaping\\u003C/b\\u003E"}'
+            '</script>'
+        )
+---
+[T3] django/template/defaultfilters.py L85-L91 | django.template.defaultfilters.json_script
+@register.filter(is_safe=True)
+def json_script(value, element_id):
+    """
+    Output value JSON-encoded, wrapped in a <script type="application/json">
+    tag.
+    """
+    return _json_script(value, element_id)
+---
+[T3] django/utils/html.py L64-L75 | django.utils.html.json_script
+def json_script(value, element_id):
+    """
+    Escape all the HTML/XML special characters with their unicode escapes, so
+    value is safe to be output anywhere except for inside a tag attribute. Wrap
+    the escaped JSON in a script tag.
+    """
+    from django.core.serializers.json import DjangoJSONEncoder
+    json_str = json.dumps(value, cls=DjangoJSONEncoder).translate(_json_script_escapes)
+    return format_html(
+        '<script id="{}" type="application/json">{}</script>',
+        element_id, mark_safe(json_str)
+    )
+---
+[T3] tests/forms_tests/tests/test_forms.py L320-L349 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data
+def test_optional_data(self):
+        # cleaned_data will include a key and value for *all* fields defined in the Form,
+        # even if the Form's data didn't include a value for fields that are not
+        # required. In this example, the data dictionary doesn't include a value for the
+        # "nick_name" field, but cleaned_data includes it. For CharFields, it's set to the
+        # empty string.
+        class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+
+        data = {'first_name': 'John', 'last_name': 'Lennon'}
+        f = OptionalPersonForm(data)
+        self.assertTrue(f.is_valid())
+        self.assertEqual(f.cleaned_data['nick_name'], '')
+        self.assertEqual(f.cleaned_data['first_name'], 'John')
+        self.assertEqual(f.cleaned_data['last_name'], 'Lennon')
+
+        # For DateFields, it's set to None.
+        class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+
+        data = {'first_name': 'John', 'last_name': 'Lennon'}
+        f = OptionalPersonForm(data)
+        self.assertTrue(f.is_valid())
+        self.assertIsNone(f.cleaned_data['birth_date'])
+        self.assertEqual(f.cleaned_data['first_name'], 'John')
+        self.assertEqual(f.cleaned_data['last_name'], 'Lennon')
+---
+# Preserved Dependencies
+EDGE sym_e0976290dc56dd3e --calls[EXTRACTED]--> sym_e46eeb910f28ddae @L91

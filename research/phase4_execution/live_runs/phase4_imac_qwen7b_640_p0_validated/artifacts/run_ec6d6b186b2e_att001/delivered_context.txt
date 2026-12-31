@@ -1,0 +1,175 @@
+# Repository: pylint-dev/pylint
+# Task ID: pylint-dev__pylint-6528
+
+## Issue Description
+Pylint does not respect ignores in `--recursive=y` mode
+### Bug description
+
+Pylint does not respect the `--ignore`, `--ignore-paths`, or `--ignore-patterns` setting when running in recursive mode. This contradicts the documentation and seriously compromises the usefulness of recursive mode.
+
+### Configuration
+
+_No response_
+
+### Command used
+
+```shell
+### .a/foo.py
+# import re
+
+### bar.py
+# import re
+
+pylint --recursive=y .
+pylint --recursive=y --ignore=.a .
+pylint --recursive=y --ignore-paths=.a .
+pylint --recursive=y --ignore-patterns="^\.a" .
+```
+
+
+### Pylint output
+
+All of these commands give the same output:
+
+```
+************* Module bar
+bar.py:1:0: C0104: Disallowed name "bar" (disallowed-name)
+bar.py:1:0: C0114: Missing module docstring (missing-module-docstring)
+bar.py:1:0: W0611: Unused import re (unused-import)
+************* Module foo
+.a/foo.py:1:0: C0104: Disallowed name "foo" (disallowed-name)
+.a/foo.py:1:0: C0114: Missing module docstring (missing-module-docstring)
+.a/foo.py:1:0: W0611: Unused import re (unused-import)
+```
+
+
+### Expected behavior
+
+`foo.py` should be ignored by all of the above commands, because it is in an ignored directory (even the first command with no ignore setting should skip it, since the default value of `ignore-patterns` is `"^\."`.
+
+For reference, the docs for the various ignore settings from `pylint --help`:
+
+```
+    --ignore=<file>[,<file>...]
+                        Files or directories to be skipped. They should be
+                        base names, not paths. [current: CVS]
+    --ignore-patterns=<pattern>[,<pattern>...]
+                        Files or directories matching the regex patterns are
+                        skipped. The regex matches against base names, not
+                        paths. The default value ignores emacs file locks
+                        [current: ^\.#]
+    --ignore-paths=<pattern>[,<pattern>...]
+                        Add files or directories matching the regex patterns
+                        to the ignore-list. The regex matches against paths
+                        and can be in Posix or Windows format. [current: none]
+```
+
+### Pylint version
+
+```shell
+pylint 2.13.7
+python 3.9.12
+```
+
+
+### OS / Environment
+
+_No response_
+
+### Additional dependencies
+
+_No response_
+
+## Repository Context
+# GraphLox Selected Context
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: "^\." (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore-paths (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --ignore-patterns (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: --recursive=y (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: .a/foo.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: bar.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: foo.py (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: ignore-patterns (not found in graph)]
+---
+[T3] pylint/checkers/imports.py L540-L568 | pylint.checkers.imports.ImportsChecker.compute_first_non_import_node
+def compute_first_non_import_node(self, node):
+        # if the node does not contain an import instruction, and if it is the
+        # first node of the module, keep a track of it (all the import positions
+        # of the module will be compared to the position of this first
+        # instruction)
+        if self._first_non_import_node:
+            return
+        if not isinstance(node.parent, nodes.Module):
+            return
+        nested_allowed = [nodes.TryExcept, nodes.TryFinally]
+        is_nested_allowed = [
+            allowed for allowed in nested_allowed if isinstance(node, allowed)
+        ]
+        if is_nested_allowed and any(
+            node.nodes_of_class((nodes.Import, nodes.ImportFrom))
+        ):
+            return
+        if isinstance(node, nodes.Assign):
+            # Add compatibility for module level dunder names
+            # https://www.python.org/dev/peps/pep-0008/#module-level-dunder-names
+            valid_targets = [
+                isinstance(target, nodes.AssignName)
+                and target.name.startswith("__")
+                and target.name.endswith("__")
+                for target in node.targets
+            ]
+            if all(valid_targets):
+                return
+        self._first_non_import_node = node
+---
+[T3] tests/functional/u/unpacking/unpacking_non_sequence.py L125-L133 | tests.functional.u.unpacking.unpacking_non_sequence.flow_control_false_positive
+def flow_control_false_positive():
+    # This used to trigger an unpacking-non-sequence error. The problem was
+    # partially related to the fact that pylint does not understand flow control,
+    # but now it does not emit anymore, for this example, due to skipping it when
+    # determining an inference of multiple potential values.
+    # In any case, it is good having this repro as a test.
+    system, node, release, version, machine, processor = platform.uname()
+    # The previous line raises W0633
+    return system, node, release, version, machine, processor
+---
+[T3] tests/functional/s/simplifiable/simplifiable_if_statement.py L53-L66 | tests.functional.s.simplifiable.simplifiable_if_statement.test_not_necessarily_simplifiabile_2
+def test_not_necessarily_simplifiabile_2(arg):
+    # This could theoretically be reduced to `not arg or arg > 3`
+    # but the net result is that now the condition is harder to understand,
+    # because it requires understanding of an extra clause:
+    #   * first, there is the negation of truthness with `not arg`
+    #   * the second clause is `arg > 3`, which occurs when arg has a
+    #     a truth value, but it implies that `arg > 3` is equivalent
+    #     with `arg and arg > 3`, which means that the user must
+    #     think about this assumption when evaluating `arg > 3`.
+    #     The original form is easier to grasp.
+    if arg and arg <= 3:
+        return False
+    else:
+        return True
+---
+[T3] pylint/lint/caching.py L16-L25 | pylint.lint.caching._get_pdata_path
+def _get_pdata_path(
+    base_name: Path, recurs: int, pylint_home: Path = Path(PYLINT_HOME)
+) -> Path:
+    # We strip all characters that can't be used in a filename
+    # Also strip '/' and '\\' because we want to create a single file, not sub-directories
+    underscored_name = "_".join(
+        str(p.replace(":", "_").replace("/", "_").replace("\\", "_"))
+        for p in base_name.parts
+    )
+    return pylint_home / f"{underscored_name}_{recurs}.stats"
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

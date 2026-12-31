@@ -1,0 +1,300 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-19783
+
+## Issue Description
+Dagger() * IdentityOperator() is not simplified
+As discussed on the mailing list the following does not work.
+```
+from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.operator import Operator
+from sympy.physics.quantum import IdentityOperator
+A = Operators('A')
+Identity = IdentityOperator()
+A * Identity #This gives A, correctly
+B = Dagger(A)
+B * Identity #This returns A^\dagger I 
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_6bec55847c291ec9
+---
+[T2] sympy/core/tests/test_args.py | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__DifferentialOperator
+def test_sympy__physics__quantum__operator__DifferentialOperator(): ...
+---
+[T2] sympy/core/tests/test_args.py | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__HermitianOperator
+def test_sympy__physics__quantum__operator__HermitianOperator(): ...
+---
+[T2] sympy/core/tests/test_args.py | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__IdentityOperator
+def test_sympy__physics__quantum__operator__IdentityOperator(): ...
+---
+[T3] sympy/core/tests/test_args.py L3436-L3436 | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__IdentityOperator.import:from sympy.physics.quantum.operator import IdentityOperator
+from sympy.physics.quantum.operator import IdentityOperator
+---
+[T2] sympy/core/tests/test_args.py | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__Operator
+def test_sympy__physics__quantum__operator__Operator(): ...
+---
+[T2] sympy/core/tests/test_args.py | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__OuterProduct
+def test_sympy__physics__quantum__operator__OuterProduct(): ...
+---
+[T2] sympy/core/tests/test_args.py | sympy.core.tests.test_args.test_sympy__physics__quantum__operator__UnitaryOperator
+def test_sympy__physics__quantum__operator__UnitaryOperator(): ...
+---
+[T3] sympy/core/tests/test_args.py L3914-L3914 | sympy.core.tests.test_args.test_sympy__physics__secondquant__Dagger.import:from sympy.physics.secondquant import Dagger
+from sympy.physics.secondquant import Dagger
+---
+[T3] sympy/core/tests/test_args.py L3915-L3915 | sympy.core.tests.test_args.test_sympy__physics__secondquant__Dagger.import:from sympy import I
+from sympy import I
+---
+[T1] sympy/integrals/tests/test_integrals.py L1-L1707 | module sympy.integrals.tests.test_integrals
+---
+[T3] sympy/integrals/tests/test_integrals.py L15-L15 | sympy.integrals.tests.test_integrals.import:from sympy.physics import units
+from sympy.physics import units
+---
+[T2] sympy/physics/mechanics/__init__.py | sympy.physics.mechanics
+# module: sympy.physics.mechanics
+---
+[T3] sympy/physics/mechanics/__init__.py L30-L30 | sympy.physics.mechanics.import:from sympy.physics import vector
+from sympy.physics import vector
+---
+[T2] sympy/physics/quantum/__init__.py | sympy.physics.quantum
+# module: sympy.physics.quantum
+---
+[T3] sympy/physics/quantum/__init__.py L39-L39 | sympy.physics.quantum.import:from .dagger import Dagger
+from .dagger import Dagger
+---
+[T3] sympy/physics/quantum/__init__.py L47-L48 | sympy.physics.quantum.import:from .operator import (Operator, HermitianOperator, UnitaryOperator,
+        IdentityOperator, OuterProduct, DifferentialOperator)
+from .operator import (Operator, HermitianOperator, UnitaryOperator,
+        IdentityOperator, OuterProduct, DifferentialOperator)
+---
+[T2] sympy/physics/quantum/dagger.py | sympy.physics.quantum.dagger
+# module: sympy.physics.quantum.dagger
+class Dagger(adjoint):
+---
+[T3] sympy/physics/quantum/dagger.py L5-L5 | sympy.physics.quantum.dagger.import:from sympy.core import Expr
+from sympy.core import Expr
+---
+[T3] sympy/physics/quantum/dagger.py L6-L6 | sympy.physics.quantum.dagger.import:from sympy.functions.elementary.complexes import adjoint
+from sympy.functions.elementary.complexes import adjoint
+---
+[T2] sympy/physics/quantum/dagger.py | sympy.physics.quantum.dagger.Dagger
+class Dagger(adjoint):
+    def __new__(cls, arg): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator
+# module: sympy.physics.quantum.operator
+class Operator(QExpr):
+class HermitianOperator(Operator):
+class UnitaryOperator(Operator):
+class IdentityOperator(Operator):
+class OuterProduct(Operator):
+class DifferentialOperator(Operator):
+---
+[T3] sympy/physics/quantum/operator.py L14-L14 | sympy.physics.quantum.operator.import:from sympy import Derivative, Expr, Integer, oo, Mul, expand, Add
+from sympy import Derivative, Expr, Integer, oo, Mul, expand, Add
+---
+[T3] sympy/physics/quantum/operator.py L15-L15 | sympy.physics.quantum.operator.import:from sympy.printing.pretty.stringpict import prettyForm
+from sympy.printing.pretty.stringpict import prettyForm
+---
+[T3] sympy/physics/quantum/operator.py L16-L16 | sympy.physics.quantum.operator.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T3] sympy/physics/quantum/operator.py L17-L17 | sympy.physics.quantum.operator.import:from sympy.physics.quantum.qexpr import QExpr, dispatch_method
+from sympy.physics.quantum.qexpr import QExpr, dispatch_method
+---
+[T3] sympy/physics/quantum/operator.py L18-L18 | sympy.physics.quantum.operator.import:from sympy.matrices import eye
+from sympy.matrices import eye
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.Operator._apply_operator
+class Operator(QExpr):
+    def _apply_operator(self, ket, **options): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator.dimension
+class IdentityOperator(Operator):
+    @property
+    def dimension(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator.default_args
+class IdentityOperator(Operator):
+    @classmethod
+    def default_args(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator.__init__
+class IdentityOperator(Operator):
+    def __init__(self, *args, **hints): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._eval_commutator
+class IdentityOperator(Operator):
+    def _eval_commutator(self, other, **hints): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._eval_inverse
+class IdentityOperator(Operator):
+    def _eval_inverse(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._eval_adjoint
+class IdentityOperator(Operator):
+    def _eval_adjoint(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._apply_operator
+class IdentityOperator(Operator):
+    def _apply_operator(self, ket, **options): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._eval_power
+class IdentityOperator(Operator):
+    def _eval_power(self, exp): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._print_contents
+class IdentityOperator(Operator):
+    def _print_contents(self, printer, *args): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._print_contents_pretty
+class IdentityOperator(Operator):
+    def _print_contents_pretty(self, printer, *args): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator.__mul__
+class IdentityOperator(Operator):
+    def __mul__(self, other): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.IdentityOperator._represent_default_basis
+class IdentityOperator(Operator):
+    def _represent_default_basis(self, **options): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.OuterProduct._eval_trace
+class OuterProduct(Operator):
+    def _eval_trace(self, **kwargs):
+        # TODO if operands are tensorproducts this may be will be handled
+        # differently.: ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.DifferentialOperator.variables
+class DifferentialOperator(Operator):
+    @property
+    def variables(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.DifferentialOperator.function
+class DifferentialOperator(Operator):
+    @property
+    def function(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.DifferentialOperator.expr
+class DifferentialOperator(Operator):
+    @property
+    def expr(self): ...
+---
+[T2] sympy/physics/quantum/operator.py | sympy.physics.quantum.operator.DifferentialOperator._apply_operator_Wavefunction
+class DifferentialOperator(Operator):
+    def _apply_operator_Wavefunction(self, func): ...
+---
+[T1] sympy/physics/quantum/operatorset.py L1-L283 | module sympy.physics.quantum.operatorset
+---
+[T2] sympy/physics/quantum/state.py | sympy.physics.quantum.state.StateBase._operators_to_state
+class StateBase(QExpr):
+    @classmethod
+    def _operators_to_state(self, ops, **options): ...
+---
+[T2] sympy/physics/quantum/state.py | sympy.physics.quantum.state.StateBase._state_to_operators
+class StateBase(QExpr):
+    def _state_to_operators(self, op_classes, **options): ...
+---
+[T2] sympy/physics/quantum/state.py | sympy.physics.quantum.state.StateBase.operators
+class StateBase(QExpr):
+    @property
+    def operators(self): ...
+---
+[T3] sympy/physics/quantum/state.py L98-L98 | sympy.physics.quantum.state.StateBase.operators.import:from .operatorset import state_to_operators
+from .operatorset import state_to_operators
+---
+[T2] sympy/physics/quantum/state.py | sympy.physics.quantum.state.StateBase._pretty_brackets
+class StateBase(QExpr):
+    def _pretty_brackets(self, height, use_unicode=True):
+        # Return pretty printed brackets for the state
+        # Ideally, this could be done by pform.parens but it does not support the angled < and >
+
+        # Setup for unicode vs ascii: ...
+---
+[T3] sympy/physics/quantum/state.py L327-L327 | sympy.physics.quantum.state.BraBase._represent.import:from sympy.physics.quantum.dagger import Dagger
+from sympy.physics.quantum.dagger import Dagger
+---
+[T2] sympy/physics/quantum/tests/test_dagger.py | sympy.physics.quantum.tests.test_dagger.Foo
+class Foo(Expr):
+    def _eval_adjoint(self): ...
+---
+[T2] sympy/physics/quantum/tests/test_operator.py | sympy.physics.quantum.tests.test_operator.test_operator
+def test_operator(): ...
+---
+[T2] sympy/physics/quantum/tests/test_operator.py | sympy.physics.quantum.tests.test_operator.test_operator_inv
+def test_operator_inv(): ...
+---
+[T2] sympy/physics/quantum/tests/test_operator.py | sympy.physics.quantum.tests.test_operator.test_identity
+def test_identity(): ...
+---
+[T2] sympy/physics/quantum/tests/test_operator.py | sympy.physics.quantum.tests.test_operator.test_differential_operator
+def test_differential_operator(): ...
+---
+[T2] sympy/physics/quantum/tests/test_operatorset.py | sympy.physics.quantum.tests.test_operatorset.test_spin
+def test_spin(): ...
+---
+[T2] sympy/physics/quantum/tests/test_operatorset.py | sympy.physics.quantum.tests.test_operatorset.test_state_to_op
+def test_state_to_op(): ...
+---
+[T2] sympy/physics/quantum/tests/test_printing.py | sympy.physics.quantum.tests.test_printing.test_operator
+def test_operator(): ...
+---
+[T2] sympy/physics/quantum/tests/test_represent.py | sympy.physics.quantum.tests.test_represent.AOp
+class AOp(Operator):
+    def _represent_default_basis(self, **options): ...
+    def _represent_AOp(self, basis, **options): ...
+---
+[T2] sympy/physics/quantum/tests/test_represent.py | sympy.physics.quantum.tests.test_represent.BOp
+class BOp(Operator):
+    def _represent_default_basis(self, **options): ...
+    def _represent_AOp(self, basis, **options): ...
+---
+[T2] sympy/physics/quantum/tests/test_tensorproduct.py | sympy.physics.quantum.tests.test_tensorproduct.test_issue_5923
+def test_issue_5923():
+    # most of the issue regarding sympification of args has been handled
+    # and is tested internally by the use of args_cnc through the quantum
+    # module, but the following is a test from the issue that used to raise.: ...
+---
+[T2] sympy/physics/secondquant.py | sympy.physics.secondquant.Dagger
+class Dagger(Expr):
+    def __new__(cls, arg): ...
+    @classmethod
+        def eval(cls, arg): ...
+    def _dagger_(self): ...
+---
+[T2] sympy/physics/secondquant.py | sympy.physics.secondquant.CreateBoson
+class CreateBoson(BosonicOperator, Creator):
+    def _dagger_(self): ...
+    def apply_operator(self, state): ...
+    def __repr__(self): ...
+    def _latex(self, printer): ...
+---
+[T1] sympy/printing/pretty/tests/test_pretty.py L1-L7250 | module sympy.printing.pretty.tests.test_pretty
+---
+[T3] sympy/printing/pretty/tests/test_pretty.py L31-L31 | sympy.printing.pretty.tests.test_pretty.import:from sympy.physics import mechanics
+from sympy.physics import mechanics
+---
+# Preserved Dependencies
+EDGE sym_0fcddb4ae2878a63 --contains[EXTRACTED]--> sym_0c38af50b93dc17e @L30
+EDGE sym_26d7323285d15d74 --contains[EXTRACTED]--> sym_ed65aa4eb9f486c5 @L3436
+EDGE sym_41a8ffa9f7e09bc9 --contains[EXTRACTED]--> sym_aa1b072f723e1ff2 @L15
+EDGE sym_552881fc7452d5b0 --calls[EXTRACTED]--> sym_c4844d0dce0f9034 @L101
+EDGE sym_552881fc7452d5b0 --tests[INFERRED]--> sym_c4844d0dce0f9034 @L101
+EDGE sym_66c405914ec2d7fe --contains[EXTRACTED]--> sym_03ad83b4b48f97d2 @L39
+EDGE sym_66c405914ec2d7fe --contains[EXTRACTED]--> sym_12a3ed5b406e11d4 @L47
+EDGE sym_66c405914ec2d7fe --imports[EXTRACTED]--> sym_c4844d0dce0f9034 @L39
+EDGE sym_71d3979356a52348 --contains[EXTRACTED]--> sym_339e46269518786e @L5
+EDGE sym_71d3979356a52348 --contains[EXTRACTED]--> sym_409cd6bd66b3189a @L6
+EDGE sym_71d3979356a52348 --contains[EXTRACTED]--> sym_c4844d0dce0f9034 @L13
+EDGE sym_8fd4a4d371b92fa0 --contains[EXTRACTED]--> sym_dae2259aaeccf61b @L98
+EDGE sym_bf083878b759a576 --contains[EXTRACTED]--> sym_1b7bc03914e1f50f @L15
+EDGE sym_bf083878b759a576 --contains[EXTRACTED]--> sym_27e5cdd52aae91fa @L16
+EDGE sym_bf083878b759a576 --contains[EXTRACTED]--> sym_323c25b05094a14d @L17
+EDGE sym_bf083878b759a576 --contains[EXTRACTED]--> sym_5c0f4e487a91200f @L18
+EDGE sym_bf083878b759a576 --contains[EXTRACTED]--> sym_6a83a11e0d333113 @L14
+EDGE sym_bf083878b759a576 --imports[EXTRACTED]--> sym_c4844d0dce0f9034 @L16
+EDGE sym_e8d92d5515725d33 --imports[EXTRACTED]--> sym_0fcddb4ae2878a63 @L31
+EDGE sym_e8d92d5515725d33 --contains[EXTRACTED]--> sym_7abcbd9c06a46d23 @L31
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

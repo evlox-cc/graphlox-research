@@ -1,0 +1,345 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-14248
+
+## Issue Description
+The difference of MatrixSymbols prints as a sum with (-1) coefficient
+Internally, differences like a-b are represented as the sum of a with `(-1)*b`, but they are supposed to print like a-b. This does not happen with MatrixSymbols. I tried three printers: str, pretty, and latex: 
+```
+from sympy import *
+A = MatrixSymbol('A', 2, 2)
+B = MatrixSymbol('B', 2, 2)
+print(A - A*B - B)
+pprint(A - A*B - B)
+latex(A - A*B - B)
+```
+Output:
+```
+(-1)*B + (-1)*A*B + A
+-B + -A⋅B + A
+'-1 B + -1 A B + A'
+```
+
+Based on a [Stack Overflow post](https://stackoverflow.com/q/48826611)
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ff2e96eace1b4885
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: (-1)*b (not found in graph)]
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskSymmetricHandler
+class AskSymmetricHandler(CommonHandler):
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatAdd(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def ZeroMatrix(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions):
+            # TODO: implement sathandlers system for the matrices.
+            # Now it duplicates the general fact: Implies(Q.diagonal, Q.symmetric).: ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L54-L63 | sympy.assumptions.handlers.matrices.AskSymmetricHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if not expr.is_square:
+            return False
+        # TODO: implement sathandlers system for the matrices.
+        # Now it duplicates the general fact: Implies(Q.diagonal, Q.symmetric).
+        if ask(Q.diagonal(expr), assumptions):
+            return True
+        if Q.symmetric(expr) in conjuncts(assumptions):
+            return True
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskInvertibleHandler
+class AskInvertibleHandler(CommonHandler):
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatAdd(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions): ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L107-L112 | sympy.assumptions.handlers.matrices.AskInvertibleHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if not expr.is_square:
+            return False
+        if Q.invertible(expr) in conjuncts(assumptions):
+            return True
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskOrthogonalHandler
+class AskOrthogonalHandler(CommonHandler):
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatAdd(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions): ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L151-L156 | sympy.assumptions.handlers.matrices.AskOrthogonalHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if not expr.is_square:
+            return False
+        if Q.orthogonal(expr) in conjuncts(assumptions):
+            return True
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskUnitaryHandler
+class AskUnitaryHandler(CommonHandler):
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions): ...
+    @staticmethod
+        def DFT(expr, assumptions): ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L193-L198 | sympy.assumptions.handlers.matrices.AskUnitaryHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if not expr.is_square:
+            return False
+        if Q.unitary(expr) in conjuncts(assumptions):
+            return True
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskPositiveDefiniteHandler
+class AskPositiveDefiniteHandler(CommonHandler):
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatAdd(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions): ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L271-L276 | sympy.assumptions.handlers.matrices.AskPositiveDefiniteHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if not expr.is_square:
+            return False
+        if Q.positive_definite(expr) in conjuncts(assumptions):
+            return True
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskUpperTriangularHandler
+class AskUpperTriangularHandler(CommonHandler):
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatAdd(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def Inverse(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions): ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L311-L314 | sympy.assumptions.handlers.matrices.AskUpperTriangularHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if Q.upper_triangular(expr) in conjuncts(assumptions):
+            return True
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskLowerTriangularHandler
+class AskLowerTriangularHandler(CommonHandler):
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatAdd(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def Inverse(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions): ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L351-L354 | sympy.assumptions.handlers.matrices.AskLowerTriangularHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if Q.lower_triangular(expr) in conjuncts(assumptions):
+            return True
+---
+[T2] sympy/assumptions/handlers/matrices.py | sympy.assumptions.handlers.matrices.AskDiagonalHandler
+class AskDiagonalHandler(CommonHandler):
+    @staticmethod
+        def _is_empty_or_1x1(expr): ...
+    @staticmethod
+        def MatMul(expr, assumptions): ...
+    @staticmethod
+        def MatAdd(expr, assumptions): ...
+    @staticmethod
+        def MatrixSymbol(expr, assumptions): ...
+    @staticmethod
+        def Transpose(expr, assumptions): ...
+    @staticmethod
+        def Inverse(expr, assumptions): ...
+    @staticmethod
+        def MatrixSlice(expr, assumptions): ...
+    @staticmethod
+        def DiagonalMatrix(expr, assumptions): ...
+---
+[T3] sympy/assumptions/handlers/matrices.py L397-L402 | sympy.assumptions.handlers.matrices.AskDiagonalHandler.MatrixSymbol
+@staticmethod
+    def MatrixSymbol(expr, assumptions):
+        if AskDiagonalHandler._is_empty_or_1x1(expr):
+            return True
+        if Q.diagonal(expr) in conjuncts(assumptions):
+            return True
+---
+[T3] sympy/core/tests/test_args.py L2265-L2265 | sympy.core.tests.test_args.test_sympy__matrices__expressions__slice__MatrixSlice.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2280-L2280 | sympy.core.tests.test_args.test_sympy__matrices__expressions__blockmatrix__BlockMatrix.import:from sympy.matrices.expressions import MatrixSymbol, ZeroMatrix
+from sympy.matrices.expressions import MatrixSymbol, ZeroMatrix
+---
+[T3] sympy/core/tests/test_args.py L2290-L2290 | sympy.core.tests.test_args.test_sympy__matrices__expressions__inverse__Inverse.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2296-L2296 | sympy.core.tests.test_args.test_sympy__matrices__expressions__matadd__MatAdd.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2318-L2318 | sympy.core.tests.test_args.test_sympy__matrices__expressions__matexpr__MatrixSymbol.import:from sympy.matrices.expressions.matexpr import MatrixSymbol
+from sympy.matrices.expressions.matexpr import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2329-L2329 | sympy.core.tests.test_args.test_sympy__matrices__expressions__matmul__MatMul.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2337-L2337 | sympy.core.tests.test_args.test_sympy__matrices__expressions__dotproduct__DotProduct.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2344-L2344 | sympy.core.tests.test_args.test_sympy__matrices__expressions__diagonal__DiagonalMatrix.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2349-L2349 | sympy.core.tests.test_args.test_sympy__matrices__expressions__diagonal__DiagonalOf.import:from sympy.matrices.expressions.diagonal import DiagonalOf
+from sympy.matrices.expressions.diagonal import DiagonalOf
+---
+[T3] sympy/core/tests/test_args.py L2350-L2350 | sympy.core.tests.test_args.test_sympy__matrices__expressions__diagonal__DiagonalOf.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2356-L2356 | sympy.core.tests.test_args.test_sympy__matrices__expressions__hadamard__HadamardProduct.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2364-L2364 | sympy.core.tests.test_args.test_sympy__matrices__expressions__matpow__MatPow.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2371-L2371 | sympy.core.tests.test_args.test_sympy__matrices__expressions__transpose__Transpose.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2377-L2377 | sympy.core.tests.test_args.test_sympy__matrices__expressions__adjoint__Adjoint.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T3] sympy/core/tests/test_args.py L2383-L2383 | sympy.core.tests.test_args.test_sympy__matrices__expressions__trace__Trace.import:from sympy.matrices.expressions import MatrixSymbol
+from sympy.matrices.expressions import MatrixSymbol
+---
+[T1] sympy/logic/boolalg.py L1-L2113 | module sympy.logic.boolalg
+---
+[T3] sympy/logic/boolalg.py L1196-L1210 | sympy.logic.boolalg.conjuncts
+def conjuncts(expr):
+    """Return a list of the conjuncts in the expr s.
+
+    Examples
+    ========
+
+    >>> from sympy.logic.boolalg import conjuncts
+    >>> from sympy.abc import A, B
+    >>> conjuncts(A & B)
+    frozenset({A, B})
+    >>> conjuncts(A | B)
+    frozenset({A | B})
+
+    """
+    return And.make_args(expr)
+---
+[T2] sympy/matrices/expressions/matexpr.py | sympy.matrices.expressions.matexpr.MatrixSymbol
+class MatrixSymbol(MatrixExpr):
+    def __new__(cls, name, n, m): ...
+    def _hashable_content(self): ...
+    @property
+        def shape(self): ...
+    @property
+        def name(self): ...
+    def _eval_subs(self, old, new):
+            # only do substitutions in shape: ...
+    def __call__(self, *args): ...
+    def _entry(self, i, j, **kwargs): ...
+    @property
+        def free_symbols(self): ...
+    def doit(self, **hints): ...
+    def _eval_simplify(self, **kwargs): ...
+---
+[T2] sympy/physics/quantum/state.py | sympy.physics.quantum.state.StateBase._pretty_brackets
+class StateBase(QExpr):
+    def _pretty_brackets(self, height, use_unicode=True):
+        # Return pretty printed brackets for the state
+        # Ideally, this could be done by pform.parens but it does not support the angled < and >
+
+        # Setup for unicode vs ascii: ...
+---
+[T2] sympy/printing/pretty/pretty.py | sympy.printing.pretty.pretty.PrettyPrinter._print_conjugate
+class PrettyPrinter(Printer):
+    def _print_conjugate(self, e): ...
+---
+[T2] sympy/printing/pretty/pretty.py | sympy.printing.pretty.pretty.PrettyPrinter._print_nth_root
+class PrettyPrinter(Printer):
+    def _print_nth_root(self, base, expt): ...
+---
+[T2] sympy/printing/pretty/pretty.py | sympy.printing.pretty.pretty.PrettyPrinter._print_Subs
+class PrettyPrinter(Printer):
+    def _print_Subs(self, e): ...
+---
+[T2] sympy/printing/pretty/pretty.py | sympy.printing.pretty.pretty.PrettyPrinter._print_MatrixHomomorphism
+class PrettyPrinter(Printer):
+    def _print_MatrixHomomorphism(self, h): ...
+---
+[T2] sympy/printing/pretty/stringpict.py | sympy.printing.pretty.stringpict.stringPict.stack
+class stringPict(object):
+    @staticmethod
+    def stack(*args): ...
+---
+[T2] sympy/printing/pretty/stringpict.py | sympy.printing.pretty.stringpict.prettyForm.__pow__
+class prettyForm(stringPict):
+    def __pow__(self, b): ...
+---
+# Preserved Dependencies
+EDGE sym_2841407fd11f657e --calls[EXTRACTED]--> sym_728af6c459b89ebc @L197
+EDGE sym_430190457ece28c7 --contains[EXTRACTED]--> sym_f1f5abb837f664cd @L151
+EDGE sym_5be6a940057b4007 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L62
+EDGE sym_6deca2797a4a3348 --contains[EXTRACTED]--> sym_bc48b2b8b275fc39 @L397
+EDGE sym_8cceac7ed40029b9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L275
+EDGE sym_929a8fdf8674cee9 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L353
+EDGE sym_a05b68abe14204fe --calls[EXTRACTED]--> sym_728af6c459b89ebc @L111
+EDGE sym_aa585c075a64dfed --contains[EXTRACTED]--> sym_728af6c459b89ebc @L1196
+EDGE sym_ac9ee485a18f9097 --contains[EXTRACTED]--> sym_a05b68abe14204fe @L107
+EDGE sym_b5861f1f53afb68e --contains[EXTRACTED]--> sym_8cceac7ed40029b9 @L271
+EDGE sym_b88ffeaaf09186ed --calls[EXTRACTED]--> sym_728af6c459b89ebc @L313
+EDGE sym_bc48b2b8b275fc39 --calls[EXTRACTED]--> sym_728af6c459b89ebc @L401
+EDGE sym_c303f68c9804efb9 --contains[EXTRACTED]--> sym_5be6a940057b4007 @L54
+EDGE sym_e62a9a72cee591b3 --contains[EXTRACTED]--> sym_b88ffeaaf09186ed @L311
+EDGE sym_ecfd22336d9c04be --contains[EXTRACTED]--> sym_2841407fd11f657e @L193
+EDGE sym_ef27115b61aded08 --contains[EXTRACTED]--> sym_929a8fdf8674cee9 @L351
+EDGE sym_f1f5abb837f664cd --calls[EXTRACTED]--> sym_728af6c459b89ebc @L155
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

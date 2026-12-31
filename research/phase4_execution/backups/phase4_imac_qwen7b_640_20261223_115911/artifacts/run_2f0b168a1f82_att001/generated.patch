@@ -1,0 +1,11 @@
+diff --git a/sphinx/ext/autodoc.py b/sphinx/ext/autodoc.py
+--- a/sphinx/ext/autodoc.py
++++ b/sphinx/ext/autodoc.py
+@@ -1234,6 +1234,10 @@ def get_docstring(obj, include_docstring=True):
+     if isinstance(obj, property):
+         return obj.fget.__doc__
+ 
++    if isinstance(obj, classmethod) and isinstance(obj.__get__(None, obj.__self__), property):
++        return obj.__get__(None, obj.__self__).__doc__
++
+     return None

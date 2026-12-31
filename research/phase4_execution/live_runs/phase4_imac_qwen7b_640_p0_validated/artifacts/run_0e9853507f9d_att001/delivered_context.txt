@@ -1,0 +1,101 @@
+# Repository: django/django
+# Task ID: django__django-11400
+
+## Issue Description
+Ordering problem in admin.RelatedFieldListFilter and admin.RelatedOnlyFieldListFilter
+Description
+	
+RelatedFieldListFilter doesn't fall back to the ordering defined in Model._meta.ordering. 
+Ordering gets set to an empty tuple in ​https://github.com/django/django/blob/2.2.1/django/contrib/admin/filters.py#L196 and unless ordering is defined on the related model's ModelAdmin class it stays an empty tuple. IMHO it should fall back to the ordering defined in the related model's Meta.ordering field.
+RelatedOnlyFieldListFilter doesn't order the related model at all, even if ordering is defined on the related model's ModelAdmin class.
+That's because the call to field.get_choices ​https://github.com/django/django/blob/2.2.1/django/contrib/admin/filters.py#L422 omits the ordering kwarg entirely.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_ec62944e015c7b8f
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:import datetime
+import datetime
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.db import models
+from django.db import models
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.import:from django.utils import timezone
+from django.utils import timezone
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.FieldListFilter.has_output
+class FieldListFilter(ListFilter):
+    def has_output(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter.include_empty_choice
+class RelatedFieldListFilter(FieldListFilter):
+    @property
+    def include_empty_choice(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter.has_output
+class RelatedFieldListFilter(FieldListFilter):
+    def has_output(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter.expected_parameters
+class RelatedFieldListFilter(FieldListFilter):
+    def expected_parameters(self): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter.field_choices
+class RelatedFieldListFilter(FieldListFilter):
+    def field_choices(self, field, request, model_admin): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedFieldListFilter.choices
+class RelatedFieldListFilter(FieldListFilter):
+    def choices(self, changelist): ...
+---
+[T2] django/contrib/admin/filters.py | django.contrib.admin.filters.RelatedOnlyFieldListFilter
+class RelatedOnlyFieldListFilter(RelatedFieldListFilter):
+    def field_choices(self, field, request, model_admin): ...
+---
+[T2] django/db/models/fields/__init__.py | django.db.models.fields.Field.get_choices
+@total_ordering
+class Field(RegisterLookupMixin):
+    def get_choices(self, include_blank=True, blank_choice=BLANK_CHOICE_DASH, limit_choices_to=None, ordering=()): ...
+---
+[T2] django/db/models/fields/reverse_related.py | django.db.models.fields.reverse_related.ForeignObjectRel.get_choices
+class ForeignObjectRel(FieldCacheMixin):
+    def get_choices(self, include_blank=True, blank_choice=BLANK_CHOICE_DASH, ordering=()): ...
+---
+[T3] tests/admin_changelist/tests.py L967-L969 | tests.admin_changelist.tests.ChangeListTests.test_total_ordering_optimization.ModelAdmin
+class ModelAdmin(admin.ModelAdmin):
+            def get_queryset(self, request):
+                return Model.objects.none()
+---
+[T3] tests/forms_tests/widget_tests/test_select.py L140-L142 | tests.forms_tests.widget_tests.test_select.SelectTest.test_choices_constructor_generator.get_choices
+def get_choices():
+            for i in range(5):
+                yield (i, i)
+---
+[T3] tests/modeladmin/__init__.py L1-L1 | tests.modeladmin
+
+---
+[T2] tests/modeladmin/test_checks.py | tests.modeladmin.test_checks.ListFilterTests.test_not_filter_again_again.AwesomeFilter
+class AwesomeFilter(SimpleListFilter):
+    def get_title(self): ...
+    def get_choices(self, request): ...
+    def get_queryset(self, cl, qs): ...
+---
+[T3] tests/modeladmin/test_checks.py L701-L702 | tests.modeladmin.test_checks.ListFilterTests.test_not_filter_again_again.AwesomeFilter.get_choices
+def get_choices(self, request):
+                return (('bit', 'A bit awesome'), ('very', 'Very awesome'))
+---
+[T2] tests/modeladmin/test_checks.py | tests.modeladmin.test_checks.ListFilterTests.test_valid_case.AwesomeFilter
+class AwesomeFilter(SimpleListFilter):
+    def get_title(self): ...
+    def get_choices(self, request): ...
+    def get_queryset(self, cl, qs): ...
+---
+[T3] tests/modeladmin/test_checks.py L744-L745 | tests.modeladmin.test_checks.ListFilterTests.test_valid_case.AwesomeFilter.get_choices
+def get_choices(self, request):
+                return (('bit', 'A bit awesome'), ('very', 'Very awesome'))
+---
+# Preserved Dependencies
+EDGE sym_7b5fae15b6a85097 --contains[EXTRACTED]--> sym_ab9f82fb59f2680c @L701
+EDGE sym_d9189b5156be5ddc --contains[EXTRACTED]--> sym_f64935e23cdb8882 @L744
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

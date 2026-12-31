@@ -1,0 +1,64 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.4,
+    "file_precision": 0.3333,
+    "file_recall": 0.5,
+    "gold_file_count": 2,
+    "gold_symbol_count": 8,
+    "irrelevant_files_included": [
+      "tests/m2m_recursive/models.py",
+      "tests/m2m_regress/models.py"
+    ],
+    "relevant_files_missed": [
+      "django/contrib/admin/utils.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/deletion.py"
+    ],
+    "retrieved_file_count": 3,
+    "symbol_hits": 4,
+    "symbol_recall": 0.5
+  },
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 5054.69,
+    "query_ms": 171.49,
+    "rendered_context": "FILE: tests/m2m_recursive/models.py (python)\nLINES: 1-35\nSCORE: 90.8841\nSOURCE:\n   1 | \"\"\"\n   2 | Many-to-many relationships between the same two tables\n   3 | \n   4 | In this example, a ``Person`` can have many friends, who are also ``Person``\n   5 | objects. Friendship is a symmetrical relationship - if I am your friend, you\n   6 | are my friend. Here, ``friends`` is an example of a symmetrical\n   7 | ``ManyToManyField``.\n   8 | \n   9 | A ``Person`` can also have many idols - but while I may idolize you, you may\n  10 | not think the same of me. Here, ``idols`` is an example of a non-symmetrical\n  11 | ``ManyToManyField``. Only recursive ``ManyToManyField`` fields may be\n  12 | non-symmetrical, and they are symmetrical by default.\n  13 | \n  14 | This test validates that the many-to-many table is created using a mangled name\n  15 | if there is a name clash, and tests that symmetry is preserved where\n  16 | appropriate.\n  17 | \"\"\"\n  18 | \n  19 | from django.db import models\n  20 | \n  21 | \n  22 | class Person(models.Model):\n  23 |     name = models.CharField(max_length=20)\n  24 |     friends = models.ManyToManyField('self')\n  25 |     colleagues = models.ManyToManyField('self', symmetrical=True, through='Colleague')\n  26 |     idols = models.ManyToManyField('self', symmetrical=False, related_name='stalkers')\n  27 | \n  28 |     def __str__(self):\n  29 |         return self.name\n  30 | \n  31 | \n  32 | class Colleague(models.Model):\n  33 |     first = models.ForeignKey(Person, models.CASCADE)\n  34 |     second = models.ForeignKey(Person, models.CASCADE, related_name='+')\n  35 |     first_meet = models.DateField()\n---\nFILE: django/db/models/deletion.py (python)\nLINES: 31-90\nSCORE: 89.9186\nSOURCE:\n  31 | \n  32 | def SET(value):\n  33 |     if callable(value):\n  34 |         def set_on_delete(collector, field, sub_objs, using):\n  35 |             collector.add_field_update(field, value(), sub_objs)\n  36 |     else:\n  37 |         def set_on_delete(collector, field, sub_objs, using):\n  38 |             collector.add_field_update(field, value, sub_objs)\n  39 |     set_on_delete.deconstruct = lambda: ('django.db.models.SET', (value,), {})\n  40 |     return set_on_delete\n  41 | \n  42 | \n  43 | def SET_NULL(collector, field, sub_objs, using):\n  44 |     collector.add_field_update(field, None, sub_objs)\n  45 | \n  46 | \n  47 | def SET_DEFAULT(collector, field, sub_objs, using):\n  48 |     collector.add_field_update(field, field.get_default(), sub_objs)\n  49 | \n  50 | \n  51 | def DO_NOTHING(collector, field, sub_objs, using):\n  52 |     pass\n  53 | \n  54 | \n  55 | def get_candidate_relations_to_delete(opts):\n  56 |     # The candidate relations are the ones that come from N-1 and 1-1 relations.\n  57 |     # N-N  (i.e., many-to-many) relations aren't candidates for deletion.\n  58 |     return (\n  59 |         f for f in opts.get_fields(include_hidden=True)\n  60 |         if f.auto_created and not f.concrete and (f.one_to_one or f.one_to_many)\n  61 |     )\n  62 | \n  63 | \n  64 | class Collector:\n  65 |     def __init__(self, using):\n  66 |         self.using = using\n  67 |         # Initially, {model: {instances}}, later values become lists.\n  68 |         self.data = {}\n  69 |         self.field_updates = {}  # {model: {(field, value): {instances}}}\n  70 |         # fast_deletes is a list of queryset-likes that can be deleted without\n  71 |         # fetching the objects into memory.\n  72 |         self.fast_deletes = []\n  73 | \n  74 |         # Tracks deletion-order dependency for databases without transactions\n  75 |         # or ability to defer constraint checks. Only concrete model classes\n  76 |         # should be included, as the dependencies exist only between actual\n  77 |         # database tables; proxy models are represented here by their concrete\n  78 |         # parent.\n  79 |         self.dependencies = {}  # {model: {models}}\n  80 | \n  81 |     def add(self, objs, source=None, nullable=False, reverse_dependency=False):\n  82 |         \"\"\"\n  83 |         Add 'objs' to the collection of objects to be deleted.  If the call is\n  84 |         the result of a cascade, 'source' should be the model that caused it,\n  85 |         and 'nullable' should be set to True if the relation can be null.\n  86 | \n  87 |         Return a list of all objects that were not already collected.\n  88 |         \"\"\"\n  89 |         if not objs:\n  90 |             return []\n---\nFILE: tests/m2m_regress/models.py (python)\nLINES: 31-90\nSCORE: 77.6942\nSOURCE:\n  31 | # A related_name is required on one of the ManyToManyField entries here because\n  32 | # they are both addressable as reverse relations from Tag.\n  33 | class Entry(models.Model):\n  34 |     name = models.CharField(max_length=10)\n  35 |     topics = models.ManyToManyField(Tag)\n  36 |     related = models.ManyToManyField(Tag, related_name=\"similar\")\n  37 | \n  38 |     def __str__(self):\n  39 |         return self.name\n  40 | \n  41 | \n  42 | # Two models both inheriting from a base model with a self-referential m2m field\n  43 | class SelfReferChild(SelfRefer):\n  44 |     pass\n  45 | \n  46 | \n  47 | class SelfReferChildSibling(SelfRefer):\n  48 |     pass\n  49 | \n  50 | \n  51 | # Many-to-Many relation between models, where one of the PK's isn't an Autofield\n  52 | class Line(models.Model):\n  53 |     name = models.CharField(max_length=100)\n  54 | \n  55 |     def __str__(self):\n  56 |         return self.name\n  57 | \n  58 | \n  59 | class Worksheet(models.Model):\n  60 |     id = models.CharField(primary_key=True, max_length=100)\n  61 |     lines = models.ManyToManyField(Line, blank=True)\n  62 | \n  63 | \n  64 | # Regression for #11226 -- A model with the same name that another one to\n  65 | # which it has a m2m relation. This shouldn't cause a name clash between\n  66 | # the automatically created m2m intermediary table FK field names when\n  67 | # running migrate\n  68 | class User(models.Model):\n  69 |     name = models.CharField(max_length=30)\n  70 |     friends = models.ManyToManyField(auth.User)\n  71 | \n  72 | \n  73 | class BadModelWithSplit(models.Model):\n  74 |     name = models.CharField(max_length=1)\n  75 | \n  76 |     class Meta:\n  77 |         abstract = True\n  78 | \n  79 |     def split(self):\n  80 |         raise RuntimeError('split should not be called')\n  81 | \n  82 | \n  83 | class RegressionModelSplit(BadModelWithSplit):\n  84 |     \"\"\"\n  85 |     Model with a split method should not cause an error in add_lazy_relation\n  86 |     \"\"\"\n  87 |     others = models.ManyToManyField('self')\n  88 | \n  89 | \n  90 | # Regression for #24505 -- Two ManyToManyFields with the same \"to\" model",
+    "selected_files": [
+      "django/db/models/deletion.py",
+      "tests/m2m_recursive/models.py",
+      "tests/m2m_regress/models.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 35,
+        "file_path": "tests/m2m_recursive/models.py",
+        "qualified_name": "tests/m2m_recursive/models.py:1-35",
+        "score": 90.8841,
+        "start_line": 1
+      },
+      {
+        "end_line": 90,
+        "file_path": "django/db/models/deletion.py",
+        "qualified_name": "django/db/models/deletion.py:31-90",
+        "score": 89.9186,
+        "start_line": 31
+      },
+      {
+        "end_line": 90,
+        "file_path": "tests/m2m_regress/models.py",
+        "qualified_name": "tests/m2m_regress/models.py:31-90",
+        "score": 77.6942,
+        "start_line": 31
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1925
+  },
+  "run_id": "django__django-11885__A_bm25_baseline__b2000",
+  "task_id": "django__django-11885",
+  "timestamp_utc": "2026-12-27T10:33:45.289716+00:00",
+  "token_budget": 2000
+}

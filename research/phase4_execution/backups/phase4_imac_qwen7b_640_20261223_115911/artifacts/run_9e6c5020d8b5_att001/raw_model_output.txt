@@ -1,0 +1,53 @@
+```diff
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1628,6 +1628,10 @@ def _finalize_figure(self, p: Plot) -> None:
+                 if isinstance(b, str):
+                     hi = cast(float, hi) + 0.5
+                 ax.set(**{f"{axis}lim": (lo, hi)})
++
++            # Apply sticky edges for Nominal scales
++            if isinstance(axis_key, Nominal):
++                ax.spines[axis].set_sticky_edges(True)
+ 
+         engine_default = None if p._target is not None else "tight"
+         layout_engine = p._layout_spec.get("engine", engine_default)
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -909,6 +909,10 @@ def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+         dpi = 96
+         buffer = io.BytesIO()
+ 
++        # Apply sticky edges for Nominal scales
++        for ax in self._figure.axes:
++            for spine in ax.spines.values():
++                spine.set_sticky_edges(True)
++
+         with theme_context(self._theme):
+             self._figure.savefig(buffer, dpi=dpi * 2, format="png", bbox_inches="tight")
+         data = buffer.getvalue()
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1069,6 +1069,10 @@ def test_on_subfigure(self, facet):
+         sf1, sf2 = mpl.figure.Figure().subfigures(2)
+         sf1.subplots()
+         m = MockMark()
++        p = p.scale(y=Nominal())
++        p = p.plot()
++        assert m.passed_axes == sf2.figure.axes[1:]
++        assert p._figure is sf2.figure
+diff --git a/seaborn/_core/plot.py b/seaborn/_core/plot.py
+--- a/seaborn/_core/plot.py
++++ b/seaborn/_core/plot.py
+@@ -1084,6 +1084,10 @@ def test_on_subfigure(self, facet):
+         assert m.passed_axes == sf2.figure.axes[1:]
+         assert p._figure is sf2.figure
++
++        # Apply sticky edges for Nominal scales
++        for ax in p._figure.axes:
++            for spine in ax.spines.values():
++                spine.set_sticky_edges(True)
+```

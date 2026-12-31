@@ -1,0 +1,59 @@
+{
+  "budget": 2000,
+  "classification": "test_failure",
+  "compile_result": {
+    "diagnostics": [
+      {
+        "edit_index": 1,
+        "error": null,
+        "file_path": "lib/matplotlib/colorbar.py",
+        "indent_shift": 8,
+        "match_line": 581,
+        "status": "matched_uniform_indent"
+      }
+    ],
+    "edits_extracted": 1,
+    "errors": [],
+    "files_modified": [
+      "lib/matplotlib/colorbar.py"
+    ],
+    "ok": true,
+    "partial_failure_rolled_back": false
+  },
+  "file_recall": 0.3333,
+  "generation": {
+    "completion_tokens": 237,
+    "ok": true,
+    "prompt_tokens": 2902,
+    "raw_response": "Diagnosis: The issue arises from the `_reset_locator_formatter_scale` method in `lib/matplotlib/colorbar.py`, which incorrectly sets both the x and y scales to 'log' when a `LogNorm` is used, regardless of the axis being inverted.\n\nFILE: lib/matplotlib/colorbar.py\n<<<SEARCH\nif (isinstance(self.norm, colors.LogNorm)\n        and self._use_auto_colorbar_locator()):\n    # *both* axes are made log so that determining the\n    # mid point is easier.\n    self.ax.set_xscale('log')\n    self.ax.set_yscale('log')\n===\nif (isinstance(self.norm, colors.LogNorm)\n        and self._use_auto_colorbar_locator()):\n    # *both* axes are made log so that determining the\n    # mid point is easier.\n    if self.ax.get_yscale() == 'log':\n        self.ax.set_xscale('log')\n    else:\n        self.ax.set_xscale('linear')\n    if self.ax.get_xscale() == 'log':\n        self.ax.set_yscale('log')\n    else:\n        self.ax.set_yscale('linear')\n>>>END",
+    "wall_s": 94.48
+  },
+  "patch": "diff --git a/lib/matplotlib/colorbar.py b/lib/matplotlib/colorbar.py\n--- a/lib/matplotlib/colorbar.py\n+++ b/lib/matplotlib/colorbar.py\n@@ -582,8 +582,14 @@\n                 and self._use_auto_colorbar_locator()):\n             # *both* axes are made log so that determining the\n             # mid point is easier.\n-            self.ax.set_xscale('log')\n-            self.ax.set_yscale('log')\n+            if self.ax.get_yscale() == 'log':\n+                self.ax.set_xscale('log')\n+            else:\n+                self.ax.set_xscale('linear')\n+            if self.ax.get_xscale() == 'log':\n+                self.ax.set_yscale('log')\n+            else:\n+                self.ax.set_yscale('linear')\n \n             self.minorticks_on()\n         else:\n",
+  "patch_applied": true,
+  "patch_valid": true,
+  "query_ms": 185.96,
+  "repetition_or_truncation": null,
+  "repository_id": "matplotlib/matplotlib",
+  "resolved_official_f2p": false,
+  "selected_files": [
+    "lib/matplotlib/axes/_base.py",
+    "lib/matplotlib/backend_bases.py",
+    "lib/matplotlib/colorbar.py"
+  ],
+  "split": "final_heldout",
+  "task_id": "matplotlib__matplotlib-14623",
+  "test_result": {
+    "command": "/opt/miniconda3/envs/testbed/bin/pytest -rA lib/matplotlib/tests/test_axes.py",
+    "docker_image": "swebench/sweb.eval.x86_64.matplotlib_1776_matplotlib-14623:latest",
+    "elapsed_s": 59.83,
+    "executed": true,
+    "exit_code": 1,
+    "fail_to_pass_count": 1,
+    "official_test_patch_applied": true,
+    "output_tail": "] - Value...\nFAILED lib/matplotlib/tests/test_axes.py::test_hist_stacked_step[pdf] - Value...\nFAILED lib/matplotlib/tests/test_axes.py::test_hist_stacked_density[png] - Va...\nFAILED lib/matplotlib/tests/test_axes.py::test_hist_stacked_density[pdf] - Va...\nFAILED lib/matplotlib/tests/test_axes.py::test_hist_stacked_bar[png] - ValueE...\nFAILED lib/matplotlib/tests/test_axes.py::test_hist_stacked_bar[pdf] - ValueE...\nFAILED lib/matplotlib/tests/test_axes.py::test_hist_emptydata - ValueError: s...\nFAILED lib/matplotlib/tests/test_axes.py::test_transparent_markers[pdf] - mat...\nFAILED lib/matplotlib/tests/test_axes.py::test_rgba_markers[pdf] - matplotlib...\nFAILED lib/matplotlib/tests/test_axes.py::test_mollweide_grid[pdf] - matplotl...\nFAILED lib/matplotlib/tests/test_axes.py::test_alpha[pdf] - matplotlib.testin...\nFAILED lib/matplotlib/tests/test_axes.py::test_eventplot[pdf] - matplotlib.te...\nFAILED lib/matplotlib/tests/test_axes.py::test_markers_fillstyle_rcparams[png]\nFAILED lib/matplotlib/tests/test_axes.py::test_eb_line_zorder[png] - matplotl...\nFAILED lib/matplotlib/tests/test_axes.py::test_eb_line_zorder[pdf] - matplotl...\nFAILED lib/matplotlib/tests/test_axes.py::test_vlines[png] - matplotlib.testi...\nFAILED lib/matplotlib/tests/test_axes.py::test_hlines[png] - matplotlib.testi...\nFAILED lib/matplotlib/tests/test_axes.py::test_step_linestyle[pdf] - matplotl...\nFAILED lib/matplotlib/tests/test_axes.py::test_mixed_collection[pdf] - matplo...\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_default[png] - matplotlib....\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_linewidth_0[png] - matplot...\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_center_radius[png] - matpl...\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_linewidth_2[png] - matplot...\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_ccw_true[png] - matplotlib...\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_frame_grid[png] - matplotl...\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_rotatelabels_true[png] - m...\nFAILED lib/matplotlib/tests/test_axes.py::test_pie_nolabel_but_legend[png] - ...\nFAILED lib/matplotlib/tests/test_axes.py::test_set_get_ticklabels[png] - matp...\nFAILED lib/matplotlib/tests/test_axes.py::test_retain_tick_visibility[png] - ...\nFAILED lib/matplotlib/tests/test_axes.py::test_o_marker_path_snap[png] - matp...\nFAILED lib/matplotlib/tests/test_axes.py::test_rc_spines[png] - matplotlib.te...\nFAILED lib/matplotlib/tests/test_axes.py::test_rc_grid[png] - matplotlib.test...\nFAILED lib/matplotlib/tests/test_axes.py::test_square_plot - ValueError: sett...\nFAILED lib/matplotlib/tests/test_axes.py::test_pcolor_fast_RGB - AttributeErr...\nFAILED lib/matplotlib/tests/test_axes.py::test_dash_offset[pdf] - matplotlib....\nFAILED lib/matplotlib/tests/test_axes.py::test_auto_numticks[png] - matplotli...\nFAILED lib/matplotlib/tests/test_axes.py::test_auto_numticks_log[png] - matpl...\nFAILED lib/matplotlib/tests/test_axes.py::test_date_timezone_x[png] - matplot...\nFAILED lib/matplotlib/tests/test_axes.py::test_date_timezone_y[png] - matplot...\nFAILED lib/matplotlib/tests/test_axes.py::test_date_timezone_x_and_y[png] - m...\nFAILED lib/matplotlib/tests/test_axes.py::test_titletwiny[png] - matplotlib.t...\nFAILED lib/matplotlib/tests/test_axes.py::test_polar_gridlines - AttributeErr...\nFAILED lib/matplotlib/tests/test_axes.py::test_secondary_xy[png] - matplotlib...\nFAILED lib/matplotlib/tests/test_axes.py::test_normal_axes - AssertionError: \nFAILED lib/matplotlib/tests/test_axes.py::test_get_tightbbox_polar - Attribut...\nFAILED lib/matplotlib/tests/test_axes.py::test_hist_auto_bins - ValueError: s...\n========== 180 failed, 401 passed, 73 skipped, 16 warnings in 57.11s ===========\n\nMatplotlib is not built with the correct FreeType version to run tests.  Set local_freetype=True in setup.cfg and rebuild. Expect many image comparison failures below. Expected freetype version 2.6.1. Found freetype version 2.11.1. Freetype build type is not local\n",
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-28T05:23:10.778542+00:00",
+  "tokens_used": 1982,
+  "version": "2.9.0-debug-rc1"
+}

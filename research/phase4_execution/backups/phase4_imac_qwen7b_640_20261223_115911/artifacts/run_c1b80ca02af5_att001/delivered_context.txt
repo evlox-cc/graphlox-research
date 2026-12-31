@@ -1,0 +1,329 @@
+# GraphLox Selected Context | repo=repo_3a88fec795337cd0
+---
+[UNRESOLVED_SYMBOL_MENTION: bf._did_change]
+---
+[UNRESOLVED_SYMBOL_MENTION: bf.did_change]
+---
+[T2] django/contrib/auth/forms.py | django.contrib.auth.forms.AdminPasswordChangeForm
+class AdminPasswordChangeForm(forms.Form):
+    """A form used to change the password of a user in the admin interface."""
+    required_css_class = 'required'
+    def __init__(self, user, *args, **kwargs): ...
+---
+[T3] django/contrib/auth/forms.py L437-L443 | django.contrib.auth.forms.AdminPasswordChangeForm.changed_data
+@property
+    def changed_data(self):
+        data = super().changed_data
+        for name in self.fields:
+            if name not in data:
+                return []
+        return ['password']
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ValidationError
+class ValidationError(Exception):
+    """An error while validating data."""
+    def __init__(self, message, code=None, params=None): ...
+---
+[T2] django/forms/boundfield.py | django.forms.boundfield.BoundField
+@html_safe
+class BoundField:
+    """A Field plus data"""
+    def __init__(self, form, field, name): ...
+---
+[T3] django/forms/boundfield.py L53-L55 | django.forms.boundfield.BoundField.__bool__
+def __bool__(self):
+        # BoundField evaluates to True even if it doesn't have subwidgets.
+        return True
+---
+[T3] django/forms/boundfield.py L63-L71 | django.forms.boundfield.BoundField.__getitem__
+def __getitem__(self, idx):
+        # Prevent unnecessary reevaluation when accessing BoundField's attrs
+        # from templates.
+        if not isinstance(idx, (int, slice)):
+            raise TypeError(
+                'BoundField indices must be integers or slices, not %s.'
+                % type(idx).__name__
+            )
+        return self.subwidgets[idx]
+---
+[T3] django/forms/boundfield.py L183-L186 | django.forms.boundfield.BoundField.is_hidden
+@property
+    def is_hidden(self):
+        """Return True if this BoundField's widget is hidden."""
+        return self.field.widget.is_hidden
+---
+[T2] django/forms/fields.py | django.forms.fields.Field
+class Field:
+    default_validators = []
+    default_error_messages = {'required': _('This field is required.')}
+    def __init__(self, *, required=True, widget=None, label=None, initial=None,
+                     help_text='', error_messages=None, show_hidden_initial=False,
+                     validators=(), localize=False, disabled=False, label_suffix=None):
+            # required -- Boolean that specifies whether the field is required.
+            #             True by default.
+            # widget -- A Widget class, or instance of a Widget class, that should
+            #           be used for this Field when displaying it. Each Field has a
+            #           default Widget that it'll use if you don't specify this. In
+            #           most cases, the default widget is TextInput.
+            # label -- A verbose name for this field, for use in displaying this
+            #          field in a form. By default, Django will use a "pretty"
+            #          version of the form field name, if the Field is part of a
+            #          Form.
+            # initial -- A value to use in this Field's initial display. This value
+            #            is *not* used as a fallback if data isn't given.
+            # help_text -- An optional string to use as "help text" for this Field.
+            # error_messages -- An optional dictionary to override the default
+            #                   messages that the field will raise.
+            # show_hidden_initial -- Boolean that specifies if it is needed to render a
+            #                        hidden widget with initial value after widget.
+            # validators -- List of additional validators to use
+            # localize -- Boolean that specifies if the field should be localized.
+            # disabled -- Boolean that specifies whether the field is disabled, that
+            #             is its widget is shown in the form but not editable.
+            # label_suffix -- Suffix to be added to the label. Overrides
+            #                 form's label_suffix.: ...
+---
+[T3] django/forms/fields.py L58-L118 | django.forms.fields.Field.__init__
+def __init__(self, *, required=True, widget=None, label=None, initial=None,
+                 help_text='', error_messages=None, show_hidden_initial=False,
+                 validators=(), localize=False, disabled=False, label_suffix=None):
+        # required -- Boolean that specifies whether the field is required.
+        #             True by default.
+        # widget -- A Widget class, or instance of a Widget class, that should
+        #           be used for this Field when displaying it. Each Field has a
+        #           default Widget that it'll use if you don't specify this. In
+        #           most cases, the default widget is TextInput.
+        # label -- A verbose name for this field, for use in displaying this
+        #          field in a form. By default, Django will use a "pretty"
+        #          version of the form field name, if the Field is part of a
+        #          Form.
+        # initial -- A value to use in this Field's initial display. This value
+        #            is *not* used as a fallback if data isn't given.
+        # help_text -- An optional string to use as "help text" for this Field.
+        # error_messages -- An optional dictionary to override the default
+        #                   messages that the field will raise.
+        # show_hidden_initial -- Boolean that specifies if it is needed to render a
+        #                        hidden widget with initial value after widget.
+        # validators -- List of additional validators to use
+        # localize -- Boolean that specifies if the field should be localized.
+        # disabled -- Boolean that specifies whether the field is disabled, that
+        #             is its widget is shown in the form but not editable.
+        # label_suffix -- Suffix to be added to the label. Overrides
+        #                 form's label_suffix.
+        self.required, self.label, self.initial = required, label, initial
+        self.show_hidden_initial = show_hidden_initial
+        self.help_text = help_text
+        self.disabled = disabled
+        self.label_suffix = label_suffix
+        widget = widget or self.widget
+        if isinstance(widget, type):
+            widget = widget()
+        else:
+            widget = copy.deepcopy(widget)
+
+        # Trigger the localization machinery if needed.
+        self.localize = localize
+        if self.localize:
+            widget.is_localized = True
+
+        # Let the widget know whether it should display as required.
+        widget.is_required = self.required
+
+        # Hook into self.widget_attrs() for any Field-specific HTML attributes.
+        extra_attrs = self.widget_attrs(widget)
+        if extra_attrs:
+            widget.attrs.update(extra_attrs)
+
+        self.widget = widget
+
+        messages = {}
+        for c in reversed(self.__class__.__mro__):
+            messages.update(getattr(c, 'default_error_messages', {}))
+        messages.update(error_messages or {})
+        self.error_messages = messages
+
+        self.validators = [*self.default_validators, *validators]
+
+        super().__init__()
+---
+[T3] django/forms/fields.py L123-L124 | django.forms.fields.Field.to_python
+def to_python(self, value):
+        return value
+---
+[T3] django/forms/fields.py L167-L173 | django.forms.fields.Field.widget_attrs
+def widget_attrs(self, widget):
+        """
+        Given a Widget instance (*not* a Widget class), return a dictionary of
+        any HTML attributes that should be added to the Widget, based on this
+        Field.
+        """
+        return {}
+---
+[T2] django/forms/fields.py | django.forms.fields.FileField
+class FileField(Field):
+    def __init__(self, *, max_length=None, allow_empty_file=False, **kwargs): ...
+---
+[T3] django/forms/fields.py L592-L595 | django.forms.fields.FileField.bound_data
+def bound_data(self, data, initial):
+        if data in (None, FILE_INPUT_CONTRADICTION):
+            return initial
+        return data
+---
+[T3] django/forms/fields.py L597-L598 | django.forms.fields.FileField.has_changed
+def has_changed(self, initial, data):
+        return not self.disabled and data is not None
+---
+[T2] django/forms/fields.py | django.forms.fields.BooleanField.has_changed
+class BooleanField(Field):
+    def has_changed(self, initial, data): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.ChoiceField._set_choices
+class ChoiceField(Field):
+    def _set_choices(self, value):
+        # Setting choices also sets the choices on the widget.
+        # choices can be any iterable, but we call list() on it because
+        # it will be consumed more than once.: ...
+---
+[T2] django/forms/fields.py | django.forms.fields.MultipleChoiceField
+class MultipleChoiceField(ChoiceField):
+    ...
+---
+[T2] django/forms/fields.py | django.forms.fields.MultiValueField.has_changed
+class MultiValueField(Field):
+    def has_changed(self, initial, data): ...
+---
+[T2] django/forms/fields.py | django.forms.fields.JSONField.has_changed
+class JSONField(CharField):
+    def has_changed(self, initial, data): ...
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm
+@html_safe
+class BaseForm:
+    """The main implementation of all the Form logic. Note that this class is different than Form. See the comments by the Form class for more info. Any improvements to the form API should be made to this..."""
+    default_renderer = None
+    field_order = None
+    prefix = None
+    use_required_attribute = True
+    def __init__(self, data=None, files=None, auto_id='id_%s', prefix=None,
+                     initial=None, error_class=ErrorList, label_suffix=None,
+                     empty_permitted=False, field_order=None, use_required_attribute=None, renderer=None): ...
+---
+[T3] django/forms/forms.py L194-L198 | django.forms.forms.BaseForm._widget_data_value
+def _widget_data_value(self, widget, html_name):
+        # value_from_datadict() gets the data from the data dictionaries.
+        # Each widget type knows how to retrieve its own data, because some
+        # widgets split data over several HTML fields.
+        return widget.value_from_datadict(self.data, self.files, html_name)
+---
+[T3] django/forms/forms.py L200-L201 | django.forms.forms.BaseForm._field_data_value
+def _field_data_value(self, field, html_name):
+        return self._widget_data_value(field.widget, html_name)
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm._clean_fields
+@html_safe
+class BaseForm:
+    def _clean_fields(self): ...
+---
+[T2] django/forms/forms.py | django.forms.forms.BaseForm.changed_data
+@html_safe
+class BaseForm:
+    @cached_property
+    def changed_data(self): ...
+---
+[T1] django/forms/models.py L1186-L1302 | class django.forms.models.ModelChoiceField: class ModelChoiceField(ChoiceField):
+---
+[T2] django/forms/widgets.py | django.forms.widgets.Media
+@html_safe
+class Media:
+    def __init__(self, media=None, css=None, js=None): ...
+---
+[T2] django/utils/autoreload.py | django.utils.autoreload.WatchmanReloader
+class WatchmanReloader(BaseReloader):
+    def __init__(self): ...
+---
+[T3] django/utils/autoreload.py L423-L442 | django.utils.autoreload.WatchmanReloader._watch_root
+def _watch_root(self, root):
+        # In practice this shouldn't occur, however, it's possible that a
+        # directory that doesn't exist yet is being watched. If it's outside of
+        # sys.path then this will end up a new root. How to handle this isn't
+        # clear: Not adding the root will likely break when subscribing to the
+        # changes, however, as this is currently an internal API,  no files
+        # will be being watched outside of sys.path. Fixing this by checking
+        # inside watch_glob() and watch_dir() is expensive, instead this could
+        # could fall back to the StatReloader if this case is detected? For
+        # now, watching its parent, if possible, is sufficient.
+        if not root.exists():
+            if not root.parent.exists():
+                logger.warning('Unable to watch root dir %s as neither it or its parent exist.', root)
+                return
+            root = root.parent
+        result = self.client.query('watch-project', str(root.absolute()))
+        if 'warning' in result:
+            logger.warning('Watchman warning: %s', result['warning'])
+        logger.debug('Watchman watch-project result: %s', result)
+        return result['watch'], result.get('relative_path')
+---
+[T2] tests/auth_tests/test_forms.py | tests.auth_tests.test_forms.PasswordChangeFormTest
+class PasswordChangeFormTest(TestDataMixin, TestCase):
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L26-L29 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L1805-L1807 | tests.forms_tests.tests.test_forms.FormsTestCase.test_dynamic_initial_data.UserRegistration
+class UserRegistration(Form):
+            username = CharField(max_length=10)
+            password = CharField(widget=PasswordInput)
+---
+[T3] tests/forms_tests/tests/test_forms.py L1856-L1858 | tests.forms_tests.tests.test_forms.FormsTestCase.test_dynamic_initial_data.UserRegistration
+class UserRegistration(Form):
+            username = CharField(max_length=10, initial='django')
+            password = CharField(widget=PasswordInput)
+---
+[T3] tests/forms_tests/tests/test_forms.py L2115-L2123 | tests.forms_tests.tests.test_forms.FormsTestCase.test_datetime_clean_initial_callable_disabled
+def test_datetime_clean_initial_callable_disabled(self):
+        now = datetime.datetime(2006, 10, 25, 14, 30, 45, 123456)
+
+        class DateTimeForm(forms.Form):
+            dt = DateTimeField(initial=lambda: now, disabled=True)
+
+        form = DateTimeForm({})
+        self.assertEqual(form.errors, {})
+        self.assertEqual(form.cleaned_data, {'dt': now})
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase.test_datetime_changed_data_callable_with_microseconds.DateTimeForm
+class DateTimeForm(forms.Form):
+    ...
+---
+# Preserved Dependencies
+EDGE sym_019dfdb6ff6afdd4 --contains[EXTRACTED]--> sym_3d1e112b7a90ab50 @L53
+EDGE sym_019dfdb6ff6afdd4 --contains[EXTRACTED]--> sym_53c9311ab64f0d9f @L183
+EDGE sym_019dfdb6ff6afdd4 --contains[EXTRACTED]--> sym_82523aabdd8eb4a3 @L63
+EDGE sym_066520fa1cf8d22d --calls[EXTRACTED]--> sym_6358afb9e5cc180f @L201
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_066520fa1cf8d22d @L200
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_6358afb9e5cc180f @L194
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_9f5c973214953b03 @L389
+EDGE sym_07cc3098a457cd87 --contains[EXTRACTED]--> sym_e9f6a8110e932ccc @L437
+EDGE sym_33e0771efe3bc040 --contains[EXTRACTED]--> sym_36d193cdfc1c3dec @L167
+EDGE sym_33e0771efe3bc040 --contains[EXTRACTED]--> sym_a1008421e238b429 @L123
+EDGE sym_33e0771efe3bc040 --contains[EXTRACTED]--> sym_a73b880ab0d5be10 @L58
+EDGE sym_9f5c973214953b03 --calls[EXTRACTED]--> sym_066520fa1cf8d22d @L394
+EDGE sym_a73b880ab0d5be10 --calls[EXTRACTED]--> sym_36d193cdfc1c3dec @L104
+EDGE sym_bd4d30bce529ea2c --contains[EXTRACTED]--> sym_9b7d915841ba8683 @L2115
+EDGE sym_c4367a3c517db186 --contains[EXTRACTED]--> sym_451cd02116f6a63f @L437
+EDGE sym_c7922b968ea9830e --contains[EXTRACTED]--> sym_7f3816588d5e02e9 @L592
+EDGE sym_c7922b968ea9830e --contains[EXTRACTED]--> sym_c70e9f8916e182cc @L597
+EDGE sym_c7922b968ea9830e --inherits[EXTRACTED]--> sym_33e0771efe3bc040 @L534
+EDGE sym_da0711605d54511e --contains[EXTRACTED]--> sym_539b0c0f83ffecef @L423
+EDGE sym_e9f6a8110e932ccc --calls[EXTRACTED]--> sym_066520fa1cf8d22d @L441
+EDGE sym_e9f6a8110e932ccc --calls[EXTRACTED]--> sym_6358afb9e5cc180f @L451

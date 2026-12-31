@@ -1,0 +1,52 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "xarray/core/dataarray.py"
+    ],
+    "relevant_files_retrieved": [
+      "xarray/core/dataset.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 884.36,
+    "query_ms": 96.44,
+    "rendered_context": "FILE: xarray/core/dataset.py (python)\nLINES: 3841-3900\nSCORE: 69.0675\nSOURCE:\n3841 |             if non_multi_dims:\n3842 |                 raise ValueError(\n3843 |                     \"cannot unstack dimensions that do not \"\n3844 |                     \"have a MultiIndex: %s\" % non_multi_dims\n3845 |                 )\n3846 | \n3847 |         result = self.copy(deep=False)\n3848 |         for dim in dims:\n3849 | \n3850 |             if (\n3851 |                 # Dask arrays don't support assignment by index, which the fast unstack\n3852 |                 # function requires.\n3853 |                 # https://github.com/pydata/xarray/pull/4746#issuecomment-753282125\n3854 |                 any(is_duck_dask_array(v.data) for v in self.variables.values())\n3855 |                 # Sparse doesn't currently support (though we could special-case\n3856 |                 # it)\n3857 |                 # https://github.com/pydata/sparse/issues/422\n3858 |                 or any(\n3859 |                     isinstance(v.data, sparse_array_type)\n3860 |                     for v in self.variables.values()\n3861 |                 )\n3862 |                 or sparse\n3863 |                 # numpy full_like only added `shape` in 1.17\n3864 |                 or LooseVersion(np.__version__) < LooseVersion(\"1.17\")\n3865 |                 # Until https://github.com/pydata/xarray/pull/4751 is resolved,\n3866 |                 # we check explicitly whether it's a numpy array. Once that is\n3867 |                 # resolved, explicitly exclude pint arrays.\n3868 |                 # # pint doesn't implement `np.full_like` in a way that's\n3869 |                 # # currently compatible.\n3870 |                 # # https://github.com/pydata/xarray/pull/4746#issuecomment-753425173\n3871 |                 # # or any(\n3872 |                 # #     isinstance(v.data, pint_array_type) for v in self.variables.values()\n3873 |                 # # )\n3874 |                 or any(\n3875 |                     not isinstance(v.data, np.ndarray) for v in self.variables.values()\n3876 |                 )\n3877 |             ):\n3878 |                 result = result._unstack_full_reindex(dim, fill_value, sparse)\n3879 |             else:\n3880 |                 result = result._unstack_once(dim, fill_value)\n3881 |         return result\n3882 | \n3883 |     def update(self, other: \"CoercibleMapping\") -> \"Dataset\":\n3884 |         \"\"\"Update this dataset's variables with those from another dataset.\n3885 | \n3886 |         Parameters\n3887 |         ----------\n3888 |         other : Dataset or mapping\n3889 |             Variables with which to update this dataset. One of:\n3890 | \n3891 |             - Dataset\n3892 |             - mapping {var name: DataArray}\n3893 |             - mapping {var name: Variable}\n3894 |             - mapping {var name: (dimension name, array-like)}\n3895 |             - mapping {var name: (tuple of dimension names, array-like)}\n3896 | \n3897 | \n3898 |         Returns\n3899 |         -------\n3900 |         updated : Dataset",
+    "selected_files": [
+      "xarray/core/dataset.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 3900,
+        "file_path": "xarray/core/dataset.py",
+        "qualified_name": "xarray/core/dataset.py:3841-3900",
+        "score": 69.0675,
+        "start_line": 3841
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 726
+  },
+  "run_id": "pydata__xarray-3993__A_bm25_baseline__b1000",
+  "split": "development",
+  "task_id": "pydata__xarray-3993",
+  "timestamp_utc": "2026-12-27T20:24:34.659639+00:00",
+  "token_budget": 1000
+}

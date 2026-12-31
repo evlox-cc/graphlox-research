@@ -1,0 +1,340 @@
+### [TIER 1] Complete Target Functions / Methods (Primary Edit Targets)
+FILE: xarray/core/dataset.py (lines 324-328)
+class Dataset(Mapping, ImplementsDatasetReduce, DataWithCoords):
+    """A multi-dimensional, in memory, array database.
+
+    A dataset resembles an in-memory representation of a NetCDF file, and
+    consists of variables, coordinates and attributes which together form a
+FILE: xarray/core/dataset.py (lines 342-357)
+    def __init__(
+        self,
+        # could make a VariableArgs to use more generally, and refine these
+        # categories
+        data_vars: Mapping[Hashable, Union[
+            'DataArray',
+            Variable,
+            Tuple[Hashable, Any],
+            Tuple[Sequence[Hashable], Any],
+        ]] = None,
+        coords: Mapping[Hashable, Any] = None,
+        attrs: Mapping = None,
+        compat=None,
+    ):
+        """To load data from a file or file-like object, use the `open_dataset`
+        function.
+FILE: xarray/core/dataset.py (lines 403-448)
+        if compat is not None:
+            warnings.warn(
+                'The `compat` argument to Dataset is deprecated and will be '
+                'removed in 0.13.'
+                'Instead, use `merge` to control how variables are combined',
+                FutureWarning, stacklevel=2)
+        else:
+            compat = 'broadcast_equals'
+
+        self._variables = \
+            OrderedDict()  # type: OrderedDict[Any, Variable]
+        self._coord_names = set()  # type: Set[Hashable]
+        self._dims = {}  # type: Dict[Any, int]
+        self._attrs = None  # type: Optional[OrderedDict]
+        self._file_obj = None
+        if data_vars is None:
+            data_vars = {}
+        if coords is None:
+            coords = {}
+        self._set_init_vars_and_dims(data_vars, coords, compat)
+
+        # TODO(shoyer): expose indexes as a public argument in __init__
+        self._indexes = None  # type: Optional[OrderedDict[Any, pd.Index]]
+
+        if attrs is not None:
+            self.attrs = attrs
+        self._encoding = None  # type: Optional[Dict]
+        self._initialized = True
+
+    def _set_init_vars_and_dims(self, data_vars, coords, compat):
+        """Set the initial value of Dataset variables and dimensions
+        """
+        both_data_and_coords = [k for k in data_vars if k in coords]
+        if both_data_and_coords:
+            raise ValueError('variables %r are found in both data_vars and '
+                             'coords' % both_data_and_coords)
+
+        if isinstance(coords, Dataset):
+            coords = coords.variables
+
+        variables, coord_names, dims = merge_data_and_coords(
+            data_vars, coords, compat=compat)
+
+        self._variables = variables
+        self._coord_names = coord_names
+        self._dims = dims
+FILE: xarray/core/dataset.py (lines 841-844)
+
+    def copy(self, deep: bool = False, data: Mapping = None) -> 'Dataset':
+        """Returns a copy of this dataset.
+---
+FILE: xarray/core/variable.py (lines 742-745)
+
+    def copy(self, deep=True, data=None):
+        """Returns a copy of this object.
+
+FILE: xarray/core/variable.py (lines 800-825)
+        if data is None:
+            data = self._data
+
+            if isinstance(data, indexing.MemoryCachedArray):
+                # don't share caching between copies
+                data = indexing.MemoryCachedArray(data.array)
+
+            if deep:
+                if isinstance(data, dask_array_type):
+                    data = data.copy()
+                elif not isinstance(data, PandasIndexAdapter):
+                    # pandas.Index is immutable
+                    data = np.array(data)
+        else:
+            data = as_compatible_data(data)
+            if self.shape != data.shape:
+                raise ValueError("Data shape {} must match shape of object {}"
+                                 .format(data.shape, self.shape))
+
+        # note:
+        # dims is already an immutable tuple
+        # attributes and encoding will be copied when the new Array is created
+        return type(self)(self.dims, data, self._attrs, self._encoding,
+                          fastpath=True)
+
+    def __copy__(self):
+FILE: xarray/core/variable.py (lines 1919-1922)
+
+    def copy(self, deep=True, data=None):
+        """Returns a copy of this object.
+
+FILE: xarray/core/variable.py (lines 1944-1961)
+        if data is None:
+            if deep:
+                # self._data should be a `PandasIndexAdapter` instance at this
+                # point, which doesn't have a copy method, so make a deep copy
+                # of the underlying `pandas.MultiIndex` and create a new
+                # `PandasIndexAdapter` instance with it.
+                data = PandasIndexAdapter(self._data.array.copy(deep=True))
+            else:
+                data = self._data
+        else:
+            data = as_compatible_data(data)
+            if self.shape != data.shape:
+                raise ValueError("Data shape {} must match shape of object {}"
+                                 .format(data.shape, self.shape))
+        return type(self)(self.dims, data, self._attrs,
+                          self._encoding, fastpath=True)
+
+    def equals(self, other, equiv=None):
+
+### [TIER 2] Enclosing Class Definitions & Module Imports
+FILE: xarray/core/dataset.py (imports)
+import copy
+import functools
+import sys
+import warnings
+from collections import OrderedDict, defaultdict
+from distutils.version import LooseVersion
+from numbers import Number
+from pathlib import Path
+import numpy as np
+---
+FILE: xarray/core/variable.py (imports)
+import functools
+import itertools
+from collections import OrderedDict, defaultdict
+from datetime import timedelta
+from distutils.version import LooseVersion
+import numpy as np
+import pandas as pd
+import xarray as xr  # only for Dataset and DataArray
+from . import (
+FILE: xarray/core/variable.py (lines 219-221)
+class Variable(common.AbstractArray, arithmetic.SupportsArithmetic,
+               utils.NdimSizeLenMixin):
+    """A netcdf-like variable consisting of dimensions, data and attributes
+FILE: xarray/core/variable.py (lines 1834-1836)
+class IndexVariable(Variable):
+    """Wrapper for accommodating a pandas.Index in an xarray.Variable.
+
+### [TIER 3] Related Implementation Dependencies & Callers
+FILE: xarray/core/dataset.py (python) | LINES: L836-966 | PROVENANCE: disk_verified | FRESH: True | SHA256: 878d68d031b8 | SCORE: 0.720 (lex=1.00, graph=0.00)
+SYMBOLS: xarray.core.dataset.Dataset.copy | REASON: BM25F[array, bar, coordinates, coords, copy]
+SOURCE (lines 836-966):
+            if not isinstance(idx, pd.MultiIndex) and idx.name != dim:
+                dim_names[dim] = idx.name
+        if dim_names:
+            obj = obj.rename(dim_names)
+        return obj
+
+    def copy(self, deep: bool = False, data: Mapping = None) -> 'Dataset':
+        """Returns a copy of this dataset.
+
+        If `deep=True`, a deep copy is made of each of the component variables.
+        Otherwise, a shallow copy of each of the component variable is made, so
+        that the underlying memory region of the new dataset is the same as in
+        the original dataset.
+
+        Use `data` to create a new object with the same structure as
+        original but entirely new data.
+
+        Parameters
+        ----------
+        deep : bool, optional
+            Whether each component variable is loaded into memory and copied onto
+            the new object. Default is False.
+        data : dict-like, optional
+            Data to use in the new object. Each item in `data` must have same
+            shape as corresponding data variable in original. When `data` is
+            used, `deep` is ignored for the data variables and only used for
+            coords.
+
+        Returns
+        -------
+        object : Dataset
+            New object with dimensions, attributes, coordinates, name, encoding,
+            and optionally data copied from original.
+
+        Examples
+        --------
+
+        Shallow copy versus deep copy
+
+        >>> da = xr.DataArray(np.random.randn(2, 3))
+        >>> ds = xr.Dataset({'foo': da, 'bar': ('x', [-1, 2])},
+                            coords={'x': ['one', 'two']})
+        >>> ds.copy()
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 -0.8079 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+        >>> ds_0 = ds.copy(deep=False)
+        >>> ds_0['foo'][0, 0] = 7
+        >>> ds_0
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+        >>> ds
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+
+        Changing the data using the ``data`` argument maintains the
+        structure of the original object, but with the new data. Original
+        object is unaffected.
+
+        >>> ds.copy(data={'foo': np.arange(6).reshape(2, 3), 'bar': ['a', 'b']})
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) int64 0 1 2 3 4 5
+            bar      (x) <U1 'a' 'b'
+        >>> ds
+        <xarray.Dataset>
+        Dimensions:  (dim_0: 2, dim_1: 3, x: 2)
+        Coordinates:
+        * x        (x) <U3 'one' 'two'
+        Dimensions without coordinates: dim_0, dim_1
+        Data variables:
+            foo      (dim_0, dim_1) float64 7.0 0.3897 -1.862 -0.6091 -1.051 -0.3003
+            bar      (x) int64 -1 2
+
+        See Also
+        --------
+        pandas.DataFrame.copy
+        """  # noqa
+        if data is None:
+            variables = OrderedDict((k, v.copy(deep=deep))
+                                    for k, v in self._variables.items())
+        elif not utils.is_dict_like(data):
+            raise ValueError('Data must be dict-like')
+        else:
+            var_keys = set(self.data_vars.keys())
+            data_keys = set(data.keys())
+            keys_not_in_vars = data_keys - var_keys
+            if keys_not_in_vars:
+                raise ValueError(
+                    'Data must only contain variables in original '
+                    'dataset. Extra variables: {}'
+                    .format(keys_not_in_vars))
+            keys_missing_from_data = var_keys - data_keys
+            if keys_missing_from_data:
+                raise ValueError(
+                    'Data must contain all variables in original '
+                    'dataset. Data is missing {}'
+                    .format(keys_missing_from_data))
+            variables = OrderedDict((k, v.copy(deep=deep, data=data.get(k)))
+                                    for k, v in self._variables.items())
+
+        attrs = copy.deepcopy(self._attrs) if deep else copy.copy(self._attrs)
+
+        return self._replace(variables, attrs=attrs)
+
+    @property
+    def _level_coords(self) -> 'OrderedDict[str, Hashable]':
+        """Return a mapping of all MultiIndex levels and their corresponding
+        coordinate name.
+        """
+---
+FILE: xarray/core/variable.py (python) | LINES: L1914-1951 | PROVENANCE: disk_verified | FRESH: True | SHA256: c3061ed6832c | SCORE: 0.471 (lex=0.65, graph=0.00)
+SYMBOLS: xarray.core.variable.IndexVariable.copy | ENCLOSING: L1834: class IndexVariable(Variable): | REASON: BM25F[array, copy, data, deep, dimensions]
+SOURCE (lines 1914-1951):
+                if var.dims != first_var.dims:
+                    raise ValueError('inconsistent dimensions')
+                utils.remove_incompatible_items(attrs, var.attrs)
+
+        return cls(first_var.dims, data, attrs)
+
+    def copy(self, deep=True, data=None):
+        """Returns a copy of this object.
+
+        `deep` is ignored since data is stored in the form of
+        pandas.Index, which is already immutable. Dimensions, attributes
+        and encodings are always copied.
+
+        Use `data` to create a new object with the same structure as
+        original but entirely new data.
+
+        Parameters
+        ----------
+        deep : bool, optional
+            Deep is ignored when data is given. Whether the data array is
+            loaded into memory and copied onto the new object. Default is True.
+        data : array_like, optional
+            Data to use in the new object. Must have same shape as original.
+
+        Returns
+        -------
+        object : Variable
+            New object with dimensions, attributes, encodings, and optionally
+            data copied from original.
+        """
+        if data is None:
+            if deep:
+                # self._data should be a `PandasIndexAdapter` instance at this
+                # point, which doesn't have a copy method, so make a deep copy
+                # of the underlying `pandas.MultiIndex` and create a new
+                # `PandasIndexAdapter` instance with it.
+                data = PandasIndexAdapter(self._data.array.copy(deep=True))
+            else:

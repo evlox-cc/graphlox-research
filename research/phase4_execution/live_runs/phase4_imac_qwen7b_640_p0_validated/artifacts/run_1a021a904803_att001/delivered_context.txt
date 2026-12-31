@@ -1,0 +1,331 @@
+# GraphLox Selected Context | repo=repo_e0df095df99fb434
+---
+[T2] django/contrib/auth/password_validation.py | django.contrib.auth.password_validation.MinimumLengthValidator
+class MinimumLengthValidator:
+    def __init__(self, min_length=8): ...
+    def validate(self, password, user=None): ...
+    def get_help_text(self): ...
+---
+[T3] django/contrib/auth/password_validation.py L95-L96 | django.contrib.auth.password_validation.MinimumLengthValidator.__init__
+def __init__(self, min_length=8):
+        self.min_length = min_length
+---
+[T3] django/contrib/gis/db/backends/mysql/__init__.py L1-L1 | django.contrib.gis.db.backends.mysql
+
+---
+[T2] django/contrib/gis/db/backends/mysql/base.py | django.contrib.gis.db.backends.mysql.base
+# module: django.contrib.gis.db.backends.mysql.base
+class DatabaseWrapper(MySQLDatabaseWrapper):
+---
+[T2] django/contrib/gis/db/backends/mysql/operations.py | django.contrib.gis.db.backends.mysql.operations
+# module: django.contrib.gis.db.backends.mysql.operations
+class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+---
+[T2] django/contrib/gis/db/backends/mysql/operations.py | django.contrib.gis.db.backends.mysql.operations.MySQLOperations
+class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+    @cached_property
+        def mariadb(self): ...
+    @cached_property
+        def mysql(self): ...
+    @cached_property
+        def select(self): ...
+    @cached_property
+        def from_text(self): ...
+    @cached_property
+        def gis_operators(self): ...
+    @cached_property
+        def unsupported_functions(self): ...
+    def geo_db_type(self, f): ...
+    def get_distance(self, f, value, lookup_type): ...
+    def get_geometry_converter(self, expression): ...
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L20-L22 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.mariadb
+@cached_property
+    def mariadb(self):
+        return self.connection.mysql_is_mariadb
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L24-L26 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.mysql
+@cached_property
+    def mysql(self):
+        return not self.connection.mysql_is_mariadb
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L28-L30 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.select
+@cached_property
+    def select(self):
+        return self.geom_func_prefix + 'AsBinary(%s)'
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L32-L34 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.from_text
+@cached_property
+    def from_text(self):
+        return self.geom_func_prefix + 'GeomFromText'
+---
+[T2] django/contrib/gis/db/backends/mysql/operations.py | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.gis_operators
+class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+    @cached_property
+    def gis_operators(self): ...
+---
+[T3] django/contrib/gis/db/backends/mysql/operations.py L79-L80 | django.contrib.gis.db.backends.mysql.operations.MySQLOperations.geo_db_type
+def geo_db_type(self, f):
+        return f.geom_type
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base
+# module: django.contrib.sessions.backends.base
+class CreateError(Exception):
+class UpdateError(Exception):
+class SessionBase:
+---
+[T2] django/contrib/sessions/backends/base.py | django.contrib.sessions.backends.base.SessionBase._get_new_session_key
+class SessionBase:
+    def _get_new_session_key(self): ...
+---
+[T2] django/core/exceptions.py | django.core.exceptions.ImproperlyConfigured
+class ImproperlyConfigured(Exception):
+    ...
+---
+[T2] django/core/management/base.py | django.core.management.base
+# module: django.core.management.base
+class CommandError(Exception):
+class SystemCheckError(CommandError):
+class CommandParser(ArgumentParser):
+def handle_default_options(options): ...
+def no_translations(handle_func): ...
+class DjangoHelpFormatter(HelpFormatter):
+class OutputWrapper(TextIOBase):
+class BaseCommand:
+class AppCommand(BaseCommand):
+class LabelCommand(BaseCommand):
+---
+[T2] django/core/management/base.py | django.core.management.base.DjangoHelpFormatter
+class DjangoHelpFormatter(HelpFormatter):
+    def _reordered_actions(self, actions): ...
+    def add_usage(self, usage, actions, *args, **kwargs): ...
+    def add_arguments(self, actions): ...
+---
+[T3] django/core/management/base.py L107-L111 | django.core.management.base.DjangoHelpFormatter._reordered_actions
+def _reordered_actions(self, actions):
+        return sorted(
+            actions,
+            key=lambda a: set(a.option_strings) & self.show_last != set()
+        )
+---
+[T3] django/core/management/base.py L113-L114 | django.core.management.base.DjangoHelpFormatter.add_usage
+def add_usage(self, usage, actions, *args, **kwargs):
+        super().add_usage(usage, self._reordered_actions(actions), *args, **kwargs)
+---
+[T3] django/core/management/base.py L116-L117 | django.core.management.base.DjangoHelpFormatter.add_arguments
+def add_arguments(self, actions):
+        super().add_arguments(self._reordered_actions(actions))
+---
+[T3] django/db/backends/mysql/__init__.py L1-L1 | django.db.backends.mysql
+
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation
+# module: django.db.backends.oracle.creation
+class DatabaseCreation(BaseDatabaseCreation):
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._create_test_db
+class DatabaseCreation(BaseDatabaseCreation):
+    def _create_test_db(self, verbosity=1, autoclobber=False, keepdb=False): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._destroy_test_db
+class DatabaseCreation(BaseDatabaseCreation):
+    def _destroy_test_db(self, test_database_name, verbosity=1): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._test_database_name
+class DatabaseCreation(BaseDatabaseCreation):
+    def _test_database_name(self): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._test_database_user
+class DatabaseCreation(BaseDatabaseCreation):
+    def _test_database_user(self): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._test_database_passwd
+class DatabaseCreation(BaseDatabaseCreation):
+    def _test_database_passwd(self): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._test_database_tblspace
+class DatabaseCreation(BaseDatabaseCreation):
+    def _test_database_tblspace(self): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._test_database_tblspace_tmp
+class DatabaseCreation(BaseDatabaseCreation):
+    def _test_database_tblspace_tmp(self): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._test_database_tblspace_size
+class DatabaseCreation(BaseDatabaseCreation):
+    def _test_database_tblspace_size(self): ...
+---
+[T2] django/db/backends/oracle/creation.py | django.db.backends.oracle.creation.DatabaseCreation._test_database_tblspace_extsize
+class DatabaseCreation(BaseDatabaseCreation):
+    def _test_database_tblspace_extsize(self): ...
+---
+[T2] django/template/backends/base.py | django.template.backends.base.import:from django.core.exceptions import (
+    ImproperlyConfigured, SuspiciousFileOperation,
+)
+from django.core.exceptions import (
+    ImproperlyConfigured, SuspiciousFileOperation,
+)
+---
+[T2] django/template/backends/base.py | django.template.backends.base.import:from django.template.utils import get_app_template_dirs
+from django.template.utils import get_app_template_dirs
+---
+[T2] django/template/backends/base.py | django.template.backends.base.import:from django.utils._os import safe_join
+from django.utils._os import safe_join
+---
+[T2] django/template/backends/base.py | django.template.backends.base.import:from django.utils.functional import cached_property
+from django.utils.functional import cached_property
+---
+[T2] django/template/backends/base.py | django.template.backends.base.BaseEngine
+class BaseEngine:
+
+    # Core methods: engines have to provide their own implementation
+    #               (except for from_string which is optional).:
+    def __init__(self, params): ...
+    @property
+        def app_dirname(self): ...
+    def from_string(self, template_code): ...
+    def get_template(self, template_name): ...
+    @cached_property
+        def template_dirs(self): ...
+    def iter_template_filenames(self, template_name): ...
+---
+[T3] django/template/backends/base.py L14-L26 | django.template.backends.base.BaseEngine.__init__
+def __init__(self, params):
+        """
+        Initialize the template engine.
+
+        `params` is a dict of configuration settings.
+        """
+        params = params.copy()
+        self.name = params.pop('NAME')
+        self.dirs = list(params.pop('DIRS'))
+        self.app_dirs = params.pop('APP_DIRS')
+        if params:
+            raise ImproperlyConfigured(
+                "Unknown parameters: {}".format(", ".join(params)))
+---
+[T3] django/template/backends/base.py L28-L32 | django.template.backends.base.BaseEngine.app_dirname
+@property
+    def app_dirname(self):
+        raise ImproperlyConfigured(
+            "{} doesn't support loading templates from installed "
+            "applications.".format(self.__class__.__name__))
+---
+[T3] django/template/backends/base.py L34-L42 | django.template.backends.base.BaseEngine.from_string
+def from_string(self, template_code):
+        """
+        Create and return a template for the given source code.
+
+        This method is optional.
+        """
+        raise NotImplementedError(
+            "subclasses of BaseEngine should provide "
+            "a from_string() method")
+---
+[T3] django/template/backends/base.py L44-L52 | django.template.backends.base.BaseEngine.get_template
+def get_template(self, template_name):
+        """
+        Load and return a template for the given name.
+
+        Raise TemplateDoesNotExist if no such template exists.
+        """
+        raise NotImplementedError(
+            "subclasses of BaseEngine must provide "
+            "a get_template() method")
+---
+[T2] django/template/backends/base.py | django.template.backends.base.BaseEngine.template_dirs
+class BaseEngine:
+
+    # Core methods: engines have to provide their own implementation
+    #               (except for from_string which is optional).:
+    @cached_property
+    def template_dirs(self): ...
+---
+[T2] django/template/backends/base.py | django.template.backends.base.BaseEngine.iter_template_filenames
+class BaseEngine:
+
+    # Core methods: engines have to provide their own implementation
+    #               (except for from_string which is optional).:
+    def iter_template_filenames(self, template_name): ...
+---
+[T2] django/template/backends/django.py | django.template.backends.django.reraise
+def reraise(exc, backend): ...
+---
+[T2] tests/auth_tests/test_validators.py | tests.auth_tests.test_validators.MinimumLengthValidatorTest
+class MinimumLengthValidatorTest(SimpleTestCase):
+    def test_validate(self): ...
+    def test_help_text(self): ...
+---
+[T3] tests/backends/mysql/__init__.py L1-L1 | tests.backends.mysql
+
+---
+[T2] tests/backends/oracle/test_creation.py | tests.backends.oracle.test_creation.DatabaseCreationTests
+@unittest.skipUnless(connection.vendor == 'oracle', 'Oracle tests')
+@mock.patch.object(DatabaseCreation, '_maindb_connection', return_value=connection)
+@mock.patch('sys.stdout', new_callable=StringIO)
+@mock.patch('sys.stderr', new_callable=StringIO)
+class DatabaseCreationTests(TestCase):
+    def _execute_raise_user_already_exists(self, cursor, statements, parameters, verbosity, allow_quiet_fail=False):
+            # Raise "user already exists" only in test user creation: ...
+    def _execute_raise_tablespace_already_exists(
+            self, cursor, statements, parameters, verbosity, allow_quiet_fail=False
+        ): ...
+    def _execute_raise_insufficient_privileges(
+            self, cursor, statements, parameters, verbosity, allow_quiet_fail=False
+        ): ...
+    def _test_database_passwd(self):
+            # Mocked to avoid test user password changed: ...
+    def patch_execute_statements(self, execute_statements): ...
+    @mock.patch.object(DatabaseCreation, '_test_user_create', return_value=False)
+        def test_create_test_db(self, *mocked_objects): ...
+    @mock.patch.object(DatabaseCreation, '_test_database_create', return_value=False)
+        def test_create_test_user(self, *mocked_objects): ...
+    def test_oracle_managed_files(self, *mocked_objects): ...
+---
+[T3] tests/backends/oracle/test_creation.py L31-L33 | tests.backends.oracle.test_creation.DatabaseCreationTests._test_database_passwd
+def _test_database_passwd(self):
+        # Mocked to avoid test user password changed
+        return connection.settings_dict['SAVED_PASSWORD']
+---
+[T3] tests/backends/oracle/test_creation.py L35-L36 | tests.backends.oracle.test_creation.DatabaseCreationTests.patch_execute_statements
+def patch_execute_statements(self, execute_statements):
+        return mock.patch.object(DatabaseCreation, '_execute_statements', execute_statements)
+---
+[T2] tests/i18n/tests.py | tests.i18n.tests.MiscTests.test_support_for_deprecated_chinese_language_codes
+class MiscTests(SimpleTestCase):
+    @override_settings(
+        LANGUAGES=[
+            ('en', 'English'),
+            ('zh-hans', 'Simplified Chinese'),
+            ('zh-hant', 'Traditional Chinese'),
+        ]
+    )
+    def test_support_for_deprecated_chinese_language_codes(self): ...
+---
+# Preserved Dependencies
+EDGE sym_0950a0a2093867b9 --contains[EXTRACTED]--> sym_82cbf28e5e26ee3a @L14
+EDGE sym_0950a0a2093867b9 --contains[EXTRACTED]--> sym_952e81529f9cebc0 @L68
+EDGE sym_0950a0a2093867b9 --contains[EXTRACTED]--> sym_c75816b926f961be @L34
+EDGE sym_0950a0a2093867b9 --contains[EXTRACTED]--> sym_ed355c6d6041f0c0 @L28
+EDGE sym_0950a0a2093867b9 --contains[EXTRACTED]--> sym_f57f9eedb8247fe6 @L44
+EDGE sym_0950a0a2093867b9 --contains[EXTRACTED]--> sym_f6f117e46c8eb2ca @L57
+EDGE sym_0b56375cf9b7e144 --imports[EXTRACTED]--> sym_ab02ad0de949947f @L7
+EDGE sym_46741e5d5b55b4ac --contains[EXTRACTED]--> sym_ab02ad0de949947f @L14
+EDGE sym_5864d3195f96b2cd --contains[EXTRACTED]--> sym_410bc4640be10690 @L95
+EDGE sym_628d39ce1c2ce505 --contains[EXTRACTED]--> sym_ade155d0947408e2 @L107
+EDGE sym_628d39ce1c2ce505 --contains[EXTRACTED]--> sym_db8157fae012716b @L116
+EDGE sym_628d39ce1c2ce505 --contains[EXTRACTED]--> sym_df376799e1318528 @L113
+EDGE sym_65bff71e4e33c5c5 --contains[EXTRACTED]--> sym_628d39ce1c2ce505 @L97
+EDGE sym_65bff71e4e33c5c5 --imports[EXTRACTED]--> sym_6789716997682f04 @L13
+EDGE sym_82cbf28e5e26ee3a --calls[EXTRACTED]--> sym_6789716997682f04 @L25
+EDGE sym_ab02ad0de949947f --contains[EXTRACTED]--> sym_24ba12d419498b6b @L79
+EDGE sym_ab02ad0de949947f --contains[EXTRACTED]--> sym_6fa4f3c75f8aaa19 @L20
+EDGE sym_ab02ad0de949947f --contains[EXTRACTED]--> sym_7b60fca353a11014 @L28
+EDGE sym_ab02ad0de949947f --contains[EXTRACTED]--> sym_92dce434036de2c8 @L32
+EDGE sym_ab02ad0de949947f --contains[EXTRACTED]--> sym_ab527dd74d78af0e @L36
+EDGE sym_ab02ad0de949947f --contains[EXTRACTED]--> sym_df22f697bfe1dcff @L24
+EDGE sym_c82d0bcf9617ff61 --contains[EXTRACTED]--> sym_26102cab31baa231 @L31
+EDGE sym_c82d0bcf9617ff61 --contains[EXTRACTED]--> sym_3fff880c3be84d8a @L35
+EDGE sym_db8157fae012716b --calls[EXTRACTED]--> sym_ade155d0947408e2 @L117
+EDGE sym_df376799e1318528 --calls[EXTRACTED]--> sym_ade155d0947408e2 @L114
+EDGE sym_ed355c6d6041f0c0 --calls[EXTRACTED]--> sym_6789716997682f04 @L30

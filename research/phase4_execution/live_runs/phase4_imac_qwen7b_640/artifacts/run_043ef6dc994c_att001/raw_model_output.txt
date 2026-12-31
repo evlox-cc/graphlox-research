@@ -1,0 +1,30 @@
+```diff
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -123,6 +123,10 @@ class BaseDatabaseSchemaEditor:
+         if old_field.choices != new_field.choices:
+             return self._alter_column_choices_sql(model, old_field, new_field)
+ 
++        # SQLite does not require any SQL for adding/changing choices
++        if self.connection.vendor == 'sqlite':
++            return None
++
+         return self._alter_column_default_sql(model, old_field, new_field)
+ 
+     def _alter_column_choices_sql(self, model, old_field, new_field):
+diff --git a/django/db/migrations/operations/fields.py b/django/db/migrations/operations/fields.py
+--- a/django/db/migrations/operations/fields.py
++++ b/django/db/migrations/operations/fields.py
+@@ -123,6 +123,10 @@ class AlterField(FieldOperation):
+         if old_field.choices != new_field.choices:
+             return self._alter_column_choices_sql(model, old_field, new_field)
+ 
++        # SQLite does not require any SQL for adding/changing choices
++        if self.connection.vendor == 'sqlite':
++            return None
++
+         return self._alter_column_default_sql(model, old_field, new_field)
+ 
+     def _alter_column_choices_sql(self, model, old_field, new_field):
+```

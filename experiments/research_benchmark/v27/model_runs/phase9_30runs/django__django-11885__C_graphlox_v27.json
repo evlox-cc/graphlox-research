@@ -1,0 +1,54 @@
+{
+  "classification": "patch_application_failure",
+  "condition": "C_graphlox_v27",
+  "context_tokens": 1983,
+  "eval_count": 164,
+  "eval_duration_ms": 26156.23,
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -126,6 +126,10 @@ class Collector:  # enclosing class\n         \"\"\"\n         if from_field and from_field.remote_field.on_delete is not CASCADE:\n             return False\n+        if hasattr(objs, '_meta'):\n+            model = type(objs)\n+        elif hasattr(objs, 'model') and hasattr(objs, '_raw_delete'):\n+            model = objs.model\n         if self._has_signal_listeners(model):\n             return False\n         # The use of from_field comes from the need to avoid cascade back to\n",
+  "model": "qwen2.5-coder:7b",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0
+  },
+  "patch_application": {
+    "applied": false,
+    "apply_exit_code": null,
+    "apply_stderr": "",
+    "check_exit_code": 1,
+    "check_stderr": "error: patch failed: django/db/models/deletion.py:126\nerror: django/db/models/deletion.py: patch does not apply",
+    "modified_files": []
+  },
+  "patch_extracted": true,
+  "patch_valid": true,
+  "prompt_eval_count": 2693,
+  "prompt_eval_duration_ms": 48882.34,
+  "raw_response": "```diff\ndiff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -126,6 +126,10 @@ class Collector:  # enclosing class\n         \"\"\"\n         if from_field and from_field.remote_field.on_delete is not CASCADE:\n             return False\n+        if hasattr(objs, '_meta'):\n+            model = type(objs)\n+        elif hasattr(objs, 'model') and hasattr(objs, '_raw_delete'):\n+            model = objs.model\n         if self._has_signal_listeners(model):\n             return False\n         # The use of from_field comes from the need to avoid cascade back to\n```",
+  "retrieval_summary": {
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "index_ms": 16873.76,
+    "query_ms": 424.91,
+    "selected_files": [
+      "django/db/models/deletion.py",
+      "django/db/models/fields/related.py"
+    ],
+    "symbol_recall": 0.625,
+    "token_budget": 2000,
+    "tokens_used": 1983
+  },
+  "run_id": "django__django-11885__C_graphlox_v27__1798379562",
+  "task_id": "django__django-11885",
+  "test_result": {
+    "executed": false,
+    "passed": false
+  },
+  "timestamp_utc": "2026-12-27T13:53:59.442162+00:00",
+  "total_duration_ms": 75133.92,
+  "validation_errors": [],
+  "wall_elapsed_s": 75.14
+}

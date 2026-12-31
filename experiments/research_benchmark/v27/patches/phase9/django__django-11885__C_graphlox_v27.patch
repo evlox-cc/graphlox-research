@@ -1,0 +1,14 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -126,6 +126,10 @@ class Collector:  # enclosing class
+         """
+         if from_field and from_field.remote_field.on_delete is not CASCADE:
+             return False
++        if hasattr(objs, '_meta'):
++            model = type(objs)
++        elif hasattr(objs, 'model') and hasattr(objs, '_raw_delete'):
++            model = objs.model
+         if self._has_signal_listeners(model):
+             return False
+         # The use of from_field comes from the need to avoid cascade back to

@@ -1,0 +1,291 @@
+# GraphLox Selected Context | repo=repo_07178d0f73118bc7
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: body_mass_mg (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mpl.rcParams['axes.formatter.offset_threshold'] (not found in graph)]
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: mpl.rcParams['axes.formatter.useoffset'] (not found in graph)]
+---
+[T2] doc/sphinxext/tutorial_builder.py | doc.sphinxext.tutorial_builder
+# module: doc.sphinxext.tutorial_builder
+def main(app): ...
+def write_thumbnail(svg_path, page): ...
+def introduction(): ...
+def function_overview(): ...
+def data_structure(): ...
+def error_bars(): ...
+def properties(): ...
+def objects_interface(): ...
+def relational(): ...
+def distributions(): ...
+def categorical(): ...
+def regression(): ...
+def axis_grids(): ...
+def aesthetics(): ...
+def color_palettes(): ...
+def setup(app): ...
+---
+[T3] doc/sphinxext/tutorial_builder.py L8-L8 | doc.sphinxext.tutorial_builder.import:import matplotlib as mpl
+import matplotlib as mpl
+---
+[T3] doc/sphinxext/tutorial_builder.py L10-L10 | doc.sphinxext.tutorial_builder.import:import seaborn.objects as so
+import seaborn.objects as so
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.theme_context
+@contextmanager
+def theme_context(params: dict[str, Any]) -> Generator: ...
+---
+[T1] seaborn/_core/plot.py L862-L1670 | class seaborn._core.plot.Plotter: class Plotter:
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter._repr_png_
+class Plotter:
+    def _repr_png_(self) -> tuple[bytes, dict[str, float]]:
+
+        # TODO better to do this through a Jupyter hook? e.g.
+        # ipy = IPython.core.formatters.get_ipython()
+        # fmt = ipy.display_formatter.formatters["text/html"]
+        # fmt.for_type(Plot, ...)
+        # Would like to have a svg option too, not sure how to make that flexible
+
+        # TODO use matplotlib backend directly instead of going through savefig?
+
+        # TODO perhaps have self.show() flip a switch to disable this, so that
+        # user does not end up with two versions of the figure in the output
+
+        # TODO use bbox_inches="tight" like the inline backend?
+        # pro: better results,  con: (sometimes) confusing results
+        # Better solution would be to default (with option to change)
+        # to using constrained/tight layout.
+
+        # TODO need to decide what the right default behavior here is:
+        # - Use dpi=72 to match default InlineBackend figure size?
+        # - Accept a generic "scaling" somewhere and scale DPI from that,
+        #   either with 1x -> 72 or 1x -> 96 and the default scaling be .75?
+        # - Listen to rcParams? InlineBackend behavior makes that so complicated :(
+        # - Do we ever want to *not* use retina mode at this point?: ...
+---
+[T3] seaborn/_core/plot.py L934-L934 | seaborn._core.plot.Plotter._repr_png_.import:from PIL import Image
+from PIL import Image
+---
+[T2] seaborn/_core/plot.py | seaborn._core.plot.Plotter._generate_pairings
+class Plotter:
+    def _generate_pairings(
+        self, data: PlotData, pair_variables: dict,
+    ) -> Generator[
+        tuple[list[dict], DataFrame, dict[str, Scale]], None, None
+    ]:
+        # TODO retype return with subplot_spec or similar: ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._get_scale
+class Scale:
+    def _get_scale(self, name: str, forward: Callable, inverse: Callable): ...
+---
+[T3] seaborn/_core/scales.py L88-L93 | seaborn._core.scales.Scale._get_scale.InternalScale
+class InternalScale(mpl.scale.FuncScale):
+            def set_default_locators_and_formatters(self, axis):
+                axis.set_major_locator(major_locator)
+                if minor_locator is not None:
+                    axis.set_minor_locator(minor_locator)
+                axis.set_major_formatter(major_formatter)
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Scale._get_scale.InternalScale.set_default_locators_and_formatters
+class InternalScale(mpl.scale.FuncScale):
+    def set_default_locators_and_formatters(self, axis): ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Nominal._setup
+@dataclass
+class Nominal(Scale):
+    def _setup(
+        self, data: Series, prop: Property, axis: Axis | None = None,
+    ) -> Scale: ...
+---
+[T2] seaborn/_core/scales.py | seaborn._core.scales.Nominal._setup.CatScale
+class CatScale(mpl.scale.LinearScale):
+    def set_default_locators_and_formatters(self, axis): ...
+---
+[T3] seaborn/_core/scales.py L185-L190 | seaborn._core.scales.Nominal._setup.CatScale.set_default_locators_and_formatters
+def set_default_locators_and_formatters(self, axis):
+                ...
+                # axis.set_major_locator(major_locator)
+                # if minor_locator is not None:
+                #     axis.set_minor_locator(minor_locator)
+                # axis.set_major_formatter(major_formatter)
+---
+[T1] seaborn/distributions.py L1-L2547 | module seaborn.distributions
+---
+[T2] seaborn/objects.py | seaborn.objects
+# module: seaborn.objects
+---
+[T3] seaborn/objects.py L29-L29 | seaborn.objects.import:from seaborn._core.plot import Plot
+from seaborn._core.plot import Plot
+---
+[T3] seaborn/objects.py L31-L31 | seaborn.objects.import:from seaborn._marks.base import Mark
+from seaborn._marks.base import Mark
+---
+[T3] seaborn/objects.py L32-L32 | seaborn.objects.import:from seaborn._marks.area import Area, Band
+from seaborn._marks.area import Area, Band
+---
+[T3] seaborn/objects.py L33-L33 | seaborn.objects.import:from seaborn._marks.bar import Bar, Bars
+from seaborn._marks.bar import Bar, Bars
+---
+[T3] seaborn/objects.py L34-L34 | seaborn.objects.import:from seaborn._marks.dot import Dot, Dots
+from seaborn._marks.dot import Dot, Dots
+---
+[T3] seaborn/objects.py L36-L36 | seaborn.objects.import:from seaborn._marks.text import Text
+from seaborn._marks.text import Text
+---
+[T3] seaborn/objects.py L38-L38 | seaborn.objects.import:from seaborn._stats.base import Stat
+from seaborn._stats.base import Stat
+---
+[T3] seaborn/objects.py L39-L39 | seaborn.objects.import:from seaborn._stats.aggregation import Agg, Est
+from seaborn._stats.aggregation import Agg, Est
+---
+[T3] seaborn/objects.py L40-L40 | seaborn.objects.import:from seaborn._stats.counting import Count, Hist
+from seaborn._stats.counting import Count, Hist
+---
+[T3] seaborn/objects.py L41-L41 | seaborn.objects.import:from seaborn._stats.density import KDE
+from seaborn._stats.density import KDE
+---
+[T3] seaborn/objects.py L42-L42 | seaborn.objects.import:from seaborn._stats.order import Perc
+from seaborn._stats.order import Perc
+---
+[T3] seaborn/objects.py L43-L43 | seaborn.objects.import:from seaborn._stats.regression import PolyFit
+from seaborn._stats.regression import PolyFit
+---
+[T3] seaborn/objects.py L45-L45 | seaborn.objects.import:from seaborn._core.moves import Dodge, Jitter, Norm, Shift, Stack, Move
+from seaborn._core.moves import Dodge, Jitter, Norm, Shift, Stack, Move
+---
+[T3] seaborn/objects.py L47-L47 | seaborn.objects.import:from seaborn._core.scales import Nominal, Continuous, Temporal, Scale
+from seaborn._core.scales import Nominal, Continuous, Temporal, Scale
+---
+[T1] seaborn/rcmod.py L1-L535 | module seaborn.rcmod
+---
+[T1] seaborn/regression.py L70-L426 | class seaborn.regression._RegressionPlotter: class _RegressionPlotter(_LinearPlotter):
+---
+[T2] seaborn/regression.py | seaborn.regression._RegressionPlotter.scatterplot
+class _RegressionPlotter(_LinearPlotter):
+    def scatterplot(self, ax, kws): ...
+---
+[T2] seaborn/relational.py | seaborn.relational._ScatterPlotter
+class _ScatterPlotter(_RelationalPlotter):
+    def __init__(self, *, data=None, variables={}, legend=None):
+    
+            # TODO this is messy, we want the mapping to be agnostic about
+            # the kind of plot to draw, but for the time being we need to set
+            # this information so the SizeMapping can use it: ...
+    def plot(self, ax, kws):
+    
+            # --- Determine the visual attributes of the plot: ...
+---
+[T3] seaborn/relational.py L529-L540 | seaborn.relational._ScatterPlotter.__init__
+def __init__(self, *, data=None, variables={}, legend=None):
+
+        # TODO this is messy, we want the mapping to be agnostic about
+        # the kind of plot to draw, but for the time being we need to set
+        # this information so the SizeMapping can use it
+        self._default_size_range = (
+            np.r_[.5, 2] * np.square(mpl.rcParams["lines.markersize"])
+        )
+
+        super().__init__(data=data, variables=variables)
+
+        self.legend = legend
+---
+[T2] seaborn/relational.py | seaborn.relational.scatterplot
+def scatterplot(
+    data=None, *,
+    x=None, y=None, hue=None, size=None, style=None,
+    palette=None, hue_order=None, hue_norm=None,
+    sizes=None, size_order=None, size_norm=None,
+    markers=True, style_order=None, legend="auto", ax=None,
+    **kwargs
+): ...
+---
+[T1] seaborn/utils.py L1-L873 | module seaborn.utils
+---
+[T2] tests/test_objects.py | tests.test_objects
+# module: tests.test_objects
+def test_objects_namespace(): ...
+---
+[T3] tests/test_objects.py L1-L1 | tests.test_objects.import:import seaborn.objects
+import seaborn.objects
+---
+[T3] tests/test_objects.py L2-L2 | tests.test_objects.import:from seaborn._core.plot import Plot
+from seaborn._core.plot import Plot
+---
+[T3] tests/test_objects.py L3-L3 | tests.test_objects.import:from seaborn._core.moves import Move
+from seaborn._core.moves import Move
+---
+[T3] tests/test_objects.py L4-L4 | tests.test_objects.import:from seaborn._core.scales import Scale
+from seaborn._core.scales import Scale
+---
+[T3] tests/test_objects.py L5-L5 | tests.test_objects.import:from seaborn._marks.base import Mark
+from seaborn._marks.base import Mark
+---
+[T3] tests/test_objects.py L6-L6 | tests.test_objects.import:from seaborn._stats.base import Stat
+from seaborn._stats.base import Stat
+---
+[T2] tests/test_rcmod.py | tests.test_rcmod.import:import matplotlib as mpl
+import matplotlib as mpl
+---
+[T2] tests/test_rcmod.py | tests.test_rcmod.RCParamFixtures.reset_params
+class RCParamFixtures:
+    @pytest.fixture(autouse=True)
+    def reset_params(self): ...
+---
+[T2] tests/test_rcmod.py | tests.test_rcmod.RCParamFixtures.flatten_list
+class RCParamFixtures:
+    def flatten_list(self, orig_list): ...
+---
+[T2] tests/test_rcmod.py | tests.test_rcmod.RCParamFixtures.assert_rc_params
+class RCParamFixtures:
+    def assert_rc_params(self, params): ...
+---
+[T2] tests/test_rcmod.py | tests.test_rcmod.RCParamFixtures.assert_rc_params_equal
+class RCParamFixtures:
+    def assert_rc_params_equal(self, params1, params2): ...
+---
+[T2] tests/test_rcmod.py | tests.test_rcmod.TestAxesStyle.test_set_with_palette
+class TestAxesStyle(RCParamFixtures):
+    def test_set_with_palette(self): ...
+---
+[T2] tests/test_rcmod.py | tests.test_rcmod.TestPalette
+class TestPalette(RCParamFixtures):
+    def test_set_palette(self): ...
+---
+# Preserved Dependencies
+EDGE sym_0a8fd90b46b92fdd --contains[EXTRACTED]--> sym_f141c4e17e3f4720 @L376
+EDGE sym_11cbb1c30fd8947b --contains[EXTRACTED]--> sym_1e9aeff1de643e6d @L4
+EDGE sym_11cbb1c30fd8947b --contains[EXTRACTED]--> sym_416c63ab923b861b @L3
+EDGE sym_11cbb1c30fd8947b --contains[EXTRACTED]--> sym_4e1083a98fa13520 @L5
+EDGE sym_11cbb1c30fd8947b --contains[EXTRACTED]--> sym_9b530b459e8d5249 @L6
+EDGE sym_11cbb1c30fd8947b --contains[EXTRACTED]--> sym_a630ec7527d6e912 @L1
+EDGE sym_11cbb1c30fd8947b --contains[EXTRACTED]--> sym_daa837927ec79ba5 @L2
+EDGE sym_11cbb1c30fd8947b --imports[EXTRACTED]--> sym_db9bedf6c757b869 @L1
+EDGE sym_130fed6a7bc98f34 --contains[EXTRACTED]--> sym_8c31c1fafa9edef2 @L182
+EDGE sym_2b8828a4172aba10 --contains[EXTRACTED]--> sym_9a533dfecc12d791 @L1401
+EDGE sym_2b8828a4172aba10 --contains[EXTRACTED]--> sym_aa234057dfd29864 @L909
+EDGE sym_38ffb9b019f65ec8 --contains[EXTRACTED]--> sym_546c3f248a3d0627 @L8
+EDGE sym_38ffb9b019f65ec8 --contains[EXTRACTED]--> sym_5f294c9d2300cd50 @L10
+EDGE sym_38ffb9b019f65ec8 --imports[EXTRACTED]--> sym_db9bedf6c757b869 @L10
+EDGE sym_64925f2777b5681c --calls[EXTRACTED]--> sym_86c87563fd6581bd @L742
+EDGE sym_86c87563fd6581bd --contains[EXTRACTED]--> sym_36b35e7db4475980 @L529
+EDGE sym_8c31c1fafa9edef2 --contains[EXTRACTED]--> sym_1da907caa4f22475 @L185
+EDGE sym_aa234057dfd29864 --contains[EXTRACTED]--> sym_5235fe2822a01143 @L934
+EDGE sym_aa234057dfd29864 --calls[EXTRACTED]--> sym_99e981ac9020c988 @L939
+EDGE sym_c4ce22677c3283f5 --contains[EXTRACTED]--> sym_0f8848738188c56f @L89
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_1472f75cc75dd499 @L41
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_26bffff33a675dc6 @L43
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_3cfdc99ca1decfe9 @L36
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_73a4a64d0ea0fd09 @L42
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_78fa1034486a1bd6 @L32
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_7b1f071f1e259caa @L33
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_831837f8e2250bc1 @L34
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_8996691e9e71ac36 @L31
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_a97c60b9d339d3a6 @L40
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_bdf80c794e745fd9 @L47
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_cc803957a7c0f8b7 @L45
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_efb62228bf3ab283 @L39
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_fde347d1f0131654 @L38
+EDGE sym_db9bedf6c757b869 --contains[EXTRACTED]--> sym_ff268d3a1b8a27e3 @L29
+EDGE sym_e1ef9d68ddf7a1de --contains[EXTRACTED]--> sym_c4ce22677c3283f5 @L88

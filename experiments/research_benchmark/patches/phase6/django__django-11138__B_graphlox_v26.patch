@@ -1,0 +1,21 @@
+diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py
+--- a/django/db/backends/mysql/operations.py
++++ b/django/db/backends/mysql/operations.py
+@@ -46,7 +46,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+     def date_trunc_sql(self, lookup_type, field_name):
+         return "DATE(%s)" % field_name
+ 
+-    def convert_values(self, value, field):
++    def convert_values(self, value, field, connection):
+         if isinstance(field, models.DateTimeField):
+             if value is None:
+                 return None
+@@ -54,7 +54,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+                 return value
+             if connection.settings_dict['TIME_ZONE'] != 'UTC':
+                 value = value.astimezone(pytz.timezone(connection.settings_dict['TIME_ZONE']))
+-        return value
++        return value.astimezone(pytz.timezone(connection.settings_dict['TIME_ZONE']))
+ 
+     def date_extract_sql(self, lookup_type, field_name):
+         return "EXTRACT(%s FROM %s)" % (lookup_type, field_name)

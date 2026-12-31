@@ -1,0 +1,71 @@
+diff --git a/sklearn/linear_model/ridge.py b/sklearn/linear_model/ridge.py
+--- a/sklearn/linear_model/ridge.py
++++ b/sklearn/linear_model/ridge.py
+@@ -1331,12 +1331,21 @@
+     For multi-class classification, n_class classifiers are trained in
+     a one-versus-all approach. Concretely, this is implemented by taking
+     advantage of the multi-variate response support in Ridge.
++
++    The constructor also accepts ``store_cv_values`` (boolean, default=False).
++    If True, the cross-validation values for each alpha are stored in the
++    ``cv_values_`` attribute, of shape [n_samples, n_targets, n_alphas], where
++    n_targets is 1 for binary classification and n_classes for multiclass.
++    This is only compatible with ``cv=None``. The values are computed on the
++    {-1, 1} binarized targets: they are squared errors if ``scoring`` is None,
++    and predictions otherwise.
+     """
+     def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,
+-                 normalize=False, scoring=None, cv=None, class_weight=None):
++                 normalize=False, scoring=None, cv=None, class_weight=None,
++                 store_cv_values=False):
+         super(RidgeClassifierCV, self).__init__(
+             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,
+-            scoring=scoring, cv=cv)
++            scoring=scoring, cv=cv, store_cv_values=store_cv_values)
+         self.class_weight = class_weight
+ 
+     def fit(self, X, y, sample_weight=None):
+diff --git a/sklearn/linear_model/tests/test_ridge.py b/sklearn/linear_model/tests/test_ridge.py
+--- a/sklearn/linear_model/tests/test_ridge.py
++++ b/sklearn/linear_model/tests/test_ridge.py
+@@ -9,6 +9,7 @@
+ from sklearn.utils.testing import assert_equal
+ from sklearn.utils.testing import assert_array_equal
+ from sklearn.utils.testing import assert_greater
++from sklearn.utils.testing import assert_raises
+ from sklearn.utils.testing import assert_raises
+ from sklearn.utils.testing import assert_raise_message
+ from sklearn.utils.testing import ignore_warnings
+@@ -598,6 +599,32 @@
+     assert_equal(r.cv_values_.shape, (n_samples, n_responses, n_alphas))
+ 
+ 
++def test_ridgeclassifiercv_store_cv_values():
++    rng = np.random.RandomState(42)
++
++    n_samples = 8
++    n_features = 5
++    x = rng.randn(n_samples, n_features)
++    alphas = [1e-1, 1e0, 1e1]
++    n_alphas = len(alphas)
++
++    r = RidgeClassifierCV(alphas=alphas, store_cv_values=True)
++
++    # binary classification
++    y = np.array([0, 1, 0, 1, 0, 1, 0, 1])
++    r.fit(x, y)
++    assert_equal(r.cv_values_.shape, (n_samples, 1, n_alphas))
++
++    # multiclass classification
++    y = np.array([0, 1, 2, 0, 1, 2, 0, 1])
++    r.fit(x, y)
++    assert_equal(r.cv_values_.shape, (n_samples, 3, n_alphas))
++
++    # store_cv_values is incompatible with an explicit cv
++    r = RidgeClassifierCV(alphas=alphas, cv=3, store_cv_values=True)
++    assert_raises(ValueError, r.fit, x, y)
++
++
+ def test_ridgecv_sample_weight():
+     rng = np.random.RandomState(0)
+     alphas = (0.1, 1.0, 10.0)

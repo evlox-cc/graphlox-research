@@ -1,0 +1,104 @@
+# Repository: pytest-dev/pytest
+# Task ID: pytest-dev__pytest-5840
+
+## Issue Description
+5.1.2 ImportError while loading conftest (windows import folder casing issues)
+5.1.1 works fine. after upgrade to 5.1.2, the path was converted to lower case
+```
+Installing collected packages: pytest
+  Found existing installation: pytest 5.1.1
+    Uninstalling pytest-5.1.1:
+      Successfully uninstalled pytest-5.1.1
+Successfully installed pytest-5.1.2
+PS C:\Azure\KMS\ComponentTest\Python> pytest --collect-only .\PIsys -m smoke
+ImportError while loading conftest 'c:\azure\kms\componenttest\python\pisys\conftest.py'.
+ModuleNotFoundError: No module named 'python'
+PS C:\Azure\KMS\ComponentTest\Python>
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_fc46b8f292620415
+---
+[UNRESOLVED_SYMBOL_MENTION: ComponentTest]
+---
+[UNRESOLVED_SYMBOL_MENTION: ModuleNotFoundError]
+---
+[T2] doc/en/example/nonpython/conftest.py | doc.en.example.nonpython.conftest.import:import pytest
+import pytest
+---
+[T3] doc/en/example/nonpython/conftest.py L5-L7 | doc.en.example.nonpython.conftest.pytest_collect_file
+def pytest_collect_file(parent, path):
+    if path.ext == ".yaml" and path.basename.startswith("test"):
+        return YamlFile(path, parent)
+---
+[T3] doc/en/example/nonpython/conftest.py L10-L16 | doc.en.example.nonpython.conftest.YamlFile
+class YamlFile(pytest.File):
+    def collect(self):
+        import yaml  # we need a yaml parser, e.g. PyYAML
+
+        raw = yaml.safe_load(self.fspath.open())
+        for name, spec in sorted(raw.items()):
+            yield YamlItem(name, self, spec)
+---
+[T3] doc/en/example/nonpython/conftest.py L45-L46 | doc.en.example.nonpython.conftest.YamlException
+class YamlException(Exception):
+    """ custom exception for error reporting. """
+---
+[T2] doc/en/example/py2py3/conftest.py | doc.en.example.py2py3.conftest.import:import sys
+import sys
+---
+[T2] doc/en/example/py2py3/conftest.py | doc.en.example.py2py3.conftest.import:import pytest
+import pytest
+---
+[T3] doc/en/example/py2py3/conftest.py L8-L10 | doc.en.example.py2py3.conftest.DummyCollector
+class DummyCollector(pytest.collect.File):
+    def collect(self):
+        return []
+---
+[T3] doc/en/example/py2py3/conftest.py L13-L16 | doc.en.example.py2py3.conftest.pytest_pycollect_makemodule
+def pytest_pycollect_makemodule(path, parent):
+    bn = path.basename
+    if "py3" in bn and not py3 or ("py2" in bn and py3):
+        return DummyCollector(path, parent=parent)
+---
+[T2] src/pytest.py | src.pytest
+# module: src.pytest
+---
+[T3] testing/example_scripts/collect/package_infinite_recursion/conftest.py L1-L2 | testing.example_scripts.collect.package_infinite_recursion.conftest.pytest_ignore_collect
+def pytest_ignore_collect(path):
+    return False
+---
+[T2] testing/example_scripts/fixtures/custom_item/conftest.py | testing.example_scripts.fixtures.custom_item.conftest.import:import pytest
+import pytest
+---
+[T3] testing/example_scripts/fixtures/custom_item/conftest.py L4-L6 | testing.example_scripts.fixtures.custom_item.conftest.CustomItem
+class CustomItem(pytest.Item, pytest.File):
+    def runtest(self):
+        pass
+---
+[T3] testing/example_scripts/fixtures/custom_item/conftest.py L9-L10 | testing.example_scripts.fixtures.custom_item.conftest.pytest_collect_file
+def pytest_collect_file(path, parent):
+    return CustomItem(path, parent)
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub1/conftest.py L4-L7 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub1.conftest.arg1
+@pytest.fixture
+def arg1(request):
+    with pytest.raises(Exception):
+        request.getfixturevalue("arg2")
+---
+[T3] testing/example_scripts/fixtures/fill_fixtures/test_conftest_funcargs_only_available_in_subdir/sub2/conftest.py L4-L6 | testing.example_scripts.fixtures.fill_fixtures.test_conftest_funcargs_only_available_in_subdir.sub2.conftest.arg2
+@pytest.fixture
+def arg2(request):
+    pytest.raises(Exception, request.getfixturevalue, "arg1")
+---
+[T2] testing/test_terminal.py | testing.test_terminal.TestTerminalFunctional
+class TestTerminalFunctional:
+    ...
+---
+# Preserved Dependencies
+EDGE sym_45e8229a31d4ff1a --calls[EXTRACTED]--> sym_3d0b4c3f41b4cfc3 @L10
+EDGE sym_def076904192ebca --calls[EXTRACTED]--> sym_2243ccda8f87ffc4 @L16
+EDGE sym_f77e34d277cb9e5d --calls[EXTRACTED]--> sym_7a30849e0f07372e @L7
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

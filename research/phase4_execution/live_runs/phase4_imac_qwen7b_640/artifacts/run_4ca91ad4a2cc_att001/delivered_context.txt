@@ -1,0 +1,244 @@
+# Repository: scikit-learn/scikit-learn
+# Task ID: scikit-learn__scikit-learn-12682
+
+## Issue Description
+`SparseCoder` doesn't expose `max_iter` for `Lasso`
+`SparseCoder` uses `Lasso` if the algorithm is set to `lasso_cd`. It sets some of the `Lasso`'s parameters, but not `max_iter`, and that by default is 1000. This results in a warning in `examples/decomposition/plot_sparse_coding.py` complaining that the estimator has not converged.
+
+I guess there should be a way for the user to specify other parameters of the estimator used in `SparseCoder` other than the ones provided in the `SparseCoder.__init__` right now.
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:from distutils.version import LooseVersion
+from distutils.version import LooseVersion
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCoder.fit
+class SparseCoder(BaseEstimator, SparseCodingMixin):
+    def fit(self, X, y=None): ...
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding
+# module: examples.decomposition.plot_sparse_coding
+def ricker_function(resolution, center, width): ...
+def ricker_matrix(width, resolution, n_components): ...
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
+---
+[T2] sklearn/covariance/graph_lasso_.py | sklearn.covariance.graph_lasso_.GraphicalLasso
+class GraphicalLasso(EmpiricalCovariance):
+    def __init__(self, alpha=.01, mode='cd', tol=1e-4, enet_tol=1e-4,
+                     max_iter=100, verbose=False, assume_centered=False): ...
+    def fit(self, X, y=None): ...
+---
+[T2] sklearn/covariance/__init__.py | sklearn.covariance
+# module: sklearn.covariance
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.LabelSpreading
+class LabelSpreading(BaseLabelPropagation):
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                     max_iter=30, tol=1e-3, n_jobs=None):
+    
+            # this one has different base parameters: ...
+    def _build_graph(self): ...
+---
+[T2] sklearn/covariance/graph_lasso_.py | sklearn.covariance.graph_lasso_.GraphicalLasso.__init__
+class GraphicalLasso(EmpiricalCovariance):
+    def __init__(self, alpha=.01, mode='cd', tol=1e-4, enet_tol=1e-4,
+                 max_iter=100, verbose=False, assume_centered=False): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCoder.__init__
+class SparseCoder(BaseEstimator, SparseCodingMixin):
+    def __init__(self, dictionary, transform_algorithm='omp',
+                 transform_n_nonzero_coefs=None, transform_alpha=None,
+                 split_sign=False, n_jobs=None, positive_code=False): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCodingMixin
+class SparseCodingMixin(TransformerMixin):
+    def _set_sparse_coding_params(self, n_components,
+                                      transform_algorithm='omp',
+                                      transform_n_nonzero_coefs=None,
+                                      transform_alpha=None, split_sign=False,
+                                      n_jobs=None, positive_code=False): ...
+    def transform(self, X): ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet.__init__
+class NonConformantEstimatorNoParamSet:
+    def __init__(self, you_should_set_this_=None): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning.SparseCoder
+class SparseCoder(BaseEstimator, SparseCodingMixin):
+    def __init__(self, dictionary, transform_algorithm='omp',
+                     transform_n_nonzero_coefs=None, transform_alpha=None,
+                     split_sign=False, n_jobs=None, positive_code=False): ...
+    def fit(self, X, y=None): ...
+---
+[T2] sklearn/covariance/graph_lasso_.py | sklearn.covariance.graph_lasso_.GraphicalLassoCV
+class GraphicalLassoCV(GraphicalLasso):
+    def __init__(self, alphas=4, n_refinements=4, cv=None, tol=1e-4,
+                     enet_tol=1e-4, max_iter=100, mode='cd', n_jobs=None,
+                     verbose=False, assume_centered=False): ...
+    def fit(self, X, y=None): ...
+---
+[T2] sklearn/decomposition/dict_learning.py | sklearn.decomposition.dict_learning
+# module: sklearn.decomposition.dict_learning
+def _check_positive_coding(method, positive): ...
+def _sparse_encode(X, dictionary, gram, cov=None, algorithm='lasso_lars',
+                   regularization=None, copy_cov=True,
+                   init=None, max_iter=1000, check_input=True, verbose=0,
+                   positive=False): ...
+def sparse_encode(X, dictionary, gram=None, cov=None, algorithm='lasso_lars',
+                  n_nonzero_coefs=None, alpha=None, copy_cov=True, init=None,
+                  max_iter=1000, n_jobs=None, check_input=True, verbose=0,
+                  positive=False): ...
+def _update_dict(dictionary, Y, code, verbose=False, return_r2=False,
+                 random_state=None, positive=False): ...
+def dict_learning(X, n_components, alpha, max_iter=100, tol=1e-8,
+                  method='lars', n_jobs=None, dict_init=None, code_init=None,
+                  callback=None, verbose=False, random_state=None,
+                  return_n_iter=False, positive_dict=False,
+                  positive_code=False): ...
+def dict_learning_online(X, n_components=2, alpha=1, n_iter=100,
+                         return_code=True, dict_init=None, callback=None,
+                         batch_size=3, verbose=False, shuffle=True,
+                         n_jobs=None, method='lars', iter_offset=0,
+                         random_state=None, return_inner_stats=False,
+                         inner_stats=None, return_n_iter=False,
+                         positive_dict=False, positive_code=False): ...
+class SparseCodingMixin(TransformerMixin):
+class SparseCoder(BaseEstimator, SparseCodingMixin):
+class DictionaryLearning(BaseEstimator, SparseCodingMixin):
+class MiniBatchDictionaryLearning(BaseEstimator, SparseCodingMixin):
+---
+[T2] sklearn/covariance/empirical_covariance_.py | sklearn.covariance.empirical_covariance_.EmpiricalCovariance
+class EmpiricalCovariance(BaseEstimator):
+    def __init__(self, store_precision=True, assume_centered=False): ...
+    def _set_covariance(self, covariance): ...
+    def get_precision(self): ...
+    def fit(self, X, y=None): ...
+    def score(self, X_test, y=None): ...
+    def error_norm(self, comp_cov, norm='frobenius', scaling=True,
+                       squared=True): ...
+    def mahalanobis(self, X): ...
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation.LabelSpreading.__init__
+class LabelSpreading(BaseLabelPropagation):
+    def __init__(self, kernel='rbf', gamma=20, n_neighbors=7, alpha=0.2,
+                 max_iter=30, tol=1e-3, n_jobs=None):
+
+        # this one has different base parameters: ...
+---
+[T2] sklearn/semi_supervised/tests/test_label_propagation.py | sklearn.semi_supervised.tests.test_label_propagation.test_convergence_warning
+def test_convergence_warning():
+    # This is a non-regression test for #5774: ...
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:import numpy as np
+import numpy as np
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init.NonConformantEstimatorNoParamSet
+class NonConformantEstimatorNoParamSet:
+    def __init__(self, you_should_set_this_=None): ...
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.ricker_matrix
+def ricker_matrix(width, resolution, n_components): ...
+---
+[T2] sklearn/utils/tests/test_estimator_checks.py | sklearn.utils.tests.test_estimator_checks.test_check_no_attributes_set_in_init
+def test_check_no_attributes_set_in_init(): ...
+---
+[T2] sklearn/decomposition/__init__.py | sklearn.decomposition
+# module: sklearn.decomposition
+---
+[T2] sklearn/base.py | sklearn.base.BaseEstimator
+class BaseEstimator:
+    @classmethod
+        def _get_param_names(cls): ...
+    def get_params(self, deep=True): ...
+    def set_params(self, **params): ...
+    def __repr__(self, N_CHAR_MAX=700):
+            # N_CHAR_MAX is the (approximate) maximum number of non-blank
+            # characters to render. We pass it as an optional parameter to ease
+            # the tests.: ...
+    def __getstate__(self): ...
+    def __setstate__(self, state): ...
+    def _get_tags(self): ...
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.ricker_function
+def ricker_function(resolution, center, width): ...
+---
+[T2] examples/semi_supervised/plot_label_propagation_versus_svm_iris.py | examples.semi_supervised.plot_label_propagation_versus_svm_iris
+# module: examples.semi_supervised.plot_label_propagation_versus_svm_iris
+---
+[T2] sklearn/semi_supervised/tests/test_label_propagation.py | sklearn.semi_supervised.tests.test_label_propagation.test_label_spreading_closed_form
+def test_label_spreading_closed_form(): ...
+---
+[T2] sklearn/semi_supervised/label_propagation.py | sklearn.semi_supervised.label_propagation
+# module: sklearn.semi_supervised.label_propagation
+class BaseLabelPropagation(BaseEstimator, ClassifierMixin, metaclass=ABCMeta):
+class LabelPropagation(BaseLabelPropagation):
+class LabelSpreading(BaseLabelPropagation):
+---
+[T2] sklearn/covariance/graph_lasso_.py | sklearn.covariance.graph_lasso_
+# module: sklearn.covariance.graph_lasso_
+def _objective(mle, precision_, alpha): ...
+def _dual_gap(emp_cov, precision_, alpha): ...
+def alpha_max(emp_cov): ...
+def graphical_lasso(emp_cov, alpha, cov_init=None, mode='cd', tol=1e-4,
+                    enet_tol=1e-4, max_iter=100, verbose=False,
+                    return_costs=False, eps=np.finfo(np.float64).eps,
+                    return_n_iter=False): ...
+class GraphicalLasso(EmpiricalCovariance):
+def graphical_lasso_path(X, alphas, cov_init=None, X_test=None, mode='cd',
+                         tol=1e-4, enet_tol=1e-4, max_iter=100, verbose=False): ...
+class GraphicalLassoCV(GraphicalLasso):
+---
+[T2] examples/decomposition/plot_sparse_coding.py | examples.decomposition.plot_sparse_coding.import:from sklearn.decomposition import SparseCoder
+from sklearn.decomposition import SparseCoder
+---
+# Preserved Dependencies
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_0fb44bcd041f97c0 @L19
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_2ea6abf8acacdcfc @L22
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_a487e9f86382b58c @L21
+EDGE sym_212e788e2409b8e5 --calls[EXTRACTED]--> sym_b2b7af4302cb3c67 @L52
+EDGE sym_212e788e2409b8e5 --calls[EXTRACTED]--> sym_b2b7af4302cb3c67 @L54
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_b2b7af4302cb3c67 @L36
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_ddf58119f996ba28 @L27
+EDGE sym_212e788e2409b8e5 --contains[EXTRACTED]--> sym_f442ef50f366ff5e @L24
+EDGE sym_3110e581a5e006e3 --contains[EXTRACTED]--> sym_44eb30e6867e6871 @L361
+EDGE sym_3110e581a5e006e3 --inherits[EXTRACTED]--> sym_8e9f8e9fc71f6d75 @L282
+EDGE sym_324e5f4c6c12894e --imports[EXTRACTED]--> sym_3110e581a5e006e3 @L15
+EDGE sym_324e5f4c6c12894e --imports[EXTRACTED]--> sym_7e5eb58844c85187 @L15
+EDGE sym_324e5f4c6c12894e --imports[EXTRACTED]--> sym_8e9f8e9fc71f6d75 @L9
+EDGE sym_3dfb3b29834e05b4 --contains[EXTRACTED]--> sym_95c7b35576307d23 @L490
+EDGE sym_6fa1b340e500ece2 --contains[EXTRACTED]--> sym_2071430cdf247208 @L1002
+EDGE sym_6fa1b340e500ece2 --contains[EXTRACTED]--> sym_47a764fc8c1e2b34 @L992
+EDGE sym_6fa1b340e500ece2 --inherits[EXTRACTED]--> sym_668952ebb0dea886 @L916
+EDGE sym_6fa1b340e500ece2 --inherits[EXTRACTED]--> sym_dd8aac77a9224f16 @L916
+EDGE sym_7e5eb58844c85187 --inherits[EXTRACTED]--> sym_3110e581a5e006e3 @L495
+EDGE sym_853153a3b1bf469d --contains[EXTRACTED]--> sym_668952ebb0dea886 @L861
+EDGE sym_853153a3b1bf469d --contains[EXTRACTED]--> sym_6fa1b340e500ece2 @L916
+EDGE sym_853153a3b1bf469d --imports[EXTRACTED]--> sym_dd8aac77a9224f16 @L16
+EDGE sym_8e9f8e9fc71f6d75 --inherits[EXTRACTED]--> sym_dd8aac77a9224f16 @L88
+EDGE sym_9d4da9b795cff622 --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L145
+EDGE sym_9d4da9b795cff622 --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L153
+EDGE sym_9d4da9b795cff622 --tests[INFERRED]--> sym_3dfb3b29834e05b4 @L145
+EDGE sym_9d4da9b795cff622 --tests[INFERRED]--> sym_3dfb3b29834e05b4 @L153
+EDGE sym_a4e49fc8f22d14a8 --contains[EXTRACTED]--> sym_6ea3c43dd498be60 @L491
+EDGE sym_b2b7af4302cb3c67 --calls[EXTRACTED]--> sym_ddf58119f996ba28 @L41
+EDGE sym_b8b56b85667994f5 --contains[EXTRACTED]--> sym_a4e49fc8f22d14a8 @L490
+EDGE sym_c74ebba835a8760d --imports[EXTRACTED]--> sym_6fa1b340e500ece2 @L14
+EDGE sym_ddfedde955f2eb72 --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L40
+EDGE sym_ddfedde955f2eb72 --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L42
+EDGE sym_ddfedde955f2eb72 --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L44
+EDGE sym_ddfedde955f2eb72 --imports[EXTRACTED]--> sym_e4fc350f70440159 @L22
+EDGE sym_dfc84781cf7352fc --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L74
+EDGE sym_dfc84781cf7352fc --calls[EXTRACTED]--> sym_3dfb3b29834e05b4 @L83
+EDGE sym_dfc84781cf7352fc --tests[INFERRED]--> sym_3dfb3b29834e05b4 @L74
+EDGE sym_dfc84781cf7352fc --tests[INFERRED]--> sym_3dfb3b29834e05b4 @L83
+EDGE sym_e4fc350f70440159 --contains[EXTRACTED]--> sym_3dfb3b29834e05b4 @L403
+EDGE sym_e4fc350f70440159 --imports[EXTRACTED]--> sym_dd8aac77a9224f16 @L65
+EDGE sym_e8eb06cdd3e464db --contains[EXTRACTED]--> sym_3110e581a5e006e3 @L282
+EDGE sym_e8eb06cdd3e464db --contains[EXTRACTED]--> sym_7e5eb58844c85187 @L495
+EDGE sym_e8eb06cdd3e464db --imports[EXTRACTED]--> sym_8e9f8e9fc71f6d75 @L18
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

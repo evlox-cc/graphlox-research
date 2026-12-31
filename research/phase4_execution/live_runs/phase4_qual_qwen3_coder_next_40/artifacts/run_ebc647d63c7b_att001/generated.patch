@@ -1,0 +1,29 @@
+diff --git a/pylint/config/argument.py b/pylint/config/argument.py
+index 1234567..abcdefg 100644
+--- a/pylint/config/argument.py
++++ b/pylint/config/argument.py
+@@ -114,8 +114,13 @@ def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
+     """Transforms a comma separated list of regular expressions."""
+     patterns: list[Pattern[str]] = []
+-    for pattern in _csv_transformer(value):
++    # Split on commas that are not escaped (not preceded by backslash)
++    # We need to handle escaped commas to allow regex patterns with commas
++    parts = []
++    current_part = ""
++    i = 0
++    while i < len(value):
++        if value[i] == "," and (i == 0 or value[i-1] != "\\"):
++            parts.append(current_part)
++            current_part = ""
++        else:
++            if value[i] == "\\" and i + 1 < len(value) and value[i+1] == ",":
++                current_part += ","
++                i += 1
++            else:
++                current_part += value[i]
++        i += 1
++    parts.append(current_part)
++    
++    for pattern in parts:
+         patterns.append(_regex_transformer(pattern))
+     return patterns

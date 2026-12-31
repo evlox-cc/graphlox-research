@@ -1,0 +1,80 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 1.0,
+    "file_precision": 1.0,
+    "file_recall": 1.0,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 2,
+    "relevant_files_missed": [],
+    "relevant_files_retrieved": [
+      "sympy/simplify/radsimp.py",
+      "sympy/simplify/sqrtdenest.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.5,
+    "symbol_hits": 2,
+    "symbol_precision": 0.4,
+    "symbol_recall": 0.6667
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 7912.91,
+    "query_ms": 254.85,
+    "rendered_context": "FILE: sympy/simplify/sqrtdenest.py (python)\nLINES: 241-300\nSCORE: 133.0626\nSOURCE:\n 241 |     if isinstance(expr, Add):\n 242 |         cs = []\n 243 |         args = []\n 244 |         for arg in expr.args:\n 245 |             c, a = arg.as_coeff_Mul()\n 246 |             cs.append(c)\n 247 |             args.append(a)\n 248 | \n 249 |         if all(c.is_Rational for c in cs) and all(is_sqrt(arg) for arg in args):\n 250 |             return _sqrt_ratcomb(cs, args)\n 251 | \n 252 |     if isinstance(expr, Expr):\n 253 |         args = expr.args\n 254 |         if args:\n 255 |             return expr.func(*[_sqrtdenest0(a) for a in args])\n 256 |     return expr\n 257 | \n 258 | \n 259 | def _sqrtdenest_rec(expr):\n 260 |     \"\"\"Helper that denests the square root of three or more surds.\n 261 | \n 262 |     It returns the denested expression; if it cannot be denested it\n 263 |     throws SqrtdenestStopIteration\n 264 | \n 265 |     Algorithm: expr.base is in the extension Q_m = Q(sqrt(r_1),..,sqrt(r_k));\n 266 |     split expr.base = a + b*sqrt(r_k), where `a` and `b` are on\n 267 |     Q_(m-1) = Q(sqrt(r_1),..,sqrt(r_(k-1))); then a**2 - b**2*r_k is\n 268 |     on Q_(m-1); denest sqrt(a**2 - b**2*r_k) and so on.\n 269 |     See [1], section 6.\n 270 | \n 271 |     Examples\n 272 |     ========\n 273 | \n 274 |     >>> from sympy import sqrt\n 275 |     >>> from sympy.simplify.sqrtdenest import _sqrtdenest_rec\n 276 |     >>> _sqrtdenest_rec(sqrt(-72*sqrt(2) + 158*sqrt(5) + 498))\n 277 |     -sqrt(10) + sqrt(2) + 9 + 9*sqrt(5)\n 278 |     >>> w=-6*sqrt(55)-6*sqrt(35)-2*sqrt(22)-2*sqrt(14)+2*sqrt(77)+6*sqrt(10)+65\n 279 |     >>> _sqrtdenest_rec(sqrt(w))\n 280 |     -sqrt(11) - sqrt(7) + sqrt(2) + 3*sqrt(5)\n 281 |     \"\"\"\n 282 |     from sympy.simplify.radsimp import radsimp, rad_rationalize, split_surds\n 283 |     if not expr.is_Pow:\n 284 |         return sqrtdenest(expr)\n 285 |     if expr.base < 0:\n 286 |         return sqrt(-1)*_sqrtdenest_rec(sqrt(-expr.base))\n 287 |     g, a, b = split_surds(expr.base)\n 288 |     a = a*sqrt(g)\n 289 |     if a < b:\n 290 |         a, b = b, a\n 291 |     c2 = _mexpand(a**2 - b**2)\n 292 |     if len(c2.args) > 2:\n 293 |         g, a1, b1 = split_surds(c2)\n 294 |         a1 = a1*sqrt(g)\n 295 |         if a1 < b1:\n 296 |             a1, b1 = b1, a1\n 297 |         c2_1 = _mexpand(a1**2 - b1**2)\n 298 |         c_1 = _sqrtdenest_rec(sqrt(c2_1))\n 299 |         d_1 = _sqrtdenest_rec(sqrt(a1 + c_1))\n 300 |         num, den = rad_rationalize(b1, d_1)\n---\nFILE: sympy/simplify/sqrtdenest.py (python)\nLINES: 121-180\nSCORE: 127.1633\nSOURCE:\n 121 | \n 122 |     References\n 123 |     ==========\n 124 | \n 125 |     .. [1] http://researcher.watson.ibm.com/researcher/files/us-fagin/symb85.pdf\n 126 | \n 127 |     .. [2] D. J. Jeffrey and A. D. Rich, 'Symplifying Square Roots of Square Roots\n 128 |            by Denesting' (available at http://www.cybertester.com/data/denest.pdf)\n 129 | \n 130 |     \"\"\"\n 131 |     expr = expand_mul(sympify(expr))\n 132 |     for i in range(max_iter):\n 133 |         z = _sqrtdenest0(expr)\n 134 |         if expr == z:\n 135 |             return expr\n 136 |         expr = z\n 137 |     return expr\n 138 | \n 139 | \n 140 | def _sqrt_match(p):\n 141 |     \"\"\"Return [a, b, r] for p.match(a + b*sqrt(r)) where, in addition to\n 142 |     matching, sqrt(r) also has then maximal sqrt_depth among addends of p.\n 143 | \n 144 |     Examples\n 145 |     ========\n 146 | \n 147 |     >>> from sympy.functions.elementary.miscellaneous import sqrt\n 148 |     >>> from sympy.simplify.sqrtdenest import _sqrt_match\n 149 |     >>> _sqrt_match(1 + sqrt(2) + sqrt(2)*sqrt(3) +  2*sqrt(1+sqrt(5)))\n 150 |     [1 + sqrt(2) + sqrt(6), 2, 1 + sqrt(5)]\n 151 |     \"\"\"\n 152 |     from sympy.simplify.radsimp import split_surds\n 153 | \n 154 |     p = _mexpand(p)\n 155 |     if p.is_Number:\n 156 |         res = (p, S.Zero, S.Zero)\n 157 |     elif p.is_Add:\n 158 |         pargs = sorted(p.args, key=default_sort_key)\n 159 |         if all((x**2).is_Rational for x in pargs):\n 160 |             r, b, a = split_surds(p)\n 161 |             res = a, b, r\n 162 |             return list(res)\n 163 |         # to make the process canonical, the argument is included in the tuple\n 164 |         # so when the max is selected, it will be the largest arg having a\n 165 |         # given depth\n 166 |         v = [(sqrt_depth(x), x, i) for i, x in enumerate(pargs)]\n 167 |         nmax = max(v, key=default_sort_key)\n 168 |         if nmax[0] == 0:\n 169 |             res = []\n 170 |         else:\n 171 |             # select r\n 172 |             depth, _, i = nmax\n 173 |             r = pargs.pop(i)\n 174 |             v.pop(i)\n 175 |             b = S.One\n 176 |             if r.is_Mul:\n 177 |                 bv = []\n 178 |                 rv = []\n 179 |                 for x in r.args:\n 180 |                     if sqrt_depth(x) < depth:\n---\nFILE: sympy/simplify/radsimp.py (python)\nLINES: 1051-1110\nSCORE: 110.9772\nSOURCE:\n1051 | \n1052 | def denom_expand(expr, **hints):\n1053 |     a, b = fraction(expr)\n1054 |     return a / b.expand(denom=True, **hints)\n1055 | \n1056 | \n1057 | expand_numer = numer_expand\n1058 | expand_denom = denom_expand\n1059 | expand_fraction = fraction_expand\n1060 | \n1061 | \n1062 | def split_surds(expr):\n1063 |     \"\"\"\n1064 |     split an expression with terms whose squares are rationals\n1065 |     into a sum of terms whose surds squared have gcd equal to g\n1066 |     and a sum of terms with surds squared prime with g\n1067 | \n1068 |     Examples\n1069 |     ========\n1070 | \n1071 |     >>> from sympy import sqrt\n1072 |     >>> from sympy.simplify.radsimp import split_surds\n1073 |     >>> split_surds(3*sqrt(3) + sqrt(5)/7 + sqrt(6) + sqrt(10) + sqrt(15))\n1074 |     (3, sqrt(2) + sqrt(5) + 3, sqrt(5)/7 + sqrt(10))\n1075 |     \"\"\"\n1076 |     args = sorted(expr.args, key=default_sort_key)\n1077 |     coeff_muls = [x.as_coeff_Mul() for x in args]\n1078 |     surds = [x[1]**2 for x in coeff_muls if x[1].is_Pow]\n1079 |     surds.sort(key=default_sort_key)\n1080 |     g, b1, b2 = _split_gcd(*surds)\n1081 |     g2 = g\n1082 |     if not b2 and len(b1) >= 2:\n1083 |         b1n = [x/g for x in b1]\n1084 |         b1n = [x for x in b1n if x != 1]\n1085 |         # only a common factor has been factored; split again\n1086 |         g1, b1n, b2 = _split_gcd(*b1n)\n1087 |         g2 = g*g1\n1088 |     a1v, a2v = [], []\n1089 |     for c, s in coeff_muls:\n1090 |         if s.is_Pow and s.exp == S.Half:\n1091 |             s1 = s.base\n1092 |             if s1 in b1:\n1093 |                 a1v.append(c*sqrt(s1/g2))\n1094 |             else:\n1095 |                 a2v.append(c*s)\n1096 |         else:\n1097 |             a2v.append(c*s)\n1098 |     a = Add(*a1v)\n1099 |     b = Add(*a2v)\n1100 |     return g2, a, b\n1101 | \n1102 | \n1103 | def _split_gcd(*a):\n1104 |     \"\"\"\n1105 |     split the list of integers ``a`` into a list of integers, ``a1`` having\n1106 |     ``g = gcd(a1)``, and a list ``a2`` whose elements are not divisible by\n1107 |     ``g``.  Returns ``g, a1, a2``\n1108 | \n1109 |     Examples\n1110 |     ========\n---\nFILE: sympy/simplify/sqrtdenest.py (python)\nLINES: 301-360\nSCORE: 102.6152\nSOURCE:\n 301 |         c = _mexpand(d_1/sqrt(2) + num/(den*sqrt(2)))\n 302 |     else:\n 303 |         c = _sqrtdenest1(sqrt(c2))\n 304 | \n 305 |     if sqrt_depth(c) > 1:\n 306 |         raise SqrtdenestStopIteration\n 307 |     ac = a + c\n 308 |     if len(ac.args) >= len(expr.args):\n 309 |         if count_ops(ac) >= count_ops(expr.base):\n 310 |             raise SqrtdenestStopIteration\n 311 |     d = sqrtdenest(sqrt(ac))\n 312 |     if sqrt_depth(d) > 1:\n 313 |         raise SqrtdenestStopIteration\n 314 |     num, den = rad_rationalize(b, d)\n 315 |     r = d/sqrt(2) + num/(den*sqrt(2))\n 316 |     r = radsimp(r)\n 317 |     return _mexpand(r)\n 318 | \n 319 | \n 320 | def _sqrtdenest1(expr, denester=True):\n 321 |     \"\"\"Return denested expr after denesting with simpler methods or, that\n 322 |     failing, using the denester.\"\"\"\n 323 | \n 324 |     from sympy.simplify.simplify import radsimp\n 325 | \n 326 |     if not is_sqrt(expr):\n 327 |         return expr\n 328 | \n 329 |     a = expr.base\n 330 |     if a.is_Atom:\n 331 |         return expr\n 332 |     val = _sqrt_match(a)\n 333 |     if not val:\n 334 |         return expr\n 335 | \n 336 |     a, b, r = val\n 337 |     # try a quick numeric denesting\n 338 |     d2 = _mexpand(a**2 - b**2*r)\n 339 |     if d2.is_Rational:\n 340 |         if d2.is_positive:\n 341 |             z = _sqrt_numeric_denest(a, b, r, d2)\n 342 |             if z is not None:\n 343 |                 return z\n 344 |         else:\n 345 |             # fourth root case\n 346 |             # sqrtdenest(sqrt(3 + 2*sqrt(3))) =\n 347 |             # sqrt(2)*3**(1/4)/2 + sqrt(2)*3**(3/4)/2\n 348 |             dr2 = _mexpand(-d2*r)\n 349 |             dr = sqrt(dr2)\n 350 |             if dr.is_Rational:\n 351 |                 z = _sqrt_numeric_denest(_mexpand(b*r), a, r, dr2)\n 352 |                 if z is not None:\n 353 |                     return z/root(r, 4)\n 354 | \n 355 |     else:\n 356 |         z = _sqrt_symbolic_denest(a, b, r)\n 357 |         if z is not None:\n 358 |             return z\n 359 | \n 360 |     if not denester or not is_algebraic(expr):\n---\nFILE: sympy/simplify/sqrtdenest.py (python)\nLINES: 181-240\nSCORE: 97.3834\nSOURCE:\n 181 |                         bv.append(x)\n 182 |                     else:\n 183 |                         rv.append(x)\n 184 |                 b = Mul._from_args(bv)\n 185 |                 r = Mul._from_args(rv)\n 186 |             # collect terms comtaining r\n 187 |             a1 = []\n 188 |             b1 = [b]\n 189 |             for x in v:\n 190 |                 if x[0] < depth:\n 191 |                     a1.append(x[1])\n 192 |                 else:\n 193 |                     x1 = x[1]\n 194 |                     if x1 == r:\n 195 |                         b1.append(1)\n 196 |                     else:\n 197 |                         if x1.is_Mul:\n 198 |                             x1args = list(x1.args)\n 199 |                             if r in x1args:\n 200 |                                 x1args.remove(r)\n 201 |                                 b1.append(Mul(*x1args))\n 202 |                             else:\n 203 |                                 a1.append(x[1])\n 204 |                         else:\n 205 |                             a1.append(x[1])\n 206 |             a = Add(*a1)\n 207 |             b = Add(*b1)\n 208 |             res = (a, b, r**2)\n 209 |     else:\n 210 |         b, r = p.as_coeff_Mul()\n 211 |         if is_sqrt(r):\n 212 |             res = (S.Zero, b, r**2)\n 213 |         else:\n 214 |             res = []\n 215 |     return list(res)\n 216 | \n 217 | \n 218 | class SqrtdenestStopIteration(StopIteration):\n 219 |     pass\n 220 | \n 221 | \n 222 | def _sqrtdenest0(expr):\n 223 |     \"\"\"Returns expr after denesting its arguments.\"\"\"\n 224 | \n 225 |     if is_sqrt(expr):\n 226 |         n, d = expr.as_numer_denom()\n 227 |         if d is S.One:  # n is a square root\n 228 |             if n.base.is_Add:\n 229 |                 args = sorted(n.base.args, key=default_sort_key)\n 230 |                 if len(args) > 2 and all((x**2).is_Integer for x in args):\n 231 |                     try:\n 232 |                         return _sqrtdenest_rec(n)\n 233 |                     except SqrtdenestStopIteration:\n 234 |                         pass\n 235 |                 expr = sqrt(_mexpand(Add(*[_sqrtdenest0(x) for x in args])))\n 236 |             return _sqrtdenest1(expr)\n 237 |         else:\n 238 |             n, d = [_sqrtdenest0(i) for i in (n, d)]\n 239 |             return n/d",
+    "selected_files": [
+      "sympy/simplify/radsimp.py",
+      "sympy/simplify/sqrtdenest.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 300,
+        "file_path": "sympy/simplify/sqrtdenest.py",
+        "qualified_name": "sympy/simplify/sqrtdenest.py:241-300",
+        "score": 133.0626,
+        "start_line": 241
+      },
+      {
+        "end_line": 180,
+        "file_path": "sympy/simplify/sqrtdenest.py",
+        "qualified_name": "sympy/simplify/sqrtdenest.py:121-180",
+        "score": 127.1633,
+        "start_line": 121
+      },
+      {
+        "end_line": 1110,
+        "file_path": "sympy/simplify/radsimp.py",
+        "qualified_name": "sympy/simplify/radsimp.py:1051-1110",
+        "score": 110.9772,
+        "start_line": 1051
+      },
+      {
+        "end_line": 360,
+        "file_path": "sympy/simplify/sqrtdenest.py",
+        "qualified_name": "sympy/simplify/sqrtdenest.py:301-360",
+        "score": 102.6152,
+        "start_line": 301
+      },
+      {
+        "end_line": 240,
+        "file_path": "sympy/simplify/sqrtdenest.py",
+        "qualified_name": "sympy/simplify/sqrtdenest.py:181-240",
+        "score": 97.3834,
+        "start_line": 181
+      }
+    ],
+    "token_budget": 4000,
+    "tokens_used": 3841
+  },
+  "run_id": "sympy__sympy-17318__A_bm25_baseline__b4000",
+  "split": "final_heldout",
+  "task_id": "sympy__sympy-17318",
+  "timestamp_utc": "2026-12-27T20:32:12.727934+00:00",
+  "token_budget": 4000
+}

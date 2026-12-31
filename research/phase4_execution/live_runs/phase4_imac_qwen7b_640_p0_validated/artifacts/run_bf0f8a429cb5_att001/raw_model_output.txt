@@ -1,0 +1,37 @@
+```diff
+diff --git a/django/core/exceptions.py b/django/core/exceptions.py
+--- a/django/core/exceptions.py
++++ b/django/core/exceptions.py
+@@ -10,7 +10,7 @@ class ValidationError(Exception):
+     """An error while validating data."""
+     def __init__(self, message, code=None, params=None):
+         if isinstance(message, (list, tuple)):
+-            self.messages = [message]
++            self.messages = [message % params if params else message]
+         else:
+             self.messages = [message]
+         self.code = code
+diff --git a/django/forms/fields.py b/django/forms/fields.py
+--- a/django/forms/fields.py
++++ b/django/forms/fields.py
+@@ -100,7 +100,7 @@ class Field:
+         if not self.required and value in self.empty_values:
+             return self.empty_value
+         value = self.to_python(value)
+-        self.validate(value)
++        self.validate(value, value)
+         self.run_validators(value)
+         return value
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -3137,7 +3137,7 @@ class FormsTestCase(SimpleTestCase):
+                 field = CharField(widget=TextInput(attrs={'id': 'myCustomID'}))
+                 field_none = CharField(widget=TextInput(attrs={'id': None}))
+ 
+-            def test_boundfield_id_for_label_override_by_attrs(self):
++            def test_boundfield_id_for_label_override_by_attrs(self):
+                 form = SomeForm()
+                 self.assertEqual(form['field'].id_for_label, 'myCustomID')
+                 self.assertEqual(form['field_none'].id_for_label, 'id_field_none')
+```

@@ -1,0 +1,305 @@
+# Repository: django/django
+# Task ID: django__django-13344
+
+## Issue Description
+Coroutine passed to the first middleware's process_response() instead of HttpResponse.
+Description
+	
+Like the title says, using ASGI (+ uvicorn in my case), the first middleware (according to the list in settings.py) receives a coroutine as its response parameter, while all other middlewares down the line receive a django.http.response.HttpResponse object.
+This seems to have caused an issue in the django-cors-headers package which is often placed first in order:
+​https://github.com/adamchainz/django-cors-headers/issues/558
+How to reproduce:
+Set up a django 3.1 project with an async server (uvicorn in my case)
+Create a dummy class-based middleware that prints the types of arguments it receives in its process_response method:
+class DummyMiddleware(MiddlewareMixin):
+	def process_response(self, request, response):
+		print(request.__class__, response.__class__)
+Set up the middleware as the first one in settings.py:
+MIDDLEWARE = [
+	'django_uvicorn_test.middleware.DummyMiddleware',
+	'django.middleware.security.SecurityMiddleware',
+ ...
+Launch the server and perform any request, observe console output:
+ <class 'django.core.handlers.asgi.ASGIRequest'> <class 'coroutine'> 
+Move the middleware down on the list, restart the server and perform a request again:
+ <class 'django.core.handlers.asgi.ASGIRequest'> <class 'django.http.response.HttpResponse'>
+
+## Repository Context
+# GraphLox Selected Context
+---
+[T2] django/utils/cache.py | django.utils.cache.get_conditional_response
+def get_conditional_response(request, etag=None, last_modified=None, response=None):
+    # Only return conditional responses on successful requests.: ...
+---
+[T2] django/contrib/redirects/middleware.py | django.contrib.redirects.middleware.RedirectFallbackMiddleware
+class RedirectFallbackMiddleware(MiddlewareMixin):
+    # Defined as class-level attributes to be subclassing-friendly.:
+    def __init__(self, get_response=None): ...
+    def process_response(self, request, response):
+            # No need to check for a redirect for non-404 responses.: ...
+---
+[T2] django/core/handlers/asgi.py | django.core.handlers.asgi.import:from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBadRequest,
+    HttpResponseServerError, QueryDict, parse_cookie,
+)
+from django.http import (
+    FileResponse, HttpRequest, HttpResponse, HttpResponseBadRequest,
+    HttpResponseServerError, QueryDict, parse_cookie,
+)
+---
+[T2] tests/utils_tests/test_decorators.py | tests.utils_tests.test_decorators.FullMiddleware
+class FullMiddleware:
+    def __init__(self, get_response): ...
+    def process_request(self, request): ...
+    def process_view(self, request, view_func, view_args, view_kwargs): ...
+    def process_template_response(self, request, response): ...
+    def process_response(self, request, response):
+            # This should never receive unrendered content.: ...
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.process_response
+class SecurityMiddlewareTest(SimpleTestCase):
+    def process_response(self, *args, secure=False, request=None, **kwargs): ...
+---
+[T2] django/middleware/security.py | django.middleware.security
+# module: django.middleware.security
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+---
+[T2] django/middleware/gzip.py | django.middleware.gzip.GZipMiddleware
+class GZipMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # It's not worth attempting to compress really short responses.: ...
+---
+[T2] django/contrib/redirects/middleware.py | django.contrib.redirects.middleware.RedirectFallbackMiddleware.process_response
+class RedirectFallbackMiddleware(MiddlewareMixin):
+    # Defined as class-level attributes to be subclassing-friendly.:
+    def process_response(self, request, response):
+        # No need to check for a redirect for non-404 responses.: ...
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.process_request
+class SecurityMiddlewareTest(SimpleTestCase):
+    def process_request(self, method, *args, secure=False, **kwargs): ...
+---
+[T2] django/utils/cache.py | django.utils.cache.patch_vary_headers
+def patch_vary_headers(response, newheaders): ...
+---
+[T2] django/middleware/security.py | django.middleware.security.SecurityMiddleware
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+    def __init__(self, get_response=None): ...
+    def process_request(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T2] django/middleware/security.py | django.middleware.security.SecurityMiddleware.process_response
+class SecurityMiddleware(MiddlewareMixin):
+    # RemovedInDjango40Warning: when the deprecation ends, replace with:
+    #   def __init__(self, get_response):
+    def process_response(self, request, response): ...
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection
+class MiddlewareMixinTests(SimpleTestCase):
+    def test_sync_to_async_uses_base_thread_and_connection(self): ...
+---
+[T2] tests/utils_tests/test_decorators.py | tests.utils_tests.test_decorators
+# module: tests.utils_tests.test_decorators
+class ProcessViewMiddleware:
+@process_view_dec
+def process_view(request): ...
+class ClassProcessView:
+class FullMiddleware:
+class DecoratorFromMiddlewareTests(SimpleTestCase):
+---
+[T2] django/utils/cache.py | django.utils.cache
+# module: django.utils.cache
+def patch_cache_control(response, **kwargs): ...
+def get_max_age(response): ...
+def set_response_etag(response): ...
+def _precondition_failed(request): ...
+def _not_modified(request, response=None): ...
+def get_conditional_response(request, etag=None, last_modified=None, response=None):
+    # Only return conditional responses on successful requests.: ...
+def _if_match_passes(target_etag, etags): ...
+def _if_unmodified_since_passes(last_modified, if_unmodified_since): ...
+def _if_none_match_passes(target_etag, etags): ...
+def _if_modified_since_passes(last_modified, if_modified_since): ...
+def patch_response_headers(response, cache_timeout=None): ...
+def add_never_cache_headers(response): ...
+def patch_vary_headers(response, newheaders): ...
+def has_vary_header(response, header_query): ...
+def _i18n_cache_key_suffix(request, cache_key): ...
+def _generate_cache_key(request, method, headerlist, key_prefix): ...
+def _generate_cache_header_key(key_prefix, request): ...
+def get_cache_key(request, key_prefix=None, method='GET', cache=None): ...
+def learn_cache_key(request, response, cache_timeout=None, key_prefix=None, cache=None): ...
+def _to_tuple(s): ...
+---
+[T2] django/middleware/clickjacking.py | django.middleware.clickjacking.XFrameOptionsMiddleware.process_response
+class XFrameOptionsMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # Don't set it if it's already in the response: ...
+---
+[T2] django/utils/deprecation.py | django.utils.deprecation.MiddlewareMixin
+class MiddlewareMixin:
+    def __init__(self, get_response=None): ...
+    def _async_check(self): ...
+    def __call__(self, request):
+            # Exit out to async mode, if needed: ...
+    async def __acall__(self, request): ...
+    def _get_response_none_deprecation(self, get_response): ...
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin
+# module: tests.deprecation.test_middleware_mixin
+class MiddlewareMixinTests(SimpleTestCase):
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware.process_response
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's too late to prevent an unsafe request with a 412 response, and
+        # for a HEAD request, the response body is always empty so computing
+        # an accurate ETag isn't possible.: ...
+---
+[T2] django/contrib/sites/shortcuts.py | django.contrib.sites.shortcuts.get_current_site
+def get_current_site(request): ...
+---
+[T2] tests/utils_tests/test_decorators.py | tests.utils_tests.test_decorators.FullMiddleware.process_response
+class FullMiddleware:
+    def process_response(self, request, response):
+        # This should never receive unrendered content.: ...
+---
+[T2] django/middleware/gzip.py | django.middleware.gzip.GZipMiddleware.process_response
+class GZipMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+        # It's not worth attempting to compress really short responses.: ...
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest
+class SecurityMiddlewareTest(SimpleTestCase):
+    def middleware(self, *args, **kwargs): ...
+    @property
+        def secure_request_kwargs(self): ...
+    def response(self, *args, headers=None, **kwargs): ...
+    def process_response(self, *args, secure=False, request=None, **kwargs): ...
+    def process_request(self, method, *args, secure=False, **kwargs): ...
+    @override_settings(SECURE_HSTS_SECONDS=3600)
+        def test_sts_on(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=3600)
+        def test_sts_already_present(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=3600)
+        def test_sts_only_if_secure(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=0)
+        def test_sts_off(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=600, SECURE_HSTS_INCLUDE_SUBDOMAINS=True)
+        def test_sts_include_subdomains(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=600, SECURE_HSTS_INCLUDE_SUBDOMAINS=False)
+        def test_sts_no_include_subdomains(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=10886400, SECURE_HSTS_PRELOAD=True)
+        def test_sts_preload(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=10886400, SECURE_HSTS_INCLUDE_SUBDOMAINS=True, SECURE_HSTS_PRELOAD=True)
+        def test_sts_subdomains_and_preload(self): ...
+    @override_settings(SECURE_HSTS_SECONDS=10886400, SECURE_HSTS_PRELOAD=False)
+        def test_sts_no_preload(self): ...
+    @override_settings(SECURE_CONTENT_TYPE_NOSNIFF=True)
+        def test_content_type_on(self): ...
+    @override_settings(SECURE_CONTENT_TYPE_NOSNIFF=True)
+        def test_content_type_already_present(self): ...
+    @override_settings(SECURE_CONTENT_TYPE_NOSNIFF=False)
+        def test_content_type_off(self): ...
+    @override_settings(SECURE_BROWSER_XSS_FILTER=True)
+        def test_xss_filter_on(self): ...
+    @override_settings(SECURE_BROWSER_XSS_FILTER=True)
+        def test_xss_filter_already_present(self): ...
+    @override_settings(SECURE_BROWSER_XSS_FILTER=False)
+        def test_xss_filter_off(self): ...
+    @override_settings(SECURE_SSL_REDIRECT=True)
+        def test_ssl_redirect_on(self): ...
+    @override_settings(SECURE_SSL_REDIRECT=True)
+        def test_no_redirect_ssl(self): ...
+    @override_settings(SECURE_SSL_REDIRECT=True, SECURE_REDIRECT_EXEMPT=["^insecure/"])
+        def test_redirect_exempt(self): ...
+    @override_settings(SECURE_SSL_REDIRECT=True, SECURE_SSL_HOST="secure.example.com")
+        def test_redirect_ssl_host(self): ...
+    @override_settings(SECURE_SSL_REDIRECT=False)
+        def test_ssl_redirect_off(self): ...
+    @override_settings(SECURE_REFERRER_POLICY=None)
+        def test_referrer_policy_off(self): ...
+    def test_referrer_policy_on(self): ...
+    @override_settings(SECURE_REFERRER_POLICY='strict-origin')
+        def test_referrer_policy_already_present(self): ...
+---
+[T2] django/core/handlers/asgi.py | django.core.handlers.asgi
+# module: django.core.handlers.asgi
+class ASGIRequest(HttpRequest):
+class ASGIHandler(base.BaseHandler):
+---
+[T2] django/middleware/http.py | django.middleware.http.ConditionalGetMiddleware
+class ConditionalGetMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # It's too late to prevent an unsafe request with a 412 response, and
+            # for a HEAD request, the response body is always empty so computing
+            # an accurate ETag isn't possible.: ...
+    def needs_etag(self, response): ...
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare.process_response
+class SimpleMiddleWare(MiddlewareMixin):
+    def process_response(self, request, response): ...
+---
+[T2] django/middleware/clickjacking.py | django.middleware.clickjacking.XFrameOptionsMiddleware
+class XFrameOptionsMiddleware(MiddlewareMixin):
+    def process_response(self, request, response):
+            # Don't set it if it's already in the response: ...
+    def get_xframe_options_value(self, request, response): ...
+---
+[T2] django/middleware/clickjacking.py | django.middleware.clickjacking.XFrameOptionsMiddleware.get_xframe_options_value
+class XFrameOptionsMiddleware(MiddlewareMixin):
+    def get_xframe_options_value(self, request, response): ...
+---
+[T2] tests/deprecation/test_middleware_mixin.py | tests.deprecation.test_middleware_mixin.MiddlewareMixinTests.test_sync_to_async_uses_base_thread_and_connection.SimpleMiddleWare
+class SimpleMiddleWare(MiddlewareMixin):
+    def process_request(self, request): ...
+    def process_response(self, request, response): ...
+---
+[T2] tests/middleware/test_security.py | tests.middleware.test_security.SecurityMiddlewareTest.middleware
+class SecurityMiddlewareTest(SimpleTestCase):
+    def middleware(self, *args, **kwargs): ...
+---
+# Preserved Dependencies
+EDGE sym_125bd1bbd7888ad0 --contains[EXTRACTED]--> sym_442c66e914152d04 @L23
+EDGE sym_125bd1bbd7888ad0 --inherits[EXTRACTED]--> sym_a3b9f262d419909d @L10
+EDGE sym_308081b70ca6c03b --contains[EXTRACTED]--> sym_b7cf3031afb1c3df @L46
+EDGE sym_359e80e29d570549 --calls[EXTRACTED]--> sym_f99219438ce915fc @L30
+EDGE sym_359e80e29d570549 --calls[EXTRACTED]--> sym_f99219438ce915fc @L33
+EDGE sym_36c5c91bb3e21371 --contains[EXTRACTED]--> sym_5f5a4b7f14dc9df0 @L8
+EDGE sym_36c5c91bb3e21371 --imports[EXTRACTED]--> sym_a3b9f262d419909d @L5
+EDGE sym_41b70aaa95f2d6a0 --inherits[EXTRACTED]--> sym_a3b9f262d419909d @L9
+EDGE sym_41b70aaa95f2d6a0 --contains[EXTRACTED]--> sym_ba181a9243176652 @L15
+EDGE sym_442c66e914152d04 --calls[EXTRACTED]--> sym_b5f8f684dc00a964 @L29
+EDGE sym_4af0b7bc8822cfe7 --calls[EXTRACTED]--> sym_f99219438ce915fc @L41
+EDGE sym_5f5a4b7f14dc9df0 --contains[EXTRACTED]--> sym_6007c20faf2aeace @L34
+EDGE sym_5f5a4b7f14dc9df0 --inherits[EXTRACTED]--> sym_a3b9f262d419909d @L8
+EDGE sym_7c6167655680fecf --contains[EXTRACTED]--> sym_f98b6688bb1bf804 @L61
+EDGE sym_85cb3e8f7689770b --contains[EXTRACTED]--> sym_308081b70ca6c03b @L32
+EDGE sym_96c376f3a0682ee5 --contains[EXTRACTED]--> sym_048db42448b5e8e2 @L154
+EDGE sym_96c376f3a0682ee5 --contains[EXTRACTED]--> sym_51fff9a990cac912 @L276
+EDGE sym_96ca6aaf14d15d58 --calls[EXTRACTED]--> sym_eb2c2f4bee83f221 @L33
+EDGE sym_b032ad5f504ef83d --imports[EXTRACTED]--> sym_5f5a4b7f14dc9df0 @L13
+EDGE sym_b032ad5f504ef83d --imports[EXTRACTED]--> sym_a3b9f262d419909d @L15
+EDGE sym_b59820bdaa482982 --calls[EXTRACTED]--> sym_048db42448b5e8e2 @L29
+EDGE sym_ba181a9243176652 --calls[EXTRACTED]--> sym_51fff9a990cac912 @L24
+EDGE sym_c993ebc62d30bf6f --contains[EXTRACTED]--> sym_359e80e29d570549 @L24
+EDGE sym_c993ebc62d30bf6f --contains[EXTRACTED]--> sym_4af0b7bc8822cfe7 @L37
+EDGE sym_c993ebc62d30bf6f --contains[EXTRACTED]--> sym_f99219438ce915fc @L7
+EDGE sym_d574cc0b87976c01 --contains[EXTRACTED]--> sym_2f320b469ff26bbf @L12
+EDGE sym_d7aa3ece3230a548 --inherits[EXTRACTED]--> sym_a3b9f262d419909d @L8
+EDGE sym_d7aa3ece3230a548 --contains[EXTRACTED]--> sym_b59820bdaa482982 @L14
+EDGE sym_e3c8e8df4a27c8df --contains[EXTRACTED]--> sym_96ca6aaf14d15d58 @L24
+EDGE sym_e3c8e8df4a27c8df --inherits[EXTRACTED]--> sym_a3b9f262d419909d @L12
+EDGE sym_e3c8e8df4a27c8df --contains[EXTRACTED]--> sym_eb2c2f4bee83f221 @L37
+EDGE sym_f98b6688bb1bf804 --inherits[EXTRACTED]--> sym_a3b9f262d419909d @L61
+EDGE sym_f98b6688bb1bf804 --contains[EXTRACTED]--> sym_e23c686eadf2e339 @L65
+EDGE sym_f99219438ce915fc --calls[EXTRACTED]--> sym_5f5a4b7f14dc9df0 @L9
+EDGE sym_f99219438ce915fc --imports[EXTRACTED]--> sym_5f5a4b7f14dc9df0 @L8
+EDGE sym_f99219438ce915fc --tests[INFERRED]--> sym_5f5a4b7f14dc9df0 @L9
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

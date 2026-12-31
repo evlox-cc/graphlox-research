@@ -1,0 +1,298 @@
+# GraphLox Selected Context | repo=repo_773cb2d1371190e6
+---
+[UNRESOLVED_EXPLICIT_REQUIREMENT: pylint-script.py (not found in graph)]
+---
+[UNRESOLVED_SYMBOL_MENTION: e2b59e493360.png]
+---
+[UNRESOLVED_SYMBOL_MENTION: images.githubusercontent]
+---
+[T2] pylint/config/man_help_formatter.py | pylint.config.man_help_formatter._ManHelpFormatter
+class _ManHelpFormatter(optparse.HelpFormatter):
+    def __init__(
+            self, indent_increment=0, max_help_position=24, width=79, short_first=0
+        ): ...
+---
+[T3] pylint/config/man_help_formatter.py L11-L16 | pylint.config.man_help_formatter._ManHelpFormatter.__init__
+def __init__(
+        self, indent_increment=0, max_help_position=24, width=79, short_first=0
+    ):
+        optparse.HelpFormatter.__init__(
+            self, indent_increment, max_help_position, width, short_first
+        )
+---
+[T3] pylint/config/man_help_formatter.py L21-L22 | pylint.config.man_help_formatter._ManHelpFormatter.format_description
+def format_description(self, description):
+        return description
+---
+[T3] pylint/config/option_manager_mixin.py L45-L52 | pylint.config.option_manager_mixin._patch_optparse
+@contextlib.contextmanager
+def _patch_optparse():
+    orig_default = optparse.HelpFormatter
+    try:
+        optparse.HelpFormatter.expand_default = _expand_default
+        yield
+    finally:
+        optparse.HelpFormatter.expand_default = orig_default
+---
+[T2] pylint/config/option_manager_mixin.py | pylint.config.option_manager_mixin.OptionsManagerMixIn
+class OptionsManagerMixIn:
+    """Handle configuration from both a configuration file and command line options"""
+    def __init__(self, usage, config_file=None): ...
+---
+[T3] pylint/config/option_manager_mixin.py L58-L69 | pylint.config.option_manager_mixin.OptionsManagerMixIn.__init__
+def __init__(self, usage, config_file=None):
+        self.config_file = config_file
+        self.reset_parsers(usage)
+        # list of registered options providers
+        self.options_providers = []
+        # dictionary associating option name to checker
+        self._all_options = collections.OrderedDict()
+        self._short_options = {}
+        self._nocallback_options = {}
+        self._mygroups = {}
+        # verbosity
+        self._maxlevel = 0
+---
+[T2] pylint/config/option_manager_mixin.py | pylint.config.option_manager_mixin.OptionsManagerMixIn.reset_parsers
+class OptionsManagerMixIn:
+    def reset_parsers(self, usage=""):
+        # configuration file parser: ...
+---
+[T3] pylint/config/option_manager_mixin.py L358-L362 | pylint.config.option_manager_mixin.OptionsManagerMixIn.help
+def help(self, level=0):
+        """return the usage string for available options"""
+        self.cmdline_parser.formatter.output_level = level
+        with _patch_optparse():
+            return self.cmdline_parser.format_help()
+---
+[T3] pylint/pyreverse/diagrams.py L22-L23 | pylint.pyreverse.diagrams.Figure
+class Figure:
+    """base class for counter handling"""
+---
+[T2] pylint/pyreverse/diagrams.py | pylint.pyreverse.diagrams.Relationship
+class Relationship(Figure):
+    """a relation ship from an object in the diagram to another"""
+    def __init__(self, from_object, to_object, relation_type, name=None): ...
+---
+[T3] pylint/pyreverse/diagrams.py L29-L34 | pylint.pyreverse.diagrams.Relationship.__init__
+def __init__(self, from_object, to_object, relation_type, name=None):
+        Figure.__init__(self)
+        self.from_object = from_object
+        self.to_object = to_object
+        self.type = relation_type
+        self.name = name
+---
+[T2] pylint/pyreverse/inspector.py | pylint.pyreverse.inspector.IdGeneratorMixIn
+class IdGeneratorMixIn:
+    """Mixin adding the ability to generate integer uid."""
+    def __init__(self, start_value=0): ...
+---
+[T3] pylint/pyreverse/inspector.py L66-L67 | pylint.pyreverse.inspector.IdGeneratorMixIn.__init__
+def __init__(self, start_value=0):
+        self.id_count = start_value
+---
+[T3] pylint/pyreverse/inspector.py L69-L71 | pylint.pyreverse.inspector.IdGeneratorMixIn.init_counter
+def init_counter(self, start_value=0):
+        """init the id counter"""
+        self.id_count = start_value
+---
+[T2] pylint/pyreverse/inspector.py | pylint.pyreverse.inspector.Linker
+class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
+    """Walk on the project tree and resolve relationships."""
+    def __init__(self, project, inherited_interfaces=0, tag=False): ...
+---
+[T3] pylint/pyreverse/inspector.py L102-L110 | pylint.pyreverse.inspector.Linker.__init__
+def __init__(self, project, inherited_interfaces=0, tag=False):
+        IdGeneratorMixIn.__init__(self)
+        utils.LocalsVisitor.__init__(self)
+        # take inherited interface in consideration or not
+        self.inherited_interfaces = inherited_interfaces
+        # tag nodes or not
+        self.tag = tag
+        # visited project
+        self.project = project
+---
+[T2] pylint/pyreverse/utils.py | pylint.pyreverse.utils.ASTWalker.__init__
+class ASTWalker:
+    def __init__(self, handler): ...
+---
+[T2] pylint/pyreverse/utils.py | pylint.pyreverse.utils.LocalsVisitor
+class LocalsVisitor(ASTWalker):
+    """visit a project by traversing the locals dictionary"""
+    def __init__(self): ...
+---
+[T3] pylint/pyreverse/utils.py L197-L199 | pylint.pyreverse.utils.LocalsVisitor.__init__
+def __init__(self):
+        ASTWalker.__init__(self, self)
+        self._visited = set()
+---
+[T3] script/fix_documentation.py L43-L57 | script.fix_documentation.CustomHelpFormatter
+class CustomHelpFormatter(argparse.HelpFormatter):
+    def __init__(
+        self,
+        prog: str,
+        indent_increment: int = 2,
+        max_help_position: int = 24,
+        width: Optional[int] = None,
+    ) -> None:
+        max_help_position = 40
+        super().__init__(
+            prog,
+            indent_increment=indent_increment,
+            max_help_position=max_help_position,
+            width=width,
+        )
+---
+[T2] script/fix_documentation.py | script.fix_documentation.CustomHelpFormatter.__init__
+class CustomHelpFormatter(argparse.HelpFormatter):
+    def __init__(
+        self,
+        prog: str,
+        indent_increment: int = 2,
+        max_help_position: int = 24,
+        width: Optional[int] = None,
+    ) -> None: ...
+---
+[T2] tests/functional/a/access/access_attr_before_def_false_positive.py | tests.functional.a.access.access_attr_before_def_false_positive.SeeTelnet
+class SeeTelnet(telnetlib.Telnet):
+    """Extension of telnetlib."""
+    def __init__(self, host=None, port=0): ...
+---
+[T3] tests/functional/a/access/access_attr_before_def_false_positive.py L17-L27 | tests.functional.a.access.access_attr_before_def_false_positive.SeeTelnet.__init__
+def __init__(self, host=None, port=0):
+        """
+        Constructor.
+        When called without arguments, create an unconnected instance.
+        With a hostname argument, it connects the instance; a port
+        number is optional.
+        Parameter:
+        - host: IP address of the host
+        - port: Port number
+        """
+        telnetlib.Telnet.__init__(self, host, port)
+---
+[T3] tests/functional/a/access/access_attr_before_def_false_positive.py L29-L38 | tests.functional.a.access.access_attr_before_def_false_positive.SeeTelnet.readUntilArray
+def readUntilArray(self, matches, _=None):
+        """
+        Read until a given string is encountered or until timeout.
+        ...
+        """
+        self.process_rawq()
+        maxLength = 0
+        for match in matches:
+            if len(match) > maxLength:
+                maxLength = len(match)
+---
+[T3] tests/functional/n/no/no_self_argument_py37.py L6-L15 | tests.functional.n.no.no_self_argument_py37.Toto
+class Toto(object):
+
+    def __class_getitem__(cls, params):
+        # This is actually a special method which is always a class method.
+        # See https://www.python.org/dev/peps/pep-0560/#class-getitem
+        pass
+
+    def __class_other__(cls, params):  # [no-self-argument]
+        # This is not a special case and as such is an instance method.
+        pass
+---
+[T2] tests/functional/n/no/no_self_argument_py37.py | tests.functional.n.no.no_self_argument_py37.Toto.__class_getitem__
+class Toto(object):
+    def __class_getitem__(cls, params):
+        # This is actually a special method which is always a class method.
+        # See https://www.python.org/dev/peps/pep-0560/#class-getitem: ...
+---
+[T2] tests/functional/u/unpacking_non_sequence.py | tests.functional.u.unpacking_non_sequence.Test
+class Test(TestBase):
+    """child class that overrides `test` method"""
+    def __init__(self):
+            # no error should be emitted here as `test` is overridden in this class: ...
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L111-L113 | tests.functional.u.unpacking_non_sequence.Test.__init__
+def __init__(self):
+        # no error should be emitted here as `test` is overridden in this class
+        (self.aaa, self.bbb, self.ccc) = self.test(None)
+---
+[T3] tests/functional/u/unpacking_non_sequence.py L115-L118 | tests.functional.u.unpacking_non_sequence.Test.test
+@staticmethod
+    def test(data):
+        'overridden implementation'
+        return (1, 2, 3)
+---
+[T2] tests/functional/u/unused/unused_private_member.py | tests.functional.u.unused.unused_private_member.HasUnusedInClass
+class HasUnusedInClass():
+    __my_secret = 'I have no secrets'
+    __my_used_secret = 'I have no secrets unused'
+    def __init__(self):  # Will not trigger as it begins with __ and ends with __: ...
+---
+[T3] tests/functional/u/unused/unused_private_member.py L27-L29 | tests.functional.u.unused.unused_private_member.HasUnusedInClass.__init__
+def __init__(self):  # Will not trigger as it begins with __ and ends with __
+        self.__instance_secret = "I will never be initialized"  # [unused-private-member]
+        self.__another_secret = "hello world"
+---
+[T3] tests/functional/u/unused/unused_private_member.py L31-L32 | tests.functional.u.unused.unused_private_member.HasUnusedInClass.__str__
+def __str__(self):  # Will not trigger as it begins with __ and ends with __
+        return "hello"
+---
+[T2] tests/functional/u/unused/unused_private_member.py | tests.functional.u.unused.unused_private_member.HasUnusedInClass.__my_print
+class HasUnusedInClass():
+    def __my_print(self, string): ...
+---
+[T3] tests/functional/u/unused/unused_private_member.py L45-L46 | tests.functional.u.unused.unused_private_member.HasUnusedInClass.hey
+def hey(self):  # Will not trigger as it does not begin with __
+        self.__my_print("!")
+---
+[T2] tests/test_self.py | tests.test_self.MultiReporter
+class MultiReporter(BaseReporter):
+    def __init__(self, reporters):
+            # pylint: disable=super-init-not-called
+            # We don't call it because there is an attribute "linter" that is set inside the base class
+            # and we have another setter here using yet undefined attribute.
+            # I don't think fixing the init order in a test class used once is worth it.: ...
+---
+[T3] tests/test_self.py L97-L103 | tests.test_self.MultiReporter.__init__
+def __init__(self, reporters):
+        # pylint: disable=super-init-not-called
+        # We don't call it because there is an attribute "linter" that is set inside the base class
+        # and we have another setter here using yet undefined attribute.
+        # I don't think fixing the init order in a test class used once is worth it.
+        self._reporters = reporters
+        self.path_strip_prefix = os.getcwd() + os.sep
+---
+[T3] tests/test_self.py L105-L107 | tests.test_self.MultiReporter.on_set_current_module
+def on_set_current_module(self, *args, **kwargs):
+        for rep in self._reporters:
+            rep.on_set_current_module(*args, **kwargs)
+---
+# Preserved Dependencies
+EDGE sym_1b7f85a8e38e9b79 --contains[EXTRACTED]--> sym_3a200822255b4453 @L29
+EDGE sym_1b7f85a8e38e9b79 --contains[EXTRACTED]--> sym_e069d400f2693dab @L17
+EDGE sym_3089dd653103ebb9 --contains[EXTRACTED]--> sym_3f2292d36dff6f76 @L8
+EDGE sym_3736cc815fb77075 --calls[EXTRACTED]--> sym_d5968592b78d594c @L113
+EDGE sym_467beff3940bc8f4 --contains[EXTRACTED]--> sym_5ce549d62756fb94 @L27
+EDGE sym_467beff3940bc8f4 --contains[EXTRACTED]--> sym_b0eec50692d27d80 @L31
+EDGE sym_467beff3940bc8f4 --contains[EXTRACTED]--> sym_d083f12dae3d05aa @L45
+EDGE sym_467beff3940bc8f4 --contains[EXTRACTED]--> sym_fdfc251de7489fef @L40
+EDGE sym_4b930db175b2b0b3 --contains[EXTRACTED]--> sym_d808f675bfc1a287 @L102
+EDGE sym_4b930db175b2b0b3 --inherits[EXTRACTED]--> sym_55674d00d07dc1d1 @L79
+EDGE sym_4b930db175b2b0b3 --inherits[EXTRACTED]--> sym_9a612e5e1d5ae6ef @L79
+EDGE sym_50e897b57b6ec61a --calls[EXTRACTED]--> sym_e6e4cbfcabe53d0d @L60
+EDGE sym_55674d00d07dc1d1 --contains[EXTRACTED]--> sym_0c4de3ec50e32eb6 @L66
+EDGE sym_55674d00d07dc1d1 --contains[EXTRACTED]--> sym_336365564d276771 @L69
+EDGE sym_58f347689443cc6d --contains[EXTRACTED]--> sym_2ef73f389f5d7bed @L97
+EDGE sym_58f347689443cc6d --contains[EXTRACTED]--> sym_58a5bef0c5883017 @L105
+EDGE sym_878e3ac96ef3b722 --calls[INFERRED]--> sym_0a602257847acc38 @L198
+EDGE sym_9093c7df9d330195 --contains[EXTRACTED]--> sym_50e897b57b6ec61a @L58
+EDGE sym_9093c7df9d330195 --contains[EXTRACTED]--> sym_b1d82a4a8bb5638b @L358
+EDGE sym_9093c7df9d330195 --contains[EXTRACTED]--> sym_e6e4cbfcabe53d0d @L71
+EDGE sym_9a612e5e1d5ae6ef --contains[EXTRACTED]--> sym_878e3ac96ef3b722 @L197
+EDGE sym_9b24b2096c15242c --contains[EXTRACTED]--> sym_3736cc815fb77075 @L111
+EDGE sym_9b24b2096c15242c --contains[EXTRACTED]--> sym_d5968592b78d594c @L115
+EDGE sym_9e55204b61be6d9d --contains[EXTRACTED]--> sym_c4c86658777866f6 @L29
+EDGE sym_9e55204b61be6d9d --inherits[EXTRACTED]--> sym_1acf6dce344d18e4 @L26
+EDGE sym_aa57346258400f4a --contains[EXTRACTED]--> sym_73d7cb96866dc079 @L21
+EDGE sym_aa57346258400f4a --contains[EXTRACTED]--> sym_a812510c7c2d59fb @L11
+EDGE sym_b1d82a4a8bb5638b --calls[EXTRACTED]--> sym_d87594310ddaab76 @L361
+EDGE sym_d083f12dae3d05aa --calls[EXTRACTED]--> sym_fdfc251de7489fef @L46
+EDGE sym_d808f675bfc1a287 --calls[INFERRED]--> sym_0c4de3ec50e32eb6 @L103
+EDGE sym_d808f675bfc1a287 --calls[INFERRED]--> sym_878e3ac96ef3b722 @L104
+EDGE sym_e11c3f8a2d6ff91d --contains[EXTRACTED]--> sym_9a3934b5aee9d8a7 @L44

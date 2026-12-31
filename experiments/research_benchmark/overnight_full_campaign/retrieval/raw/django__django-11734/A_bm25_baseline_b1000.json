@@ -1,0 +1,52 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 3,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 5,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "django/db/models/fields/__init__.py",
+      "django/db/models/fields/related_lookups.py",
+      "django/db/models/sql/query.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 3910.66,
+    "query_ms": 187.44,
+    "rendered_context": "FILE: tests/expressions/tests.py (python)\nLINES: 421-480\nSCORE: 96.3063\nSOURCE:\n 421 |             'This queryset contains a reference to an outer query and may only '\n 422 |             'be used in a subquery.'\n 423 |         )\n 424 |         with self.assertRaisesMessage(ValueError, msg):\n 425 |             inner.exists()\n 426 | \n 427 |         outer = Employee.objects.annotate(is_point_of_contact=Exists(inner))\n 428 |         self.assertIs(outer.exists(), True)\n 429 | \n 430 |     def test_exist_single_field_output_field(self):\n 431 |         queryset = Company.objects.values('pk')\n 432 |         self.assertIsInstance(Exists(queryset).output_field, models.BooleanField)\n 433 | \n 434 |     def test_subquery(self):\n 435 |         Company.objects.filter(name='Example Inc.').update(\n 436 |             point_of_contact=Employee.objects.get(firstname='Joe', lastname='Smith'),\n 437 |             ceo=self.max,\n 438 |         )\n 439 |         Employee.objects.create(firstname='Bob', lastname='Brown', salary=40)\n 440 |         qs = Employee.objects.annotate(\n 441 |             is_point_of_contact=Exists(Company.objects.filter(point_of_contact=OuterRef('pk'))),\n 442 |             is_not_point_of_contact=~Exists(Company.objects.filter(point_of_contact=OuterRef('pk'))),\n 443 |             is_ceo_of_small_company=Exists(Company.objects.filter(num_employees__lt=200, ceo=OuterRef('pk'))),\n 444 |             is_ceo_small_2=~~Exists(Company.objects.filter(num_employees__lt=200, ceo=OuterRef('pk'))),\n 445 |             largest_company=Subquery(Company.objects.order_by('-num_employees').filter(\n 446 |                 models.Q(ceo=OuterRef('pk')) | models.Q(point_of_contact=OuterRef('pk'))\n 447 |             ).values('name')[:1], output_field=models.CharField())\n 448 |         ).values(\n 449 |             'firstname',\n 450 |             'is_point_of_contact',\n 451 |             'is_not_point_of_contact',\n 452 |             'is_ceo_of_small_company',\n 453 |             'is_ceo_small_2',\n 454 |             'largest_company',\n 455 |         ).order_by('firstname')\n 456 | \n 457 |         results = list(qs)\n 458 |         # Could use Coalesce(subq, Value('')) instead except for the bug in\n 459 |         # cx_Oracle mentioned in #23843.\n 460 |         bob = results[0]\n 461 |         if bob['largest_company'] == '' and connection.features.interprets_empty_strings_as_nulls:\n 462 |             bob['largest_company'] = None\n 463 | \n 464 |         self.assertEqual(results, [\n 465 |             {\n 466 |                 'firstname': 'Bob',\n 467 |                 'is_point_of_contact': False,\n 468 |                 'is_not_point_of_contact': True,\n 469 |                 'is_ceo_of_small_company': False,\n 470 |                 'is_ceo_small_2': False,\n 471 |                 'largest_company': None,\n 472 |             },\n 473 |             {\n 474 |                 'firstname': 'Frank',\n 475 |                 'is_point_of_contact': False,\n 476 |                 'is_not_point_of_contact': True,\n 477 |                 'is_ceo_of_small_company': True,\n 478 |                 'is_ceo_small_2': True,\n 479 |                 'largest_company': 'Foobar Ltd.',\n 480 |             },",
+    "selected_files": [
+      "tests/expressions/tests.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 480,
+        "file_path": "tests/expressions/tests.py",
+        "qualified_name": "tests/expressions/tests.py:421-480",
+        "score": 96.3063,
+        "start_line": 421
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 796
+  },
+  "run_id": "django__django-11734__A_bm25_baseline__b1000",
+  "split": "final_heldout",
+  "task_id": "django__django-11734",
+  "timestamp_utc": "2026-12-27T20:08:02.282123+00:00",
+  "token_budget": 1000
+}

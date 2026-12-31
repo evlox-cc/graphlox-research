@@ -1,0 +1,104 @@
+# Repository: django/django
+# Task ID: django__django-15103
+
+## Issue Description
+Make the element_id argument of json_script optional
+Description
+	
+I recently had a use-case where I wanted to use json_script but I didn't need any id for it (I was including the <script> inside a <template> so I didn't need an id to refer to it).
+I can't see any reason (security or otherwise) for the id to be required and making it optional doesn't seem to break any tests.
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_5afcb75bf22f1e6a
+---
+[T2] django/core/serializers/pyyaml.py | django.core.serializers.pyyaml.Serializer
+class Serializer(PythonSerializer):
+    """Convert a queryset to YAML."""
+    internal_use_only = False
+---
+[T3] django/template/defaultfilters.py L85-L91 | django.template.defaultfilters.json_script
+@register.filter(is_safe=True)
+def json_script(value, element_id):
+    """
+    Output value JSON-encoded, wrapped in a <script type="application/json">
+    tag.
+    """
+    return _json_script(value, element_id)
+---
+[T2] django/utils/html.py | django.utils.html.json_script
+def json_script(value, element_id): ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L34-L37 | tests.forms_tests.tests.test_forms.Person
+class Person(Form):
+    first_name = CharField()
+    last_name = CharField()
+    birthday = DateField()
+---
+[T2] tests/forms_tests/tests/test_forms.py | tests.forms_tests.tests.test_forms.FormsTestCase
+class FormsTestCase(SimpleTestCase):
+    # A Form is a collection of Fields. It knows how to validate a set of data and it
+    # knows how to render itself in a couple of default ways (e.g., an HTML table).
+    # You can pass it data in __init__(), as a dictionary.:
+    ...
+---
+[T3] tests/forms_tests/tests/test_forms.py L326-L329 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            nick_name = CharField(required=False)
+---
+[T3] tests/forms_tests/tests/test_forms.py L339-L342 | tests.forms_tests.tests.test_forms.FormsTestCase.test_optional_data.OptionalPersonForm
+class OptionalPersonForm(Form):
+            first_name = CharField()
+            last_name = CharField()
+            birth_date = DateField(required=False)
+---
+[T2] tests/migrations/test_writer.py | tests.migrations.test_writer.WriterTests
+class WriterTests(SimpleTestCase):
+    """Tests the migration writer (makes migration files from Migration instances)"""
+    class NestedEnum: ...
+    class NestedChoices: ...
+---
+[T2] tests/modeladmin/tests.py | tests.modeladmin.tests.ModelAdminTests
+class ModelAdminTests(TestCase):
+    ...
+---
+[T3] tests/modeladmin/tests.py L334-L345 | tests.modeladmin.tests.ModelAdminTests.test_custom_form_validation
+def test_custom_form_validation(self):
+        # If a form is specified, it should use it allowing custom validation
+        # to work properly. This won't break any of the admin widgets or media.
+        class AdminBandForm(forms.ModelForm):
+            delete = forms.BooleanField()
+
+        class BandAdmin(ModelAdmin):
+            form = AdminBandForm
+
+        ma = BandAdmin(Band, self.site)
+        self.assertEqual(list(ma.get_form(request).base_fields), ['name', 'bio', 'sign_date', 'delete'])
+        self.assertEqual(type(ma.get_form(request).base_fields['sign_date'].widget), AdminDateWidget)
+---
+[T2] tests/prefetch_related/tests.py | tests.prefetch_related.tests.NullableTest
+class NullableTest(TestCase):
+    ...
+---
+[T3] tests/prefetch_related/tests.py L1219-L1230 | tests.prefetch_related.tests.NullableTest.test_traverse_nullable
+def test_traverse_nullable(self):
+        # Because we use select_related() for 'boss', it doesn't need to be
+        # prefetched, but we can still traverse it although it contains some nulls
+        with self.assertNumQueries(2):
+            qs = Employee.objects.select_related('boss').prefetch_related('boss__serfs')
+            co_serfs = [list(e.boss.serfs.all()) if e.boss is not None else []
+                        for e in qs]
+
+        qs2 = Employee.objects.select_related('boss')
+        co_serfs2 = [list(e.boss.serfs.all()) if e.boss is not None else [] for e in qs2]
+
+        self.assertEqual(co_serfs, co_serfs2)
+---
+# Preserved Dependencies
+EDGE sym_3082d19c2577f56d --contains[EXTRACTED]--> sym_176dc2bb91ac01d9 @L334
+EDGE sym_3a9ccd6818dff4df --contains[EXTRACTED]--> sym_e2708b93f51bb128 @L1219
+EDGE sym_e0976290dc56dd3e --calls[EXTRACTED]--> sym_e46eeb910f28ddae @L91
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

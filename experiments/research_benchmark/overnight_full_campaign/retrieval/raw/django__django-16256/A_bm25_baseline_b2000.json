@@ -1,0 +1,66 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 8,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "django/contrib/contenttypes/fields.py"
+    ],
+    "relevant_files_retrieved": [
+      "django/db/models/fields/related_descriptors.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.9091,
+    "symbol_hits": 5,
+    "symbol_precision": 1.6667,
+    "symbol_recall": 0.625
+  },
+  "repository_id": "django/django",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 4446.53,
+    "query_ms": 264.43,
+    "rendered_context": "FILE: django/db/models/fields/related_descriptors.py (python)\nLINES: 1171-1230\nSCORE: 209.4876\nSOURCE:\n1171 |                         fk_val = (\n1172 |                             self.target_field.get_foreign_related_value(obj)[0]\n1173 |                             if isinstance(obj, self.model)\n1174 |                             else self.target_field.get_prep_value(obj)\n1175 |                         )\n1176 |                         if fk_val in old_ids:\n1177 |                             old_ids.remove(fk_val)\n1178 |                         else:\n1179 |                             new_objs.append(obj)\n1180 | \n1181 |                     self.remove(*old_ids)\n1182 |                     self.add(*new_objs, through_defaults=through_defaults)\n1183 | \n1184 |         set.alters_data = True\n1185 | \n1186 |         def create(self, *, through_defaults=None, **kwargs):\n1187 |             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n1188 |             new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n1189 |             self.add(new_obj, through_defaults=through_defaults)\n1190 |             return new_obj\n1191 | \n1192 |         create.alters_data = True\n1193 | \n1194 |         def get_or_create(self, *, through_defaults=None, **kwargs):\n1195 |             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n1196 |             obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n1197 |                 **kwargs\n1198 |             )\n1199 |             # We only need to add() if created because if we got an object back\n1200 |             # from get() then the relationship already exists.\n1201 |             if created:\n1202 |                 self.add(obj, through_defaults=through_defaults)\n1203 |             return obj, created\n1204 | \n1205 |         get_or_create.alters_data = True\n1206 | \n1207 |         def update_or_create(self, *, through_defaults=None, **kwargs):\n1208 |             db = router.db_for_write(self.instance.__class__, instance=self.instance)\n1209 |             obj, created = super(\n1210 |                 ManyRelatedManager, self.db_manager(db)\n1211 |             ).update_or_create(**kwargs)\n1212 |             # We only need to add() if created because if we got an object back\n1213 |             # from get() then the relationship already exists.\n1214 |             if created:\n1215 |                 self.add(obj, through_defaults=through_defaults)\n1216 |             return obj, created\n1217 | \n1218 |         update_or_create.alters_data = True\n1219 | \n1220 |         def _get_target_ids(self, target_field_name, objs):\n1221 |             \"\"\"\n1222 |             Return the set of ids of `objs` that the target field references.\n1223 |             \"\"\"\n1224 |             from django.db.models import Model\n1225 | \n1226 |             target_ids = set()\n1227 |             target_field = self.through._meta.get_field(target_field_name)\n1228 |             for obj in objs:\n1229 |                 if isinstance(obj, self.model):\n1230 |                     if not router.allow_relation(obj, self.instance):\n---\nFILE: django/db/models/fields/related_descriptors.py (python)\nLINES: 781-840\nSCORE: 179.9709\nSOURCE:\n 781 |                 with transaction.atomic(using=db, savepoint=False):\n 782 |                     for obj in objs:\n 783 |                         check_and_update_obj(obj)\n 784 |                         obj.save()\n 785 | \n 786 |         add.alters_data = True\n 787 | \n 788 |         def create(self, **kwargs):\n 789 |             self._check_fk_val()\n 790 |             kwargs[self.field.name] = self.instance\n 791 |             db = router.db_for_write(self.model, instance=self.instance)\n 792 |             return super(RelatedManager, self.db_manager(db)).create(**kwargs)\n 793 | \n 794 |         create.alters_data = True\n 795 | \n 796 |         def get_or_create(self, **kwargs):\n 797 |             self._check_fk_val()\n 798 |             kwargs[self.field.name] = self.instance\n 799 |             db = router.db_for_write(self.model, instance=self.instance)\n 800 |             return super(RelatedManager, self.db_manager(db)).get_or_create(**kwargs)\n 801 | \n 802 |         get_or_create.alters_data = True\n 803 | \n 804 |         def update_or_create(self, **kwargs):\n 805 |             self._check_fk_val()\n 806 |             kwargs[self.field.name] = self.instance\n 807 |             db = router.db_for_write(self.model, instance=self.instance)\n 808 |             return super(RelatedManager, self.db_manager(db)).update_or_create(**kwargs)\n 809 | \n 810 |         update_or_create.alters_data = True\n 811 | \n 812 |         # remove() and clear() are only provided if the ForeignKey can have a\n 813 |         # value of null.\n 814 |         if rel.field.null:\n 815 | \n 816 |             def remove(self, *objs, bulk=True):\n 817 |                 if not objs:\n 818 |                     return\n 819 |                 self._check_fk_val()\n 820 |                 val = self.field.get_foreign_related_value(self.instance)\n 821 |                 old_ids = set()\n 822 |                 for obj in objs:\n 823 |                     if not isinstance(obj, self.model):\n 824 |                         raise TypeError(\n 825 |                             \"'%s' instance expected, got %r\"\n 826 |                             % (\n 827 |                                 self.model._meta.object_name,\n 828 |                                 obj,\n 829 |                             )\n 830 |                         )\n 831 |                     # Is obj actually part of this descriptor set?\n 832 |                     if self.field.get_local_related_value(obj) == val:\n 833 |                         old_ids.add(obj.pk)\n 834 |                     else:\n 835 |                         raise self.field.remote_field.model.DoesNotExist(\n 836 |                             \"%r is not related to %r.\" % (obj, self.instance)\n 837 |                         )\n 838 |                 self._clear(self.filter(pk__in=old_ids), bulk)\n 839 | \n 840 |             remove.alters_data = True\n---\nFILE: django/db/models/fields/related_descriptors.py (python)\nLINES: 571-630\nSCORE: 126.1759\nSOURCE:\n 571 | \n 572 | \n 573 | class ReverseManyToOneDescriptor:\n 574 |     \"\"\"\n 575 |     Accessor to the related objects manager on the reverse side of a\n 576 |     many-to-one relation.\n 577 | \n 578 |     In the example::\n 579 | \n 580 |         class Child(Model):\n 581 |             parent = ForeignKey(Parent, related_name='children')\n 582 | \n 583 |     ``Parent.children`` is a ``ReverseManyToOneDescriptor`` instance.\n 584 | \n 585 |     Most of the implementation is delegated to a dynamically defined manager\n 586 |     class built by ``create_forward_many_to_many_manager()`` defined below.\n 587 |     \"\"\"\n 588 | \n 589 |     def __init__(self, rel):\n 590 |         self.rel = rel\n 591 |         self.field = rel.field\n 592 | \n 593 |     @cached_property\n 594 |     def related_manager_cls(self):\n 595 |         related_model = self.rel.related_model\n 596 | \n 597 |         return create_reverse_many_to_one_manager(\n 598 |             related_model._default_manager.__class__,\n 599 |             self.rel,\n 600 |         )\n 601 | \n 602 |     def __get__(self, instance, cls=None):\n 603 |         \"\"\"\n 604 |         Get the related objects through the reverse relation.\n 605 | \n 606 |         With the example above, when getting ``parent.children``:\n 607 | \n 608 |         - ``self`` is the descriptor managing the ``children`` attribute\n 609 |         - ``instance`` is the ``parent`` instance\n 610 |         - ``cls`` is the ``Parent`` class (unused)\n 611 |         \"\"\"\n 612 |         if instance is None:\n 613 |             return self\n 614 | \n 615 |         return self.related_manager_cls(instance)\n 616 | \n 617 |     def _get_set_deprecation_msg_params(self):\n 618 |         return (\n 619 |             \"reverse side of a related set\",\n 620 |             self.rel.get_accessor_name(),\n 621 |         )\n 622 | \n 623 |     def __set__(self, instance, value):\n 624 |         raise TypeError(\n 625 |             \"Direct assignment to the %s is prohibited. Use %s.set() instead.\"\n 626 |             % self._get_set_deprecation_msg_params(),\n 627 |         )\n 628 | \n 629 | \n 630 | def create_reverse_many_to_one_manager(superclass, rel):",
+    "selected_files": [
+      "django/db/models/fields/related_descriptors.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 1230,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "qualified_name": "django/db/models/fields/related_descriptors.py:1171-1230",
+        "score": 209.4876,
+        "start_line": 1171
+      },
+      {
+        "end_line": 840,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "qualified_name": "django/db/models/fields/related_descriptors.py:781-840",
+        "score": 179.9709,
+        "start_line": 781
+      },
+      {
+        "end_line": 630,
+        "file_path": "django/db/models/fields/related_descriptors.py",
+        "qualified_name": "django/db/models/fields/related_descriptors.py:571-630",
+        "score": 126.1759,
+        "start_line": 571
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1961
+  },
+  "run_id": "django__django-16256__A_bm25_baseline__b2000",
+  "split": "development",
+  "task_id": "django__django-16256",
+  "timestamp_utc": "2026-12-27T20:19:41.858802+00:00",
+  "token_budget": 2000
+}

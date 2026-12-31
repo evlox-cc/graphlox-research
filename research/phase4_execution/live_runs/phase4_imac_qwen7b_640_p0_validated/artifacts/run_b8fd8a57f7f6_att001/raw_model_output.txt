@@ -1,0 +1,14 @@
+```diff
+diff --git a/django/db/backends/postgresql/base.py b/django/db/backends/postgresql/base.py
+--- a/django/db/backends/postgresql/base.py
++++ b/django/db/backends/postgresql/base.py
+@@ -1234,7 +1234,7 @@ def _sql_update_with_conflicts(self, fields, update_fields, unique_fields, on_conf
+         if on_conflict:
+             on_conflict_clause = 'ON CONFLICT ({}) DO UPDATE SET '.format(
+                 ', '.join(fields)
+-            )
++            ).format(', '.join([self.quote_name(field) for field in fields]))
+             set_clause = ', '.join(
+                 '{} = EXCLUDED.{}'.format(
+                     self.quote_name(field),
+```

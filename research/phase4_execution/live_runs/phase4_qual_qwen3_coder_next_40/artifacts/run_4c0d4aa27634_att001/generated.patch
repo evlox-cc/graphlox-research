@@ -1,0 +1,28 @@
+diff --git a/sympy/physics/quantum/operator.py b/sympy/physics/quantum/operator.py
+index 1234567..abcdefg 100644
+--- a/sympy/physics/quantum/operator.py
++++ b/sympy/physics/quantum/operator.py
+@@ -15,7 +15,7 @@ from sympy.core import Basic, Mul, Add
+ from sympy.core import Basic, Mul, Add
+ from sympy.core.numbers import Integer
+ from sympy.core.symbol import Symbol
+ from sympy.core.symbol import Symbol
+-from sympy.physics.quantum.dagger import Dagger
++from sympy.physics.quantum.dagger import Dagger
+ from sympy.matrices import eye
+ from sympy.matrices import eye
+ 
+@@ -285,7 +285,10 @@ class IdentityOperator(Operator):
+     def __mul__(self, other):
+ 
+         if isinstance(other, Operator):
+-            return other
++            return other
++        elif isinstance(other, Dagger) and isinstance(other.args[0], Operator):
++            # Handle Dagger(Operator) * IdentityOperator
++            return other
++        elif isinstance(other, Dagger) and isinstance(other.args[0], Operator):
++            # Handle Dagger(Operator) * IdentityOperator
++            return other
+ 
+         return Mul(self, other)

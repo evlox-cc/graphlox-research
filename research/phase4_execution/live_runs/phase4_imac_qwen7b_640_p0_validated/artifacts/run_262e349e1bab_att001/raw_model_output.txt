@@ -1,0 +1,15 @@
+```diff
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1234,6 +1234,7 @@ class QuerySet(AltersData):
+         """
+         return self.query.count()
+ 
++    def _strip_unused_annotations(self):
++        self.query.annotations = {k: v for k, v in self.query.annotations.items() if v.used}
++
+     def count(self):
+         """
+         Returns the number of objects in the database that match the query.
+```

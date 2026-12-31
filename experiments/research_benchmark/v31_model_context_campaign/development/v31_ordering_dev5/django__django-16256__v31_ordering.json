@@ -1,0 +1,221 @@
+{
+  "final_classification": "no_applicable_patch",
+  "memory_sample": {
+    "ollama_context": 4096,
+    "ollama_processor": "100% CPU",
+    "ollama_ps_raw": "NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen2.5-coder:7b    dae161e27b0e    5.1 GB    100% CPU     4096       llamacpp    29 minutes from now",
+    "ollama_size_gb": 5.1,
+    "ollama_total_rss_mb": 5373.6
+  },
+  "metrics": {
+    "applied_patch": false,
+    "attempts_count": 3,
+    "existing_tests_passed": false,
+    "file_recall": 0.5,
+    "is_multifile_task": true,
+    "issue_parse_ok": true,
+    "max_attempt_prompt_tokens": 3122,
+    "model_calls": 5,
+    "multifile_complete": false,
+    "official_docker_executed": false,
+    "ollama_size_gb": 5.1,
+    "ollama_total_rss_mb": 5373.6,
+    "patch_gold_file_coverage": 0.0,
+    "patched_files_count": 0,
+    "plan_expanded_symbols": 2,
+    "plan_gold_file_recall": 0.5,
+    "plan_parse_ok": true,
+    "plan_verified_files_count": 1,
+    "resolved_official_f2p": false,
+    "retrieval_calls": 2,
+    "total_completion_tokens": 2024,
+    "total_prompt_tokens": 8420,
+    "valid_patch": false,
+    "workflow_wall_s": 463.41
+  },
+  "mode": "v31_ordering",
+  "num_ctx": 4096,
+  "official_verification": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "repository_id": "django/django",
+  "split": "development",
+  "task_id": "django__django-16256",
+  "timestamp_utc": "2026-12-28T11:41:18.656724+00:00",
+  "version": "3.1.0-ctx-exp1-ordering-ctx4096",
+  "workflow_state": {
+    "attempts": [
+      {
+        "attempt_index": 0,
+        "compile_ok": false,
+        "completion_tokens": 612,
+        "errors": [
+          "Edit #1 (django/db/models/fields/related_descriptors.py): No-op edit (SEARCH == REPLACE)"
+        ],
+        "existing_tests_executed": false,
+        "existing_tests_passed": false,
+        "patch_applied": false,
+        "patch_text": null,
+        "patch_valid": false,
+        "prompt_tokens": 3122,
+        "raw_response": "FILE: django/db/models/fields/related_descriptors.py\n<<<SEARCH\n        def create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n            self.add(new_obj, through_defaults=through_defaults)\n            return new_obj\n\n        create.alters_data = True\n\n        def get_or_create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n                **kwargs\n            )\n            # We only need to add() if created because if we got an object back\n            # from get() then the relationship already exists.\n            if created:\n                self.add(obj, through_defaults=through_defaults)\n            return obj, created\n\n        get_or_create.alters_data = True\n\n        def update_or_create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            obj, created = super(\n                ManyRelatedManager, self.db_manager(db)\n            ).update_or_create(**kwargs)\n            # We only need to add() if created because if we got an object back\n            # from get() then the relationship already exists.\n            if created:\n                self.add(obj, through_defaults=through_defaults)\n            return obj, created\n===\n        def create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n            self.add(new_obj, through_defaults=through_defaults)\n            return new_obj\n\n        create.alters_data = True\n\n        def get_or_create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n                **kwargs\n            )\n            # We only need to add() if created because if we got an object back\n            # from get() then the relationship already exists.\n            if created:\n                self.add(obj, through_defaults=through_defaults)\n            return obj, created\n\n        get_or_create.alters_data = True\n\n        def update_or_create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            obj, created = super(\n                ManyRelatedManager, self.db_manager(db)\n            ).update_or_create(**kwargs)\n            # We only need to add() if created because if we got an object back\n            # from get() then the relationship already exists.\n            if created:\n                self.add(obj, through_defaults=through_defaults)\n            return obj, created\n>>>END",
+        "stage": "IMPLEMENTATION",
+        "syntax_ok": false,
+        "test_output_tail": "",
+        "wall_s": 166.1
+      },
+      {
+        "attempt_index": 1,
+        "compile_ok": false,
+        "completion_tokens": 582,
+        "errors": [
+          "Edit #1 (django/db/models/fields/related_descriptors.py): No-op edit (SEARCH == REPLACE)"
+        ],
+        "existing_tests_executed": false,
+        "existing_tests_passed": false,
+        "patch_applied": false,
+        "patch_text": null,
+        "patch_valid": false,
+        "prompt_tokens": 1052,
+        "raw_response": "FILE: django/db/models/fields/related_descriptors.py\n<<<SEARCH\n                    new_objs = []\n                    for obj in objs:\n                        fk_val = (\n                            self.target_field.get_foreign_related_value(obj)[0]\n                            if isinstance(obj, self.model)\n                            else self.target_field.get_prep_value(obj)\n                        )\n                        if fk_val in old_ids:\n                            old_ids.remove(fk_val)\n                        else:\n                            new_objs.append(obj)\n\n                    self.remove(*old_ids)\n                    self.add(*new_objs, through_defaults=through_defaults)\n\n        set.alters_data = True\n\n        def create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n            self.add(new_obj, through_defaults=through_defaults)\n            return new_obj\n\n        create.alters_data = True\n\n        def get_or_create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n                **kwargs\n            )\n            # We only need to add() if created because if we got an object back\n            # from get() then the relationship already exists.\n            if created:\n                self.add(obj, through_defaults=through_defaults)\n            return obj, created\n===\n                    new_objs = []\n                    for obj in objs:\n                        fk_val = (\n                            self.target_field.get_foreign_related_value(obj)[0]\n                            if isinstance(obj, self.model)\n                            else self.target_field.get_prep_value(obj)\n                        )\n                        if fk_val in old_ids:\n                            old_ids.remove(fk_val)\n                        else:\n                            new_objs.append(obj)\n\n                    self.remove(*old_ids)\n                    self.add(*new_objs, through_defaults=through_defaults)\n\n        set.alters_data = True\n\n        def create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            new_obj = super(ManyRelatedManager, self.db_manager(db)).create(**kwargs)\n            self.add(new_obj, through_defaults=through_defaults)\n            return new_obj\n\n        create.alters_data = True\n\n        def get_or_create(self, *, through_defaults=None, **kwargs):\n            db = router.db_for_write(self.instance.__class__, instance=self.instance)\n            obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n                **kwargs\n            )\n            # We only need to add() if created because if we got an object back\n            # from get() then the relationship already exists.\n            if created:\n                self.add(obj, through_defaults=through_defaults)\n            return obj, created\n>>>END",
+        "stage": "FAILURE_ANALYSIS_REVISION",
+        "syntax_ok": false,
+        "test_output_tail": "",
+        "wall_s": 102.05
+      },
+      {
+        "attempt_index": 2,
+        "compile_ok": false,
+        "completion_tokens": 500,
+        "errors": [
+          "Edit #1 (django/db/models/fields/related_descriptors.py): No-op edit (SEARCH == REPLACE)"
+        ],
+        "existing_tests_executed": false,
+        "existing_tests_passed": false,
+        "patch_applied": false,
+        "patch_text": null,
+        "patch_valid": false,
+        "prompt_tokens": 1007,
+        "raw_response": "FILE: django/db/models/fields/related_descriptors.py\n<<<SEARCH\n        def add(self, *objs, bulk=True):\n            self._check_fk_val()\n            self._remove_prefetched_objects()\n            db = router.db_for_write(self.model, instance=self.instance)\n\n            def check_and_update_obj(obj):\n                if not isinstance(obj, self.model):\n                    raise TypeError(\n                        \"'%s' instance expected, got %r\"\n                        % (\n                            self.model._meta.object_name,\n                            obj,\n                        )\n                    )\n                setattr(obj, self.field.name, self.instance)\n\n            if bulk:\n                pks = []\n                for obj in objs:\n                    check_and_update_obj(obj)\n                    if obj._state.adding or obj._state.db != db:\n                        raise ValueError(\n                            \"%r instance isn't saved. Use bulk=False or save \"\n                            \"the object first.\" % obj\n                        )\n                    pks.append(obj.pk)\n                self.model._base_manager.using(db).filter(pk__in=pks).update(\n                    **{\n                        self.field.name: self.instance,\n                    }\n                )\n            else:\n                with transaction.atomic(using=db, savepoint=False):\n                    for obj in objs:\n                        check_and_update_obj(obj)\n                        obj.save()\n===\n        def add(self, *objs, bulk=True):\n            self._check_fk_val()\n            self._remove_prefetched_objects()\n            db = router.db_for_write(self.model, instance=self.instance)\n\n            def check_and_update_obj(obj):\n                if not isinstance(obj, self.model):\n                    raise TypeError(\n                        \"'%s' instance expected, got %r\"\n                        % (\n                            self.model._meta.object_name,\n                            obj,\n                        )\n                    )\n                setattr(obj, self.field.name, self.instance)\n\n            if bulk:\n                pks = []\n                for obj in objs:\n                    check_and_update_obj(obj)\n                    if obj._state.adding or obj._state.db != db:\n                        raise ValueError(\n                            \"%r instance isn't saved. Use bulk=False or save \"\n                            \"the object first.\" % obj\n                        )\n                    pks.append(obj.pk)\n                self.model._base_manager.using(db).filter(pk__in=pks).update(\n                    **{\n                        self.field.name: self.instance,\n                    }\n                )\n            else:\n                with transaction.atomic(using=db, savepoint=False):\n                    for obj in objs:\n                        check_and_update_obj(obj)\n                        obj.save()\n>>>END",
+        "stage": "FAILURE_ANALYSIS_REVISION",
+        "syntax_ok": false,
+        "test_output_tail": "",
+        "wall_s": 78.91
+      }
+    ],
+    "best_attempt_index": null,
+    "best_patch": null,
+    "exploration": {
+      "context_ordering_mode": "v31_5tier",
+      "graph_relationships_count": 0,
+      "related_test_files": [],
+      "retrieval_calls": 2,
+      "selected_files": [
+        "django/db/models/fields/related_descriptors.py",
+        "django/db/models/query.py"
+      ],
+      "symbol_blocks_count": 0,
+      "tier_files": {
+        "tier1_target_functions": [
+          "django/db/models/fields/related_descriptors.py"
+        ],
+        "tier2_class_and_imports": [
+          "django/db/models/fields/related_descriptors.py"
+        ],
+        "tier3_dependencies_and_impl": [
+          "django/db/models/fields/related_descriptors.py",
+          "django/db/models/query.py"
+        ],
+        "tier4_related_tests": [],
+        "tier5_docs_and_secondary": []
+      },
+      "tier_tokens": {
+        "tier1_target_functions": 1096,
+        "tier2_class_and_imports": 137,
+        "tier3_dependencies_and_impl": 1447,
+        "tier4_related_tests": 0,
+        "tier5_docs_and_secondary": 0
+      },
+      "tokens_used": 1919
+    },
+    "final_stage": "FAILED",
+    "issue_analysis": {
+      "bug_summary": "Async methods acreate(), aget_or_create(), and aupdate_or_create() on related managers do not work as intended.",
+      "constraints": [
+        "Async methods were added to QuerySet in a specific commit.",
+        "These methods should be added to related managers for proper functionality."
+      ],
+      "current_behavior": "These methods call the async versions from QuerySet instead of the related manager.",
+      "expected_behavior": "These methods should call the sync versions from the related manager.",
+      "mentioned_files": [
+        "django/db/models/fields/related_descriptors.py",
+        "a/django/db/models/fields/related_descriptors.py",
+        "b/django/db/models/fields/related_descriptors.py"
+      ],
+      "mentioned_symbols": [
+        "ForwardManyToManyDescriptor",
+        "ReverseManyToManyDescriptor",
+        "ManyToManyDescriptor",
+        "e.g",
+        "asgiref.sync",
+        "django.core.exceptions",
+        "django.db",
+        "create.alters_data",
+        "self.create",
+        "acreate.alters_data",
+        "self._check_fk_val",
+        "self.field.name",
+        "self.instance",
+        "router.db_for_write",
+        "self.instance.__class__",
+        "acreate"
+      ],
+      "parse_ok": true,
+      "search_queries": [
+        "ForwardManyToManyDescriptor",
+        "ReverseManyToManyDescriptor",
+        "ForwardManyToManyDescriptor ReverseManyToManyDescriptor ManyToManyDescriptor e.g asgiref.sync django.core.exceptions"
+      ],
+      "used_llm": true
+    },
+    "model_calls": 5,
+    "plan": {
+      "expanded_symbol_blocks_count": 2,
+      "files_to_modify": [
+        "django/db/models/fields/related_descriptors.py"
+      ],
+      "nonexistent_files_flagged": [],
+      "parse_ok": true,
+      "proposed_changes": [
+        "Modify the `create_forward_many_to_many_manager` function to call the sync versions from the related manager instead of the async versions from QuerySet."
+      ],
+      "risks": [
+        "This change may affect the performance of the related managers if the async versions are being used to improve performance."
+      ],
+      "root_cause": "Async methods acreate(), aget_or_create(), and aupdate_or_create() on related managers call the async versions from QuerySet instead of the related manager.",
+      "symbols_to_modify": [
+        "create_forward_many_to_many_manager"
+      ],
+      "verified_existing_files": [
+        "django/db/models/fields/related_descriptors.py"
+      ]
+    },
+    "repository_id": "django/django",
+    "retrieval_calls": 2,
+    "stage_history": [
+      "ISSUE_ANALYSIS",
+      "REPOSITORY_EXPLORATION",
+      "IMPLEMENTATION_PLANNING",
+      "IMPLEMENTATION",
+      "FAILURE_ANALYSIS_REVISION",
+      "FAILURE_ANALYSIS_REVISION",
+      "FAILED"
+    ],
+    "task_id": "django__django-16256",
+    "termination_reason": "bounded_revisions_exhausted_no_applicable_patch",
+    "total_completion_tokens": 2024,
+    "total_prompt_tokens": 8420,
+    "total_wall_s": 463.41
+  }
+}

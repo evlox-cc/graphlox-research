@@ -1,0 +1,141 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.25,
+    "file_precision": 0.1667,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 1,
+    "irrelevant_files_count": 5,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sphinx/pycode/ast.py"
+    ],
+    "relevant_files_retrieved": [
+      "sphinx/domains/python.py"
+    ],
+    "retrieved_file_count": 6,
+    "symbol_f1": 0.4,
+    "symbol_hits": 1,
+    "symbol_precision": 0.25,
+    "symbol_recall": 1.0
+  },
+  "repository_id": "sphinx-doc/sphinx",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 4670.23,
+    "query_ms": 233.53,
+    "rendered_context": "FILE: sphinx/domains/python.py (python)\nSYMBOL: sphinx.domains.python._parse_annotation.unparse\nTYPE: function\nLINES: 91-124 (context: 88-127)\nPROVENANCE: disk_verified | FRESH: True | SHA256: e2e915d9a05c73b88df6124c3fac218b024cd53d8ecb572db17f134355815457\nREASON: Matched terms: annotation, python, sphinx, unparse\nSOURCE:\n  88 |         return pending_xref('', nodes.Text(text),\n  89 |                             refdomain='py', reftype=reftype, reftarget=text)\n  90 | \n  91 |     def unparse(node: ast.AST) -> List[Node]:\n  92 |         if isinstance(node, ast.Attribute):\n  93 |             return [nodes.Text(\"%s.%s\" % (unparse(node.value)[0], node.attr))]\n  94 |         elif isinstance(node, ast.Expr):\n  95 |             return unparse(node.value)\n  96 |         elif isinstance(node, ast.Index):\n  97 |             return unparse(node.value)\n  98 |         elif isinstance(node, ast.List):\n  99 |             result = [addnodes.desc_sig_punctuation('', '[')]  # type: List[Node]\n 100 |             for elem in node.elts:\n 101 |                 result.extend(unparse(elem))\n 102 |                 result.append(addnodes.desc_sig_punctuation('', ', '))\n 103 |             result.pop()\n 104 |             result.append(addnodes.desc_sig_punctuation('', ']'))\n 105 |             return result\n 106 |         elif isinstance(node, ast.Module):\n 107 |             return sum((unparse(e) for e in node.body), [])\n 108 |         elif isinstance(node, ast.Name):\n 109 |             return [nodes.Text(node.id)]\n 110 |         elif isinstance(node, ast.Subscript):\n 111 |             result = unparse(node.value)\n 112 |             result.append(addnodes.desc_sig_punctuation('', '['))\n 113 |             result.extend(unparse(node.slice))\n 114 |             result.append(addnodes.desc_sig_punctuation('', ']'))\n 115 |             return result\n 116 |         elif isinstance(node, ast.Tuple):\n 117 |             result = []\n 118 |             for elem in node.elts:\n 119 |                 result.extend(unparse(elem))\n 120 |                 result.append(addnodes.desc_sig_punctuation('', ', '))\n 121 |             result.pop()\n 122 |             return result\n 123 |         else:\n 124 |             raise SyntaxError  # unsupported syntax\n 125 | \n 126 |     try:\n 127 |         tree = ast_parse(annotation)\n---\nFILE: sphinx/builders/singlehtml.py (python)\nSYMBOL: sphinx.builders.singlehtml.SingleFileHTMLBuilder.write\nTYPE: method\nLINES: 152-165 (context: 149-168)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 72ff19dc8b9157ebc7f90e73ae1246e889032bbce42f9ff45ec3616a779c34d1\nREASON: Matched terms: file, sphinx, write\nSOURCE:\n 149 |             'display_toc': display_toc,\n 150 |         }\n 151 | \n 152 |     def write(self, *ignored: Any) -> None:\n 153 |         docnames = self.env.all_docs\n 154 | \n 155 |         with progress_message(__('preparing documents')):\n 156 |             self.prepare_writing(docnames)  # type: ignore\n 157 | \n 158 |         with progress_message(__('assembling single document')):\n 159 |             doctree = self.assemble_doctree()\n 160 |             self.env.toc_secnumbers = self.assemble_toc_secnumbers()\n 161 |             self.env.toc_fignumbers = self.assemble_toc_fignumbers()\n 162 | \n 163 |         with progress_message(__('writing')):\n 164 |             self.write_doc_serialized(self.config.master_doc, doctree)\n 165 |             self.write_doc(self.config.master_doc, doctree)\n 166 | \n 167 |     def finish(self) -> None:\n 168 |         self.write_additional_files()\n---\nFILE: sphinx/ext/coverage.py (python)\nSYMBOL: sphinx.ext.coverage.CoverageBuilder.write\nTYPE: method\nLINES: 83-90 (context: 80-93)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 39f2ac8eb962ccf082d6df2409c2cebde2a9838185e145f4c1e456ded176b18a\nREASON: Matched terms: ext, sphinx, write\nSOURCE:\n  80 |     def get_outdated_docs(self) -> str:\n  81 |         return 'coverage overview'\n  82 | \n  83 |     def write(self, *ignored: Any) -> None:\n  84 |         self.py_undoc = {}  # type: Dict[str, Dict[str, Any]]\n  85 |         self.build_py_coverage()\n  86 |         self.write_py_coverage()\n  87 | \n  88 |         self.c_undoc = {}  # type: Dict[str, Set[Tuple[str, str]]]\n  89 |         self.build_c_coverage()\n  90 |         self.write_c_coverage()\n  91 | \n  92 |     def build_c_coverage(self) -> None:\n  93 |         # Fetch all the info from the header files\n---\nFILE: sphinx/ext/doctest.py (python)\nSYMBOL: sphinx.ext.doctest.DocTestBuilder.write\nTYPE: method\nLINES: 347-356 (context: 344-359)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 4c9b17c00b22908b0ed037e43c41fc5aa77c11ae7c7e05583b7e8a709933424d\nREASON: Matched terms: ext, sphinx, write\nSOURCE:\n 344 |         if self.total_failures or self.setup_failures or self.cleanup_failures:\n 345 |             self.app.statuscode = 1\n 346 | \n 347 |     def write(self, build_docnames: Iterable[str], updated_docnames: Sequence[str],\n 348 |               method: str = 'update') -> None:\n 349 |         if build_docnames is None:\n 350 |             build_docnames = sorted(self.env.all_docs)\n 351 | \n 352 |         logger.info(bold('running tests...'))\n 353 |         for docname in build_docnames:\n 354 |             # no need to resolve the doctree\n 355 |             doctree = self.env.get_doctree(docname)\n 356 |             self.test_doc(docname, doctree)\n 357 | \n 358 |     def get_filename_for_node(self, node: Node, docname: str) -> str:\n 359 |         \"\"\"Try to get the file which actually contains the doctest, not the\n---\nFILE: sphinx/testing/util.py (python)\nSYMBOL: sphinx.testing.util.SphinxTestAppWrapperForSkipBuilding.build\nTYPE: method\nLINES: 172-175 (context: 169-178)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 82cb49e9af2de059a0ff1db82124e64efb41eaa0d05e644c079f85380f2b2faf\nREASON: Matched terms: build, for, sphinx\nSOURCE:\n 169 |     def __getattr__(self, name: str) -> Any:\n 170 |         return getattr(self.app, name)\n 171 | \n 172 |     def build(self, *args: Any, **kwargs: Any) -> None:\n 173 |         if not self.app.outdir.listdir():  # type: ignore\n 174 |             # if listdir is empty, do build.\n 175 |             self.app.build(*args, **kwargs)\n 176 |             # otherwise, we can use built cache\n 177 | \n 178 | \n---\nFILE: tests/roots/test-ext-autosummary-imported_members/autosummary_dummy_package/autosummary_dummy_module.py (python)\nSYMBOL: tests.roots.test-ext-autosummary-imported_members.autosummary_dummy_package.autosummary_dummy_module.foo\nTYPE: function\nLINES: 6-8 (context: 3-8)\nPROVENANCE: disk_verified | FRESH: True | SHA256: b620106bba2fcc53ca91cd2a8da69bf3c5577095971250f2ee4570d1a96dbcf4\nREASON: Matched terms: ext, foo, module\nSOURCE:\n   3 |     pass\n   4 | \n   5 | \n   6 | def foo():\n   7 |     \"\"\"Foo function\"\"\"\n   8 |     pass",
+    "selected_files": [
+      "sphinx/builders/singlehtml.py",
+      "sphinx/domains/python.py",
+      "sphinx/ext/coverage.py",
+      "sphinx/ext/doctest.py",
+      "sphinx/testing/util.py",
+      "tests/roots/test-ext-autosummary-imported_members/autosummary_dummy_package/autosummary_dummy_module.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 127,
+        "context_start_line": 88,
+        "end_line": 124,
+        "file_path": "sphinx/domains/python.py",
+        "file_sha256": "e2e915d9a05c73b88df6124c3fac218b024cd53d8ecb572db17f134355815457",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_ff3d8cda6b502ed9",
+        "qualified_name": "sphinx.domains.python._parse_annotation.unparse",
+        "reason": "Matched terms: annotation, python, sphinx, unparse",
+        "score": 1.08,
+        "start_line": 91
+      },
+      {
+        "context_end_line": 168,
+        "context_start_line": 149,
+        "end_line": 165,
+        "file_path": "sphinx/builders/singlehtml.py",
+        "file_sha256": "72ff19dc8b9157ebc7f90e73ae1246e889032bbce42f9ff45ec3616a779c34d1",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_6d75378d2964c704",
+        "qualified_name": "sphinx.builders.singlehtml.SingleFileHTMLBuilder.write",
+        "reason": "Matched terms: file, sphinx, write",
+        "score": 0.9675,
+        "start_line": 152
+      },
+      {
+        "context_end_line": 93,
+        "context_start_line": 80,
+        "end_line": 90,
+        "file_path": "sphinx/ext/coverage.py",
+        "file_sha256": "39f2ac8eb962ccf082d6df2409c2cebde2a9838185e145f4c1e456ded176b18a",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_b8b84839f50a6738",
+        "qualified_name": "sphinx.ext.coverage.CoverageBuilder.write",
+        "reason": "Matched terms: ext, sphinx, write",
+        "score": 0.9675,
+        "start_line": 83
+      },
+      {
+        "context_end_line": 359,
+        "context_start_line": 344,
+        "end_line": 356,
+        "file_path": "sphinx/ext/doctest.py",
+        "file_sha256": "4c9b17c00b22908b0ed037e43c41fc5aa77c11ae7c7e05583b7e8a709933424d",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_9b039af0c61dbb2e",
+        "qualified_name": "sphinx.ext.doctest.DocTestBuilder.write",
+        "reason": "Matched terms: ext, sphinx, write",
+        "score": 0.9675,
+        "start_line": 347
+      },
+      {
+        "context_end_line": 178,
+        "context_start_line": 169,
+        "end_line": 175,
+        "file_path": "sphinx/testing/util.py",
+        "file_sha256": "82cb49e9af2de059a0ff1db82124e64efb41eaa0d05e644c079f85380f2b2faf",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_e9abb5392c95a323",
+        "qualified_name": "sphinx.testing.util.SphinxTestAppWrapperForSkipBuilding.build",
+        "reason": "Matched terms: build, for, sphinx",
+        "score": 0.9675,
+        "start_line": 172
+      },
+      {
+        "context_end_line": 8,
+        "context_start_line": 3,
+        "end_line": 8,
+        "file_path": "tests/roots/test-ext-autosummary-imported_members/autosummary_dummy_package/autosummary_dummy_module.py",
+        "file_sha256": "b620106bba2fcc53ca91cd2a8da69bf3c5577095971250f2ee4570d1a96dbcf4",
+        "is_fresh": true,
+        "kind": "function",
+        "language": "python",
+        "node_id": "function_e1c646013952f51b",
+        "qualified_name": "tests.roots.test-ext-autosummary-imported_members.autosummary_dummy_package.autosummary_dummy_module.foo",
+        "reason": "Matched terms: ext, foo, module",
+        "score": 0.9675,
+        "start_line": 6
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1979,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "sphinx-doc__sphinx-7462__B_graphlox_v26__b2000",
+  "split": "validation",
+  "task_id": "sphinx-doc__sphinx-7462",
+  "timestamp_utc": "2026-12-27T20:27:07.021608+00:00",
+  "token_budget": 2000
+}

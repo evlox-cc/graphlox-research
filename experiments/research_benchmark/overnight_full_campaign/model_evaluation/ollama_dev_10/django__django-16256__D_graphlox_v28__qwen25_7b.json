@@ -1,0 +1,45 @@
+{
+  "classification": "validation_failure",
+  "condition": "D_graphlox_v28",
+  "extract_note": "extracted_via_fenced_block",
+  "extracted_patch": "diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex 04c956bd1e..1cba654f06 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -1190,6 +1190,12 @@ def create(self, *, through_defaults=None, **kwargs):\n             return new_obj\n \n     create.alters_data = True\n \n+    async def acreate(self, **kwargs):\n+        return await sync_to_async(self.create)(**kwargs)\n+\n+    acreate.alters_data = True\n+\n     def get_or_create(self, *, through_defaults=None, **kwargs):\n         db = router.db_for_write(self.instance.__class__, instance=self.instance)\n         obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1201,6 +1207,12 @@ def get_or_create(self, *, through_defaults=None, **kwargs):\n             return obj, created\n \n     get_or_create.alters_data = True\n+\n+    async def aget_or_create(self, defaults=None, **kwargs):\n+        return await sync_to_async(self.get_or_create)(\n+            defaults=defaults,\n+            **kwargs,\n+        )\n+\n     def update_or_create(self, *, through_defaults=None, **kwargs):\n         db = router.db_for_write(self.instance.__class__, instance=self.instance)\n         obj, created = super(\n@@ -1212,6 +1224,12 @@ def update_or_create(self, *, through_defaults=None, **kwargs):\n             return obj, created\n \n     update_or_create.alters_data = True\n+\n+    async def aupdate_or_create(self, defaults=None, **kwargs):\n+        return await sync_to_async(self.update_or_create)(\n+            defaults=defaults,\n+            **kwargs,\n+        )\n+\n     def _get_target_ids(self, target_field_name, objs):\n         \"\"\"\n         Helper method to get the target IDs for the given objects.\n",
+  "generation": {
+    "eval_count": 467,
+    "eval_duration_ms": 76757.8,
+    "ok": true,
+    "prompt_eval_count": 3002,
+    "prompt_eval_duration_ms": 47129.0,
+    "raw_response": "```diff\ndiff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py\nindex 04c956bd1e..1cba654f06 100644\n--- a/django/db/models/fields/related_descriptors.py\n+++ b/django/db/models/fields/related_descriptors.py\n@@ -1190,6 +1190,12 @@ def create(self, *, through_defaults=None, **kwargs):\n             return new_obj\n \n     create.alters_data = True\n \n+    async def acreate(self, **kwargs):\n+        return await sync_to_async(self.create)(**kwargs)\n+\n+    acreate.alters_data = True\n+\n     def get_or_create(self, *, through_defaults=None, **kwargs):\n         db = router.db_for_write(self.instance.__class__, instance=self.instance)\n         obj, created = super(ManyRelatedManager, self.db_manager(db)).get_or_create(\n@@ -1201,6 +1207,12 @@ def get_or_create(self, *, through_defaults=None, **kwargs):\n             return obj, created\n \n     get_or_create.alters_data = True\n+\n+    async def aget_or_create(self, defaults=None, **kwargs):\n+        return await sync_to_async(self.get_or_create)(\n+            defaults=defaults,\n+            **kwargs,\n+        )\n+\n     def update_or_create(self, *, through_defaults=None, **kwargs):\n         db = router.db_for_write(self.instance.__class__, instance=self.instance)\n         obj, created = super(\n@@ -1212,6 +1224,12 @@ def update_or_create(self, *, through_defaults=None, **kwargs):\n             return obj, created\n \n     update_or_create.alters_data = True\n+\n+    async def aupdate_or_create(self, defaults=None, **kwargs):\n+        return await sync_to_async(self.update_or_create)(\n+            defaults=defaults,\n+            **kwargs,\n+        )\n+\n     def _get_target_ids(self, target_field_name, objs):\n         \"\"\"\n         Helper method to get the target IDs for the given objects.\n```",
+    "wall_s": 123.99
+  },
+  "model": "qwen2.5-coder:7b",
+  "patch_application": {
+    "applied": false
+  },
+  "patch_extracted": true,
+  "patch_valid": false,
+  "repository_id": "django/django",
+  "retrieval_summary": {
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "query_ms": 244.77,
+    "symbol_recall": 0.75,
+    "token_budget": 2000,
+    "tokens_used": 1898
+  },
+  "run_id": "ollama_dev_10__django__django-16256__D_graphlox_v28__qwen25_7b",
+  "split": "development",
+  "stage": "ollama_dev_10",
+  "task_id": "django__django-16256",
+  "test_result": {
+    "executed": false,
+    "resolved_official_f2p": false
+  },
+  "timestamp_utc": "2026-12-27T21:03:13.540349+00:00",
+  "validation_errors": [
+    "Hunk #1 count mismatch: header (-6,+12) vs body (-7,+12)",
+    "Hunk #2 count mismatch: header (-6,+12) vs body (-6,+13)",
+    "Hunk #3 count mismatch: header (-6,+12) vs body (-6,+13)"
+  ]
+}

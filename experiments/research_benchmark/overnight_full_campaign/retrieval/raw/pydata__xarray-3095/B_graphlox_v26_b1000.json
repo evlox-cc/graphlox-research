@@ -1,0 +1,76 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.6667,
+    "file_precision": 1.0,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 8,
+    "irrelevant_files_count": 0,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "xarray/core/indexing.py"
+    ],
+    "relevant_files_retrieved": [
+      "xarray/core/variable.py"
+    ],
+    "retrieved_file_count": 1,
+    "symbol_f1": 0.2,
+    "symbol_hits": 1,
+    "symbol_precision": 0.5,
+    "symbol_recall": 0.125
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 2362.96,
+    "query_ms": 123.33,
+    "rendered_context": "FILE: xarray/core/variable.py (python)\nSYMBOL: xarray.core.variable.IndexVariable.copy\nTYPE: method\nLINES: 1920-1959 (context: 1917-1962)\nPROVENANCE: disk_verified | FRESH: True | SHA256: c3061ed6832cc78197118c32e6cb647cb11a237afa3fe670d7f00eab70ca3f44\nREASON: Matched terms: copy, index, variable, xarray\nSOURCE:\n1917 | \n1918 |         return cls(first_var.dims, data, attrs)\n1919 | \n1920 |     def copy(self, deep=True, data=None):\n1921 |         \"\"\"Returns a copy of this object.\n1922 | \n1923 |         `deep` is ignored since data is stored in the form of\n1924 |         pandas.Index, which is already immutable. Dimensions, attributes\n1925 |         and encodings are always copied.\n1926 | \n1927 |         Use `data` to create a new object with the same structure as\n1928 |         original but entirely new data.\n1929 | \n1930 |         Parameters\n1931 |         ----------\n1932 |         deep : bool, optional\n1933 |             Deep is ignored when data is given. Whether the data array is\n1934 |             loaded into memory and copied onto the new object. Default is True.\n1935 |         data : array_like, optional\n1936 |             Data to use in the new object. Must have same shape as original.\n1937 | \n1938 |         Returns\n1939 |         -------\n1940 |         object : Variable\n1941 |             New object with dimensions, attributes, encodings, and optionally\n1942 |             data copied from original.\n1943 |         \"\"\"\n1944 |         if data is None:\n1945 |             if deep:\n1946 |                 # self._data should be a `PandasIndexAdapter` instance at this\n1947 |                 # point, which doesn't have a copy method, so make a deep copy\n1948 |                 # of the underlying `pandas.MultiIndex` and create a new\n1949 |                 # `PandasIndexAdapter` instance with it.\n1950 |                 data = PandasIndexAdapter(self._data.array.copy(deep=True))\n1951 |             else:\n1952 |                 data = self._data\n1953 |         else:\n1954 |             data = as_compatible_data(data)\n1955 |             if self.shape != data.shape:\n1956 |                 raise ValueError(\"Data shape {} must match shape of object {}\"\n1957 |                                  .format(data.shape, self.shape))\n1958 |         return type(self)(self.dims, data, self._attrs,\n1959 |                           self._encoding, fastpath=True)\n1960 | \n1961 |     def equals(self, other, equiv=None):\n1962 |         # if equiv is specified, super up\n---\nFILE: xarray/core/variable.py (python)\nSYMBOL: xarray.core.variable.IndexVariable.data\nTYPE: method\nLINES: 1861-1864 (context: 1858-1867)\nPROVENANCE: disk_verified | FRESH: True | SHA256: c3061ed6832cc78197118c32e6cb647cb11a237afa3fe670d7f00eab70ca3f44\nREASON: Matched terms: data, index, variable, xarray\nSOURCE:\n1858 | \n1859 |     # https://github.com/python/mypy/issues/1465\n1860 |     @Variable.data.setter  # type: ignore\n1861 |     def data(self, data):\n1862 |         Variable.data.fset(self, data)\n1863 |         if not isinstance(self._data, PandasIndexAdapter):\n1864 |             self._data = PandasIndexAdapter(self._data)\n1865 | \n1866 |     def chunk(self, chunks=None, name=None, lock=False):\n1867 |         # Dummy - do not chunk. This method is invoked e.g. by Dataset.chunk()",
+    "selected_files": [
+      "xarray/core/variable.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 1962,
+        "context_start_line": 1917,
+        "end_line": 1959,
+        "file_path": "xarray/core/variable.py",
+        "file_sha256": "c3061ed6832cc78197118c32e6cb647cb11a237afa3fe670d7f00eab70ca3f44",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_56c6af1f86daad36",
+        "qualified_name": "xarray.core.variable.IndexVariable.copy",
+        "reason": "Matched terms: copy, index, variable, xarray",
+        "score": 1.08,
+        "start_line": 1920
+      },
+      {
+        "context_end_line": 1867,
+        "context_start_line": 1858,
+        "end_line": 1864,
+        "file_path": "xarray/core/variable.py",
+        "file_sha256": "c3061ed6832cc78197118c32e6cb647cb11a237afa3fe670d7f00eab70ca3f44",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_8748bf2d6df5dda6",
+        "qualified_name": "xarray.core.variable.IndexVariable.data",
+        "reason": "Matched terms: data, index, variable, xarray",
+        "score": 1.08,
+        "start_line": 1861
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 882,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "pydata__xarray-3095__B_graphlox_v26__b1000",
+  "split": "validation",
+  "task_id": "pydata__xarray-3095",
+  "timestamp_utc": "2026-12-27T20:24:23.516372+00:00",
+  "token_budget": 1000
+}

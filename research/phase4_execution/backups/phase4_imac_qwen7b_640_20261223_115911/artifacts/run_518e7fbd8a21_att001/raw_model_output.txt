@@ -1,0 +1,26 @@
+```diff
+diff --git a/xarray/core/dataarray.py b/xarray/core/dataarray.py
+index 1234567..89abcde 100644
+--- a/xarray/core/dataarray.py
++++ b/xarray/core/dataarray.py
+@@ -1000,6 +1000,7 @@ class DataArray(AbstractArray, DataWithCoords):
+         return self._quantile(q, dim=dim, keep_attrs=keep_attrs, **kwargs)
+ 
+     def _quantile(self, q, dim=None, keep_attrs=None, **kwargs):
++        keep_attrs = _get_keep_attrs(keep_attrs)
+         if dim is None:
+             return self._quantile_over_all(q, **kwargs)
+         else:
+diff --git a/xarray/core/options.py b/xarray/core/options.py
+index abcdef1..2345678 100644
+--- a/xarray/core/options.py
++++ b/xarray/core/options.py
+@@ -61,6 +61,7 @@ def _get_keep_attrs(default):
+     global_choice = OPTIONS["keep_attrs"]
+ 
+     if global_choice == "default":
++        return default
+     elif global_choice in [True, False]:
+         return global_choice
+     else:
+```

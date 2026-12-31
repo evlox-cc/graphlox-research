@@ -1,0 +1,351 @@
+# Repository: sympy/sympy
+# Task ID: sympy__sympy-22080
+
+## Issue Description
+Mod function lambdify bug
+Description:
+When lambdifying any function of structure like `expr * Mod(a, b)` sympy moves the multiplier into the first argument of Mod, like `Mod(expr * a, b)`, WHEN we specify `modules=[]`
+
+This is an example from Sympy online shell
+```
+>>> from sympy import Mod, lambdify, symbols
+>>> x, y = symbols('x y')
+>>> expr = -Mod(x, y)
+>>> f = lambdify([x, y], expr)
+>>> f(3, 7)
+-3
+>>> inspect.getsource(f)
+def _lambdifygenerated(x, y):
+    return (-mod(x, y))
+
+
+>>> g = lambdify([x, y], expr, modules=[])
+>>> g(3, 7)
+4
+>>> inspect.getsource(g)
+def _lambdifygenerated(x, y):
+    return (-x % y)
+```
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_4d4d48bd493b36be
+---
+[T2] sympy/core/add.py | sympy.core.add.Add
+class Add(Expr, AssocOp):
+    """Expression representing addition operation for algebraic group."""
+    __slots__ = ()
+    is_Add = True
+---
+[T2] sympy/core/compatibility.py | sympy.core.compatibility.ordered
+def ordered(seq, keys=None, default=True, warn=False): ...
+---
+[T2] sympy/core/mod.py | sympy.core.mod.Mod
+class Mod(Function):
+    """Represents a modulo operation on symbolic expressions."""
+---
+[T2] sympy/core/power.py | sympy.core.power.Pow
+class Pow(Expr):
+    """Defines the expression x**y as "x raised to a power y""""
+    is_Pow = True
+    __slots__ = ('is_commutative',)
+---
+[T2] sympy/core/power.py | sympy.core.power.Pow._eval_nseries.import:from itertools import product
+from itertools import product
+---
+[T2] sympy/functions/elementary/trigonometric.py | sympy.functions.elementary.trigonometric.sin
+class sin(TrigonometricFunction):
+    """The sine function."""
+---
+[T2] sympy/functions/elementary/trigonometric.py | sympy.functions.elementary.trigonometric.cos
+class cos(TrigonometricFunction):
+    """The cosine function."""
+---
+[T2] sympy/functions/special/bessel.py | sympy.functions.special.bessel.BesselBase
+class BesselBase(Function):
+    """Abstract base class for Bessel-type functions."""
+---
+[T3] sympy/functions/special/bessel.py L50-L53 | sympy.functions.special.bessel.BesselBase.argument
+@property
+    def argument(self):
+        """ The argument of the Bessel-type function. """
+        return self.args[1]
+---
+[T2] sympy/functions/special/hyper.py | sympy.functions.special.hyper.hyper
+class hyper(TupleParametersBase):
+    """The generalized hypergeometric function is defined by a series where the ratios of successive terms are a rational function of the summation index. When convergent, it is continued analytically to..."""
+---
+[T3] sympy/functions/special/hyper.py L260-L263 | sympy.functions.special.hyper.hyper.argument
+@property
+    def argument(self):
+        """ Argument of the hypergeometric function. """
+        return self.args[2]
+---
+[T2] sympy/functions/special/hyper.py | sympy.functions.special.hyper.meijerg
+class meijerg(TupleParametersBase):
+    """The Meijer G-function is defined by a Mellin-Barnes type integral that resembles an inverse Mellin transform. It generalizes the hypergeometric functions."""
+---
+[T3] sympy/functions/special/hyper.py L711-L714 | sympy.functions.special.hyper.meijerg.argument
+@property
+    def argument(self):
+        """ Argument of the Meijer G-function. """
+        return self.args[2]
+---
+[T2] sympy/logic/tests/test_boolalg.py | sympy.logic.tests.test_boolalg.test_ANFform
+def test_ANFform(): ...
+---
+[T1] sympy/physics/mechanics/tests/test_lagrange.py L1-L230 | module sympy.physics.mechanics.tests.test_lagrange
+---
+[T2] sympy/series/formal.py | sympy.series.formal.simpleDE
+def simpleDE(f, x, g, order=4): ...
+---
+[T3] sympy/simplify/fu.py L511-L571 | sympy.simplify.fu.TR9.f.do
+def do(rv, first=True):
+            # cos(a)+/-cos(b) can be combined into a product of cosines and
+            # sin(a)+/-sin(b) can be combined into a product of cosine and
+            # sine.
+            #
+            # If there are more than two args, the pairs which "work" will
+            # have a gcd extractable and the remaining two terms will have
+            # the above structure -- all pairs must be checked to find the
+            # ones that work. args that don't have a common set of symbols
+            # are skipped since this doesn't lead to a simpler formula and
+            # also has the arbitrariness of combining, for example, the x
+            # and y term instead of the y and z term in something like
+            # cos(x) + cos(y) + cos(z).
+
+            if not rv.is_Add:
+                return rv
+
+            args = list(ordered(rv.args))
+            if len(args) != 2:
+                hit = False
+                for i in range(len(args)):
+                    ai = args[i]
+                    if ai is None:
+                        continue
+                    for j in range(i + 1, len(args)):
+                        aj = args[j]
+                        if aj is None:
+                            continue
+                        was = ai + aj
+                        new = do(was)
+                        if new != was:
+                            args[i] = new  # update in place
+                            args[j] = None
+                            hit = True
+                            break  # go to next i
+                if hit:
+                    rv = Add(*[_f for _f in args if _f])
+                    if rv.is_Add:
+                        rv = do(rv)
+
+                return rv
+
+            # two-arg Add
+            split = trig_split(*args)
+            if not split:
+                return rv
+            gcd, n1, n2, a, b, iscos = split
+
+            # application of rule if possible
+            if iscos:
+                if n1 == n2:
+                    return gcd*n1*2*cos((a + b)/2)*cos((a - b)/2)
+                if n1 < 0:
+                    a, b = b, a
+                return -2*gcd*sin((a + b)/2)*sin((a - b)/2)
+            else:
+                if n1 == n2:
+                    return gcd*n1*2*sin((a + b)/2)*cos((a - b)/2)
+                if n1 < 0:
+                    a, b = b, a
+                return 2*gcd*cos((a + b)/2)*sin((a - b)/2)
+---
+[T2] sympy/simplify/fu.py | sympy.simplify.fu.trig_split
+def trig_split(a, b, two=False): ...
+---
+[T3] sympy/simplify/hyperexpand.py L83-L94 | sympy.simplify.hyperexpand._mod1
+def _mod1(x):
+    # TODO see if this can work as Mod(x, 1); this will require
+    # different handling of the "buckets" since these need to
+    # be sorted and that fails when there is a mixture of
+    # integers and expressions with parameters. With the current
+    # Mod behavior, Mod(k, 1) == Mod(1, 1) == 0 if k is an integer.
+    # Although the sorting can be done with Basic.compare, this may
+    # still require different handling of the sorted buckets.
+    if x.is_Number:
+        return Mod(x, 1)
+    c, x = x.as_coeff_Add()
+    return Mod(c, 1) + x
+---
+[T2] sympy/simplify/hyperexpand.py | sympy.simplify.hyperexpand.G_Function
+class G_Function(Expr):
+    """A Meijer G-function."""
+---
+[T2] sympy/simplify/simplify.py | sympy.simplify.simplify.nthroot
+def nthroot(expr, n, max_len=4, prec=15): ...
+---
+[T3] sympy/simplify/simplify.py L1741-L1763 | sympy.simplify.simplify.nc_simplify._overlaps
+def _overlaps(args):
+        # Calculate a list of lists m such that m[i][j] contains the lengths
+        # of all possible overlaps between args[:i+1] and args[i+1+j:].
+        # An overlap is a suffix of the prefix that matches a prefix
+        # of the suffix.
+        # For example, let expr=c*a*b*a*b*a*b*a*b. Then m[3][0] contains
+        # the lengths of overlaps of c*a*b*a*b with a*b*a*b. The overlaps
+        # are a*b*a*b, a*b and the empty word so that m[3][0]=[4,2,0].
+        # All overlaps rather than only the longest one are recorded
+        # because this information helps calculate other overlap lengths.
+        m = [[([1, 0] if a == args[0] else [0]) for a in args[1:]]]
+        for i in range(1, len(args)):
+            overlaps = []
+            j = 0
+            for j in range(len(args) - i - 1):
+                overlap = []
+                for v in m[i-1][j+1]:
+                    if j + i + 1 + v < len(args) and args[i] == args[j+i+1+v]:
+                        overlap.append(v + 1)
+                overlap += [0]
+                overlaps.append(overlap)
+            m.append(overlaps)
+        return m
+---
+[T3] sympy/simplify/simplify.py L1765-L1789 | sympy.simplify.simplify.nc_simplify._reduce_inverses
+def _reduce_inverses(_args):
+        # replace consecutive negative powers by an inverse
+        # of a product of positive powers, e.g. a**-1*b**-1*c
+        # will simplify to (a*b)**-1*c;
+        # return that new args list and the number of negative
+        # powers in it (inv_tot)
+        inv_tot = 0 # total number of inverses
+        inverses = []
+        args = []
+        for arg in _args:
+            if isinstance(arg, _Pow) and arg.args[1] < 0:
+                inverses = [arg**-1] + inverses
+                inv_tot += 1
+            else:
+                if len(inverses) == 1:
+                    args.append(inverses[0]**-1)
+                elif len(inverses) > 1:
+                    args.append(_Pow(_Mul(*inverses), -1))
+                    inv_tot -= len(inverses) - 1
+                inverses = []
+                args.append(arg)
+        if inverses:
+            args.append(_Pow(_Mul(*inverses), -1))
+            inv_tot -= len(inverses) - 1
+        return inv_tot, tuple(args)
+---
+[T3] sympy/simplify/simplify.py L1791-L1799 | sympy.simplify.simplify.nc_simplify.get_score
+def get_score(s):
+        # compute the number of arguments of s
+        # (including in nested expressions) overall
+        # but ignore exponents
+        if isinstance(s, _Pow):
+            return get_score(s.args[0])
+        elif isinstance(s, (_Add, _Mul)):
+            return sum([get_score(a) for a in s.args])
+        return 1
+---
+[T3] sympy/simplify/simplify.py L1801-L1806 | sympy.simplify.simplify.nc_simplify.compare
+def compare(s, alt_s):
+        # compare two possible simplifications and return a
+        # "better" one
+        if s != alt_s and get_score(alt_s) < get_score(s):
+            return alt_s
+        return s
+---
+[T2] sympy/simplify/tests/test_simplify.py | sympy.simplify.tests.test_simplify.test_nc_simplify
+def test_nc_simplify(): ...
+---
+[T1] sympy/utilities/tests/test_lambdify.py L1-L1499 | module sympy.utilities.tests.test_lambdify
+---
+[T3] sympy/utilities/tests/test_lambdify.py L734-L752 | sympy.utilities.tests.test_lambdify.test_namespace_order
+def test_namespace_order():
+    # lambdify had a bug, such that module dictionaries or cached module
+    # dictionaries would pull earlier namespaces into themselves.
+    # Because the module dictionaries form the namespace of the
+    # generated lambda, this meant that the behavior of a previously
+    # generated lambda function could change as a result of later calls
+    # to lambdify.
+    n1 = {'f': lambda x: 'first f'}
+    n2 = {'f': lambda x: 'second f',
+          'g': lambda x: 'function g'}
+    f = sympy.Function('f')
+    g = sympy.Function('g')
+    if1 = lambdify(x, f(x), modules=(n1, "sympy"))
+    assert if1(1) == 'first f'
+    if2 = lambdify(x, g(x), modules=(n2, "sympy"))
+    # previously gave 'second f'
+    assert if1(1) == 'first f'
+
+    assert if2(1) == 'function g'
+---
+[T3] sympy/utilities/tests/test_lambdify.py L869-L876 | sympy.utilities.tests.test_lambdify.test_python_keywords
+def test_python_keywords():
+    # Test for issue 7452. The automatic dummification should ensure use of
+    # Python reserved keywords as symbol names will create valid lambda
+    # functions. This is an additional regression test.
+    python_if = symbols('if')
+    expr = python_if / 2
+    f = lambdify(python_if, expr)
+    assert f(4.0) == 2.0
+---
+[T3] sympy/utilities/tests/test_lambdify.py L1382-L1392 | sympy.utilities.tests.test_lambdify.test_cupy_array_arg_using_numpy
+def test_cupy_array_arg_using_numpy():
+    # numpy functions can be run on cupy arrays
+    # unclear if we can "officialy" support this,
+    # depends on numpy __array_function__ support
+    if not cupy:
+        skip("CuPy not installed")
+
+    f = lambdify([[x, y]], x*x + y, 'numpy')
+    result = f(cupy.array([2.0, 1.0]))
+    assert result == 5
+    assert "cupy" in str(type(result))
+---
+[T1] sympy/utilities/tests/test_wester.py L1-L3047 | module sympy.utilities.tests.test_wester
+---
+[T3] sympy/utilities/tests/test_wester.py L1401-L1407 | sympy.utilities.tests.test_wester.test_P11
+@XFAIL
+def test_P11():
+    # raises NotImplementedError("Matrix([[x,y],[1,x*y]]).inv()
+    #   not simplifying to extract common factor")
+    assert Matrix([[x, y],
+                   [1, x*y]]).inv() == (1/(x**2 - 1))*Matrix([[x, -1],
+                                                              [-1/y, x/y]])
+---
+[T2] sympy/utilities/tests/test_wester.py | sympy.utilities.tests.test_wester.test_X19
+@XFAIL
+def test_X19():
+    # (c45) /* Derive an explicit Taylor series solution of y as a function of
+    # x from the following implicit relation:
+    #    y = x - 1 + (x - 1)^2/2 + 2/3 (x - 1)^3 + (x - 1)^4 +
+    #        17/10 (x - 1)^5 + ...
+    #    */
+    # x = sin(y) + cos(y);
+    # Time= 0 msecs
+    # (d45)                   x = sin(y) + cos(y)
+    #
+    # (c46) taylor_revert(%, y, 7);: ...
+---
+# Preserved Dependencies
+EDGE sym_08c21a47ec12a69f --contains[EXTRACTED]--> sym_dc48478a83594e5c @L711
+EDGE sym_13bc6962e6f41684 --contains[EXTRACTED]--> sym_0f3f771422d0c6a2 @L869
+EDGE sym_13bc6962e6f41684 --contains[EXTRACTED]--> sym_12a16a899c7865ab @L1382
+EDGE sym_13bc6962e6f41684 --contains[EXTRACTED]--> sym_59c4fdb79c085b67 @L734
+EDGE sym_27283af36f383bb1 --calls[EXTRACTED]--> sym_29743abd08f7a241 @L565
+EDGE sym_27283af36f383bb1 --calls[EXTRACTED]--> sym_46404a7edfd6ad71 @L547
+EDGE sym_27283af36f383bb1 --calls[EXTRACTED]--> sym_7d349ea8ff55c1b3 @L562
+EDGE sym_27283af36f383bb1 --calls[EXTRACTED]--> sym_d0fa7521a8413184 @L528
+EDGE sym_27283af36f383bb1 --calls[EXTRACTED]--> sym_f6931b46ddb937ec @L554
+EDGE sym_3d2a8471baf68265 --calls[EXTRACTED]--> sym_b9e2e5a48e3efd03 @L92
+EDGE sym_a141620d508000ec --contains[EXTRACTED]--> sym_0447a5d93d5eab11 @L1401
+EDGE sym_a141620d508000ec --contains[EXTRACTED]--> sym_6e767b204dca467c @L2769
+EDGE sym_a3e829d6e86775ca --contains[EXTRACTED]--> sym_11061a32d567acd4 @L260
+EDGE sym_d0fa7521a8413184 --calls[EXTRACTED]--> sym_d0fa7521a8413184 @L597
+EDGE sym_d4ff9c0e78eba46f --contains[EXTRACTED]--> sym_92dea9f5921dc439 @L50
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

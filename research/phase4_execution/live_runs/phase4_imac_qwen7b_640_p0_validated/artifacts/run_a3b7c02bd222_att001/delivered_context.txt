@@ -1,0 +1,107 @@
+# Repository: sphinx-doc/sphinx
+# Task ID: sphinx-doc__sphinx-7590
+
+## Issue Description
+C++ User Defined Literals not supported
+The code as below
+
+```cpp
+namespace units::si {
+
+inline constexpr auto planck_constant = 6.62607015e-34q_J * 1q_s;
+
+}
+```
+
+causes the following error:
+
+```
+WARNING: Invalid definition: Expected end of definition. [error at 58]
+[build]   constexpr auto units::si::planck_constant = 6.62607015e-34q_J * 1q_s
+[build]   ----------------------------------------------------------^
+```
+
+According to <https://github.com/sphinx-doc/sphinx/blob/3.x/sphinx/domains/cpp.py#L4770> Sphinx seems to not have features for UDLs. Could you please add those?
+
+## Repository Context
+# GraphLox Selected Context | repo=repo_69092bed0182c3dd
+---
+[T3] sphinx/domains/cpp.py L558-L559 | sphinx.domains.cpp.ASTBase
+class ASTBase(ASTBaseBase):
+    pass
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.ASTStringLiteral
+class ASTStringLiteral(ASTLiteral):
+    def __init__(self, data: str) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L848-L850 | sphinx.domains.cpp.ASTStringLiteral.get_id
+def get_id(self, version: int) -> str:
+        # note: the length is not really correct with escaping
+        return "LA%d_KcE" % (len(self.data) - 2)
+---
+[T3] sphinx/domains/cpp.py L3634-L3639 | sphinx.domains.cpp.LookupKey
+class LookupKey:
+    def __init__(self, data: List[Tuple[ASTNestedNameElement,
+                                        Union[ASTTemplateParams,
+                                              ASTTemplateIntroduction],
+                                        str]]) -> None:
+        self.data = data
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.Symbol
+class Symbol:
+    debug_indent = 0
+    debug_indent_string = '  '
+    debug_lookup = False
+    debug_show_tree = False
+    def __init__(self, parent: "Symbol", identOrOp: Union[ASTIdentifier, ASTOperator],
+                     templateParams: Union[ASTTemplateParams, ASTTemplateIntroduction],
+                     templateArgs: Any, declaration: ASTDeclaration, docname: str) -> None: ...
+---
+[T3] sphinx/domains/cpp.py L3648-L3651 | sphinx.domains.cpp.Symbol.debug_print
+@staticmethod
+    def debug_print(*args: Any) -> None:
+        print(Symbol.debug_indent_string * Symbol.debug_indent, end="")
+        print(*args)
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.Symbol._find_named_symbols.matches
+def matches(s: "Symbol") -> bool: ...
+---
+[T2] sphinx/domains/cpp.py | sphinx.domains.cpp.DefinitionParser
+class DefinitionParser(BaseParser):
+    # those without signedness and size modifiers
+    # see https://en.cppreference.com/w/cpp/language/types:
+    _prefix_keys = ('class', 'struct', 'enum', 'union', 'typename')
+---
+[T3] sphinx/domains/cpp.py L4615-L4617 | sphinx.domains.cpp.DefinitionParser.language
+@property
+    def language(self) -> str:
+        return 'C++'
+---
+[T3] sphinx/domains/cpp.py L4619-L4621 | sphinx.domains.cpp.DefinitionParser.id_attributes
+@property
+    def id_attributes(self):
+        return self.config.cpp_id_attributes
+---
+[T3] sphinx/domains/cpp.py L4623-L4625 | sphinx.domains.cpp.DefinitionParser.paren_attributes
+@property
+    def paren_attributes(self):
+        return self.config.cpp_paren_attributes
+---
+[T3] sphinx/domains/cpp.py L5878-L5879 | sphinx.domains.cpp.DefinitionParser._parse_initializer.parser
+def parser() -> ASTExpression:
+            return self._parse_assignment_expression(inTemplate=inTemplate)
+---
+[T2] sphinx/util/cfamily.py | sphinx.util.cfamily.ASTBaseBase
+class ASTBaseBase:
+    __hash__ = None
+---
+# Preserved Dependencies
+EDGE sym_73ab547426886361 --inherits[EXTRACTED]--> sym_fdee47727b395eee @L558
+EDGE sym_b26d3c9fc48c429b --contains[EXTRACTED]--> sym_3feb96d9d0249333 @L4615
+EDGE sym_b26d3c9fc48c429b --contains[EXTRACTED]--> sym_442a424ae21bb82b @L4623
+EDGE sym_b26d3c9fc48c429b --contains[EXTRACTED]--> sym_4637f2d242b2b50b @L4619
+EDGE sym_d4995bc899933f1b --contains[EXTRACTED]--> sym_1807934dc7c73eba @L3648
+EDGE sym_ddc4a1f3454b6264 --contains[EXTRACTED]--> sym_bcf59bb1e6305882 @L848
+
+## Instructions
+Provide a minimal unified diff resolving the issue inside a single ```diff block.

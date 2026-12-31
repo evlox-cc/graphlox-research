@@ -1,0 +1,91 @@
+{
+  "condition": "B_graphlox_v26",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.0,
+    "file_precision": 0.0,
+    "file_recall": 0.0,
+    "gold_file_any_hit": 0,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 1,
+    "gold_symbol_count": 2,
+    "irrelevant_files_count": 2,
+    "relevant_files_hit": 0,
+    "relevant_files_missed": [
+      "xarray/core/dataset.py",
+      "xarray/core/variable.py"
+    ],
+    "relevant_files_retrieved": [],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.5,
+    "symbol_hits": 1,
+    "symbol_precision": 0.5,
+    "symbol_recall": 0.5
+  },
+  "repository_id": "pydata/xarray",
+  "retrieval": {
+    "condition": "B_graphlox_v26",
+    "index_ms": 2356.12,
+    "query_ms": 117.12,
+    "rendered_context": "FILE: xarray/core/dataarray.py (python)\nSYMBOL: xarray.core.dataarray.DataArray.attrs\nTYPE: method\nLINES: 680-682 (context: 677-685)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 4a2aa77871afc5fdf904065e340a9df6e66bdcb96f19210aea0ec92d5d2d09aa\nREASON: Matched terms: array, attrs, data, xarray\nSOURCE:\n 677 |         return self.variable.attrs\n 678 | \n 679 |     @attrs.setter\n 680 |     def attrs(self, value: Mapping[Hashable, Any]) -> None:\n 681 |         # Disable type checking to work around mypy bug - see mypy#4167\n 682 |         self.variable.attrs = value  # type: ignore\n 683 | \n 684 |     @property\n 685 |     def encoding(self) -> \"OrderedDict[Any, Any]\":\n---\nFILE: xarray/core/dataarray.py (python)\nSYMBOL: xarray.core.dataarray.DataArray.quantile\nTYPE: method\nLINES: 2827-2878 (context: 2824-2881)\nPROVENANCE: disk_verified | FRESH: True | SHA256: 4a2aa77871afc5fdf904065e340a9df6e66bdcb96f19210aea0ec92d5d2d09aa\nREASON: Matched terms: array, data, quantile, xarray\nSOURCE:\n2824 |         ds = self._to_temp_dataset().sortby(variables, ascending=ascending)\n2825 |         return self._from_temp_dataset(ds)\n2826 | \n2827 |     def quantile(\n2828 |         self,\n2829 |         q: Any,\n2830 |         dim: Union[Hashable, Sequence[Hashable], None] = None,\n2831 |         interpolation: str = \"linear\",\n2832 |         keep_attrs: bool = None,\n2833 |     ) -> \"DataArray\":\n2834 |         \"\"\"Compute the qth quantile of the data along the specified dimension.\n2835 | \n2836 |         Returns the qth quantiles(s) of the array elements.\n2837 | \n2838 |         Parameters\n2839 |         ----------\n2840 |         q : float in range of [0,1] or array-like of floats\n2841 |             Quantile to compute, which must be between 0 and 1 inclusive.\n2842 |         dim : hashable or sequence of hashable, optional\n2843 |             Dimension(s) over which to apply quantile.\n2844 |         interpolation : {'linear', 'lower', 'higher', 'midpoint', 'nearest'}\n2845 |             This optional parameter specifies the interpolation method to\n2846 |             use when the desired quantile lies between two data points\n2847 |             ``i < j``:\n2848 | \n2849 |                 - linear: ``i + (j - i) * fraction``, where ``fraction`` is\n2850 |                   the fractional part of the index surrounded by ``i`` and\n2851 |                   ``j``.\n2852 |                 - lower: ``i``.\n2853 |                 - higher: ``j``.\n2854 |                 - nearest: ``i`` or ``j``, whichever is nearest.\n2855 |                 - midpoint: ``(i + j) / 2``.\n2856 |         keep_attrs : bool, optional\n2857 |             If True, the dataset's attributes (`attrs`) will be copied from\n2858 |             the original object to the new one.  If False (default), the new\n2859 |             object will be returned without attributes.\n2860 | \n2861 |         Returns\n2862 |         -------\n2863 |         quantiles : DataArray\n2864 |             If `q` is a single quantile, then the result\n2865 |             is a scalar. If multiple percentiles are given, first axis of\n2866 |             the result corresponds to the quantile and a quantile dimension\n2867 |             is added to the return array. The other dimensions are the\n2868 |              dimensions that remain after the reduction of the array.\n2869 | \n2870 |         See Also\n2871 |         --------\n2872 |         numpy.nanpercentile, pandas.Series.quantile, Dataset.quantile\n2873 |         \"\"\"\n2874 | \n2875 |         ds = self._to_temp_dataset().quantile(\n2876 |             q, dim=dim, keep_attrs=keep_attrs, interpolation=interpolation\n2877 |         )\n2878 |         return self._from_temp_dataset(ds)\n2879 | \n2880 |     def rank(\n2881 |         self, dim: Hashable, pct: bool = False, keep_attrs: bool = None\n---\nFILE: xarray/core/groupby.py (python)\nSYMBOL: xarray.core.groupby.DataArrayGroupBy.quantile\nTYPE: method\nLINES: 665-728 (context: 662-731)\nPROVENANCE: disk_verified | FRESH: True | SHA256: fa350103768b6446cc835ed315c55044edf9b9c3c5e0a525c35467070dc7018b\nREASON: Matched terms: array, data, quantile, xarray\nSOURCE:\n 662 |         combined = self._maybe_unstack(combined)\n 663 |         return combined\n 664 | \n 665 |     def quantile(self, q, dim=None, interpolation=\"linear\", keep_attrs=None):\n 666 |         \"\"\"Compute the qth quantile over each array in the groups and\n 667 |         concatenate them together into a new array.\n 668 | \n 669 |         Parameters\n 670 |         ----------\n 671 |         q : float in range of [0,1] (or sequence of floats)\n 672 |             Quantile to compute, which must be between 0 and 1\n 673 |             inclusive.\n 674 |         dim : str or sequence of str, optional\n 675 |             Dimension(s) over which to apply quantile.\n 676 |             Defaults to the grouped dimension.\n 677 |         interpolation : {'linear', 'lower', 'higher', 'midpoint', 'nearest'}\n 678 |             This optional parameter specifies the interpolation method to\n 679 |             use when the desired quantile lies between two data points\n 680 |             ``i < j``:\n 681 |                 * linear: ``i + (j - i) * fraction``, where ``fraction`` is\n 682 |                   the fractional part of the index surrounded by ``i`` and\n 683 |                   ``j``.\n 684 |                 * lower: ``i``.\n 685 |                 * higher: ``j``.\n 686 |                 * nearest: ``i`` or ``j``, whichever is nearest.\n 687 |                 * midpoint: ``(i + j) / 2``.\n 688 | \n 689 |         Returns\n 690 |         -------\n 691 |         quantiles : Variable\n 692 |             If `q` is a single quantile, then the result\n 693 |             is a scalar. If multiple percentiles are given, first axis of\n 694 |             the result corresponds to the quantile and a quantile dimension\n 695 |             is added to the return array. The other dimensions are the\n 696 |             dimensions that remain after the reduction of the array.\n 697 | \n 698 |         See Also\n 699 |         --------\n 700 |         numpy.nanpercentile, pandas.Series.quantile, Dataset.quantile,\n 701 |         DataArray.quantile\n 702 |         \"\"\"\n 703 |         if dim == DEFAULT_DIMS:\n 704 |             dim = ALL_DIMS\n 705 |             # TODO change this to dim = self._group_dim after\n 706 |             # the deprecation process\n 707 |             if self._obj.ndim > 1:\n 708 |                 warnings.warn(\n 709 |                     \"Default reduction dimension will be changed to the \"\n 710 |                     \"grouped dimension in a future version of xarray. To \"\n 711 |                     \"silence this warning, pass dim=xarray.ALL_DIMS \"\n 712 |                     \"explicitly.\",\n 713 |                     FutureWarning,\n 714 |                     stacklevel=2,\n 715 |                 )\n 716 | \n 717 |         out = self.apply(\n 718 |             self._obj.__class__.quantile,\n 719 |             shortcut=False,\n 720 |             q=q,\n 721 |             dim=dim,\n 722 |             interpolation=interpolation,\n 723 |             keep_attrs=keep_attrs,\n 724 |         )\n 725 | \n 726 |         if np.asarray(q, dtype=np.float64).ndim == 0:\n 727 |             out = out.drop(\"quantile\")\n 728 |         return out\n 729 | \n 730 |     def reduce(\n 731 |         self, func, dim=None, axis=None, keep_attrs=None, shortcut=True, **kwargs",
+    "selected_files": [
+      "xarray/core/dataarray.py",
+      "xarray/core/groupby.py"
+    ],
+    "selected_snippets": [
+      {
+        "context_end_line": 685,
+        "context_start_line": 677,
+        "end_line": 682,
+        "file_path": "xarray/core/dataarray.py",
+        "file_sha256": "4a2aa77871afc5fdf904065e340a9df6e66bdcb96f19210aea0ec92d5d2d09aa",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_956e612ddb187f34",
+        "qualified_name": "xarray.core.dataarray.DataArray.attrs",
+        "reason": "Matched terms: array, attrs, data, xarray",
+        "score": 1.08,
+        "start_line": 680
+      },
+      {
+        "context_end_line": 2881,
+        "context_start_line": 2824,
+        "end_line": 2878,
+        "file_path": "xarray/core/dataarray.py",
+        "file_sha256": "4a2aa77871afc5fdf904065e340a9df6e66bdcb96f19210aea0ec92d5d2d09aa",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_ee3b8ca23d0c1640",
+        "qualified_name": "xarray.core.dataarray.DataArray.quantile",
+        "reason": "Matched terms: array, data, quantile, xarray",
+        "score": 1.08,
+        "start_line": 2827
+      },
+      {
+        "context_end_line": 731,
+        "context_start_line": 662,
+        "end_line": 728,
+        "file_path": "xarray/core/groupby.py",
+        "file_sha256": "fa350103768b6446cc835ed315c55044edf9b9c3c5e0a525c35467070dc7018b",
+        "is_fresh": true,
+        "kind": "method",
+        "language": "python",
+        "node_id": "method_efedc27d730ebb30",
+        "qualified_name": "xarray.core.groupby.DataArrayGroupBy.quantile",
+        "reason": "Matched terms: array, data, quantile, xarray",
+        "score": 1.08,
+        "start_line": 665
+      }
+    ],
+    "token_budget": 2000,
+    "tokens_used": 1963,
+    "version": "2.6.0-repo-intel"
+  },
+  "run_id": "pydata__xarray-3305__B_graphlox_v26__b2000",
+  "split": "final_heldout",
+  "task_id": "pydata__xarray-3305",
+  "timestamp_utc": "2026-12-27T20:24:28.933186+00:00",
+  "token_budget": 2000
+}

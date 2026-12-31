@@ -1,0 +1,60 @@
+{
+  "condition": "A_bm25_baseline",
+  "evaluation": {
+    "budget_compliant": true,
+    "file_f1": 0.5,
+    "file_precision": 0.5,
+    "file_recall": 0.5,
+    "gold_file_any_hit": 1,
+    "gold_file_count": 2,
+    "gold_symbol_any_hit": 0,
+    "gold_symbol_count": 3,
+    "irrelevant_files_count": 1,
+    "relevant_files_hit": 1,
+    "relevant_files_missed": [
+      "sympy/physics/quantum/dagger.py"
+    ],
+    "relevant_files_retrieved": [
+      "sympy/physics/quantum/operator.py"
+    ],
+    "retrieved_file_count": 2,
+    "symbol_f1": 0.0,
+    "symbol_hits": 0,
+    "symbol_precision": 0.0,
+    "symbol_recall": 0.0
+  },
+  "repository_id": "sympy/sympy",
+  "retrieval": {
+    "condition": "A_bm25_baseline",
+    "index_ms": 8409.61,
+    "query_ms": 166.43,
+    "rendered_context": "FILE: sympy/physics/quantum/operator.py (python)\nLINES: 211-270\nSCORE: 65.6269\nSOURCE:\n 211 |         else:\n 212 |             return Operator._eval_inverse(self)\n 213 | \n 214 |     def _eval_power(self, exp):\n 215 |         if isinstance(self, UnitaryOperator):\n 216 |             if exp == -1:\n 217 |                 return Operator._eval_power(self, exp)\n 218 |             elif abs(exp) % 2 == 0:\n 219 |                 return self*(Operator._eval_inverse(self))\n 220 |             else:\n 221 |                 return self\n 222 |         else:\n 223 |             return Operator._eval_power(self, exp)\n 224 | \n 225 | \n 226 | class UnitaryOperator(Operator):\n 227 |     \"\"\"A unitary operator that satisfies U*Dagger(U) == 1.\n 228 | \n 229 |     Parameters\n 230 |     ==========\n 231 | \n 232 |     args : tuple\n 233 |         The list of numbers or parameters that uniquely specify the\n 234 |         operator. For time-dependent operators, this will include the time.\n 235 | \n 236 |     Examples\n 237 |     ========\n 238 | \n 239 |     >>> from sympy.physics.quantum import Dagger, UnitaryOperator\n 240 |     >>> U = UnitaryOperator('U')\n 241 |     >>> U*Dagger(U)\n 242 |     1\n 243 |     \"\"\"\n 244 | \n 245 |     def _eval_adjoint(self):\n 246 |         return self._eval_inverse()\n 247 | \n 248 | \n 249 | class IdentityOperator(Operator):\n 250 |     \"\"\"An identity operator I that satisfies op * I == I * op == op for any\n 251 |     operator op.\n 252 | \n 253 |     Parameters\n 254 |     ==========\n 255 | \n 256 |     N : Integer\n 257 |         Optional parameter that specifies the dimension of the Hilbert space\n 258 |         of operator. This is used when generating a matrix representation.\n 259 | \n 260 |     Examples\n 261 |     ========\n 262 | \n 263 |     >>> from sympy.physics.quantum import IdentityOperator\n 264 |     >>> IdentityOperator()\n 265 |     I\n 266 |     \"\"\"\n 267 |     @property\n 268 |     def dimension(self):\n 269 |         return self.N\n---\nFILE: sympy/physics/quantum/operatorset.py (python)\nLINES: 241-282\nSCORE: 29.2159\nSOURCE:\n 241 |     # somehow.\n 242 |     try:\n 243 |         ret = expr()\n 244 |     except TypeError:\n 245 |         ret = expr\n 246 | \n 247 |     return ret\n 248 | \n 249 | \n 250 | def _get_state(state_class, ops, **options):\n 251 |     # Try to get a state instance from the operator INSTANCES.\n 252 |     # If this fails, get the class\n 253 |     try:\n 254 |         ret = state_class._operators_to_state(ops, **options)\n 255 |     except NotImplementedError:\n 256 |         ret = _make_default(state_class)\n 257 | \n 258 |     return ret\n 259 | \n 260 | \n 261 | def _get_ops(state_inst, op_classes, **options):\n 262 |     # Try to get operator instances from the state INSTANCE.\n 263 |     # If this fails, just return the classes\n 264 |     try:\n 265 |         ret = state_inst._state_to_operators(op_classes, **options)\n 266 |     except NotImplementedError:\n 267 |         if isinstance(op_classes, (set, tuple, frozenset)):\n 268 |             ret = tuple(_make_default(x) for x in op_classes)\n 269 |         else:\n 270 |             ret = _make_default(op_classes)\n 271 | \n 272 |     if isinstance(ret, set) and len(ret) == 1:\n 273 |         return ret[0]\n 274 | \n 275 |     return ret\n 276 | \n 277 | \n 278 | def _make_set(ops):\n 279 |     if isinstance(ops, (tuple, list, frozenset)):\n 280 |         return set(ops)\n 281 |     else:\n 282 |         return ops",
+    "selected_files": [
+      "sympy/physics/quantum/operator.py",
+      "sympy/physics/quantum/operatorset.py"
+    ],
+    "selected_snippets": [
+      {
+        "end_line": 270,
+        "file_path": "sympy/physics/quantum/operator.py",
+        "qualified_name": "sympy/physics/quantum/operator.py:211-270",
+        "score": 65.6269,
+        "start_line": 211
+      },
+      {
+        "end_line": 282,
+        "file_path": "sympy/physics/quantum/operatorset.py",
+        "qualified_name": "sympy/physics/quantum/operatorset.py:241-282",
+        "score": 29.2159,
+        "start_line": 241
+      }
+    ],
+    "token_budget": 1000,
+    "tokens_used": 966
+  },
+  "run_id": "sympy__sympy-19783__A_bm25_baseline__b1000",
+  "split": "validation",
+  "task_id": "sympy__sympy-19783",
+  "timestamp_utc": "2026-12-27T20:33:12.695498+00:00",
+  "token_budget": 1000
+}
